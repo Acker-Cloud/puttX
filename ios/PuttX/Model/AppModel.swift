@@ -118,6 +118,7 @@ final class AppModel {
             Synth.shared.bed(water: h.data.zones.contains { $0.surf == .water }, wind: [2, 4, 10].contains(w))
             SFX.jingle(lk.jingle)
             play = p
+            if soak { p.autoSol = true; soakWatch(key) }
         } else if case .hole = route { play?.stop(); play = nil; Synth.shared.bed(water: false, wind: false); Synth.shared.roll(speed: 0, surface: "felt") }
         withAnimation(.easeInOut(duration: 0.25)) { route = r }
     }
@@ -171,6 +172,10 @@ final class AppModel {
     /// a hole finished: bank it with its goals (and the daily hole), and say where the player goes next
     func finished(_ play: HolePlay, score: Int) -> HoleRecord {
         let h = play.hole, prevBest = progress.holes[h.key]?.best
+        if soak {
+            NSLog("SOAK \(h.key) \(score) par \(h.par)")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.soakOn(from: h.key) }
+        }
         if party != nil || play.practice {
             if play.practice { return HoleRecord(best: score, stars: Scoring.stars(score, h.par)) }
             // nothing is saved in a party
@@ -215,6 +220,23 @@ final class AppModel {
     /// which hand putts: the swing pad and the aim buttons swap sides
     func setHand(_ h: String) { progress.hand = h == "L" ? "L" : "R"; save() }
 
+    /// `-route soak:1-1`: the solver plays every hole from there on, in course order, logging
+    /// "SOAK <hole> <score> par <par>" each finish and "SOAK STUCK <hole>" for one that never finishes
+    @ObservationIgnored private var soak = false
+    private func soakOn(from key: String) {
+        guard soak, case .hole(let at) = route, at == key else { return }
+        let courses = catalog.allCourses, c = Catalog.course(of: key)
+        let next = catalog.nextKey(key) ?? courses.drop { $0 != c }.dropFirst().lazy.compactMap { self.catalog.holes(course: $0).first?.key }.first
+        if let next { go(.hole(next)) } else { NSLog("SOAK END"); soak = false }
+    }
+    private func soakWatch(_ key: String) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 120) { [weak self] in
+            guard let self, self.soak, case .hole(let at) = self.route, at == key, self.play?.phase != .done else { return }
+            NSLog("SOAK STUCK \(key)")
+            self.soakOn(from: key)
+        }
+    }
+
     /// `-route map:5` / `-route hole:5-3` / `-route done:5-3` (the solver plays it in) / `-route card:1`, and `-demo` for a profile with every course
     /// played: how CI takes a screenshot of every scene (the web's ?hole= and ?map)
     private func applyLaunchArguments() {
@@ -243,6 +265,7 @@ final class AppModel {
         case "hole": go(.hole(arg.isEmpty ? "1-1" : arg))
         case "card": go(.card(Int(arg) ?? 1))
         case "done": go(.hole(arg.isEmpty ? "1-1" : arg)); play?.autoSol = true
+        case "soak": soak = true; go(.hole(arg.isEmpty ? "1-1" : arg))
         case "shop": go(.shop)
         default: break
         }

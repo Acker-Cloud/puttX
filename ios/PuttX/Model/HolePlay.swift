@@ -229,7 +229,8 @@ final class HolePlay {
     private(set) var banner = true
     func skipIntro() { intro = nil; banner = false }
     /// `-route done:1-1`, for the finish's screenshot: the solver's putts, each when the ball is the player's
-    @ObservationIgnored var autoSol = false
+    /// no intro: the solver's putts are timed from the hole's first moment, movers and all
+    @ObservationIgnored var autoSol = false { didSet { if autoSol { skipIntroFlight = true } } }
 
     func start() {
         // both engines up before the first putt, off the main thread, so the strike never waits on them
@@ -328,9 +329,10 @@ final class HolePlay {
         ambience(dt)
         stepBeat(dt)
         if let t = intro { intro = t + dt < HolePlay.introLength ? t + dt : nil; if intro == nil { banner = false } }
-        if autoSol && phase == .aim && intro == nil && round.strokes < hole.data.sol.count {
-            let s = hole.data.sol[round.strokes]
-            if time >= (s.count > 2 ? s[2] : 0) { putt(angle: s[0], power: s[1]) }
+        // a putt the movers turned away: the last one again until the stroke cap drops the ball in
+        if autoSol && phase == .aim && intro == nil && !hole.data.sol.isEmpty {
+            let s = hole.data.sol[min(round.strokes, hole.data.sol.count - 1)]
+            if time >= (s.count > 2 ? s[2] : 0) { skipIntro(); putt(angle: s[0], power: s[1]) }
         }
         if phase == .replay { time += dt; stepReplay(dt); return }
         if phase == .auto || phase == .sinking {
