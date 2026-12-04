@@ -16,7 +16,7 @@ struct HoleView: View {
             let lefty = app.progress.hand == "L"
             // the course fits the room the controls leave: the top bar above, the pad's column on the
             // player's side, the aim buttons below
-            let pad = st.s(18 + 120 + 22), view = TopView(hole: play.hole, size: geo.size, top: st.s(130), bottom: st.s(124),
+            let pad = st.s(24 + 120 + 22), view = TopView(hole: play.hole, size: geo.size, top: st.s(130), bottom: st.s(124),
                                                          left: lefty ? pad : st.s(24), right: lefty ? st.s(24) : pad)
             ZStack(alignment: .topLeading) {
                 Color(hex: play.look.ground ?? play.look.skirt).ignoresSafeArea()
@@ -51,20 +51,13 @@ struct HoleView: View {
                 if padUp {
                     SwingPad(play: play, feel: app.feel)
                         .frame(width: st.s(120), height: st.s(360))
-                        .position(x: lefty ? st.s(18 + 60) : geo.size.width - st.s(18 + 60), y: geo.size.height - st.s(18 + 180))
+                        .position(x: lefty ? st.s(24 + 60) : geo.size.width - st.s(24 + 60), y: geo.size.height - st.s(24 + 180))
                         .transition(.opacity)
                 }
                 if aimUp {
-                    HStack(spacing: st.s(16)) {
-                        AimButton(symbol: "chevron.left", label: "aim left") { if play.phase == .aim { play.aim += $0 } }
-                        AimButton(symbol: "chevron.right", label: "aim right") { if play.phase == .aim { play.aim -= $0 } }
-                    }
-                    .position(x: lefty ? geo.size.width - st.s(24 + 96) : st.s(24 + 96), y: geo.size.height - st.s(24 + 44))
-                    .transition(.opacity)
-                    Button { play.overview.toggle() } label: { HudIconView(icon: .eye).frame(width: st.s(52), height: st.s(52)) }
-                        .buttonStyle(ToyButtonStyle(kind: play.overview ? .yellow : .plain))
-                        .accessibilityLabel("overview")
-                        .position(x: lefty ? geo.size.width - st.s(24 + 44) : st.s(24 + 44), y: geo.size.height - st.s(128 + 44))
+                    aimControls(lefty: lefty)
+                        .padding(lefty ? .trailing : .leading, st.s(24)).padding(.bottom, st.s(24))
+                        .frame(width: geo.size.width, height: geo.size.height, alignment: lefty ? .bottomTrailing : .bottomLeading)
                         .transition(.opacity)
                 }
                 if padUp, let shot = play.lastStroke {
@@ -77,27 +70,39 @@ struct HoleView: View {
                 // has its own way home and shows the score against par
                 let doneUp = app.party == nil && play.phase == .done && play.record != nil
                 if !doneUp {
-                Button { app.go(.map(Catalog.course(of: play.hole.key))) } label: { HudIconView(icon: .home).frame(width: st.s(48), height: st.s(48)) }
-                    .buttonStyle(ToyButtonStyle())
-                    .accessibilityLabel("map")
-                    .position(x: st.s(24 + 44), y: st.s(24 + 44))
-                // the hole and its par in one plate tucked beside home, so the top middle (where the cup
-                // usually is) stays clear
-                HStack(spacing: st.s(10)) {
-                    HudIconView(icon: .hole).frame(width: st.s(40), height: st.s(40))
-                    Text("\(Catalog.number(of: play.hole.key))").font(Toy.font(38, st)).foregroundStyle(Toy.inkStrong)
-                    Rectangle().fill(Toy.surfaceLine).frame(width: st.s(3), height: st.s(36))
-                    HudIconView(icon: .par).frame(width: st.s(40), height: st.s(40))
-                    Text("\(play.hole.par)").font(Toy.font(38, st)).foregroundStyle(Toy.inkStrong)
+                // home and the hole and its par as one flush bar, so the top middle (where the cup usually
+                // is) stays clear
+                HStack(spacing: 0) {
+                    Button { app.go(.map(Catalog.course(of: play.hole.key))) } label: { HudIconView(icon: .home).frame(width: st.s(48), height: st.s(48)) }
+                        .buttonStyle(SegmentStyle())
+                        .accessibilityLabel("map")
+                    Seam()
+                    HStack(spacing: st.s(10)) {
+                        HudIconView(icon: .hole).frame(width: st.s(40), height: st.s(40))
+                        Text("\(Catalog.number(of: play.hole.key))").font(Toy.font(38, st)).foregroundStyle(Toy.inkStrong)
+                        Rectangle().fill(Toy.surfaceLine).frame(width: st.s(3), height: st.s(36))
+                        HudIconView(icon: .par).frame(width: st.s(40), height: st.s(40))
+                        Text("\(play.hole.par)").font(Toy.font(38, st)).foregroundStyle(Toy.inkStrong)
+                    }
+                    .padding(.leading, st.s(12)).padding(.trailing, st.s(18))
+                    .accessibilityElement(children: .ignore).accessibilityLabel("hole \(Catalog.number(of: play.hole.key)), par \(play.hole.par)")
                 }
-                .padding(.leading, st.s(12)).padding(.trailing, st.s(18)).frame(height: st.s(68))
-                .toyCard(st, radius: Toy.rLg)
+                .frame(height: st.s(Toy.hud))
+                .hudGroup(st)
                 .fixedSize()
-                .position(x: st.s(128) + hudPlateW / 2, y: st.s(30 + 34))
-                .accessibilityElement(children: .ignore).accessibilityLabel("hole \(Catalog.number(of: play.hole.key)), par \(play.hole.par)")
-                HudChip(icon: .strokes, value: "\(min(play.round.strokes, Scoring.cap(play.hole)))").fixedSize()
-                    .position(x: geo.size.width - st.s(24 + 66), y: st.s(30 + 38))
-                    .accessibilityLabel("\(play.round.strokes) strokes")
+                .padding([.leading, .top], st.s(24))
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                HStack(spacing: st.s(10)) {
+                    HudIconView(icon: .strokes).frame(width: st.s(48), height: st.s(48))
+                    Text("\(min(play.round.strokes, Scoring.cap(play.hole)))").font(Toy.font(44, st)).foregroundStyle(Toy.inkStrong)
+                }
+                .padding(.leading, st.s(14)).padding(.trailing, st.s(22))
+                .frame(height: st.s(Toy.hud))
+                .hudGroup(st)
+                .fixedSize()
+                .padding([.trailing, .top], st.s(24))
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .topTrailing)
+                .accessibilityElement(children: .ignore).accessibilityLabel("\(play.round.strokes) strokes")
                 }
                 // the mode chip: practice (a target), the hole of the day (a calendar, with today's best)
                 if app.party == nil && !doneUp && (play.practice || play.daily != nil) {
@@ -110,21 +115,6 @@ struct HoleView: View {
                     .fixedSize()
                     .position(x: geo.size.width - st.s(24 + 132 + 16 + (play.canTakeBack ? 104 : 0) + 50), y: st.s(30 + 38))
                     .accessibilityElement(children: .ignore).accessibilityLabel(play.practice ? "practice" : "hole of the day")
-                }
-                // the slope read, and in practice the guide
-                if aimUp {
-                    Button { play.reading.toggle() } label: { ReadGlyph().frame(width: st.s(56), height: st.s(56)) }
-                        .buttonStyle(ToyButtonStyle(kind: play.reading ? .go : .plain))
-                        .accessibilityLabel("read the slope").accessibilityAddTraits(play.reading ? .isSelected : [])
-                        .position(x: lefty ? geo.size.width - st.s(24 + 44) : st.s(24 + 44), y: geo.size.height - st.s(232 + 44))
-                }
-                if play.canGuide {
-                    Button { play.showGuide() } label: { GuideGlyph().frame(width: st.s(56), height: st.s(56)) }
-                        .buttonStyle(ToyButtonStyle())
-                        .accessibilityLabel("show me the line")
-                        // on a short stage the column would reach the top bar: the guide sits beside the read
-                        .position(x: lefty ? geo.size.width - st.s(24 + 44 + (st.h < 600 ? 104 : 0)) : st.s(24 + 44 + (st.h < 600 ? 104 : 0)),
-                                  y: geo.size.height - st.s((st.h < 600 ? 232 : 336) + 44))
                 }
                 // the mulligan: the last putt back, for a token
                 if play.canTakeBack && play.phase == .aim && play.intro == nil && (play.practice || app.progress.mulligans > 0) {
@@ -150,7 +140,7 @@ struct HoleView: View {
                     ReplayTag().frame(width: st.s(120), height: st.s(76)).position(x: geo.size.width / 2, y: st.s(24 + 38)).allowsHitTesting(false)
                 }
                 if app.party != nil {
-                    PartyChip(p: app.party!.player).position(x: st.s(128) + hudPlateW + st.s(16 + 50), y: st.s(30 + 38))
+                    PartyChip(p: app.party!.player).position(x: st.s(24 + Toy.hud + 2) + hudPlateW + st.s(16 + 50), y: st.s(24 + Toy.hud / 2))
                     PartyOverlay(key: play.hole.key).frame(width: geo.size.width, height: geo.size.height)
                 } else if play.phase == .done, let rec = play.record { DoneCard(play: play, rec: rec).frame(width: geo.size.width, height: geo.size.height) }
             }
@@ -169,6 +159,40 @@ struct HoleView: View {
 
     /// the hole and par plate's width, roughly: room for two numerals a side
     private var hudPlateW: CGFloat { st.s(12 + 40 + 10 + 48 + 10 + 3 + 10 + 40 + 10 + 24 + 18) }
+
+    /// the aim controls in the corner across from the pad: a flush column (the guide in practice, the
+    /// slope read, the overview) over a flush left/right pair, both on one edge
+    @ViewBuilder private func aimControls(lefty: Bool) -> some View {
+        // on a short stage a column of three would reach the top bar: the guide sits beside the column
+        let short = st.h < 600, guide = play.canGuide
+        let guideButton = Button { play.showGuide() } label: { GuideGlyph().frame(width: st.s(56), height: st.s(56)) }
+            .buttonStyle(SegmentStyle()).accessibilityLabel("show me the line")
+        VStack(alignment: lefty ? .trailing : .leading, spacing: st.s(16)) {
+            HStack(alignment: .top, spacing: st.s(16)) {
+                if lefty && short && guide { guideButton.hudGroup(st) }
+                VStack(spacing: 0) {
+                    if guide && !short { guideButton; Seam(across: true) }
+                    Button { play.reading.toggle() } label: { ReadGlyph().frame(width: st.s(56), height: st.s(56)) }
+                        .buttonStyle(SegmentStyle(kind: play.reading ? .go : .plain))
+                        .accessibilityLabel("read the slope").accessibilityAddTraits(play.reading ? .isSelected : [])
+                    Seam(across: true)
+                    Button { play.overview.toggle() } label: { HudIconView(icon: .eye).frame(width: st.s(52), height: st.s(52)) }
+                        .buttonStyle(SegmentStyle(kind: play.overview ? .yellow : .plain))
+                        .accessibilityLabel("overview")
+                }
+                .fixedSize()
+                .hudGroup(st)
+                if !lefty && short && guide { guideButton.hudGroup(st) }
+            }
+            HStack(spacing: 0) {
+                AimButton(symbol: "chevron.left", label: "aim left") { if play.phase == .aim { play.aim += $0 } }
+                Seam()
+                AimButton(symbol: "chevron.right", label: "aim right") { if play.phase == .aim { play.aim -= $0 } }
+            }
+            .fixedSize()
+            .hudGroup(st)
+        }
+    }
 
     private var hud: some View {
         HStack(spacing: st.s(14)) {
@@ -419,7 +443,7 @@ struct SwingPad: View {
     @State private var voPower = 0.4
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: st.s(Toy.rXl), style: .continuous), swinging = !samples.isEmpty
+        let shape = RoundedRectangle(cornerRadius: st.s(Toy.rHud), style: .continuous), swinging = !samples.isEmpty
         GeometryReader { g in
             Canvas { ctx, size in drawPath(ctx, size) }
                 .background(shape.fill(Toy.surface))
@@ -557,12 +581,15 @@ struct TeeSign: View {
 
 /// an aim arrow: a tap nudges a quarter degree; held, it keeps turning, faster the longer it is held
 struct AimButton: View {
+    @Environment(\.stage) private var st
     let symbol: String
     let label: String
     let turn: (Double) -> Void
     @State private var timer: Timer?
     var body: some View {
-        IconButton(symbol: symbol, label: label) {}
+        Button {} label: { Image(systemName: symbol).font(.system(size: st.s(38), weight: .black, design: .rounded)) }
+            .buttonStyle(SegmentStyle())
+            .accessibilityLabel(label)
             .simultaneousGesture(DragGesture(minimumDistance: 0)
                 .onChanged { _ in
                     guard timer == nil else { return }

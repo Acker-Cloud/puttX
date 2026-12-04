@@ -25,6 +25,9 @@ enum Toy {
     static let shadow = Color.black
     static let scrim = Color(hex: "#05060a").opacity(0.62)
     static let rSm: CGFloat = 16, rMd: CGFloat = 22, rLg: CGFloat = 30, rXl: CGFloat = 38
+    /// the in-play HUD's one size and one radius: every control an 88 stage px square, every group of
+    /// them one plate with this radius outside and square seams within
+    static let hud: CGFloat = 88, rHud: CGFloat = rMd
 
     /// brushed gunmetal, lit from above
     static let metal = AnyShapeStyle(LinearGradient(colors: [Color(hex: "#555b66"), Color(hex: "#363a43"), Color(hex: "#24272e")], startPoint: .top, endPoint: .bottom))
@@ -73,7 +76,43 @@ struct ToyButtonStyle: ButtonStyle {
     }
 }
 
+/// One square of a HUD group (`hudGroup`): no plate, rim or shadow of its own, so squares sit flush;
+/// the face darkens as it goes down.
+struct SegmentStyle: ButtonStyle {
+    var kind: ToyKind = .plain
+    @Environment(\.stage) private var st
+    func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed
+        configuration.label
+            .font(Toy.font(40, st))
+            .foregroundStyle(kind.ink)
+            .frame(width: st.s(Toy.hud), height: st.s(Toy.hud))
+            .background(ZStack { Rectangle().fill(kind.fill); if pressed { Rectangle().fill(.black.opacity(0.28)) } })
+            .contentShape(Rectangle())
+            .onChange(of: pressed) { _, down in if down { SFX.tap(); Haptics.tap() } }
+    }
+}
+
+/// the hairline between two flush squares of a HUD group
+struct Seam: View {
+    @Environment(\.stage) private var st
+    var across = false
+    var body: some View {
+        Rectangle().fill(Toy.surfaceLine).frame(width: across ? nil : st.s(2), height: across ? st.s(2) : nil)
+    }
+}
+
 extension View {
+    /// a HUD group: one plate, one rim, one flat shadow round squares that sit flush
+    func hudGroup(_ st: StageMetrics) -> some View {
+        let shape = RoundedRectangle(cornerRadius: st.s(Toy.rHud), style: .continuous)
+        return background(Toy.metal)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(Toy.surfaceLine, lineWidth: st.s(4)))
+            .background(shape.fill(Toy.surfaceDown).offset(y: st.s(6)))
+            .compositingGroup().shadow(color: .black.opacity(0.3), radius: st.s(8), y: st.s(8))
+    }
+
     /// a cream card with a rim and a flat shadow
     func toyCard(_ st: StageMetrics, radius: CGFloat = Toy.rLg, fill: Color = Toy.surface) -> some View {
         let shape = RoundedRectangle(cornerRadius: st.s(radius), style: .continuous)
