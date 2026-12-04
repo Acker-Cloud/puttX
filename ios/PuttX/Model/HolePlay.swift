@@ -228,6 +228,8 @@ final class HolePlay {
     /// the tee sign (hole, par, map) shows while the hole introduces itself
     private(set) var banner = true
     func skipIntro() { intro = nil; banner = false }
+    /// `-route done:1-1`, for the finish's screenshot: the solver's putts, each when the ball is the player's
+    @ObservationIgnored var autoSol = false
 
     func start() {
         // both engines up before the first putt, off the main thread, so the strike never waits on them
@@ -326,6 +328,10 @@ final class HolePlay {
         ambience(dt)
         stepBeat(dt)
         if let t = intro { intro = t + dt < HolePlay.introLength ? t + dt : nil; if intro == nil { banner = false } }
+        if autoSol && phase == .aim && intro == nil && round.strokes < hole.data.sol.count {
+            let s = hole.data.sol[round.strokes]
+            if time >= (s.count > 2 ? s[2] : 0) { putt(angle: s[0], power: s[1]) }
+        }
         if phase == .replay { time += dt; stepReplay(dt); return }
         if phase == .auto || phase == .sinking {
             time += dt   // the movers keep turning
