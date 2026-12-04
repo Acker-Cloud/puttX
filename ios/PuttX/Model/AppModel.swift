@@ -215,7 +215,7 @@ final class AppModel {
     /// which hand putts: the swing pad and the aim buttons swap sides
     func setHand(_ h: String) { progress.hand = h == "L" ? "L" : "R"; save() }
 
-    /// `-route map:5` / `-route hole:5-3` / `-route card:1`, and `-demo` for a profile with every course
+    /// `-route map:5` / `-route hole:5-3` / `-route done:5-3` (the solver plays it in) / `-route card:1`, and `-demo` for a profile with every course
     /// played: how CI takes a screenshot of every scene (the web's ?hole= and ?map)
     private func applyLaunchArguments() {
         let args = ProcessInfo.processInfo.arguments
@@ -242,6 +242,7 @@ final class AppModel {
         case "map": go(.map(Int(arg) ?? 1))
         case "hole": go(.hole(arg.isEmpty ? "1-1" : arg))
         case "card": go(.card(Int(arg) ?? 1))
+        case "done": go(.hole(arg.isEmpty ? "1-1" : arg)); play?.autoSol = true
         case "shop": go(.shop)
         default: break
         }

@@ -73,7 +73,10 @@ struct HoleView: View {
                         .position(x: geo.size.width / 2, y: geo.size.height - st.s(20 + 42))
                         .allowsHitTesting(false)
                 }
-                // the top: home, the hole, par; the strokes on the right
+                // the top: home, the hole, par; the strokes on the right. Gone under the done card, which
+                // has its own way home and shows the score against par
+                let doneUp = app.party == nil && play.phase == .done && play.record != nil
+                if !doneUp {
                 Button { app.go(.map(Catalog.course(of: play.hole.key))) } label: { HudIconView(icon: .home).frame(width: st.s(48), height: st.s(48)) }
                     .buttonStyle(ToyButtonStyle())
                     .accessibilityLabel("map")
@@ -95,8 +98,9 @@ struct HoleView: View {
                 HudChip(icon: .strokes, value: "\(min(play.round.strokes, Scoring.cap(play.hole)))").fixedSize()
                     .position(x: geo.size.width - st.s(24 + 66), y: st.s(30 + 38))
                     .accessibilityLabel("\(play.round.strokes) strokes")
+                }
                 // the mode chip: practice (a target), the hole of the day (a calendar, with today's best)
-                if app.party == nil && (play.practice || play.daily != nil) {
+                if app.party == nil && !doneUp && (play.practice || play.daily != nil) {
                     let best = play.daily != nil && app.progress.daily?.d == play.daily ? app.progress.daily?.best : nil
                     HStack(spacing: st.s(6)) {
                         ExtraIconView(icon: play.practice ? .target : .calendar).frame(width: st.s(46), height: st.s(46))
@@ -317,31 +321,33 @@ struct DoneCard: View {
         let score = play.round.score ?? 0, stars = Scoring.stars(score, play.hole.par), diff = score - play.hole.par
         GeometryReader { geo in
             ZStack {
-                Toy.scrim.ignoresSafeArea()
-                card(score: score, stars: stars, diff: diff)
-                    .position(x: geo.size.width / 2, y: geo.size.height / 2)
-                // the way on, where a thumb rests: home bottom left, next bottom right, apart from the card
-                Button { app.go(.map(Catalog.course(of: play.hole.key))) } label: { HudIconView(icon: .home).frame(width: st.s(48), height: st.s(48)) }
-                    .buttonStyle(ToyButtonStyle()).accessibilityLabel("map")
-                    .position(x: st.s(24 + 44), y: geo.size.height - st.s(24 + 44))
-                    .popIn(0.35)
-                Button { app.go(play.daily != nil ? app.afterDaily(play.hole.key) : app.next(after: play.hole.key)) } label: {
-                    HStack(spacing: st.s(2)) {
-                        Image(systemName: "play.fill").font(.system(size: st.s(46), weight: .black, design: .rounded))
-                        Image(systemName: "chevron.right").font(.system(size: st.s(34), weight: .black, design: .rounded))
+                // a light dim: the hole stays readable round the card
+                Toy.scrim.opacity(0.55).ignoresSafeArea()
+                VStack(spacing: st.s(40)) {
+                    card(score: score, stars: stars, diff: diff)
+                    // the way on, in one row under the card: home, again, and next the big one
+                    HStack(alignment: .bottom, spacing: st.s(24)) {
+                        Button { app.go(.map(Catalog.course(of: play.hole.key))) } label: { HudIconView(icon: .home).frame(width: st.s(48), height: st.s(48)) }
+                            .buttonStyle(ToyButtonStyle()).accessibilityLabel("map")
+                            .popIn(0.35)
+                        IconButton(symbol: "arrow.counterclockwise", label: "play again") { app.retry(play) }
+                            .popIn(0.4)
+                        Button { app.go(play.daily != nil ? app.afterDaily(play.hole.key) : app.next(after: play.hole.key)) } label: {
+                            Image(systemName: "chevron.right").font(.system(size: st.s(50), weight: .black, design: .rounded))
+                        }
+                        .buttonStyle(ToyButtonStyle(kind: .go, radius: Toy.rLg, size: CGSize(width: 184, height: 112)))
+                        .accessibilityLabel("next")
+                        .popIn(0.45)
                     }
                 }
-                .buttonStyle(ToyButtonStyle(kind: .go, radius: Toy.rLg, size: CGSize(width: 184, height: 112)))
-                .accessibilityLabel("next")
-                .position(x: geo.size.width - st.s(24 + 92), y: geo.size.height - st.s(24 + 56))
-                .popIn(0.45)
+                .position(x: geo.size.width / 2, y: geo.size.height / 2)
             }
         }
         .accessibilityElement(children: .contain)
     }
 
     private func card(score: Int, stars: Int, diff: Int) -> some View {
-        // one plate in a row: the stars over the score against par, the hole's goals, and redo at the end,
+        // one plate in a row: the stars over the score against par, then the hole's goals,
         // so it sits low and narrow and the hole stays in view round it
         HStack(spacing: st.s(26)) {
             VStack(spacing: st.s(6)) {
@@ -370,10 +376,8 @@ struct DoneCard: View {
                 Rectangle().fill(Toy.steel).frame(width: st.s(3), height: st.s(120))
                 GoalsRow(all: g.all, fresh: g.fresh)
             }
-            Rectangle().fill(Toy.steel).frame(width: st.s(3), height: st.s(120))
-            IconButton(symbol: "arrow.counterclockwise", label: "play again") { app.retry(play) }
         }
-        .padding(.leading, st.s(40)).padding(.trailing, st.s(30)).padding(.vertical, st.s(22))
+        .padding(.horizontal, st.s(40)).padding(.vertical, st.s(22))
         .fixedSize()
         .background(Dots())
         .toyCard(st, radius: Toy.rXl)
