@@ -25,7 +25,9 @@ public struct PuttRun: Sendable {
         hole = h; ball = Ball(h, from.x, from.z); ball.launch(angle, power); t = t0
     }
     /// a resting ball a mover is pushing: no strike, it just runs until it settles again
-    public init(drift h: Hole, at: Vec2, t0: Double) { hole = h; ball = Ball(h, at.x, at.z); t = t0 }
+    public init(drift h: Hole, at: Vec2, t0: Double) { hole = h; ball = Ball(h, at.x, at.z); t = t0; drift = true }
+    /// a drift, and how many steps a mover has gone on leaning on the stopped ball
+    private var drift = false, hold = 0
 
     /// one step; the result once the putt has ended
     @discardableResult
@@ -33,6 +35,8 @@ public struct PuttRun: Sendable {
         if let r = result { return r }
         var end = hole.step(&ball, t)
         t += Sim.SIM_DT
+        // a mover still leaning on the ball is one push, not a stutter of pushes: the drift ends once it has let go (or after 1.5 s of leaning)
+        if end == .stop && drift { hold += 1; if hold < 360 && hole.moverTouch(ball, t, pad: 0.03) { return nil } }
         if end == nil { steps += 1; if Double(steps) * Sim.SIM_DT > Sim.MAX_SIM_T { end = .timeout } }
         guard let e = end else { return nil }
         let p = e == .stop ? hole.restSpot(ball.x, ball.z) : Vec2(ball.x, ball.z)
@@ -53,11 +57,54 @@ extension Hole {
         while true { if let r = run.step() { return r } }
     }
 
+    /// the same rule for the moving parts: a ball that stops where a mover will come through is placed
+    /// clear of it, at the nearest fair spot outside every sweep (up to SWEEP_REACH away, no wall, cliff
+    /// or water in between). Only a sweep too wide to step out of keeps the ball, and there the mover
+    /// knocks it (a drift).
+    public func sweepRelief(_ x: Double, _ z: Double) -> Vec2 {
+        if !inSweep(x, z, Sim.SWEEP_PAD) { return Vec2(x, z) }
+        let y0 = groundH(x, z)
+        func cross(_ ax: Double, _ az: Double, _ bx: Double, _ bz: Double, _ px: Double, _ pz: Double) -> Double { (bx - ax) * (pz - az) - (bz - az) * (px - ax) }
+        func fair(_ tx: Double, _ tz: Double, _ d: Double) -> Bool {
+            if !onFloor(tx, tz) || inSweep(tx, tz, Sim.SWEEP_PAD + 0.01) { return false }
+            let zn = zoneAt(tx, tz), gg = groundGrad(tx, tz)
+            if zn?.surf == .water || abs(groundH(tx, tz) - y0) > 0.02 + 0.3 * d || hyp(gg.0, gg.1) * Sim.ROLL > Sim.STATIC_MU { return false }
+            if hyp(tx - cup.x, tz - cup.z) < Sim.DISH_R || data.tubes.contains(where: { hyp(tx - $0.a.x, tz - $0.a.z) < Sim.TUBE_R + Sim.BALL_R + 0.03 }) { return false }
+            if data.posts.contains(where: { hyp(tx - $0.x, tz - $0.z) < $0.r + Sim.BALL_R + Sim.RELIEF_GAP * 1.5 }) { return false }
+            for sg in segs {
+                let p = closestOnSeg(sg.ax, sg.az, sg.bx, sg.bz, tx, tz)
+                if hyp(tx - p.0, tz - p.1) < Sim.WALL_HALF + Sim.BALL_R + Sim.RELIEF_GAP * 1.5 { return false }
+                // never across a wall
+                if cross(x, z, tx, tz, sg.ax, sg.az) * cross(x, z, tx, tz, sg.bx, sg.bz) < 0 && cross(sg.ax, sg.az, sg.bx, sg.bz, x, z) * cross(sg.ax, sg.az, sg.bx, sg.bz, tx, tz) < 0 { return false }
+            }
+            // nor up or down a cliff, nor over a gap or water, on the way there
+            let n = Int((d / 0.05).rounded(.up))
+            var py = y0, k = 1
+            while k <= n {
+                let qx = x + (tx - x) * Double(k) / Double(n), qz = z + (tz - z) * Double(k) / Double(n), qy = groundH(qx, qz), qn = zoneAt(qx, qz)
+                if !onFloor(qx, qz) || qn?.surf == .water || abs(qy - py) > Sim.STEP_MAX { return false }
+                py = qy; k += 1
+            }
+            return true
+        }
+        var r = Sim.SWEEP_RING
+        while r <= Sim.SWEEP_REACH + 1e-9 {
+            for i in 0..<Sim.SWEEP_DIRS {
+                let a = Double(i) * 2 * Double.pi / Double(Sim.SWEEP_DIRS), tx = x + dsin(a) * r, tz = z + dcos(a) * r
+                if fair(tx, tz, r) { return Vec2(tx, tz) }
+            }
+            r += Sim.SWEEP_RING
+        }
+        return Vec2(x, z)
+    }
+
     /// the real rule for a ball against the border (WMF, PPA, BMGA): placed out from the wall, square to it
-    public func restSpot(_ x: Double, _ z: Double) -> Vec2 {
+    public func restSpot(_ x0: Double, _ z0: Double) -> Vec2 {
+        let clear = data.movers.isEmpty ? Vec2(x0, z0) : sweepRelief(x0, z0), x = clear.x, z = clear.z
         let y0 = groundH(x, z)
         let edge = Sim.RELIEF_GAP * 1.5
         func fair(_ tx: Double, _ tz: Double) -> Bool {
+            if inSweep(tx, tz, Sim.SWEEP_PAD) { return false }
             let zn = zoneAt(tx, tz), gg = groundGrad(tx, tz)
             if !onFloor(tx, tz) || zn?.surf == .water || abs(groundH(tx, tz) - y0) > 0.02 || hyp(gg.0, gg.1) * Sim.ROLL > Sim.STATIC_MU { return false }
             if hyp(tx - cup.x, tz - cup.z) < Sim.DISH_R || data.tubes.contains(where: { hyp(tx - $0.a.x, tz - $0.a.z) < Sim.TUBE_R + Sim.BALL_R + 0.03 }) { return false }

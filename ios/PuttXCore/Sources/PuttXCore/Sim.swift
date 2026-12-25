@@ -35,6 +35,12 @@ public enum Sim {
     public static let WALL_TOP = 0.15, WALL_HALF = 0.05
     static let WALL_E = 0.8, WALL_MU = 0.18
     static let POST_E = 0.65, MOVER_E = 0.8, HOP_V = 0.25
+    /// a mover is this tall (a sliding disc: its own diameter). A flying ball that comes down on top of a
+    /// wall, a post or a mover bounces off the top (TOP_E) and, if it has no way on, is shouldered off
+    /// (TOP_SHOVE m/s). A mover that hits a ball within PINCH_N steps of a wall or a post, from the
+    /// other side (the two pushes oppose), is squeezing it: that knock adds no speed.
+    static let MOVER_TOP = 0.22, TOP_E = 0.4, TOP_SHOVE = 0.4
+    static let PINCH_N = 24
     static let STEP_MAX = 0.03
     static let CLIFF_E = 0.45
     static let BOUNCE_VY = 0.75
@@ -45,6 +51,10 @@ public enum Sim {
     static let TUBE_T = 0.45
     static let DRAIN_FLAT = CUP_R + 0.07
     static let RELIEF_GAP = 0.025, RELIEF_TO = 0.12
+    /// relief from the moving parts: a ball that stops in a mover's sweep is placed clear of it
+    public static let SWEEP_PAD = BALL_R + 0.03
+    static let SWEEP_REACH = 1.0, SWEEP_RING = 0.03
+    static let SWEEP_DIRS = 24
 }
 
 // MARK: helpers
@@ -81,6 +91,11 @@ extension Hole {
         if d >= Sim.DISH_R { return (0, 0) }
         let u = d / Sim.DISH_R, w = 1 - u * u
         return (-Sim.DISH_D * w * w, 4 * Sim.DISH_D * u * w / Sim.DISH_R)
+    }
+    /// the height a gate or a disc stands at when it is at (x, z): its floor's, kept where its travel runs past the floor's edge
+    public func moverFoot(_ m: Mover, _ x: Double, _ z: Double) -> Double {
+        if let foot = m.foot, !onFloor(x, z) { return foot }
+        return groundH(x, z)
     }
     public func groundH(_ x: Double, _ z: Double) -> Double {
         var y = baseAt(x, z).0
@@ -126,6 +141,10 @@ public struct Ball: Sendable {
     public var slide = false, air = false
     public var tube: (def: Tube, t: Double, v: Double)?
     public var still = 0.0
+    /// steps left in which a mover's knock counts as a squeeze (a wall or a post was hit just now)
+    public var pin = 0
+    /// the way that wall or post pushed the ball (a unit normal)
+    public var pnx = 0.0, pnz = 0.0
     public var hits: [Hit] = []
     public init(_ h: Hole, _ x: Double, _ z: Double) { self.x = x; self.z = z; y = h.groundH(x, z) }
 }
@@ -200,46 +219,147 @@ func hitCircle(_ b: inout Ball, _ cx: Double, _ cz: Double, _ cr: Double, _ e: D
     return bounce(&b, nx, nz, e, svx, svz)
 }
 
+/// a flying ball beside a thing that stands on the ground (a wall, a post, a mover) with its foot at
+/// `base` and its top at `top`. 1: the ball is clear of it, over its top or already below its foot
+/// (off a deck, down a bowl). 2: it came down through the top this step. 0: they meet side on.
+@inline(__always) func airPass(_ b: Ball, _ base: Double, _ top: Double) -> Int {
+    if b.y > top || b.y + 2 * Sim.BALL_R < base { return 1 }
+    return b.vy <= 0 && b.y - b.vy * Sim.SIM_DT >= top - 1e-6 ? 2 : 0
+}
+/// the ball came down on top of the thing: it bounces off the top and keeps its way, or is shouldered
+/// off the side it is nearer if it has none, instead of being snapped out sideways through the thing.
+/// (nx, nz), of length d, runs from the thing's middle to the ball. Returns how hard it landed.
+func landOnTop(_ b: inout Ball, _ top: Double, _ nx0: Double, _ nz0: Double, _ d0: Double) -> Double {
+    let v = -b.vy
+    b.y = top; b.vy = v * Sim.TOP_E
+    if hyp(b.vx, b.vz) < Sim.TOP_SHOVE {
+        var nx = nx0, nz = nz0, d = d0
+        if d < 1e-9 { nx = 1; nz = 0; d = 1 }
+        b.vx = nx / d * Sim.TOP_SHOVE; b.vz = nz / d * Sim.TOP_SHOVE
+    }
+    return v
+}
+
+extension Mover {
+    /// a mover's sweep is everything it ever covers. This is how far (x, z) is from it: negative inside.
+    public func sweepGap(_ x: Double, _ z: Double) -> Double {
+        switch kind {
+        case .spin: return hyp(x - self.x!, z - self.z!) - len! - Sim.WALL_HALF
+        case .slide: let p = closestOnSeg(ax!, az!, bx!, bz!, x, z); return hyp(x - p.0, z - p.1) - r!
+        case .gate:
+            // the bar's centre line sweeps the parallelogram between its two ends at A and at B
+            let a = (ang ?? 0) * Double.pi / 180, dx = dsin(a) * len!, dz = dcos(a) * len!
+            let quad = [Vec2(ax! - dx, az! - dz), Vec2(ax! + dx, az! + dz), Vec2(bx! + dx, bz! + dz), Vec2(bx! - dx, bz! - dz)]
+            if Poly(quad).contains(x, z) { return -Sim.WALL_HALF }
+            var d = Double.infinity
+            for i in 0..<4 { let q = quad[i], r = quad[(i + 1) % 4], p = closestOnSeg(q.x, q.z, r.x, r.z, x, z); d = Swift.min(d, hyp(x - p.0, z - p.1)) }
+            return d - Sim.WALL_HALF
+        }
+    }
+}
+
 extension Hole {
-    /// does any mover touch a ball at rest here at time t (the play layer's drift check)
-    public func moverTouch(_ b: Ball, _ t: Double) -> Bool {
+    /// does any mover touch a ball at rest here at time t (the play layer's drift check); `pad` widens the reach
+    public func moverTouch(_ b: Ball, _ t: Double, pad: Double = 0) -> Bool {
         for m in data.movers {
             let s = m.state(at: t)
             if !s.bars.isEmpty {
-                for g in s.bars { let p = closestOnSeg(g.ax, g.az, g.bx, g.bz, b.x, b.z); if hyp(b.x - p.0, b.z - p.1) < Sim.BALL_R + Sim.WALL_HALF { return true } }
-            } else if hyp(b.x - s.x, b.z - s.z) < m.r! + Sim.BALL_R { return true }
+                for g in s.bars { let p = closestOnSeg(g.ax, g.az, g.bx, g.bz, b.x, b.z); if hyp(b.x - p.0, b.z - p.1) < Sim.BALL_R + Sim.WALL_HALF + pad { return true } }
+            } else if hyp(b.x - s.x, b.z - s.z) < m.r! + Sim.BALL_R + pad { return true }
         }
         return false
     }
+    /// is (x, z) within `pad` of anything a mover ever covers
+    public func inSweep(_ x: Double, _ z: Double, _ pad: Double) -> Bool { data.movers.contains { $0.sweepGap(x, z) < pad } }
+
     func collideAll(_ b: inout Ball, _ t: Double) {
-        let air = b.air
+        let air = b.air, s0 = hyp(b.vx, b.vz)
+        var fixed = false
         for i in 0..<segs.count {
             let bb = segBox[i]
             if b.x < bb.x0 || b.x > bb.x1 || b.z < bb.z0 || b.z > bb.z1 { continue }
-            if air && data.open && b.y > data.segTop[i][0] { continue }
-            let s = segs[i], v = hitSeg(&b, s.ax, s.az, s.bx, s.bz, Sim.WALL_E)
-            if v != 0 { b.hits.append(Hit(kind: .wall, v: v)) }
+            let s = segs[i]
+            if air && data.open {   // open holes: a flying ball can clear a wall, drop past its foot or land on it; walled holes keep it in
+                let pass = airPass(b, data.segTop[i][1], data.segTop[i][0])
+                if pass == 1 { continue }
+                if pass == 2 {
+                    let p = closestOnSeg(s.ax, s.az, s.bx, s.bz, b.x, b.z), nx = b.x - p.0, nz = b.z - p.1, d = hyp(nx, nz)
+                    if d < Sim.BALL_R + Sim.WALL_HALF { let v = landOnTop(&b, data.segTop[i][0], nx, nz, d); if v > 0.3 { b.hits.append(Hit(kind: .wall, v: v)) } }
+                    continue
+                }
+            }
+            let v = hitSeg(&b, s.ax, s.az, s.bx, s.bz, Sim.WALL_E)
+            if v != 0 {
+                b.hits.append(Hit(kind: .wall, v: v)); fixed = true
+                let p = closestOnSeg(s.ax, s.az, s.bx, s.bz, b.x, b.z); b.pnx = (b.x - p.0) / (Sim.BALL_R + Sim.WALL_HALF); b.pnz = (b.z - p.1) / (Sim.BALL_R + Sim.WALL_HALF)
+            }
         }
         for p in data.posts {
-            if air && b.y > groundH(p.x, p.z) + or(p.top, 0.22) { continue }
-            let e = or(p.e, Sim.POST_E), v = hitCircle(&b, p.x, p.z, p.r, e)
-            if v != 0 { b.hits.append(Hit(kind: e > 1 ? .bump : .post, v: v)) }
+            let e = or(p.e, Sim.POST_E)
+            if air {
+                let py = groundH(p.x, p.z), top = py + or(p.top, 0.22), pass = airPass(b, py, top)
+                if pass == 1 { continue }
+                if pass == 2 {
+                    let nx = b.x - p.x, nz = b.z - p.z, d = hyp(nx, nz)
+                    if d < p.r + Sim.BALL_R { let v = landOnTop(&b, top, nx, nz, d); if v > 0.3 { b.hits.append(Hit(kind: e > 1 ? .bump : .post, v: v)) } }
+                    continue
+                }
+            }
+            let v = hitCircle(&b, p.x, p.z, p.r, e)
+            if v != 0 { b.hits.append(Hit(kind: e > 1 ? .bump : .post, v: v)); fixed = true; b.pnx = (b.x - p.x) / (p.r + Sim.BALL_R); b.pnz = (b.z - p.z) / (p.r + Sim.BALL_R) }
         }
+        // a wall or a post pushed the ball just now (along (pnx, pnz)): a mover that pushes back against that is squeezing it
+        if fixed { b.pin = Sim.PINCH_N } else if b.pin > 0 { b.pin -= 1 }
         for m in data.movers {
             let s = m.state(at: t)
-            var v = 0.0
+            if air {
+                // it stands on its own ground, and where its bar reaches over lower or higher floor it stands on that too: the floor under the part of it nearest the ball
+                let own = m.kind == .spin ? groundH(m.x!, m.z!) : moverFoot(m, s.x, s.z)
+                var under = own
+                if m.kind != .slide {
+                    var near = Double.infinity, qx = 0.0, qz = 0.0
+                    for g in s.bars { let p = closestOnSeg(g.ax, g.az, g.bx, g.bz, b.x, b.z), d = hyp(b.x - p.0, b.z - p.1); if d < near { near = d; qx = p.0; qz = p.1 } }
+                    if onFloor(qx, qz) { under = groundH(qx, qz) }
+                }
+                let base = Swift.min(own, under), top = Swift.max(own, under) + (m.kind == .slide ? 2 * m.r! : Sim.MOVER_TOP + (m.rise ?? 0)), pass = airPass(b, base, top)
+                if pass == 1 { continue }
+                if pass == 2 {
+                    var nx = b.x - s.x, nz = b.z - s.z, d = hyp(nx, nz), reach = (m.r ?? 0) + Sim.BALL_R
+                    if !s.bars.isEmpty {
+                        d = Double.infinity; reach = Sim.BALL_R + Sim.WALL_HALF
+                        for g in s.bars { let p = closestOnSeg(g.ax, g.az, g.bx, g.bz, b.x, b.z), qx = b.x - p.0, qz = b.z - p.1, q = hyp(qx, qz); if q < d { d = q; nx = qx; nz = qz } }
+                    }
+                    if d < reach { let v = landOnTop(&b, top, nx, nz, d); if v > 0.3 { b.hits.append(Hit(kind: .mover, v: v)) } }
+                    continue
+                }
+            }
+            var v = 0.0, ms = 0.0, against = false
+            // does the mover's push, from (qx, qz) on it, oppose the wall's or the post's
+            func opposes(_ b: Ball, _ qx: Double, _ qz: Double, _ reach: Double) -> Bool { b.pin > 0 && (b.x - qx) * b.pnx + (b.z - qz) * b.pnz < -0.5 * reach }
             switch m.kind {
             case .spin:
                 for g in s.bars {
                     let p = closestOnSeg(g.ax, g.az, g.bx, g.bz, b.x, b.z), rx = p.0 - m.x!, rz = p.1 - m.z!
-                    v = Swift.max(v, hitSeg(&b, g.ax, g.az, g.bx, g.bz, Sim.MOVER_E, m.w! * rz, -m.w! * rx))
+                    let hv = hitSeg(&b, g.ax, g.az, g.bx, g.bz, Sim.MOVER_E, m.w! * rz, -m.w! * rx)   // contact point velocity = w x r
+                    if hv != 0 {
+                        v = Swift.max(v, hv); ms = Swift.max(ms, abs(m.w!) * hyp(rx, rz))
+                        let q = closestOnSeg(g.ax, g.az, g.bx, g.bz, b.x, b.z); if opposes(b, q.0, q.1, Sim.BALL_R + Sim.WALL_HALF) { against = true }
+                    }
                 }
             case .gate:
                 let g = s.bars[0]; v = hitSeg(&b, g.ax, g.az, g.bx, g.bz, Sim.MOVER_E, s.vx, s.vz)
+                if v != 0 { ms = hyp(s.vx, s.vz); let q = closestOnSeg(g.ax, g.az, g.bx, g.bz, b.x, b.z); against = opposes(b, q.0, q.1, Sim.BALL_R + Sim.WALL_HALF) }
             case .slide:
                 v = hitCircle(&b, s.x, s.z, m.r!, Sim.MOVER_E, s.vx, s.vz)
+                if v != 0 { ms = hyp(s.vx, s.vz); against = opposes(b, s.x, s.z, m.r! + Sim.BALL_R) }
             }
-            if v != 0 { b.hits.append(Hit(kind: .mover, v: v)) }
+            if v != 0 {
+                b.hits.append(Hit(kind: .mover, v: v))
+                if against {   // squeezed: the ball leaves no faster than it came or than the mover moves
+                    let s1 = hyp(b.vx, b.vz), cap = Swift.max(s0, ms)
+                    if s1 > cap { b.vx *= cap / s1; b.vz *= cap / s1 }
+                }
+            }
         }
     }
 }

@@ -98,10 +98,10 @@ struct CourseView: UIViewRepresentable {
                     e.position = SIMD3(Float(m.x!), Float(h.groundH(m.x!, m.z!)), Float(m.z!))
                     e.orientation = simd_quatf(angle: Float(s.th), axis: [0, 1, 0])
                 case .gate:
-                    e.position = SIMD3(Float(s.x), Float(h.groundH(s.x, s.z)), Float(s.z))
+                    e.position = SIMD3(Float(s.x), Float(h.moverFoot(m, s.x, s.z)), Float(s.z))
                     e.orientation = simd_quatf(angle: Float((m.ang ?? 0) * .pi / 180), axis: [0, 1, 0])
                 case .slide:
-                    e.position = SIMD3(Float(s.x), Float(h.groundH(s.x, s.z) + (m.r ?? 0)), Float(s.z))
+                    e.position = SIMD3(Float(s.x), Float(h.moverFoot(m, s.x, s.z) + (m.r ?? 0)), Float(s.z))
                     e.orientation = simd_quatf(angle: Float(t * 0.8), axis: [0, 1, 0])
                 }
             }
