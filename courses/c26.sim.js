@@ -52,13 +52,11 @@ registerWorld(26, { holes: [
     movers: [V26_ROCK(0.2, 3.1, 0.2, 5, 2.6)],
     posts: [V26_COL(0.2, 6.6), V26_COL(-0.4, 7.3)],
     zones: [{ surf: 'sand', poly: rect(-0.6, 2.75, -0.2, 5.35) }, V26_LAVA(rect(-1.8, 0, -1.2, 1.2)), V26_LAVA(rect(0.3, 7.85, 1.8, 8.2))] },
-  /* 7: the basalt windmill guards the ramp to the crater shelf (3 stages) */
-  { par: 3, sol: [[24,0.96,0],[66,0.88,0]], tee: [0, 0.5], cup: [-0.4, 7.4], shape: rect(-1.4, 0, 1.4, 8.4),
-    movers: [{ kind: 'spin', x: 0, z: 3, len: 0.75, w: 1.1, phase: 0, blades: 2, look: 'basalt' }],
-    ramps: [{ x0: -1.4, z0: 4.6, x1: 1.4, z1: 5.6, axis: 'z', h0: 0, h1: 0.25 }],
-    tiers: [{ poly: rect(-1.5, 5.6, 1.5, 8.5), h: 0.25 }],
-    bumps: [...V26_CRATER(-0.4, 7.4, 0.85)],
-    zones: [V26_LAVA(rect(-1.4, 4.6, -0.7, 5.6)), V26_MUD(rect(0.3, 6.2, 1.4, 6.7)), V26_LAVA(rect(-1.4, 8.1, 0.4, 8.4))] },
+  /* 7: the rim walk: a bare basalt mesa over the lava, no rails; bank off the one board round the corner and stop it on the pad */
+  { par: 2, sol: [[356,0.72,0]], tee: [0.2, 0.5], cup: [2.4, 3.3], aim0: 355, shape: rect(-1.6, -0.6, 4, 5.6),
+    tiers: [{ poly: rect(-0.6, -0.65, 0.6, 4.6), h: 0.3 }, { poly: rect(0.6, 2.8, 3, 4.6), h: 0.3 }],
+    inner: [[[-0.6, 3.6], [0.1, 4.09]]],
+    zones: [V26_LAVA(rect(-1.6, -0.6, -0.6, 5.6)), V26_LAVA(rect(-0.6, 4.6, 4, 5.6)), V26_LAVA(rect(0.6, -0.6, 4, 2.8)), V26_LAVA(rect(3, 2.8, 4, 4.6))] },
   /* 8: lava falls: four decks stepping down through offset gaps, a gate on the first (crazy, 4 stages) */
   { par: 4, crazy: true, sol: [[176,0.84,1.5],[190,0.97,0]], tee: [0, 0.5], cup: [-0.6, 10.4], shape: rect(-1.2, 0, 1.2, 11.2),
     inner: [[[-1.2, 2.8], [-0.35, 2.8]], [[0.35, 2.8], [1.2, 2.8]], [[-1.2, 5.6], [0.3, 5.6]], [[-0.3, 8.4], [1.2, 8.4]]],
@@ -86,16 +84,13 @@ registerWorld(26, { holes: [
     posts: [V26_COL(0.1, 7.6), V26_COL(-0.5, 8.2)],
     tubes: [{ a: [-0.8, 4], b: [-0.9, 6.6], dir: 30 }, { a: [0.8, 4], b: [1, 0.6], dir: 340 }],
     zones: [V26_LAVA(rect(0.4, 6.6, 1.5, 7.1)), V26_LAVA(rect(-1.5, 8.9, 0, 9.2)), V26_MUD(rect(-1.5, 7.2, -0.9, 7.8))] },
-  /* 12: chained tubes: crater to the upper deck, crater to the cup green, or the ramps the long way (crazy, 4 stages) */
-  { par: 4, crazy: true, sol: [[26.6,0.92,0],[320,0.88,0]], tee: [0, 0.5], cup: [-2.6, 1.2], aim0: 0,
-    shape: [[-0.8, 0], [0.8, 0], [0.8, 7], [-3.4, 7], [-3.4, 0], [-1.8, 0], [-1.8, 4.4], [-0.8, 4.4]],
-    tiers: [{ poly: rect(-3.5, 4.4, 0.9, 7.1), h: 0.34 }],
-    ramps: [{ x0: -0.8, z0: 3.2, x1: 0.8, z1: 4.4, axis: 'z', h0: 0, h1: 0.34 }, { x0: -3.4, z0: 3.4, x1: -1.8, z1: 4.4, axis: 'z', h0: 0, h1: 0.34 }],
-    bumps: [...V26_CRATER(0, 1.8, 0.7), ...V26_CRATER(-1.2, 6, 0.7), ...V26_CRATER(-2.6, 1.2, 0.85)],
-    tubes: [{ a: [0, 1.8], b: [0.3, 5.6], dir: 300 }, { a: [-1.2, 6], b: [-2.9, 3], dir: 180 }],
-    movers: [V26_ROCK(-0.2, 5.3, -0.2, 6.6, 2.2, 0.5)],
-    posts: [V26_COL(-2.2, 2.4)],
-    zones: [V26_LAVA(rect(-2.2, 4.4, -1.8, 5)), V26_LAVA(rect(-3.4, 6.2, -3, 7)), V26_MUD(rect(-0.4, 6.6, 0.8, 7))] },
+  /* 12: the lava cannon: putt down the funnel into the breech and it fires you over the lava lake into the ash;
+         your pace sets the range (crazy, 4 stages) */
+  { par: 2, crazy: true, sol: [[14,0.76,0],[72,0.08,0]], tee: [0, 0.5], cup: [0.35, 8.7], aim0: 0, shape: rect(-1.2, 0, 1.2, 10.6),
+    inner: [[[-1.2, 1.4], [-0.3, 2.9]], [[1.2, 1.4], [0.3, 2.9]], [[-1.2, 2.9], [1.2, 2.9]]],
+    ramps: [{ x0: -1.2, z0: 3.7, x1: 1.2, z1: 4.7, axis: 'z', h0: 0, h1: 0.3 }],
+    tubes: [{ a: [0, 2.68], b: [0, 3.3], dir: 0, keep: 0.39, add: 4 }],
+    zones: [V26_LAVA(rect(-1.2, 4.7, 1.2, 5.9)), V26_MUD(rect(-1.2, 5.9, 1.2, 8.4)), V26_MUD(rect(-1.2, 9, 1.2, 10.6)), V26_MUD(rect(-1.2, 8.4, -0.3, 9)), V26_MUD(rect(0.65, 8.4, 1.2, 9))] },
   /* 13: the caldera express: down the chute, off the banked corner, round the vortex into its tube,
      out onto the lava river that carries the ball the other way, round the hairpin, off the
      bank and round the cup vortex (auto, 6 stages) */
@@ -107,14 +102,12 @@ registerWorld(26, { holes: [
     drains: [{ x: -2.3, z: 5.8, r: 1.5, depth: 0.3, flat: 0.11 }, { x: -1.9, z: 1.4, r: 1.3, depth: 0.3 }],
     tubes: [{ a: [-2.3, 5.8], b: [-0.7, 3.5], dir: 275, keep: 0, add: 1.8 }],
     zones: [{ surf: 'fast', poly: rect(-0.4, 1.6, 0.4, 3.2) }, { surf: 'fast', push: [-0.5, 0], poly: rect(-3, 2.85, -0.45, 4.15) }, { surf: 'fast', push: [0, -0.6], poly: rect(-3.65, 0.9, -3.05, 3.3) }] },
-  /* 14: switchback with a gate on the top leg and lava on the hairpins (3 stages) */
-  { par: 4, sol: [[320,0.88,0],[66,0.88,0]], tee: [0, 0.5], cup: [-1.2, 7.3], shape: rect(-1.8, 0, 1.8, 8.2),
-    inner: [[[-1, 2.7], [1.8, 2.7]], [[-1.8, 5.4], [1, 5.4]]],
-    tiers: [{ poly: rect(-1.9, 2.7, 1.9, 5.4), h: 0.18 }, { poly: rect(-1.9, 5.4, 1.9, 8.3), h: 0.36 }],
-    ramps: [{ x0: -1.8, z0: 2.2, x1: -1, z1: 3.2, axis: 'z', h0: 0, h1: 0.18 }, { x0: 1, z0: 4.9, x1: 1.8, z1: 5.9, axis: 'z', h0: 0.18, h1: 0.36 }],
-    movers: [V26_GATE(0.2, 7.2, 0.2, 6.3, 0.35, 0, 3)],
-    bumps: [{ x: 0, z: 1.4, r: 0.45, h: 0.22 }, { x: 0, z: 4, r: 0.5, h: 0.24 }],
-    zones: [V26_LAVA(rect(1.2, 0, 1.8, 1.2)), V26_LAVA(rect(-1.8, 3.2, -1.3, 3.9)), V26_MUD(rect(0.2, 2.75, 0.6, 5.35)), V26_LAVA(rect(-1.8, 7.85, -0.4, 8.2))] },
+  /* 14: the lava rollers: three basalt swells with lava in half of each trough; lay up swell by swell or thread one long diagonal (3 stages) */
+  { par: 3, sol: [[172,0.92,0],[40,0.64,0]], tee: [-0.6, 0.5], cup: [-0.5, 8.3], aim0: 9, shape: rect(-1.2, 0, 1.2, 9.4),
+    ramps: [{ x0: -1.2, z0: 1.6, x1: 1.2, z1: 2.2, axis: 'z', h0: 0, h1: 0.12 }, { x0: -1.2, z0: 2.2, x1: 1.2, z1: 2.8, axis: 'z', h0: 0.12, h1: 0 },
+      { x0: -1.2, z0: 3.7, x1: 1.2, z1: 4.3, axis: 'z', h0: 0, h1: 0.18 }, { x0: -1.2, z0: 4.3, x1: 1.2, z1: 4.9, axis: 'z', h0: 0.18, h1: 0 },
+      { x0: -1.2, z0: 5.8, x1: 1.2, z1: 6.4, axis: 'z', h0: 0, h1: 0.1 }, { x0: -1.2, z0: 6.4, x1: 1.2, z1: 7, axis: 'z', h0: 0.1, h1: 0 }],
+    zones: [V26_LAVA(rect(0, 2.85, 1.2, 3.65)), V26_LAVA(rect(-1.2, 4.95, 0, 5.75))] },
   /* 15: the stacked decks: ramp up, ramp up again, then a gated drop to the crater (crazy, 4 stages) */
   { par: 4, crazy: true, sol: [[6,1,0],[122,1,0],[144,0.84,0]], tee: [0, 0.5], cup: [1.6, 2], aim0: 0,
     shape: [[-0.9, 0], [0.9, 0], [0.9, 6.4], [1.2, 6.4], [1.2, 0.6], [2.6, 0.6], [2.6, 8], [-0.9, 8]],

@@ -163,9 +163,15 @@ const { check, done, open, fresh, visibleLetters } = require('./lib.cjs');
     play.ball = newBall(play.hole, mv.x + 0.4, mv.z); play.round.at = [play.ball.x, play.ball.z];
     let saw = false;
     for (let i = 0; i < 600; i++) { advance(1 / 60); if (play.phase === 'drift') saw = true; if (saw && play.phase === 'aim') break; }
-    return { saw, strokes: play.round.strokes, moved: Math.hypot(play.ball.x - (mv.x + 0.4), play.ball.z - mv.z) > 0.05, phase: play.phase };
+    const out = { saw, strokes: play.round.strokes, moved: Math.hypot(play.ball.x - (mv.x + 0.4), play.ball.z - mv.z) > 0.05, phase: play.phase };
+    /* once it has been knocked, the ball is set down clear of the arm: ten more seconds of turning never reach it */
+    out.clear = !inSweep(play.hole, play.ball.x, play.ball.z, BALL_R);
+    out.again = 0;
+    for (let i = 0; i < 600; i++) { advance(1 / 60); if (play.phase === 'drift') out.again++; }
+    return out;
   });
   check('a mover nudges a resting ball without a stroke', drift.saw && drift.strokes === 0 && drift.moved, JSON.stringify(drift));
+  check('a knocked ball is set down clear of the mover and is not knocked again', drift.clear && drift.again === 0 && drift.phase === 'aim', JSON.stringify(drift));
 
   /* 9. HUD is numerals only */
   await page.evaluate(() => { startHole('97-3'); loopPaused = true; });

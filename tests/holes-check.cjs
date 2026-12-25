@@ -47,7 +47,8 @@ function checkHole(S, h) {
     : m.kind === 'gate' ? (() => { const a = (m.ang || 0) * Math.PI / 180, dx = Math.sin(a) * m.len, dz = Math.cos(a) * m.len;
       return [[m.ax - dx, m.az - dz, m.bx - dx, m.bz - dz, S.WALL_HALF], [m.ax + dx, m.az + dz, m.bx + dx, m.bz + dz, S.WALL_HALF], [m.ax, m.az, m.bx, m.bz, S.WALL_HALF]]; })()
     : [[m.ax, m.az, m.bx, m.bz, m.r]];
-  const inSweep = (m, x, z, pad) => sweep(m).some(([ax, az, bx, bz, r]) => ptSeg(x, z, [ax, az, bx, bz]) < r + pad);
+  /* inside a sweep: the sim's own measure, which also covers the strip between the ends of a gate moving broadside, or this suite's own capsules */
+  const inSweep = (m, x, z, pad) => S.sweepGap(m, x, z) < pad || sweep(m).some(([ax, az, bx, bz, r]) => ptSeg(x, z, [ax, az, bx, bz]) < r + pad);
 
   check('par 2..5 (the bonus nine: up to 6)', h.par >= 2 && h.par <= (h.key.startsWith(S.BONUS + '-') ? 6 : 5), 'par ' + h.par);
   for (const [what, p] of [['tee', h.tee], ['cup', h.cup]]) {

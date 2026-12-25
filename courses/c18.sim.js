@@ -125,30 +125,29 @@
       ramps: [{ x0: -3, z0: 5.2, x1: 3, z1: 6.4, axis: 'z', h0: 0, h1: 0.16 }],
       bumps: [{ x: -1.2, z: 9.2, r: 1.4, h: 0.12 }, { x: 0.6, z: 3, r: 1.6, h: -0.1 }, { x: -1, z: 2.2, r: 1, h: 0.08 }],
       zones: [{ surf: 'sand', poly: [[1.2, 8.6], [2.2, 8.4], [2.4, 9.6], [1.4, 9.8]] }] },
-    /* 13. the abyss: jump the void through the narrow launch, or ride the long way round past the airlock */
-    { par: 4, crazy: true, sol: [[130,0.88,0],[80,0.72,0]], tee: [0, 0.5], cup: [-0.55, 6],
-      floors: [[[-0.7, 0], [2.6, 0], [2.6, 6.6], [-1.2, 6.6], [-1.2, 4.4], [1.6, 4.4], [1.6, 1.2], [0.7, 1.2], [0.7, 3], [-0.7, 3]]],
-      walls: [[[-0.7, 3], [-0.7, 0], [2.6, 0], [2.6, 6.6], [1, 6.6]], [[-1.2, 6.6], [-1.2, 4.4]], [[0.7, 3], [0.7, 1.2], [1.6, 1.2], [1.6, 4.4], [-1.2, 4.4]]],
-      inner: [[[-0.7, 2.3], [-0.3, 2.3], [-0.3, 3]], [[0.7, 2.3], [0.3, 2.3], [0.3, 3]]],
-      ramps: [{ x0: -0.7, z0: 2.3, x1: 0.7, z1: 3, axis: 'z', h0: 0, h1: 0.24 }],
-      bumps: [{ x: 2.1, z: 3, r: 0.5, h: -0.18 }, { x: 0.2, z: 5.5, r: 0.4, h: -0.14 }],
-      posts: [ALIEN(-0.95, 5.3)],
-      movers: [LOCK(2.1, 4.9, 3.45, 4.9, 0.45, 90, 3)] },
-    /* 14. satellite ring: a long arm sweeps the track; a tailwind up the left lane, a headwind down the right */
-    { par: 4, sol: [[1.5,0.48,0]], tee: [-2, 0.45], cup: [2, 4.75], aim0: 90,
-      floors: [rect(-2.5, 0, 2.5, 0.9), rect(-2.5, 4.3, 2.5, 5.2), rect(-2.5, 0.9, -1.6, 4.3), rect(1.6, 0.9, 2.5, 4.3)],
-      walls: [ring([[-2.5, 0], [2.5, 0], [2.5, 5.2], [-2.5, 5.2]])],
-      posts: [ALIEN(2.05, 0.45), ALIEN(-2.05, 4.75)],
-      zones: [{ push: [0, -0.7], poly: rect(1.6, 1.3, 2.5, 3.7) }, { push: [0, 0.7], poly: rect(-2.5, 1.3, -1.6, 3.7) }],
-      movers: [SAT(0, 2.6, 2.28, 0.8, 0, 2)] },
-    /* 15. the descent: high deck, crater deck past the airlock, then tube or drop to the rock garden */
-    { par: 4, crazy: true, sol: [[11.25,0.9,0]], tee: [0, 0.5], cup: [0.5, 8],
-      floors: [rect(-0.6, 0, 0.6, 2.4), rect(-1.6, 2.8, 1.6, 5.6), rect(-0.2, 6.4, 3, 8.6)],
-      walls: [...box(-0.6, 0, 0.6, 2.4, 'n'), [[0.2, 5.6], [-1.6, 5.6], [-1.6, 2.8], [1.6, 2.8], [1.6, 5.6]], ...box(-0.2, 6.4, 3, 8.6)],
-      tiers: [DECK(-0.6, 0, 0.6, 2.4, 0.7), DECK(-1.6, 2.8, 1.6, 5.6, 0.3)],
-      bumps: [{ x: -0.6, z: 4.3, r: 0.5, h: -0.2 }, { x: 0.8, z: 3.6, r: 0.4, h: -0.18 }],
-      tubes: [{ a: [-1.15, 5.15], b: [2.6, 6.85], dir: 0, keep: 0.5, add: 0.2 }],
-      movers: [ROCK(0.25, 7.1, 2.05, 7.1, 2.6), LOCK(0.7, 4.75, 2.1, 4.75, 0.45, 90, 3.2)] },
+    /* 13. the irrigation canal: over the little arched bridge, or the long way round the canal's end, then
+       up the bank to the raised bed where the cup is */
+    { par: 3, sol: [[354,0.73,0]], tee: [0.6, 0.5], cup: [-0.9, 8], aim0: 0,
+      shape: rect(-2, 0, 1.6, 9),
+      tiers: [{ poly: rect(-2.12, 6.6, 1.72, 9.12), h: 0.3 }],
+      ramps: [{ x0: 0.35, z0: 2.8, x1: 0.85, z1: 3.3, axis: 'z', h0: 0, h1: 0.14 }, { x0: 0.35, z0: 3.3, x1: 0.85, z1: 3.8, axis: 'z', h0: 0.14, h1: 0 },
+        { x0: -2.12, z0: 5.6, x1: 1.72, z1: 6.6, axis: 'z', h0: 0, h1: 0.3 }],
+      zones: [{ surf: 'water', poly: rect(-1, 2.8, 0.35, 3.8) }, { surf: 'water', poly: rect(0.85, 2.8, 1.6, 3.8) }],
+      bumps: [{ x: -0.9, z: 8, r: 0.5, h: -0.06 }] },
+    /* 14. the compost volcano: off the angled board and up the cone; the cup sits in the crater on top,
+       too soft rolls back down, too hard goes over the far side */
+    { par: 3, sol: [[18,0.96,0]], tee: [0, 0.5], cup: [2.6, 3.7], aim0: 0,
+      shape: [[-0.6, 0], [0.6, 0], [0.6, 2.2], [4.4, 2.2], [4.4, 5.2], [0.6, 5.2], [-0.6, 4]],
+      bumps: [{ x: 2.6, z: 3.7, r: 0.8, h: 0.45 }, { x: 2.6, z: 3.7, r: 0.28, h: -0.12 }] },
+    /* 15. the crop rows: four furrows across the lane; the ball hops crest to crest in slow motion, and the
+       pace picks which furrow it settles in or carries it through to the green round the corner */
+    { par: 3, crazy: true, sol: [[22,0.88,0]], tee: [0, 0.5], cup: [1.9, 7.8], aim0: 0,
+      shape: [[-0.7, 0], [0.7, 0], [0.7, 7.2], [2.4, 7.2], [2.4, 9], [-0.7, 9]],
+      ramps: [{ x0: -0.82, z0: 1.8, x1: 0.82, z1: 2.3, axis: 'z', h0: 0, h1: 0.3 }, { x0: -0.82, z0: 2.3, x1: 0.82, z1: 2.8, axis: 'z', h0: 0.3, h1: 0 },
+        { x0: -0.82, z0: 3.2, x1: 0.82, z1: 3.7, axis: 'z', h0: 0, h1: 0.3 }, { x0: -0.82, z0: 3.7, x1: 0.82, z1: 4.2, axis: 'z', h0: 0.3, h1: 0 },
+        { x0: -0.82, z0: 4.6, x1: 0.82, z1: 5.1, axis: 'z', h0: 0, h1: 0.3 }, { x0: -0.82, z0: 5.1, x1: 0.82, z1: 5.6, axis: 'z', h0: 0.3, h1: 0 },
+        { x0: -0.82, z0: 6, x1: 0.82, z1: 6.5, axis: 'z', h0: 0, h1: 0.3 }, { x0: -0.82, z0: 6.5, x1: 0.82, z1: 7, axis: 'z', h0: 0.3, h1: 0 }],
+      bumps: [{ x: 1.9, z: 7.8, r: 0.45, h: -0.06 }] },
     /* 16. the vine valley: a long green climbing gently, a valley winding up its middle, the cup on a shelf beside a ridge */
     { par: 2, sol: [[3,0.97,0]], tee: [0, 0.5], cup: [0.9, 11.4],
       shape: [[-1.6, 0], [1.6, 0], [2.2, 2], [2.2, 11], [1.4, 13], [-1.4, 13], [-2.2, 11], [-2.2, 2]],
@@ -161,17 +160,16 @@
       tubes: [{ a: [-1.35, 1.6], b: [-1.3, 5.2], dir: 90, keep: 0.6, add: 0.2 }],
       movers: [LOCK(1.35, 2.2, 0.45, 2.2, 0.45, 90, 2.8), LOCK(-1.35, 4.4, -0.45, 4.4, 0.45, 90, 3.3, 2), LOCK(1.35, 6.6, 0.45, 6.6, 0.45, 90, 2.6, 1),
         ROCK(-1.35, 0.55, -1.35, 1.05, 2, 0, 0.15)] },
-    /* 18. the grand tour: three turning jumps between floating decks, a tube shortcut, then the crater cup */
-    { par: 5, crazy: true, sol: [[7.5,0.94,0]], tee: [0, 0.5], cup: [-3, 8.8],
-      floors: [rect(-0.6, 0, 0.6, 2.8), rect(-1, 3.6, 1, 6), rect(-3.8, 4.2, -1.6, 6.6), rect(-4.4, 7.4, -1.8, 9.8)],
-      walls: [...box(-0.6, 0, 0.6, 2.8, 'n'), [[-1, 4.6], [-1, 3.6], [1, 3.6], [1, 6], [-0.15, 6], [-1, 6]],
-        [[-2.6, 6.6], [-2.45, 6.6], [-1.6, 6.6], [-1.6, 4.2], [-3.8, 4.2], [-3.8, 5.65], [-3.8, 6.6]], ring(rect(-4.4, 7.4, -1.8, 9.8))],
-      tiers: [DECK(-1, 3.6, 1, 6, 0.1), DECK(-3.8, 4.2, -1.6, 6.6, 0.25), DECK(-4.4, 7.4, -1.8, 9.8, 0.1)],
-      ramps: [{ x0: -0.6, z0: 2, x1: 0.6, z1: 2.8, axis: 'z', h0: 0, h1: 0.3 }, { x0: -1, z0: 4.6, x1: -0.3, z1: 6, axis: 'x', h0: 0.42, h1: 0.1 },
-        { x0: -3.8, z0: 5.8, x1: -2.6, z1: 6.6, axis: 'z', h0: 0.25, h1: 0.55 }],
-      bumps: [{ x: -3, z: 8.8, r: 0.75, h: -0.15 }],
-      posts: [ALIEN(0.5, 4.5), ALIEN(-2.2, 5.1), ALIEN(-3.65, 9.4)],
-      tubes: [{ a: [0.6, 5.55], b: [-2.15, 9.3], dir: 270, keep: 0.4, add: 0.2 }],
-      movers: [ROCK(-4.1, 8.1, -2.1, 8.1, 3.2, 0, 0.14)] },
+    /* 18. the reservoir: leap the water off the ramp onto the island, turn, and leap again to the far shore
+       where the cup is; or take the two footbridges and spend the strokes. Lips hold what lands */
+    { par: 5, crazy: true, sol: [[0,0.8,0],[270,0.7,0],[333,0.3,0]], tee: [0, 0.5], cup: [-4.5, 8.3], aim0: 0,
+      shape: [[-0.6, 0], [0.6, 0], [0.6, 1.6], [1.9, 1.6], [1.9, 9.5], [-5.4, 9.5], [-5.4, 4.4], [-0.6, 4.4]],
+      inner: [[[-1.3, 8.7], [1.3, 8.7]]],
+      ramps: [{ x0: -0.5, z0: 2.4, x1: 0.5, z1: 3.4, axis: 'z', h0: 0, h1: 0.5 }, { x0: -1.3, z0: 4.5, x1: 0.55, z1: 4.95, axis: 'z', h0: 0.16, h1: 0 },
+        { x0: -1.3, z0: 5.9, x1: -0.1, z1: 7.5, axis: 'x', h0: 0.38, h1: 0 }, { x0: -2.55, z0: 5.95, x1: -2.1, z1: 9.5, axis: 'x', h0: 0, h1: 0.28 },
+        { x0: -2.55, z0: 4.4, x1: -2.1, z1: 5.15, axis: 'x', h0: 0, h1: 0.28 }],
+      zones: [{ surf: 'water', poly: rect(-0.6, 3.4, 0.6, 4.5) }, { surf: 'water', poly: rect(-1.3, 4.4, -0.6, 4.5) }, { surf: 'water', poly: rect(-2.1, 4.4, -1.3, 5.2) },
+        { surf: 'water', poly: rect(1.3, 3.4, 1.9, 9.5) }, { surf: 'water', poly: rect(-1.3, 8.7, 1.3, 9.5) }, { surf: 'water', poly: rect(-2.1, 5.9, -1.3, 9.5) }],
+      bumps: [{ x: 0.2, z: 6.7, r: 1.1, h: -0.15 }, { x: -4, z: 6.7, r: 1.2, h: -0.12 }, { x: -4.5, z: 8.3, r: 0.4, h: -0.05 }] },
 ] });
 }

@@ -19,16 +19,24 @@ const C7_VORTEX = (cx, cz, L = 3.2) => {
   return p.concat([[cx + 0.6, cz - Math.sqrt(R * R - 0.36)], [cx + 0.6, cz - L], [cx + 1.3, cz - L], [cx + 1.3, cz]]);
 };
 const C7_DRAIN = (x, z) => ({ x, z, r: 1.3, depth: 0.35 });
+/* an arc of wall points round (cx, cz), radius R, from heading a0 to a1 degrees (0 is +z, 90 is +x), n segments */
+const C7_ARC = (cx, cz, R, a0, a1, n) => {
+  const p = [];
+  for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; p.push([cx + R * dsin(a), cz + R * dcos(a)]); }
+  return p;
+};
+/* an eight-sided green round (cx, cz), R to its flats; starts and ends on the side facing the tee */
+const C7_OCT = (cx, cz, R) => { const k = R * 0.4142; return [[cx + k, cz - R], [cx + R, cz - k], [cx + R, cz + k], [cx + k, cz + R], [cx - k, cz + R], [cx - R, cz + k], [cx - R, cz - k], [cx - k, cz - R]]; };
+/* the horseshoe on the hill: two lanes joined by a round back board, the floor rising from z = 1.6 to the back */
+const C7_SHOE = [[-1.2, 1.6], [1.2, 1.6]].concat(C7_ARC(0, 3.4, 1.2, 90, -90, 12));
 registerWorld(7, { holes: [
   /* 1: over the drawbridge; a gargoyle guards the cup */
   { par: 2, sol: [[358.25,0.63,0]], tee: [0, 0.5], cup: [0, 5.3], shape: rect(-0.9, 0, 0.9, 6),
     zones: [C7_MOAT(rect(-0.9, 2.6, -0.15, 3.4)), C7_MOAT(rect(0.35, 2.6, 0.9, 3.4))],
     posts: [C7_GARG(0.05, 4.4)] },
-  /* 2: a windmill guards the ramp up to the keep */
-  { par: 3, sol: [[166,1,0]], tee: [0, 0.5], cup: [0.3, 5.6], shape: rect(-0.8, 0, 0.8, 6.5),
-    ramps: [{ x0: -0.8, z0: 2.7, x1: 0.8, z1: 3.7, axis: 'z', h0: 0, h1: 0.25 }],
-    tiers: [{ poly: rect(-0.8, 3.7, 0.8, 6.5), h: 0.25 }],
-    movers: [C7_MILL(0, 2.0, 0.55, 1.6, 0)] },
+  /* 2: the crooked corridor: a bank-shot alley; play the angled board at each corner */
+  { par: 2, sol: [[8,1,0],[16,0.44,0]], tee: [0, 0.5], cup: [3.7, 6.2], aim0: 0,
+    shape: [[-0.6, 0], [0.6, 0], [0.6, 3.6], [3.0, 3.6], [4.2, 4.8], [4.2, 7.0], [3.0, 7.0], [3.0, 4.8], [0.6, 4.8], [-0.6, 3.6]] },
   /* 3: the castle lawn: a long green that falls toward the keep wall, a swale to cross and a
      broad ridge to read before the cup */
   { par: 3, sol: [[0,0.75,0]], tee: [0, 0.5], cup: [-0.9, 10.7], shape: [[-1.6, 0], [1.6, 0], [1.6, 6], [2.2, 8], [2.2, 11.6], [-1.8, 11.6], [-1.8, 6.5], [-1.6, 4]],
@@ -53,11 +61,10 @@ registerWorld(7, { holes: [
     ramps: [{ x0: -0.3, z0: 2.3, x1: 0.3, z1: 3.0, axis: 'z', h0: 0, h1: 0.18 }],
     tiers: [{ poly: rect(-1.4, 3.6, 1.4, 7), h: 0.045, sx: 0.03 }],
     zones: [C7_MOAT(rect(-0.95, 3.0, 1.4, 3.6))] },
-  /* 8: twin windmills, up the ramp and round the corner */
-  { par: 3, sol: [[334,1,0],[64,0.8,0]], tee: [0, 0.5], cup: [3.2, 5.5], shape: [[-0.8, 0], [0.8, 0], [0.8, 4.6], [3.8, 4.6], [3.8, 6.4], [-0.8, 6.4]],
-    ramps: [{ x0: -0.8, z0: 2.5, x1: 0.8, z1: 3.5, axis: 'z', h0: 0, h1: 0.25 }],
-    tiers: [{ poly: [[-0.8, 3.5], [0.8, 3.5], [0.8, 4.6], [3.8, 4.6], [3.8, 6.4], [-0.8, 6.4]], h: 0.25 }],
-    movers: [C7_MILL(0, 1.9, 0.55, 1.8, 0), C7_MILL(2.2, 5.5, 0.55, -1.4, 0.5)] },
+  /* 8: the burial mound: the cup sits in the little crater on top; pace it to the rim or it rolls off the far side */
+  { par: 2, sol: [[0,0.68,0]], tee: [0, 0.5], cup: [0, 4.5], shape: [[-0.7, 0], [0.7, 0]].concat(C7_OCT(0, 4.5, 1.8)),
+    bumps: [{ x: 0, z: 4.5, r: 0.85, h: 0.3 }],
+    drains: [{ x: 0, z: 4.5, r: 0.25, depth: 0.04, flat: 0.13 }] },
   /* 9: the bell-tower green: a long two-tier green, a swale on the lower lawn, a step up and a
      ridge on the top tier that breaks the putt toward the tower */
   { par: 3, sol: [[-3,1,0]], tee: [0, 0.5], cup: [0.9, 11.7], shape: rect(-1.8, 0, 1.8, 12.8),
@@ -71,11 +78,11 @@ registerWorld(7, { holes: [
     tubes: [{ a: [0.62, 2.9], b: [1.0, 4.7], dir: 0 }, { a: [-0.62, 2.9], b: [-0.7, 0.4], dir: 0 }],
     bumps: [{ x: 0.3, z: 5.5, r: 0.5, h: 0.2 }],
     movers: [C7_MILL(0.1, 6.2, 0.5, 1.5, 0)] },
-  /* 11: down the dungeon and back through the portcullis, a ghost on patrol */
-  { par: 3, sol: [[332,1,0],[358,0.88,0]], tee: [0, 0.5], cup: [2.4, 1.5], aim0: 0, shape: [[-0.7, 0], [0.7, 0], [0.7, 4.1], [1.7, 4.1], [1.7, 0.8], [3.1, 0.8], [3.1, 5.5], [-0.7, 5.5]],
-    inner: [[[1.7, 3], [2.15, 3]], [[2.65, 3], [3.1, 3]]],
-    bumps: [{ x: -0.1, z: 4.85, r: 0.5, h: 0.2 }],
-    movers: [C7_GHOST(1.2, 4.45, 1.2, 5.15, 2.2, 0), C7_GATE(2.4, 3, 2.85, 3, 0.25, 90, 2.8, 0)] },
+  /* 11: the horseshoe on the hill: putt up the near lane, ride the round back board and let the
+     slope bring the ball back down the far lane to the cup */
+  { par: 2, sol: [[2,0.88,0]], tee: [-0.6, 0.5], cup: [0.6, 0.8], aim0: 0, shape: [[-1.2, 0], [1.2, 0]].concat(C7_ARC(0, 3.4, 1.2, 90, -90, 12)),
+    tiers: [{ poly: C7_SHOE, h: -0.128, sz: 0.08 }],
+    inner: [[[0, 0], [0, 3.4]]] },
   /* 12: the ghost ballroom: two dancing ghosts on a polished floor, the cup up on the stage */
   { par: 3, sol: [[30,0.96,0],[4,0.8,0]], tee: [0, 0.5], cup: [0.6, 7.05], shape: rect(-1.3, 0, 1.3, 7.6),
     zones: [{ surf: 'fast', poly: rect(-1.3, 1.5, 1.3, 5.8) }],

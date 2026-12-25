@@ -33,22 +33,24 @@ registerWorld(10, { holes: [
     shape: [[-0.8, 0], [0.8, 0], [1.6, 1.5], [2.4, 4], [2.6, 7], [2.2, 10], [1.4, 12.4], [-0.6, 12.8], [-2, 11.2], [-2.4, 8], [-2.2, 4.5], [-1.6, 1.5]],
     tiers: [{ poly: rect(-3, -1, 3, 14), h: 0, sx: 0.012, sz: 0.03 }, { poly: rect(-3, 5.5, 3, 14), h: 0.143, sx: 0.012, sz: 0.004 }],
     bumps: [{ x: 1.2, z: 8, r: 1.6, h: 0.12 }, { x: -1, z: 3.5, r: 1.5, h: -0.08 }, { x: 1.4, z: 2.5, r: 1.2, h: 0.08 }] },
-  /* 5. windmill neck: a cloud windmill guards a bare neck, then a sliding gate guards the cup */
-  { par: 3, sol: [[354,0.48,1],[4,0.92,0]], tee: [0, 0.6], cup: [0, 5.9], aim0: 0,
-    floors: [rect(-0.8, 0, 0.8, 2.5), rect(-0.35, 2.5, 0.35, 3.7), rect(-1.2, 3.7, 1.2, 6.6)],
-    walls: [[[-0.35, 2.5], [-0.8, 2.5], [-0.8, 0], [0.8, 0], [0.8, 2.5], [0.35, 2.5]], [[-1.2, 6.6], [1.2, 6.6]]],
-    movers: [{ kind: 'spin', x: 0, z: 3.1, len: 0.32, w: 1.6, phase: 0, blades: 2, look: 'windmill' },
-      { kind: 'gate', ax: -0.7, az: 5.0, bx: 0.7, bz: 5.0, len: 0.35, ang: 90, period: 3.2, look: 'gate' }] },
-  /* 6. tube isles: the safe tube to the high island and down its ramp, or the bare rainbow straight
-     across; the tilted cup green drains toward an open edge */
-  { par: 2, sol: [[10,0.61,0]], tee: [0, 0.6], cup: [1.5, 7.4],
-    floors: [rect(-0.8, 0, 0.8, 2.2), rect(-0.2, 2.2, 0.2, 5.4), rect(1.8, 2.4, 3.4, 5.4), rect(-1.2, 5.4, 3.4, 8)],
-    walls: [[[-0.2, 2.2], [-0.8, 2.2], [-0.8, 0], [0.8, 0], [0.8, 2.2], [0.2, 2.2]],
-      [[1.8, 4.8], [1.8, 2.4], [3.4, 2.4], [3.4, 4.8]], [[-1.2, 7.4], [-1.2, 8], [3.4, 8], [3.4, 5.4]]],
-    tiers: [{ poly: rect(1.8, 2.4, 3.4, 5.4), h: 0.35 }, { poly: rect(-1.2, 5.4, 3.4, 8), h: 0, sx: 0.05 }],
-    ramps: [{ x0: 1.8, z0: 4.6, x1: 3.4, z1: 5.4, axis: 'z', h0: 0.35, h1: 0.2 }],
-    zones: [{ surf: 'fast', poly: rect(-0.2, 2.2, 0.2, 5.4) }],
-    tubes: [{ a: [0.45, 1.7], b: [2.6, 2.9], dir: 0 }] },
+  /* 5. windmill tunnel: time the cloud windmill and run the tunnel through the mill house straight at
+     the cup, or take a side lane round the mill and putt back across the green */
+  { par: 2, sol: [[0,0.6,0]], tee: [0, 0.6], cup: [0, 7.3], aim0: 0,
+    shape: [[-0.9, 0], [0.9, 0], [0.9, 1.7], [1.7, 2.5], [1.7, 7.4], [0.9, 8.4], [-0.9, 8.4], [-1.7, 7.4], [-1.7, 2.5], [-0.9, 1.7]],
+    inner: [ring(rect(-1.0, 3.7, -0.2, 5.1)), ring(rect(0.2, 3.7, 1.0, 5.1))],
+    tiers: [{ poly: rect(-1.0, 3.7, -0.2, 5.1), h: 0.3 }, { poly: rect(0.2, 3.7, 1.0, 5.1), h: 0.3 }],
+    zones: [{ surf: 'fast', poly: rect(-0.2, 3.7, 0.2, 5.1) }],
+    bumps: [{ x: 0, z: 6.2, r: 0.45, h: 0.08 }],
+    movers: [{ kind: 'spin', x: 0.58, z: 2.85, len: 0.65, w: 1.8, phase: 0.4, blades: 1, look: 'windmill' }] },
+  /* 6. high road, low road: hold the two bare rainbow ridges to the green (one brave diagonal threads
+     both), or tumble into a sunken garden and climb its ramp back up; one garden hides a sand trap */
+  { crazy: true, par: 3, sol: [[2,0.76,0],[58,0.76,0]], tee: [0, 0.6], cup: [-0.7, 9.7], aim0: 0,
+    shape: [[-0.8, 0], [0.8, 0], [0.8, 1.4], [1.6, 2.0], [1.6, 10.6], [-1.6, 10.6], [-1.6, 2.0], [-0.8, 1.4]],
+    tiers: [{ poly: rect(-0.9, -0.1, 0.9, 1.8), h: 0.35 }, { poly: rect(-0.2, 1.8, 0.2, 4.6), h: 0.35 }, { poly: rect(-1.7, 4.6, 1.7, 5.8), h: 0.35 },
+      { poly: rect(0.1, 5.8, 0.5, 8.4), h: 0.35 }, { poly: rect(-1.7, 8.4, 1.7, 10.7), h: 0.35 }],
+    ramps: [{ x0: 0.9, z0: 3.4, x1: 1.7, z1: 4.6, axis: 'z', h0: 0, h1: 0.35 }, { x0: -1.7, z0: 3.4, x1: -0.9, z1: 4.6, axis: 'z', h0: 0, h1: 0.35 },
+      { x0: 0.9, z0: 7.2, x1: 1.7, z1: 8.4, axis: 'z', h0: 0, h1: 0.35 }, { x0: -1.7, z0: 7.2, x1: -0.9, z1: 8.4, axis: 'z', h0: 0, h1: 0.35 }],
+    zones: [{ surf: 'fast', poly: rect(-0.2, 1.8, 0.2, 4.6) }, { surf: 'fast', poly: rect(0.1, 5.8, 0.5, 8.4) }, { surf: 'sand', poly: rect(-0.8, 6.2, -0.1, 7.3) }] },
   /* 7. gale steps: two ramp bridges up two islands while a fan blows across the middle one */
   { par: 3, sol: [[178,0.8,0],[20.5,0.98,0]], tee: [-0.2, 0.6], cup: [0.6, 7.6],
     floors: [rect(-0.8, 0, 0.8, 2), rect(-0.6, 2, 0, 3), rect(-1.4, 3, 1.4, 5), rect(0.6, 5, 1.2, 6), rect(-1, 6, 1.4, 8.4)],
@@ -63,16 +65,16 @@ registerWorld(10, { holes: [
     shape: [[-1, 0], [1, 0], [1.8, 2], [2, 5], [2.2, 8], [1.5, 9.6], [0, 9.9], [-1.6, 9.2], [-2, 6.5], [-1.4, 4.5], [-1.8, 2]],
     tiers: [{ poly: rect(-3, -1, 3, 4), h: 0, sx: -0.015 }, { poly: rect(-3, 4, 3, 5.5), h: -0.32, sx: -0.015, sz: 0.08 }, { poly: rect(-3, 5.5, 3, 11), h: 0.175, sx: -0.015, sz: -0.01 }],
     bumps: [{ x: 1.1, z: 2.2, r: 1.1, h: -0.07 }, { x: -0.9, z: 7.6, r: 1.3, h: 0.1 }] },
-  /* 9. twin tubes: the walled high tee has no way out but two tubes; gold lands by the windmill
-     on the cup island, blue on a side island with a ramp bridge down */
-  { crazy: true, par: 3, sol: [[22,0.64,0.5],[38,0.76,0]], tee: [0, 0.5], cup: [-0.4, 6.4], aim0: 20,
-    floors: [rect(-1, 0, 1, 1.8), rect(-1.2, 3.6, 1.2, 7.2), rect(-3.2, 1, -1.8, 5), rect(-1.8, 4.1, -1.2, 4.8)],
-    walls: [ring(rect(-1, 0, 1, 1.8)), [[-1.8, 4.1], [-1.8, 1], [-3.2, 1], [-3.2, 5], [-1.8, 5], [-1.8, 4.8]], [[-1.2, 6.2], [-1.2, 7.2], [1.2, 7.2], [1.2, 6.4]]],
-    tiers: [{ poly: C10_PAD(-1, 0, 1, 1.8), h: 0.4 }, { poly: C10_PAD(-3.2, 1, -1.8, 5), h: 0.25 }],
-    ramps: [{ x0: -1.8, z0: 4.1, x1: -1.2, z1: 4.8, axis: 'x', h0: 0.25, h1: 0 }],
-    bumps: [{ x: -0.4, z: 6.4, r: 0.6, h: 0.18 }, { x: -0.4, z: 6.4, r: 0.24, h: -0.07 }],
-    movers: [{ kind: 'spin', x: 0.55, z: 5.0, len: 0.34, w: -1.7, phase: 0.3, blades: 2, look: 'windmill' }],
-    tubes: [{ a: [0.55, 1.3], b: [0.7, 3.95], dir: 0, color: '#ffd66e' }, { a: [-0.55, 1.3], b: [-2.5, 1.4], dir: 0, color: '#6fc0df' }] },
+  /* 9. double horseshoe: ride the back board round the first rainbow bend, race down the hill
+     into the second and climb out to the cup on its crown */
+  { crazy: true, par: 2, sol: [[352,0.92,0],[0,0.44,0]], tee: [0, 0.6], cup: [3.6, 4.7], aim0: 354,
+    shape: [[0.5, 0], [-0.5, 0], ...C10_ARC(0.9, 4.4, 1.4, 270, 450, 12), ...C10_ARC(2.7, 1.6, 0.4, 270, 90, 6), [3.1, 5.6], [4.1, 5.6],
+      ...C10_ARC(2.7, 1.6, 1.4, 90, 270, 12), ...C10_ARC(0.9, 4.4, 0.4, 450, 270, 6)],
+    tiers: [{ poly: rect(1.2, 0.1, 4.2, 1.6), h: -0.35 }, { poly: rect(3.0, 1.6, 4.2, 5.7), h: -0.35 }],
+    ramps: [{ x0: 1.2, z0: 1.6, x1: 2.4, z1: 4.4, axis: 'z', h0: -0.35, h1: 0 }],
+    zones: [{ surf: 'fast', poly: [...C10_ARC(0.9, 4.4, 1.4, 270, 450, 12), ...C10_ARC(0.9, 4.4, 0.4, 450, 270, 6)] },
+      { surf: 'fast', poly: [...C10_ARC(2.7, 1.6, 1.4, 270, 90, 12), ...C10_ARC(2.7, 1.6, 0.4, 90, 270, 6)] }],
+    bumps: [{ x: 3.6, z: 4.7, r: 0.5, h: 0.08 }, { x: 3.6, z: 4.7, r: 0.24, h: -0.05 }] },
   /* 10. crown crater: the cup in a crater on top of a big hill, ringed by cloud-ice that slides you off */
   { par: 3, sol: [[0,0.9,0]], tee: [0, 0.6], cup: [0, 6],
     floors: [rect(-0.7, 0, 0.7, 2), rect(-0.3, 2, 0.3, 3.4), ring([[-1.6, 3.4], [1.6, 3.4], [2.1, 4.6], [2.1, 7.4], [1.6, 8.4], [-1.6, 8.4], [-2.1, 7.4], [-2.1, 4.6]]).slice(0, 8)],

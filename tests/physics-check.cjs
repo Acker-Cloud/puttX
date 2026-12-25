@@ -203,6 +203,106 @@ check('moverTouch: a ball inside the disc is touched, one far away is not',
 const gate = S.makeHole({ tee: [0, 0.5], cup: [0, 4.5], shape: S.rect(-0.9, 0, 0.9, 5), movers: [{ kind: 'gate', ax: 0, az: 2.5, bx: 1.6, bz: 2.5, len: 0.8, ang: 90, period: 1000 }] });
 check('a closed gate blocks the lane', S.simulatePutt(gate, [0, 0.5], 0, 0.3).z < 2.5);
 
+/* ---- movers stand on the ground and are only so tall; they never squeeze, and never bother a resting ball ---- */
+{
+  const run = (h, b, t, secs, each) => { for (let i = 0; i < secs * 240; i++) { const px = b.x, pz = b.z, n = b.hits.length, end = S.stepBall(h, b, t); t += S.SIM_DT; each(b, px, pz, b.hits.slice(n)); if (end) return end; } return null; };
+  /* a deck that ends at z = 3 with a windmill over the void beyond it: a ball that rolls off the end falls under the arms */
+  const deck = S.makeHole({ tee: [0, 0.5], cup: [0, 1.5], floors: [S.rect(-1, 0, 1, 3)], walls: [[[-1, 3], [-1, 0], [1, 0], [1, 3]]], movers: [{ kind: 'spin', x: 0, z: 3.3, len: 0.9, w: 6, phase: 0, blades: 2 }] });
+  let under = 0;
+  for (let t0 = 0; t0 < 0.5; t0 += 0.05) { const b = S.newBall(deck, 0.3, 2.9); b.vz = 1.5; S.rollSpin(b); run(deck, b, t0, 2, (q, px, pz, hits) => { if (q.y < -0.06 && hits.some(x => x[0] === 'mover')) under++; }); }
+  check('a ball that has dropped off a deck is under the windmill, not hit by it', under === 0, under + ' hits below the deck');
+  /* a ball flying over a closed gate clears it */
+  const shut = S.makeHole({ tee: [0, 0.5], cup: [0, 4.5], shape: S.rect(-0.9, 0, 0.9, 5), movers: [{ kind: 'gate', ax: 0, az: 2.5, bx: 0, bz: 2.5, len: 0.8, ang: 90, period: 1000 }] });
+  const fly = S.newBall(shut, 0, 2.3); fly.air = true; fly.y = 0.5; fly.vz = 2;
+  let flyHit = 0; run(shut, fly, 0, 3, (q, px, pz, hits) => { if (hits.some(x => x[0] === 'mover')) flyHit++; });
+  check('a ball flying over a gate clears it', flyHit === 0 && fly.z > 2.6, JSON.stringify([flyHit, fly.z]));
+  const low = S.newBall(shut, 0, 2.3); low.air = true; low.y = 0.05; low.vz = 2;
+  let lowHit = 0; run(shut, low, 0, 3, (q, px, pz, hits) => { if (hits.some(x => x[0] === 'mover')) lowHit++; });
+  check('a ball hopping at gate height still hits it', lowHit > 0 && low.z < 2.5, JSON.stringify([lowHit, low.z]));
+  /* a ball that comes down on top of a wall, a post or a mover bounces off the top: it is never snapped out sideways */
+  const open = S.makeHole({ tee: [0, 0.5], cup: [0, 4.5], floors: [S.rect(-1, 0, 1, 5)], walls: [[[-1, 0], [1, 0], [1, 5], [-1, 5], [-1, 0]], [[-0.5, 2.5], [0.5, 2.5]]],
+    posts: [{ x: 0, z: 1.5, r: 0.15 }], movers: [{ kind: 'slide', ax: 0, az: 3.5, bx: 0, bz: 3.5, r: 0.16, period: 1000 }] });
+  const drop = (x, z, y) => { const b = S.newBall(open, x, z); b.air = true; b.y = y; b.vy = -1; b.vz = 0.3; let jump = 0; const end = run(open, b, 0, 6, (q, px, pz) => { jump = Math.max(jump, Math.hypot(q.x - px, q.z - pz)); }); return { jump, end, x: b.x, z: b.z }; };
+  const onWall = drop(0, 2.49, 0.17), onPost = drop(0.02, 1.45, 0.24), onDisc = drop(0.02, 3.47, 0.34);
+  check('a ball landing on top of a wall bounces off it, never snapped through it', onWall.jump < 0.02 && onWall.end === 'stop', JSON.stringify(onWall));
+  check('a ball landing on top of a post bounces off it', onPost.jump < 0.02 && onPost.end === 'stop', JSON.stringify(onPost));
+  check('a ball landing on top of a sliding disc bounces off it', onDisc.jump < 0.02 && onDisc.end === 'stop', JSON.stringify(onDisc));
+  /* a sliding door that closes on a ball against the door jamb: the ball is squeezed out, not shot out */
+  const door = S.makeHole({ tee: [0, 0.5], cup: [0, 4.5], shape: S.rect(-1, 0, 1, 5), inner: [[[0.5, 2.5], [1, 2.5]]], movers: [{ kind: 'gate', ax: -0.7, az: 2.5, bx: 0.1, bz: 2.5, len: 0.3, ang: 90, period: 2.6 }] });
+  const doorV = 0.4 * 2 * Math.PI / 2.6;   /* the door's top speed */
+  let fastest = 0, pinched = 0, pumped = 0;
+  for (let k = 0; k < 40; k++) {
+    const b = S.newBall(door, 0.2 + (k % 8) * 0.02, 2.44 + Math.floor(k / 8) * 0.03);
+    /* the ball lies in the doorway until the door reaches it; a ball at rest reports 'stop' every step, as the play layer's drift sees it */
+    for (let i = 0, t = 0; i < 4 * 240; i++, t += S.SIM_DT) {
+      const n = b.hits.length, was = Math.hypot(b.vx, b.vz);
+      S.stepBall(door, b, t);
+      const hits = b.hits.slice(n), now = Math.hypot(b.vx, b.vz);
+      fastest = Math.max(fastest, now);
+      /* held between the door and the jamb, the ball never leaves a step much faster than it came or than the door moves */
+      if (hits.some(x => x[0] === 'mover') && hits.some(x => x[0] === 'wall')) { pinched++; if (now > Math.max(was, doorV) + 0.25) pumped++; }
+    }
+  }
+  check('a gate that squeezes a ball against a wall does not shoot it out', pinched > 0 && pumped === 0 && fastest <= 1.8 * doorV + 0.05, JSON.stringify({ pinched, pumped, fastest: +fastest.toFixed(2), knock: +(1.8 * doorV).toFixed(2) }));
+  /* a gate in a deck's doorway stands on the floor below the deck: it rises so it shows from the deck and still shuts the door on a ball in the air */
+  const doorway = (gz, more) => S.makeHole(Object.assign({ tee: [0, 0.5], cup: [0, 6], shape: S.rect(-1, 0, 1, 7), tiers: [{ poly: S.rect(-1, 0, 1, 3), h: 0.4 }], movers: [{ kind: 'gate', ax: -0.4, az: gz, bx: 0.4, bz: gz, len: 0.3, ang: 90, period: 3, phase: 0 }] }, more));
+  const atEdge = doorway(3), below = doorway(4.5), flatGate = S.makeHole({ tee: [0, 0.5], cup: [0, 6], shape: S.rect(-1, 0, 1, 7), movers: [{ kind: 'gate', ax: -0.4, az: 3, bx: 0.4, bz: 3, len: 0.3, ang: 90, period: 3, phase: 0 }] });
+  check('a gate at the foot of a deck rises to the deck, one out on the lower floor or on flat ground does not', Math.abs(atEdge.movers[0].rise - 0.4) < 1e-9 && below.movers[0].rise === 0 && flatGate.movers[0].rise === 0, JSON.stringify([atEdge.movers[0].rise, below.movers[0].rise, flatGate.movers[0].rise]));
+  const hop = (h, z0, vz, y) => { const b = S.newBall(h, -0.4, z0); b.air = true; b.y = y; b.vy = 0; b.vz = vz; let hit = false; for (let i = 0; i < 40 && !hit; i++) { S.stepBall(h, b, i * S.SIM_DT); hit = b.hits.some(x => x[0] === 'mover'); } return hit; };
+  check('a ball in the air at deck height meets the gate in the deck doorway from either side, and flies over a gate out on the floor', hop(atEdge, 2.6, 2.5, 0.45) && hop(atEdge, 3.4, -2.5, 0.35) && !hop(below, 4.9, -2.5, 0.6), JSON.stringify([hop(atEdge, 2.6, 2.5, 0.45), hop(atEdge, 3.4, -2.5, 0.35), hop(below, 4.9, -2.5, 0.6)]));
+  /* a gate whose bar reaches off a step onto lower floor, at the edge of a gap: a ball skimming in low over the gap meets the bar's face, it is not let inside it and popped out the far side */
+  const ledge = S.makeHole({ tee: [0, 0.5], cup: [0, 5.5], floors: [S.rect(-1, 0, 1, 2), S.rect(-1, 2.98, 1, 6)], walls: [], tiers: [{ poly: S.rect(-1, 2.98, 0, 6), h: 0.3 }],
+    movers: [{ kind: 'gate', ax: -0.3, az: 3, bx: -0.2, bz: 3, len: 0.55, ang: 90, period: 4, phase: 0 }] });
+  const skim = S.newBall(ledge, 0.2, 2.5); skim.air = true; skim.y = 0.12; skim.vy = 0.4; skim.vz = 2.2;
+  let pop = 0, met = false;
+  for (let i = 0; i < 60; i++) { const z0 = skim.z; if (S.stepBall(ledge, skim, i * S.SIM_DT)) break; pop = Math.max(pop, Math.abs(skim.z - z0)); met = met || skim.hits.some(x => x[0] === 'mover'); }
+  check('a ball skimming in over a gap meets the face of a gate that stands on higher ground beside it', met && pop < 0.02 && skim.z < 3, JSON.stringify({ met, pop: +pop.toFixed(3), z: +skim.z.toFixed(2) }));
+  /* a gate whose travel runs past the edge of its floor (into a wall slot, out over a gap) keeps the height of the floor it stands on:
+     it does not drop to the ground beyond, and the ground beyond does not count as its floor when it is measured against a deck */
+  const slot = S.makeHole({ tee: [0, 0.5], cup: [0, 3], shape: S.rect(-2, 0, 2, 3.6), tiers: [{ poly: S.rect(-2, 2.4, 2, 3.6), h: 0.3 }],
+    movers: [{ kind: 'gate', ax: 0.5, az: 3, bx: 0.5, bz: 3.6, len: 0.3, ang: 0, period: 2.6, phase: 0 }] });
+  const slotAt = t => S.moverFoot(slot, slot.movers[0], S.moverState(slot.movers[0], t));
+  const slotY = []; for (let t = 0; t < 2.6; t += 0.05) slotY.push(slotAt(t));
+  check('a gate on a deck that slides past the deck edge stays at deck height and is not raised', slot.movers[0].rise === 0 && slotY.every(y => Math.abs(y - 0.3) < 1e-9), JSON.stringify({ rise: slot.movers[0].rise, lo: Math.min(...slotY), hi: Math.max(...slotY) }));
+  const plank = S.makeHole({ tee: [0, 0.5], cup: [0, 5.5], floors: [S.rect(-1, 0, 1, 2), S.rect(-0.2, 2, 0.2, 5), S.rect(-1, 5, 1, 6)], walls: [], tiers: [{ poly: S.rect(-0.2, 2, 0.2, 5), h: 0.15 }, { poly: S.rect(-1, 5, 1, 6), h: 0.15 }],
+    movers: [{ kind: 'gate', ax: -0.45, az: 3.4, bx: 0.45, bz: 3.4, len: 0.25, ang: 90, period: 3, phase: 0 }] });
+  const plankY = []; for (let t = 0; t < 3; t += 0.05) plankY.push(S.moverFoot(plank, plank.movers[0], S.moverState(plank.movers[0], t)));
+  let fell = 0;
+  for (let t0 = 0; t0 < 3; t0 += 0.05) {
+    const b = S.newBall(plank, 0.23, 3.2); b.air = true; b.y = 0.08; b.vy = -0.9; b.vz = 2.2;
+    for (let i = 0, t = t0; i < 40; i++, t += S.SIM_DT) { const z0 = b.z; if (S.stepBall(plank, b, t)) break; fell = Math.max(fell, Math.abs(b.z - z0)); }
+  }
+  check('a gate sliding off a raised plank over a gap stays at plank height, and a ball falling past under it is not moved', plank.movers[0].rise === 0 && plankY.every(y => Math.abs(y - 0.15) < 1e-9) && fell < 0.02, JSON.stringify({ rise: plank.movers[0].rise, lo: Math.min(...plankY), hi: Math.max(...plankY), fell: +fell.toFixed(3) }));
+  /* but a ball that banks off a rail and then meets an arm side on is an ordinary knock, and still picks up the arm's speed */
+  const bank = S.makeHole({ tee: [0, 0.5], cup: [-0.7, 5.5], shape: S.rect(-1, 0, 1, 6), movers: [{ kind: 'spin', x: 0.35, z: 3, len: 0.45, w: 6, phase: 0 }] });
+  let knocks = 0, gained = 0;
+  for (let t0 = 0; t0 < 1.05; t0 += 0.01) {
+    const b = S.launch(S.newBall(bank, -0.4, 1.5), 50, 0.9);
+    let wallAt = -99;
+    for (let i = 0, t = t0; i < 480; i++, t += S.SIM_DT) {
+      const n = b.hits.length, was = Math.hypot(b.vx, b.vz), end = S.stepBall(bank, b, t), hits = b.hits.slice(n);
+      if (hits.some(x => x[0] === 'wall')) wallAt = i;
+      else if (hits.some(x => x[0] === 'mover') && i - wallAt <= 24) { knocks++; if (Math.hypot(b.vx, b.vz) > Math.max(was, 6 * 0.5) + 0.3) gained++;   /* faster than it came and than the arm's tip: only an uncapped knock does that */ }
+      if (end) break;
+    }
+  }
+  check('a ball that banks off a rail into an arm side on is still knocked on, not held back', knocks > 0 && gained > 0, JSON.stringify({ knocks, gained }));
+  /* relief from the moving parts: a ball never rests where a mover will come through */
+  const never = (h, x, z) => { const b = S.newBall(h, x, z); for (let t = 0; t < 12; t += 1 / 60) if (S.moverTouch(h, b, t)) return false; return true; };
+  const mill = S.makeHole({ tee: [0, 0.5], cup: [0, 5.5], shape: S.rect(-1.2, 0, 1.2, 6), movers: [{ kind: 'spin', x: 0, z: 3, len: 0.7, w: 1.2, phase: 0 }] });
+  const tip = S.restSpot(mill, -0.69, 3.05), hub = S.restSpot(mill, 0.1, 2.9), far = S.restSpot(mill, 0.4, 1.2);
+  check('a ball that stops in a windmill\'s sweep is placed clear of it', !never(mill, -0.69, 3.05) && never(mill, ...tip) && never(mill, ...hub) && Math.hypot(tip[0] + 0.69, tip[1] - 3.05) < 0.25 && Math.hypot(hub[0] - 0.1, hub[1] - 2.9) < 1.01, JSON.stringify([tip, hub]));
+  check('a ball that stops outside every sweep stays where it stopped', far[0] === 0.4 && far[1] === 1.2 && !S.inSweep(mill, 0.4, 1.2, S.BALL_R));
+  const push = S.makeHole({ tee: [0, 0.5], cup: [0, 5.5], shape: S.rect(-1, 0, 1, 6), inner: [[[-1, 3.6], [0.2, 3.6]]], movers: [{ kind: 'gate', ax: 0, az: 2.4, bx: 0, bz: 3.4, len: 0.6, ang: 90, period: 3 }] });
+  const mid = S.restSpot(push, 0.3, 2.9), edge = S.restSpot(push, -0.3, 3.38);
+  check('a gate moving broadside sweeps the whole strip between its ends', S.inSweep(push, 0.3, 2.9, 0) && S.inSweep(push, -0.55, 3, 0) && !S.inSweep(push, 0.8, 2.9, S.BALL_R) && never(push, ...mid), JSON.stringify(mid));
+  check('relief from a sweep never crosses a wall', never(push, ...edge) && edge[1] < 3.6, JSON.stringify(edge));
+  const wide = S.makeHole({ tee: [0, 0.3], cup: [1.7, 0.3], shape: S.rect(-2, 0, 2, 4), movers: [{ kind: 'spin', x: 0, z: 2.2, len: 1.8, w: 0.8, phase: 0 }] });
+  const stuck = S.restSpot(wide, 0, 2.6);
+  check('a sweep too wide to step out of keeps the ball (the mover knocks it instead)', stuck[0] === 0 && stuck[1] === 2.6);
+  check('moverTouch takes a pad', !S.moverTouch(shut, S.newBall(shut, 0, 2.6), 0) && S.moverTouch(shut, S.newBall(shut, 0, 2.6), 0, 0.05));
+}
+
 let overCap = 0;
 for (let a = 0; a < 360; a += 5) { const b = S.launch(S.newBall(bumper, 0, 1.6), a, 1); let t = 0; for (let i = 0; i < 1200; i++) { if (S.stepBall(bumper, b, t)) break; t += S.SIM_DT; if (Math.hypot(b.vx, b.vz) > S.V_CAP + 1e-9) overCap++; } }
 check('bumpers never push the ball past V_CAP', overCap === 0, 'over-cap steps: ' + overCap);

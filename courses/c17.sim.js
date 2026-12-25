@@ -7,18 +7,18 @@ const C17_GATE = (ax, az, bx, bz, len, period, phase) => ({ kind: 'gate', ax, az
 const C17_GHOST = (ax, az, bx, bz, period, phase) => ({ kind: 'slide', ax, az, bx, bz, r: 0.17, period, phase, look: 'ghost' });
 const C17_GARG = (x, z) => ({ x, z, r: 0.12, top: 0.3, look: 'gargoyle' });
 const C17_MOAT = poly => ({ surf: 'water', poly });
+/* a hump right across a lane 1.6 wide: up to H over L metres, then down again */
+const C17_HUMP = (z, H, L = 0.6) => [{ x0: -0.8, z0: z, x1: 0.8, z1: z + L, axis: 'z', h0: 0, h1: H }, { x0: -0.8, z0: z + L, x1: 0.8, z1: z + 2 * L, axis: 'z', h0: H, h1: 0 }];
 registerWorld(17, { holes: [
   /* 1: two drawbridges over the moat: the narrow middle one or the wide one by the wall */
   { par: 2, sol: [[-2.25,0.72,0]], tee: [0, 0.5], cup: [-0.35, 5.5], shape: rect(-1, 0, 1, 6.4),
     zones: [C17_MOAT(rect(-1, 2.6, -0.2, 3.3)), C17_MOAT(rect(0.2, 2.6, 0.55, 3.3))],
     posts: [C17_GARG(0, 4.5), C17_GARG(0.5, 4.9)] },
-  /* 2: a windmill on the ramp, a terrace, then the portcullis before the cup */
-  { par: 3, sol: [[34,0.92,0],[54,0.52,1]], tee: [0, 0.5], cup: [0.35, 7.2], shape: rect(-0.9, 0, 0.9, 8),
-    ramps: [{ x0: -0.9, z0: 2.6, x1: 0.9, z1: 3.4, axis: 'z', h0: 0, h1: 0.2 }],
-    tiers: [{ poly: rect(-0.9, 3.4, 0.9, 8), h: 0.2 }],
-    inner: [[[-0.9, 5.4], [-0.25, 5.4]], [[0.25, 5.4], [0.9, 5.4]]],
-    bumps: [{ x: -0.4, z: 6.7, r: 0.4, h: 0.1 }],
-    movers: [C17_MILL(0, 1.8, 0.55, 1.6, 0), C17_GATE(0, 5.4, 0.48, 5.4, 0.25, 3, 0)] },
+  /* 2: the dragon's back: three humps, each taller than the last, then the lair; the cup hides
+     round the corner, so carry all three and tap in. Too soft and the ball rolls back into a hollow */
+  { par: 2, sol: [[346,1,0],[0,0.6,0]], tee: [0, 0.5], cup: [0.95, 7.5],
+    shape: [[-0.8, 0], [0.8, 0], [0.8, 7.0], [1.4, 7.0], [1.4, 9.2], [-1.4, 9.2], [-1.4, 7.0], [-0.8, 7.0]],
+    ramps: [...C17_HUMP(1.8, 0.12), ...C17_HUMP(3.8, 0.16), ...C17_HUMP(5.8, 0.26)] },
   /* 3: two secret passages under the hall wall, or the long way through the side door past a ghost */
   { par: 3, sol: [[14,0.75,0]], tee: [0, 0.5], cup: [0.5, 6.2], aim0: 10, shape: rect(-1.3, 0, 1.3, 7),
     inner: [[[-0.7, 3.2], [1.3, 3.2]]],
@@ -84,16 +84,13 @@ registerWorld(17, { holes: [
     tubes: [{ a: [-1.85, 3.0], b: [0, 4.4], dir: 180 }],
     posts: [C17_GARG(1.05, 5.6)],
     movers: [C17_GHOST(-0.35, 2.6, 0.35, 2.6, 2.0, 0)] },
-  /* 13: the rampart run: up the windmill ramp onto the battlement and weave the gargoyles, or sneak
-     the narrow bridge over the moat below; both meet in the courtyard where a ghost guards the cup */
-  { par: 4, crazy: true, sol: [[158.5,1,1]], tee: [0, 0.5], cup: [0.3, 9.1], shape: rect(-1.4, 0, 1.4, 10),
-    ramps: [{ x0: -1.4, z0: 1.8, x1: -0.6, z1: 2.8, axis: 'z', h0: 0, h1: 0.35 }],
-    tiers: [{ poly: rect(-1.4, 2.8, -0.6, 7.0), h: 0.35 }],
-    inner: [[[-0.6, 1.8], [-0.6, 7.0]]],
-    zones: [C17_MOAT(rect(-0.6, 4.0, 1.0, 5.0))],
-    bumps: [{ x: -0.6, z: 9.2, r: 0.4, h: 0.12 }],
-    posts: [C17_GARG(-1.15, 3.8), C17_GARG(-0.85, 5.3)],
-    movers: [C17_MILL(0.4, 2.6, 0.55, 1.5, 0), C17_GHOST(-0.8, 8.0, 0.8, 8.0, 2.6, 0)] },
+  /* 13: high road or low road: straight up the stair and along the rampart, off the angled buttress
+     and down onto the green; or the brave line, across the narrow slanting drawbridge at the flag */
+  { par: 2, crazy: true, sol: [[18,0.56,0]], tee: [-1.1, 0.4], cup: [0.72, 6.1], aim0: 0, shape: rect(-1.5, 0, 1.5, 8.4),
+    ramps: [{ x0: -1.5, z0: 2.4, x1: -0.7, z1: 3.4, axis: 'z', h0: 0, h1: 0.3 }],
+    tiers: [{ poly: rect(-1.5, 3.4, -0.7, 6.8), h: 0.3 }],
+    inner: [[[-0.7, 2.4], [-0.7, 5.2]], [[-1.5, 6.0], [-0.7, 6.8]]],
+    zones: [C17_MOAT([[-0.048, 3.2], [1.5, 3.2], [1.5, 5.0], [0.527, 5.0]]), C17_MOAT([[-0.7, 3.2], [-0.364, 3.2], [0.211, 5.0], [-0.7, 5.0]])] },
   /* 14: the secret library: four rooms, eight passages, only four of them go forward */
   { par: 4, crazy: true, sol: [[8,0.88,0],[194,0.88,0],[4,1,0]], tee: [0.8, 0.5], cup: [-0.5, 0.7], aim0: 0, shape: rect(-1.6, 0, 1.6, 7.2),
     inner: [[[0, 0], [0, 7.2]], [[-1.6, 3.6], [1.6, 3.6]]],
@@ -103,13 +100,11 @@ registerWorld(17, { holes: [
     bumps: [{ x: -1.0, z: 1.9, r: 0.4, h: 0.15 }],
     posts: [C17_GARG(-0.9, 0.9)],
     movers: [C17_GHOST(0.35, 5.4, 1.25, 5.4, 2.4, 0)] },
-  /* 15: down the castle steps: each drop guarded by a portcullis or a narrow side door */
-  { par: 4, sol: [[25.75,0.97,0]], tee: [0, 0.5], cup: [-0.4, 8.4], shape: rect(-1.3, 0, 1.3, 9.5),
-    tiers: [{ poly: rect(-1.3, 0, 1.3, 3), h: 0.45 }, { poly: rect(-1.3, 3, 1.3, 6), h: 0.25, sx: 0.03 }],
-    inner: [[[-1.3, 3], [-0.3, 3]], [[0.3, 3], [0.75, 3]], [[-0.75, 6], [0.25, 6]], [[0.75, 6], [1.3, 6]]],
-    bumps: [{ x: 0.5, z: 7.6, r: 0.5, h: 0.25 }],
-    posts: [C17_GARG(-0.9, 7.4)],
-    movers: [C17_GATE(0, 3, -0.6, 3, 0.3, 3, 0), C17_MILL(-0.2, 4.5, 0.5, 1.5, 0), C17_GATE(0.5, 6, 0.89, 6, 0.25, 2.6, 0.5)] },
+  /* 15: the gargoyle tumble: tap the ball off the top deck and it clatters down the slope between the
+     stone gargoyles to the green; pick the left or the right channel round the first one */
+  { par: 2, sol: [[10,0.92,0]], tee: [0, 0.5], cup: [0, 6.0], shape: rect(-1.4, 0, 1.4, 6.8),
+    tiers: [{ poly: rect(-1.4, 0, 1.4, 1.4), h: 0.432 }, { poly: rect(-1.4, 1.4, 1.4, 5.0), h: 0.6, sz: -0.12 }],
+    posts: [C17_GARG(0, 2.2), C17_GARG(-0.7, 2.9), C17_GARG(0.7, 2.9), C17_GARG(0, 3.6), C17_GARG(-0.7, 4.3), C17_GARG(0.7, 4.3)] },
   /* 16: the long gallery: fourteen metres of green climbing gently away, leaning left then right
      over a run of low ridges, the cup tucked behind the last one */
   { par: 3, sol: [[0,0.97,0]], tee: [0, 0.5], cup: [0.6, 13.2], shape: rect(-1.5, 0, 1.5, 14),

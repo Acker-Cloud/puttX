@@ -50,6 +50,19 @@ const { check, done, open } = require('./lib.cjs');
   const rot = await page.evaluate(() => { updateMovers(0); const a = moverMeshes[0].rotation.y; updateMovers(1); return [a, moverMeshes[0].rotation.y, moverMeshes[0].children.length]; });
   check('a windmill turns with hole time and has two blades', Math.abs(rot[0] - rot[1]) > 0.5 && rot[2] >= 3, JSON.stringify(rot));
 
+  /* a gate in a deck's doorway stands on the floor below the deck: its mesh has to reach over the deck, or nobody on the deck sees it */
+  const doors = await page.evaluate(() => {
+    const out = [], box = new THREE.Box3();
+    for (const w of allCourses()) for (const h of WORLDS[w].holes) {
+      const i = h.movers.findIndex(m => m.rise > 0);
+      if (i < 0 || out.length >= 12) continue;
+      startHole(h.key); updateMovers(0); moverMeshes[i].updateMatrixWorld(true); box.setFromObject(moverMeshes[i]);
+      const m = h.movers[i], floor = moverFoot(h, m, moverState(m, 0));
+      out.push({ key: h.key, over: +(box.max.y - (floor + m.rise)).toFixed(3), foot: +(box.min.y - floor).toFixed(3) });
+    }
+    return out;
+  });
+  check('a gate in a deck doorway stands up over the deck, on a footing down to its own floor', doors.length > 0 && doors.every(d => d.over >= 0.12 && d.foot < 0.02), JSON.stringify(doors.filter(d => !(d.over >= 0.12 && d.foot < 0.02)).slice(0, 4)) + ' of ' + doors.length);
   /* every tee of every course: the ball in frame, in front of the camera, camera clear of the ground; overview frames the hole */
   const framing = await page.evaluate(() => {
     const bad = [];
