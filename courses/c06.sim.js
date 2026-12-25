@@ -8,9 +8,11 @@ const V6_MUD = poly => ({ surf: 'mud', poly });
 const V6_COL = (x, z, r = 0.12) => ({ x, z, r, top: 0.3, look: 'basalt' });
 const V6_ROCK = (ax, az, bx, bz, period, phase = 0, r = 0.18) => ({ kind: 'slide', ax, az, bx, bz, r, period, phase, look: 'boulder' });
 registerWorld(6, { holes: [
-  /* 1: a cinder cone square in the line */
-  { par: 2, sol: [[2.75,0.64,0]], tee: [0, 0.5], cup: [0.3, 5.4], shape: rect(-1, 0, 1, 6.4),
-    bumps: [{ x: 0.1, z: 3, r: 0.65, h: 0.3 }, { x: 0.6, z: 4.4, r: 0.35, h: 0.15 }], zones: [V6_LAVA(rect(-1, 6.1, 1, 6.4))] },
+  /* 1: the bank shot: off the big basalt board and round the wall, or thread the lava needle straight at the flag */
+  { par: 2, sol: [[22,0.8,0]], tee: [0.2, 0.5], cup: [-0.9, 5.4], aim0: 20,
+    shape: [[-1.2, 0], [1.2, 0], [1.2, 4.9], [-0.1, 5.8], [-1.2, 5.8]],
+    inner: [[[-1.2, 4], [-0.79, 4]], [[-0.39, 4], [0.4, 4]]],
+    zones: [V6_LAVA(rect(-1.2, 3.65, -0.85, 4)), V6_LAVA(rect(-0.33, 3.65, 0.05, 4))] },
   /* 2: long green: the ash apron, a 9 m lag over a side-slope, a ridge and a swale */
   { par: 2, sol: [[12,0.91,0]], tee: [0, 0.5], cup: [0.5, 8.4], shape: rect(-1.6, 0, 1.6, 9.4),
     tiers: [{ poly: rect(-1.7, -0.1, 1.7, 9.5), h: 0.15, sx: 0.025 }],
@@ -28,10 +30,13 @@ registerWorld(6, { holes: [
     tiers: [{ poly: rect(-1.9, -0.1, 1.9, 5.5), h: 0.1, sz: 0.004 }, { poly: rect(-1.9, 7, 1.9, 12.5), h: 0.1925, sz: 0.015 }],
     ramps: [{ x0: -1.8, z0: 5.5, x1: 1.8, z1: 7, axis: 'z', h0: 0.122, h1: 0.2975 }],
     bumps: [{ x: 1.2, z: 3, r: 2, h: -0.1 }, { x: 0.8, z: 9.6, r: 1.4, h: 0.1 }] },
-  /* 6: dogleg right past a rolling boulder */
-  { par: 3, sol: [[23.75,0.84,0]], tee: [0, 0.5], cup: [-3, 4.8], shape: [[-0.7, 0], [0.7, 0], [0.7, 5.6], [-3.6, 5.6], [-3.6, 4], [-0.7, 4]],
-    bumps: [{ x: 0, z: 4.8, r: 0.5, h: 0.25 }], movers: [V6_ROCK(-1.8, 4.35, -1.8, 5.25, 2.4)],
-    zones: [V6_LAVA(rect(-2.4, 5.1, -2.1, 5.6))] },
+  /* 6: the sinkhole: swirl down the funnel and out its lava tube by the green, or ride the rim to the gap */
+  { par: 3, sol: [[340,0.76,0]], tee: [-0.6, 0.5], cup: [-0.6, 6.35], aim0: 10, shape: rect(-1.4, 0, 1.4, 7.4),
+    inner: [[[-0.75, 5.3], [1.4, 5.3]]],
+    drains: [{ x: 0.3, z: 3.2, r: 1.45, depth: 0.3 }],
+    tubes: [{ a: [0.3, 3.2], b: [1, 5.8], dir: 0, keep: 0.3, add: 0.5 }],
+    bumps: V6_CRATER(-0.6, 6.35, 0.7),
+    zones: [V6_LAVA(rect(-1.4, 7.05, -0.95, 7.4))] },
   /* 7: a field of basalt columns on a tilted green */
   { par: 3, sol: [[0.5,0.9,0]], tee: [0, 0.5], cup: [0.5, 6.5], shape: rect(-1.4, 0, 1.4, 7.5),
     tiers: [{ poly: rect(-1.5, -0.1, 1.5, 7.6), h: 0.1, sx: -0.04, sz: 0.01 }],
@@ -48,10 +53,13 @@ registerWorld(6, { holes: [
   { par: 3, sol: [[186,0.96,0]], tee: [0, 0.5], cup: [-0.9, 7], aim0: 0, shape: rect(-1.6, 0, 1.6, 8),
     bumps: V6_CRATER(0, 3.8, 1.2), tubes: [{ a: [0, 3.8], b: [1.05, 6.6], dir: 270 }], posts: [V6_COL(-0.25, 6.3), V6_COL(-0.6, 6.1)],
     zones: [V6_LAVA(rect(-1.6, 2.5, -1.15, 5.5)), V6_LAVA(rect(1.15, 2.5, 1.6, 5.5)), V6_LAVA(rect(-1.6, 7.6, 1.6, 8)), V6_MUD(rect(0, 6.35, 0.75, 6.85))] },
-  /* 10: twin cones and a crater cup behind the saddle */
-  { par: 2, sol: [[4,0.68,0]], tee: [0, 0.5], cup: [-0.7, 6.2], shape: rect(-1.5, 0, 1.5, 7.5),
-    bumps: [{ x: -0.6, z: 3.5, r: 0.55, h: 0.33 }, { x: 0.6, z: 3.5, r: 0.55, h: 0.33 }, ...V6_CRATER(-0.7, 6.2, 0.85)], posts: [V6_COL(-0.4, 5)],
-    zones: [V6_LAVA(rect(-1.5, 7.1, 1.5, 7.5)), V6_MUD(rect(-1.5, 4.6, -0.9, 5.4)), V6_MUD(rect(0.9, 4.6, 1.5, 5.4))] },
+  /* 10: the horseshoe: whip it round the curved back board, past the lava pool, and down the far leg to the cup */
+  { par: 2, sol: [[0,0.84,0]], tee: [-0.15, 0.5], cup: [1.2, 1.1], aim0: 0,
+    shape: [[-0.6, 0], [1.8, 0], [1.8, 2.3], [1.777, 2.534], [1.709, 2.759], [1.598, 2.967], [1.449, 3.149], [1.267, 3.298], [1.059, 3.409], [0.834, 3.477], [0.6, 3.5],
+      [0.366, 3.477], [0.141, 3.409], [-0.067, 3.298], [-0.249, 3.149], [-0.398, 2.967], [-0.509, 2.759], [-0.577, 2.534], [-0.6, 2.3]],
+    inner: [[[0.6, 0], [0.6, 1.9]]],
+    tiers: [{ poly: rect(-0.7, -0.1, 1.9, 3.7), h: 0.09 }, { poly: rect(0.6, -0.1, 1.9, 2.3), h: 0, sz: 0.039 }],
+    zones: [V6_LAVA(rect(0.35, 2.1, 0.85, 2.6))] },
   /* 11: lava tube ride: ramp to a plateau, then the crater tube or a drop over the lava (crazy, 3 parts) */
   { par: 3, crazy: true, sol: [[348,1,0],[34,0.76,0]], tee: [0, 0.5], cup: [2, 8.9], aim0: 0,
     shape: [[-0.7, 0], [0.7, 0], [0.7, 3], [0.7, 4.2], [2.6, 4.2], [2.6, 6.2], [2.6, 9.5], [-0.7, 9.5], [-0.7, 6.2], [-0.7, 3]],

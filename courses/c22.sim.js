@@ -5,6 +5,7 @@
 const C22_CACTUS = (x, z, r = 0.09) => ({ x, z, r, top: 0.34, look: 'cactus' });
 const C22_ROCK = (x, z, r = 0.14) => ({ x, z, r, top: 0.2, look: 'rock' });
 const C22_WEED = (ax, az, bx, bz, period, phase = 0, r = 0.15) => ({ kind: 'slide', ax, az, bx, bz, r, period, phase, look: 'weed' });
+const C22_BUMPER = (x, z, r = 0.16) => ({ x, z, r, e: 1.5, top: 0.24, look: 'bumper' });
 const C22_GATE = (ax, az, bx, bz, len, ang, period, phase = 0) => ({ kind: 'gate', ax, az, bx, bz, len, ang, period, phase });
 const C22_DEVIL = (cx, cz, s, k) => [
   { push: [k, 0], poly: [[cx - s, cz + s], [cx + s, cz + s], [cx, cz]] }, { push: [0, -k], poly: [[cx + s, cz + s], [cx + s, cz - s], [cx, cz]] },
@@ -51,17 +52,15 @@ registerWorld(22, { holes: [
     zones: [{ surf: 'sand', poly: rect(-1.5, 8.4, -0.7, 9) }],
     movers: [C22_WEED(-1.0, 4.5, 1.0, 4.5, 2.4)],
     posts: [C22_CACTUS(0.5, 7.6), C22_CACTUS(-0.4, 7.4), C22_ROCK(0.9, 1.4)] },
-  /* 6. the staircase down: three lanes, each a step below the last */
-  { par: 4, sol: [[16,0.88,1],[206,0.92,0]], tee: [2.0, 0.5], cup: [0, 6.4], aim0: 0,
-    shape: rect(-0.5, 0, 2.5, 7.2),
-    inner: [[[1.5, 0], [1.5, 6]], [[0.5, 1.2], [0.5, 7.2]]],
-    ramps: [{ x0: 1.5, z0: 4.8, x1: 2.6, z1: 6, axis: 'z', h0: 0.6, h1: 0.4 }, { x0: 0.5, z0: 2.4, x1: 1.5, z1: 3.6, axis: 'z', h0: 0.2, h1: 0.4 },
-      { x0: -0.6, z0: 1.2, x1: 0.5, z1: 2.4, axis: 'z', h0: 0.2, h1: 0 }],
-    tiers: [{ poly: rect(1.5, -0.1, 2.6, 4.8), h: 0.6 }, { poly: rect(0.5, 6, 2.6, 7.3), h: 0.4 }, { poly: rect(0.5, 3.6, 1.5, 6), h: 0.4 },
-      { poly: rect(0.5, -0.1, 1.5, 2.4), h: 0.2 }, { poly: rect(-0.6, -0.1, 0.5, 1.2), h: 0.2 }],
-    zones: [{ surf: 'sand', poly: rect(-0.5, 4.2, 0.0, 4.9) }],
-    movers: [C22_WEED(1.0, 4.4, 1.0, 5.4, 2.2, 0, 0.12)],
-    posts: [C22_CACTUS(0.2, 5.6), C22_CACTUS(2.0, 3.0)] },
+  /* 6. the corral jump: charge the ramp and the ball flies off its lip, over the fence and into the round corral
+     where the cup is. Too timid and it drops short, too wild and it sails clean over into the sand behind */
+  { par: 2, sol: [[4,0.96,0]], tee: [0, 0.5], cup: [-0.22, 4.95],
+    floors: [rect(-0.7, 0, 0.7, 4.0), rect(-1.4, 4.0, 1.4, 6.5)],
+    walls: [[[-0.7, 4.0], [-0.7, 0], [0.7, 0], [0.7, 4.0]], [[-0.7, 4.0], [-1.4, 4.0], [-1.4, 6.5], [1.4, 6.5], [1.4, 4.0], [0.7, 4.0]],
+      [[0.43, 5.05], [0.35, 5.15], [0.25, 5.23], [0.13, 5.28], [0, 5.3], [-0.13, 5.28], [-0.25, 5.23], [-0.35, 5.15], [-0.43, 5.05], [-0.48, 4.93], [-0.5, 4.8], [-0.48, 4.67], [-0.43, 4.55], [-0.35, 4.45], [-0.25, 4.37], [-0.13, 4.32], [-0, 4.3], [0.13, 4.32], [0.25, 4.37], [0.35, 4.45], [0.43, 4.55]]],
+    ramps: [{ x0: -0.7, z0: 2.8, x1: 0.7, z1: 4.0, axis: 'z', h0: 0, h1: 0.2 }],
+    zones: [{ surf: 'sand', poly: rect(-0.9, 5.7, 0.9, 6.5) }],
+    posts: [C22_CACTUS(-1.1, 4.4), C22_ROCK(1.1, 6.1, 0.13)] },
   /* 7. the kicker over the flood or the plank, past the windmill, up to the mesa */
   { par: 3, sol: [[24,0.98,0]], tee: [0, 0.5], cup: [-0.6, 8.4], shape: rect(-1.4, 0, 1.4, 9),
     ramps: [{ x0: -0.4, z0: 2.2, x1: 0.4, z1: 3.0, axis: 'z', h0: 0, h1: 0.22 }, { x0: -1.5, z0: 6.5, x1: 1.5, z1: 7.3, axis: 'z', h0: 0, h1: 0.25 }],
@@ -70,21 +69,22 @@ registerWorld(22, { holes: [
       { surf: 'sand', poly: rect(0.5, 8.6, 1.4, 9) }],
     movers: [{ kind: 'spin', x: 0, z: 5.2, len: 0.55, w: 1.4, phase: 0 }],
     posts: [C22_CACTUS(0.3, 8.3), C22_CACTUS(-1.0, 1.6)] },
-  /* 8. tumbleweed alley: three weeds across the canyon, then the narrow bridge or the wide ramp to the mesa */
-  { par: 3, sol: [[4,0.68,0],[40,0.52,0]], tee: [0, 0.5], cup: [-0.8, 8.2], shape: rect(-1.6, 0, 1.6, 9),
-    ramps: [{ x0: -0.17, z0: 5, x1: 0.17, z1: 6, axis: 'z', h0: 0, h1: 0.3 }, { x0: 0.9, z0: 4.6, x1: 1.7, z1: 6, axis: 'z', h0: 0, h1: 0.3 }],
-    tiers: [{ poly: rect(-1.7, 6, 1.7, 9.1), h: 0.3 }],
-    zones: [{ surf: 'sand', poly: rect(-1.6, 4.2, -0.4, 5.4) }],
-    movers: [C22_WEED(-1.1, 1.8, 1.1, 1.8, 2.0), C22_WEED(1.1, 2.9, -1.1, 2.9, 2.4, 0.7), C22_WEED(-1.1, 4.0, 1.1, 4.0, 2.8, 1.4)],
-    posts: [C22_CACTUS(-0.45, 7.4), C22_CACTUS(-1.25, 7.5), C22_ROCK(0.7, 7.8)] },
-  /* 9. the two sluice gates: down deck by deck, a gate guarding each drop, then round the spur */
-  { par: 4, crazy: true, sol: [[4,0.5625,0],[299.25,0.875,2],[344,0.68,2]], tee: [0, 0.5], cup: [0.8, 10.3], shape: rect(-1.6, 0, 1.6, 11),
-    inner: [[[-1.6, 3.5], [0.125, 3.5]], [[0.875, 3.5], [1.6, 3.5]], [[-1.6, 7], [-0.875, 7]], [[-0.125, 7], [1.6, 7]], [[1.6, 9.4], [0.2, 9.4]]],
-    tiers: [{ poly: rect(-1.7, -0.1, 1.7, 3.5), h: 0.4 }, { poly: rect(-1.7, 3.5, 1.7, 7), h: 0.2 }, { poly: rect(-1.7, 7, 1.7, 11.1), h: 0.03, sx: 0.015 }],
-    bumps: [{ x: -0.6, z: 8.6, r: 0.45, h: 0.18 }],
-    zones: [{ surf: 'sand', poly: rect(-1.6, 10.3, -0.6, 11) }],
-    movers: [C22_GATE(0.375, 3.5, 0.625, 3.5, 0.25, 90, 2.4), C22_GATE(-0.625, 7, -0.375, 7, 0.25, 90, 2.8, 0.9), C22_WEED(-1.0, 5.2, 1.0, 5.2, 2.6)],
-    posts: [C22_CACTUS(-0.8, 2.2), C22_CACTUS(-0.2, 10.4)] },
+  /* 8. canyon pinball: plunge the ball up the lane on the right and round the top arch, and it drops onto the
+     tilted table, pings off the three bumpers and runs down between the flipper boards to the cup in the drain */
+  { par: 2, sol: [[8,0.56,0]], tee: [-1.45, 0.5], cup: [0.175, 0.7], aim0: 0,
+    shape: [[-1.75, 0], [-1.75, 3.9], [-1.71, 4.18], [-1.6, 4.45], [-1.43, 4.68], [-1.2, 4.85], [-0.93, 4.96], [-0.65, 5], [0.5, 5], [0.76, 4.97], [1, 4.87], [1.21, 4.71], [1.37, 4.5], [1.47, 4.26], [1.5, 4], [1.5, 2.9], [0.6, 2], [1.05, 0], [-0.7, 0], [-0.25, 2], [-0.7, 2.45], [-1.15, 2.9], [-1.15, 0]],
+    inner: [[[-1.15, 2.9], [-1.15, 3.9]]],
+    tiers: [{ poly: rect(-1.8, -0.1, -1.15, 5.1), h: 0.44 }, { poly: [[-1.15, 2.9], [-1.15, 5.1], [1.6, 5.1], [1.6, 2.9], [0.6, 2.0], [-0.25, 2.0]], h: -0.35, sz: 0.15 },
+      { poly: rect(-0.8, -0.1, 1.15, 2.0), h: -0.11 }],
+    posts: [C22_BUMPER(-0.2, 4.0), C22_BUMPER(0.75, 4.0), C22_BUMPER(0.28, 3.3)] },
+  /* 9. the switchbacks: tip the ball off the top deck and it runs the three rails down the cliff face, left,
+     right, left, and out onto the green. Or send it down the open gutter on the right, past two rails, twice as fast */
+  { par: 2, crazy: true, sol: [[66,0.84,0]], tee: [0.3, 0.5], cup: [0, 8.3], aim0: 0,
+    shape: [[-1.5, 0], [1.5, 0], [1.5, 3.1], [1.5, 4.7], [1.5, 9.4], [-1.5, 9.4], [-1.5, 4.7], [-1.5, 3.1]],
+    inner: [[[-0.8, 2.5], [0.7, 3.25]], [[1.5, 3.5], [-0.7, 4.6]], [[-1.5, 4.9], [0.7, 6.0]]],
+    tiers: [{ poly: rect(-1.6, -0.1, 1.6, 1.5), h: 0.96 }, { poly: rect(-1.6, 1.5, 1.6, 6.3), h: 1.26, sz: -0.2 }, { poly: rect(-1.6, 6.3, 1.6, 9.5), h: 0 }],
+    zones: [{ surf: 'fast', poly: rect(-1.5, 1.5, 1.5, 6.3) }, { surf: 'sand', poly: rect(-1.5, 8.5, -0.6, 9.4) }, { surf: 'sand', poly: rect(0.6, 8.5, 1.5, 9.4) }],
+    posts: [C22_CACTUS(1.1, 0.5), C22_CACTUS(-1.1, 7.0)] },
   /* 10. long green: the three shelves. Up a broad step to a middle shelf with a big low dune, then a step back
      down to the cup shelf: the putt has to climb, crest and die */
   { par: 3, sol: [[0,0.99,0]], tee: [0, 0.5], cup: [1.3, 10.8],
@@ -95,7 +95,7 @@ registerWorld(22, { holes: [
     zones: [{ surf: 'sand', poly: rect(-2.4, 11.2, -1.2, 12) }],
     posts: [C22_CACTUS(2.0, 6.4), C22_ROCK(-2.0, 3.2, 0.12)] },
   /* 11. three rivers: the plank, the island shaft or kicker, the far plank, then the green */
-  { par: 4, sol: [[56,0.45,0],[296.25,0.4,1]], tee: [0, 0.5], cup: [-0.6, 10.2], shape: rect(-1.6, 0, 1.6, 11),
+  { par: 4, sol: [[210,0.84,1.5],[36,0.72,0]], tee: [0, 0.5], cup: [-0.6, 10.2], shape: rect(-1.6, 0, 1.6, 11),
     ramps: [{ x0: -0.35, z0: 1.7, x1: 0.35, z1: 2.5, axis: 'z', h0: 0, h1: 0.2 }, { x0: -0.3, z0: 4.7, x1: 0.3, z1: 5.5, axis: 'z', h0: 0, h1: 0.2 }],
     tubes: [{ a: [1.0, 5.0], b: [1.0, 6.9], dir: 0, keep: 0.5, add: 0.3 }],
     zones: [{ surf: 'fast', poly: rect(-0.35, 1.7, 0.35, 2.5) }, { surf: 'fast', poly: rect(-0.3, 4.7, 0.3, 5.5) },
@@ -120,20 +120,17 @@ registerWorld(22, { holes: [
     zones: [{ surf: 'sand', poly: rect(-1.2, 11.8, -0.3, 12.4) }],
     movers: [C22_WEED(-0.6, 4.6, 0.6, 4.6, 2.2, 0, 0.12)],
     posts: [C22_CACTUS(-0.2, 11.2), C22_CACTUS(1.1, 10.8)] },
-  /* 14. the switchback mesa: up the lane, round the top, down the leaning mesa, then through the gated gap
-     into the low canyon; or the shaft from the first lane */
-  { par: 4, sol: [[32,0.8,1],[204,0.96,0.5]], tee: [0, 0.5], cup: [-4.2, 6.6], aim0: 0,
-    shape: [[-0.8, 0], [0.8, 0], [0.8, 7.6], [-3.4, 7.6], [-5.0, 7.6], [-5.0, 0], [-3.4, 0], [-3.4, 1], [-1.8, 1], [-1.8, 6], [-0.8, 6]],
-    inner: [[[-3.4, 2.0], [-3.4, 7.6]]],
-    ramps: [{ x0: -1.8, z0: 6, x1: -0.8, z1: 7.7, axis: 'x', h0: 0.3, h1: 0 }],
-    tiers: [{ poly: rect(-3.4, 0.9, -1.8, 7.7), h: 0.164, sz: 0.02 }],
-    bumps: [{ x: -0.2, z: 3.0, r: 0.45, h: 0.2 }, { x: -4.4, z: 4.0, r: 0.45, h: 0.18 }],
-    tubes: [{ a: [0.3, 4.6], b: [-2.6, 5.2], dir: 180, keep: 0.5, add: 0.3 }],
-    zones: [{ surf: 'sand', poly: rect(-5.0, 1.2, -4.3, 2.0) }],
-    movers: [C22_GATE(-3.4, 0.9, -3.4, 2.1, 0.3, 0, 2.6), C22_WEED(-2.2, 3.6, -3.0, 3.6, 2.4)],
-    posts: [C22_CACTUS(0.45, 5.6), C22_CACTUS(-4.7, 5.8), C22_CACTUS(-2.6, 6.8)] },
+  /* 14. the fort: up the drawbridge and through the gate between the two towers into the courtyard, then round
+     the keep wall to the cup. Slip off the bridge into the dry moat and it is the postern ramp, far left */
+  { par: 3, sol: [[0,0.92,0],[90,0.68,0]], tee: [0, 0.5], cup: [-0.85, 7.6], aim0: 0,
+    shape: rect(-1.5, 0, 1.5, 8.6),
+    inner: [[[-1.5, 4.6], [-0.3, 4.6]], [[0.3, 4.6], [0.95, 4.6]], [[-1.5, 6.5], [-0.1, 6.5]]],
+    ramps: [{ x0: -0.3, z0: 3.2, x1: 0.3, z1: 4.6, axis: 'z', h0: 0, h1: 0.3 }, { x0: 0.95, z0: 3.4, x1: 1.55, z1: 4.6, axis: 'z', h0: 0, h1: 0.3 }],
+    tiers: [{ poly: rect(-1.6, 4.6, 1.6, 8.7), h: 0.3 }],
+    zones: [{ surf: 'sand', poly: rect(-1.5, 3.4, -0.3, 4.6) }, { surf: 'sand', poly: rect(0.3, 3.4, 0.95, 4.6) }, { surf: 'sand', poly: rect(0.7, 7.9, 1.5, 8.6) }],
+    posts: [{ x: -0.62, z: 4.95, r: 0.17, top: 0.55 }, { x: 0.62, z: 4.95, r: 0.17, top: 0.55 }, C22_CACTUS(-1.1, 2.2), C22_CACTUS(1.1, 2.6), C22_ROCK(0.75, 6.6, 0.14)] },
   /* 15. four terraces: drop right, through the gate on the left, drop right again, round the spur */
-  { par: 4, crazy: true, sol: [[320,1,1.5],[195,0.75,2],[20,0.75,0],[34,0.72,1.5]], tee: [0, 0.5], cup: [0.5, 9.2],
+  { par: 4, crazy: true, sol: [[316,0.8,1],[8,0.76,0]], tee: [0, 0.5], cup: [0.5, 9.2],
     shape: [[-1.4, 0], [1.4, 0], [1.4, 6.2], [1.4, 10], [-1.4, 10], [-1.4, 6.2]],
     inner: [[[-0.6, 2.6], [1.4, 2.6]], [[-1.4, 5], [0.45, 5]], [[1.0, 5], [1.4, 5]], [[-0.5, 7.4], [1.4, 7.4]], [[1.4, 8.4], [0.2, 8.4]]],
     tiers: [{ poly: rect(-1.5, -0.1, 1.5, 2.6), h: 0.45 }, { poly: rect(-1.5, 2.6, 1.5, 5), h: 0.3 }, { poly: rect(-1.5, 5, 1.5, 7.4), h: 0.15 }],

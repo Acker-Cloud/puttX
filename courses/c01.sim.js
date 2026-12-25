@@ -1,5 +1,11 @@
 /* course 1, construction yard: conveyor belts, crane arms, dirt, girders, scaffold decks and a boom gate.
    Each hole's `sol` is printed by scripts/solve.cjs; holes-check replays it. */
+/* points along a circle from bearing a0 to a1 (degrees, 0 is +z and 90 is +x), for curved boards and round ponds */
+function c01Arc(cx, cz, r, a0, a1, n) {
+  const pts = [];
+  for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; pts.push([Math.round((cx + dsin(a) * r) * 1000) / 1000, Math.round((cz + dcos(a) * r) * 1000) / 1000]); }
+  return pts;
+}
 registerWorld(1, { holes: [
   /* 1: the belt. A cross conveyor shoves the ball toward a dirt pocket short of the cup */
   { par: 2, sol: [[22,1,0]], tee: [0, 0.5], cup: [-0.3, 6.6], shape: rect(-0.75, 0, 0.75, 7.4),
@@ -11,12 +17,13 @@ registerWorld(1, { holes: [
     inner: [[[-1.9, 4.6], [-1.9, 4.05]], [[-2.7, 3.2], [-2.7, 3.7]]],
     bumps: [{ x: 0.1, z: 3.95, r: 0.45, h: 0.16 }],
     zones: [{ surf: 'sand', poly: rect(-4, 4.25, -3, 4.6) }] },
-  /* 3: crane arm. Time the jib, then crest the dirt mound in front of the cup */
-  { par: 2, sol: [[16,1,0]], tee: [0, 0.5], cup: [0.35, 6.3], shape: rect(-1.1, 0, 1.1, 7),
-    inner: [[[0, 5.75], [0.75, 5.75]]],
-    movers: [{ kind: 'spin', x: 0, z: 3.2, len: 0.8, w: 1.3, phase: 0, look: 'crane' }],
-    bumps: [{ x: 0.05, z: 5.2, r: 0.45, h: 0.16 }],
-    zones: [{ surf: 'sand', poly: rect(-1.1, 5.9, -0.45, 7) }] },
+  /* 3: the plank bridge. Straight over the flooded footing on a bare plank with no rails, or the long dry way round the pond */
+  { par: 2, sol: [[32,0.92,0]], tee: [0, 0.5], cup: [-0.3, 6.4], shape: rect(-1.6, 0, 1.6, 7.4),
+    tiers: [{ poly: rect(-0.32, 3.2, 0.32, 4.2), h: 0.12 }],
+    ramps: [{ x0: -0.32, z0: 2.55, x1: 0.32, z1: 3.2, axis: 'z', h0: 0, h1: 0.12 }, { x0: -0.32, z0: 4.2, x1: 0.32, z1: 4.85, axis: 'z', h0: 0.12, h1: 0 }],
+    zones: [{ surf: 'water', poly: [[0.32, 2.62], ...c01Arc(0, 3.7, 1.05, 162, 18, 8), [0.32, 4.78]] },
+            { surf: 'water', poly: [[-0.32, 4.78], ...c01Arc(0, 3.7, 1.05, -18, -162, 8), [-0.32, 2.62]] },
+            { surf: 'sand', poly: rect(0.9, 6.8, 1.6, 7.4) }] },
   /* 4: scaffold deck. A narrow plank ramp climbs to the deck; miss it and the deck face bounces you back */
   { par: 3, sol: [[352,1,0]], tee: [0, 0.5], cup: [0.55, 6.6], shape: rect(-1, 0, 1, 7.4),
     tiers: [{ poly: rect(-1, 4.6, 1, 7.4), h: 0.25 }],
@@ -24,12 +31,12 @@ registerWorld(1, { holes: [
     inner: [[[-1, 4.6], [-0.65, 4.6]], [[0.05, 4.6], [1, 4.6]]],
     bumps: [{ x: 0.1, z: 5.8, r: 0.35, h: 0.1 }],
     zones: [{ surf: 'sand', poly: rect(0.15, 7, 1, 7.4) }, { surf: 'sand', poly: rect(-1, 1.6, -0.2, 2.4) }] },
-  /* 5: boom gate. A barrier slides across the gap in the girder; an against-you belt guards the cup */
-  { par: 3, sol: [[0,0.64,1.5]], tee: [0, 0.5], cup: [0.4, 6.4], shape: rect(-1, 0, 1, 7.2),
-    inner: [[[-1, 3.5], [-0.25, 3.5]], [[0.25, 3.5], [1, 3.5]]],
-    movers: [{ kind: 'gate', ax: 0.5, az: 3.5, bx: 0, bz: 3.5, len: 0.26, ang: 90, period: 3.2, look: 'boom' }],
-    zones: [{ push: [0, -1.2], poly: rect(-1, 4.4, 1, 5.2) }],
-    bumps: [{ x: -0.4, z: 5.9, r: 0.35, h: 0.12 }] },
+  /* 5: the crane gate. Two site containers block the lane: thread the tunnel between them under the slewing jib, or go round either end */
+  { par: 3, sol: [[0,0.76,0]], tee: [0, 0.5], cup: [0, 6.6], shape: rect(-1.4, 0, 1.4, 7.6),
+    inner: [ring(rect(0.25, 3.5, 0.8, 4.6)), ring(rect(-0.8, 3.5, -0.25, 4.6))],
+    movers: [{ kind: 'spin', x: 0.38, z: 2.8, len: 0.42, w: 1.3, phase: 0, look: 'crane' }],
+    bumps: [{ x: 0, z: 5.5, r: 0.4, h: 0.1 }],
+    zones: [{ surf: 'sand', poly: rect(-1.4, 6.9, -0.5, 7.6) }] },
   /* 6: pipe run (3 parts). Scaffold deck, then a drop or the pipe, then a girder and a crane on the yard */
   { par: 3, sol: [[26,0.88,1]], tee: [0, 0.5], cup: [-0.6, 8], shape: rect(-1.2, 0, 1.2, 9),
     tiers: [{ poly: rect(-1.2, 0, 1.2, 3.6), h: 0.4 }],
@@ -43,16 +50,19 @@ registerWorld(1, { holes: [
     tiers: [{ poly: rect(-1.8, 0, 1.8, 6), h: 0, sx: -0.01 }, { poly: rect(-1.8, 7.4, 1.8, 13), h: 0.16, sx: 0.01 }],
     ramps: [{ x0: -1.8, z0: 6, x1: 1.8, z1: 7.4, axis: 'z', h0: 0, h1: 0.16 }],
     bumps: [{ x: 1.6, z: 3.5, r: 1.6, h: 0.14 }, { x: -0.6, z: 9.2, r: 1.1, h: -0.07 }, { x: 1.2, z: 11, r: 1.4, h: 0.1 }] },
-  /* 8: switchback. Up the left lane, round the top, then down against the belt to the cup */
-  { par: 3, sol: [[352,0.88,0],[140,0.88,0]], tee: [0.8, 0.5], cup: [-0.8, 1], aim0: 0, shape: rect(-1.6, 0, 1.6, 6.4),
-    inner: [[[0, 0], [0, 5]]],
-    zones: [{ push: [0, 1.1], poly: rect(-1.6, 2, 0, 4) }],
-    bumps: [{ x: 0, z: 5.75, r: 0.4, h: 0.14 }] },
-  /* 9: twin cranes. A four-arm tower crane, then a single jib turning the other way */
-  { par: 3, sol: [[18,0.76,0]], tee: [0, 0.5], cup: [0.5, 7.3], shape: rect(-1.2, 0, 1.2, 8),
-    movers: [{ kind: 'spin', x: 0, z: 3, len: 0.7, w: 1.1, phase: 0, blades: 2, look: 'crane' },
-             { kind: 'spin', x: -0.1, z: 5.5, len: 0.7, w: -1.4, phase: 0.5, look: 'crane' }],
-    zones: [{ surf: 'sand', poly: rect(-1.2, 6.6, -0.3, 8) }] },
+  /* 8: the horseshoe. Up the slab, off the curved back board and down the far lane: the slope brings a firm putt home */
+  { par: 2, sol: [[6,0.88,0]], tee: [-1, 0.5], cup: [1, 1.2], aim0: 0,
+    shape: [[-0.5, 0], [-1.5, 0], ...c01Arc(0, 3, 1.5, -90, 90, 24), [1.5, 0], [0.5, 0], ...c01Arc(0, 3, 0.5, 90, -90, 8)],
+    tiers: [{ poly: rect(-1.6, -0.1, 1.6, 4.6), h: 0, sz: 0.05 }, { poly: rect(-1.6, -0.1, -0.4, 0.9), h: 0.045 }],
+    zones: [{ surf: 'sand', poly: rect(0.5, 0, 1.5, 0.5) }] },
+  /* 9: the spoil heap. The cup sits in the crater on top of a gravel mound with four turf gullies: lag to the foot of
+     one, then pace it up to the rim. Too soft rolls back down to the foot, too hot flies over the top */
+  { par: 3, sol: [[0,0.72,0]], tee: [0, 0.5], cup: [0, 5.2],
+    shape: [[-0.8, 0], [0.8, 0], ...c01Arc(0, 5.2, 2, 156.4, -156.4, 14)],
+    bumps: [{ x: 0, z: 5.2, r: 0.85, h: 0.45 },
+            ...[45, 135, 225, 315].flatMap(a => [1.25, 1, 0.75, 0.5].map((d, i) => ({ x: c01Arc(0, 5.2, d, a, a, 1)[0][0], z: c01Arc(0, 5.2, d, a, a, 1)[0][1], r: 0.26, h: i ? -0.05 : -0.04 })))],
+    drains: [{ x: 0, z: 5.2, r: 0.3, depth: 0.07, flat: 0.14 }],
+    zones: [0, 90, 180, 270].map(a => ({ surf: 'fast', poly: [...c01Arc(0, 5.2, 1.3, a - 33, a + 33, 6), ...c01Arc(0, 5.2, 0.36, a + 20, a - 20, 3)] })) },
   /* 10: scaffold climb (3 parts). Ramp to the first lift, cross the belt that wants you off the edge, ramp to the top deck */
   { par: 4, sol: [[326,0.8,0],[356,1,0],[2,0.56,0]], tee: [0.6, 0.5], cup: [0.6, 8.3], aim0: -20,
     shape: [[-1.4, 0], [1.4, 0], [1.4, 3.4], [1.4, 6.2], [1.4, 9], [-1.4, 9], [-1.4, 6.2], [-1.4, 3.4]],
@@ -68,7 +78,7 @@ registerWorld(1, { holes: [
     tiers: [{ poly: rect(-1.6, 0, 1.6, 10), h: 0.05, sx: 0.02 }],
     bumps: [{ x: -0.6, z: 4.5, r: 1.8, h: 0.12 }, { x: 1.1, z: 7.4, r: 1.2, h: -0.06 }] },
   /* 12: gap jump (3 parts, open). Launch off the plank ramp over the trench, or creep round the side plank */
-  { crazy: true, par: 3, sol: [[330,0.88,0]], tee: [0, 0.5], cup: [0, 7.2],
+  { crazy: true, par: 3, sol: [[358,1,0]], tee: [0, 0.5], cup: [0, 7.2],
     floors: [rect(-0.8, 0, 0.8, 3.5), rect(0.75, 2.6, 1.35, 5.3), rect(-0.8, 4.3, 0.8, 8)],
     walls: [[[0.8, 2.6], [0.8, 0], [-0.8, 0], [-0.8, 3.5]], [[-0.8, 4.3], [-0.8, 8], [0.8, 8], [0.8, 5.3]]],
     ramps: [{ x0: -0.35, z0: 2.4, x1: 0.35, z1: 3.5, axis: 'z', h0: 0, h1: 0.22 }],

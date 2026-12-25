@@ -54,6 +54,27 @@ function c4Lift(m) {
   }
   return g;
 }
+/* the snowflake: a red padded bar through a pole at ball height (what the ball meets: one bar per blade,
+   half-length m.len, along local z), and a big six-armed ice crystal turning with it up on top of the pole */
+function c4Flake(m) {
+  const g = new THREE.Group(), red = mat('#ef7d6d', { roughness: 0.5 }), ice = mat('#dff3fb', { roughness: 0.25 });
+  for (let i = 0; i < (m.blades || 1); i++) {
+    const arm = new THREE.Group(); arm.rotation.y = i * Math.PI / (m.blades || 1);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(WALL_HALF * 2, 0.16, m.len * 2), red); bar.position.y = 0.08; bar.castShadow = true;
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(WALL_HALF * 2 + 0.02, 0.04, m.len * 2 - 0.06), mat('#ffd66e', { roughness: 0.6 })); seat.position.y = 0.18;
+    arm.add(bar, seat); g.add(arm);
+  }
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.62, 12), mat('#8fa9b8', { roughness: 0.4 })); pole.position.y = 0.31; pole.castShadow = true; g.add(pole);
+  for (let i = 0; i < 3; i++) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.56), ice); spoke.position.y = 0.64; spoke.rotation.y = i * Math.PI / 3; spoke.castShadow = true; g.add(spoke);
+    for (const s of [-1, 1]) for (const k of [-1, 1]) {
+      const twig = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.11), ice); twig.position.set(Math.sin(i * Math.PI / 3) * 0.19 * s, 0.64, Math.cos(i * Math.PI / 3) * 0.19 * s);
+      twig.rotation.y = i * Math.PI / 3 + k * 0.9; twig.translateZ(0.045 * s); g.add(twig);
+    }
+  }
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 6), ice); cap.position.y = 0.64; g.add(cap);
+  return g;
+}
 /* scatterProps only keeps props 0.5 m off the walls and never checks them against each other, so
    tidy them: drop any prop whose footprint reaches within reach of a wall or floor edge (tall ones
    need more room so their crowns never hang over the course), any that overlaps a kept prop, and
@@ -103,7 +124,7 @@ WORLD_LOOK[4] = {
   ice: '#4a94b5', water: '#24507e', skirt: '#d5e6ef', jingle: [659, 784, 988, 1175, 1319],
   prop: r => { const k = r(), o = k < 0.6 ? c4Pine(r) : k < 0.8 ? c4Drift(r) : c4Snowman({ r: 0.14 + r() * 0.03 }); o.userData.prop = true; return o; },
   post: (p, look) => p.look === 'snowman' ? c4Snowman(p) : defaultPost(p, look),
-  mover: (m, look) => m.look === 'snowball' ? c4Snowball(m) : m.look === 'lift' ? c4Lift(m) : defaultMover(m, look),
+  mover: (m, look) => m.look === 'snowball' ? c4Snowball(m) : m.look === 'lift' ? c4Lift(m) : m.look === 'flake' ? c4Flake(m) : defaultMover(m, look),
   decor(group, h) {
     c4Tidy(group, h, lookOf(4).prop); c4Rims(group, h);
     /* far peaks in a ring, well beyond the props and the camera */

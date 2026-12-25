@@ -28,12 +28,13 @@ registerWorld(2, { holes: [
     bumps: [{ x: -1.1, z: 3.2, r: 1.3, h: 0.1 }, { x: 0.9, z: 4.6, r: 1.5, h: -0.08 }, { x: 0.8, z: 9.0, r: 1.3, h: 0.12 }],
     zones: [{ surf: 'sand', poly: rect(0.9, 10.7, 1.9, 11.5) }],
     posts: [C2_CACTUS(-1.2, 1.4), C2_ROCK(-1.55, 6.6, 0.13)] },
-  /* 4. tumbleweed pass, then up the ramp to a mesa green */
-  { par: 3, sol: [[30,1,0]], tee: [0, 0.5], cup: [-0.45, 6.75], shape: rect(-0.9, 0, 0.9, 7.4),
-    ramps: [{ x0: -0.15, z0: 4.8, x1: 0.9, z1: 5.7, axis: 'z', h0: 0, h1: 0.3 }],
-    tiers: [{ poly: rect(-1, 5.7, 1, 7.5), h: 0.3 }],
-    movers: [C2_WEED(-0.55, 2.3, 0.55, 2.3, 2.6), C2_WEED(0.55, 3.7, -0.55, 3.7, 2.1, 1.3)],
-    posts: [C2_CACTUS(0.05, 6.4)] },
+  /* 4. ricochet alley: the cup is round the corner, out of sight, and a bank board crosses the corner. Putt firm
+     and straight at the board and it turns the ball up the rising alley to the cup; the sand waits for a basher */
+  { par: 2, sol: [[358,1,0]], tee: [0, 0.5], cup: [3.4, 3.4], aim0: 0,
+    shape: [[-0.7, 0], [0.7, 0], [0.7, 2.8], [4.2, 2.8], [4.2, 4.0], [0.7, 4.0], [-0.7, 3.0]],
+    tiers: [{ poly: rect(0.7, 2.7, 4.3, 4.1), h: -0.021, sx: 0.03 }],
+    bumps: [{ x: 2.2, z: 2.7, r: 0.8, h: 0.1 }],
+    zones: [{ surf: 'sand', poly: rect(3.75, 2.8, 4.2, 4.0) }] },
   /* 5. a tilted canyon floor: the long dogleg left leans toward you */
   { par: 3, sol: [[324,1,0],[62,0.88,0]], tee: [0, 0.5], cup: [3.6, 5.0], aim0: 20,
     shape: [[-0.9, 0], [0.9, 0], [0.9, 3.6], [4.2, 3.6], [4.2, 5.5], [-0.9, 5.5]],
@@ -41,14 +42,12 @@ registerWorld(2, { holes: [
     zones: [{ surf: 'sand', poly: rect(2.0, 3.6, 2.9, 4.2) }],
     inner: [[[2.9, 5.5], [2.9, 4.55]]],
     posts: [C2_CACTUS(-0.3, 4.6), C2_CACTUS(2.2, 5.05), C2_ROCK(0.45, 2.2)] },
-  /* 6. up onto a cactus mesa, then off a gap in its far edge onto a sloping green */
-  { par: 3, sol: [[30,1,0],[18,0.6,0]], tee: [0, 0.5], cup: [0.5, 8.3],
-    shape: [[-0.8, 0], [0.8, 0], [0.8, 2.2], [1.4, 2.2], [1.4, 6], [1.0, 6], [1.0, 9], [-1.0, 9], [-1.0, 6], [-1.4, 6], [-1.4, 2.2], [-0.8, 2.2]],
-    inner: [[[1.4, 6], [-0.35, 6]]],
-    ramps: [{ x0: -0.8, z0: 1.2, x1: 0.8, z1: 2.2, axis: 'z', h0: 0, h1: 0.32 }],
-    tiers: [{ poly: rect(-1.5, 2.2, 1.5, 6), h: 0.32 }, { poly: rect(-1.1, 6, 1.1, 9.1), h: 0.03, sx: 0.03 }],
-    zones: [{ surf: 'sand', poly: rect(-0.4, 7.3, 0.6, 7.8) }],
-    posts: [C2_CACTUS(0.5, 3.4), C2_CACTUS(-0.75, 4.2), C2_CACTUS(0.25, 5.2), C2_ROCK(-1.05, 5.5, 0.12), C2_CACTUS(-0.55, 8.4)] },
+  /* 6. the anthill: the cup sits on top of a steep cone in the middle of a round arena. Too soft and the ball
+     rolls back down, off line and the cone throws it aside, too hard and it flies over into the sand behind */
+  { par: 2, sol: [[0,0.68,0]], tee: [0, 0.5], cup: [0, 4.4],
+    shape: [[-0.6, 0], [0.6, 0], [0.6, 2.2], [1.7, 3.3], [1.7, 5.5], [0.6, 6.6], [-0.6, 6.6], [-1.7, 5.5], [-1.7, 3.3], [-0.6, 2.2]],
+    bumps: [{ x: 0, z: 4.4, r: 0.75, h: 0.36 }],
+    zones: [{ surf: 'sand', poly: [[-0.6, 6.6], [0.6, 6.6], [1.2, 6.0], [-1.2, 6.0]] }] },
   /* 7. switchback: up the canyon, round the ramp at the top, back down a leaning mesa past a tumbleweed */
   { par: 4, sol: [[20,0.64,0],[115.75,0.9,2]], tee: [0, 0.5], cup: [2.9, 1.7], aim0: 0,
     shape: [[-0.8, 0], [0.8, 0], [0.8, 6], [1.8, 6], [1.8, 1], [3.4, 1], [3.4, 7.6], [-0.8, 7.6]],
@@ -75,13 +74,13 @@ registerWorld(2, { holes: [
     zones: [{ surf: 'sand', poly: rect(-1, 2.6, -0.1, 3.1) }],
     movers: [C2_WEED(2.25, 5.6, 0.95, 5.6, 2.8)],
     posts: [C2_CACTUS(-0.2, 6.6), C2_CACTUS(-0.85, 6.5), C2_CACTUS(0.15, 7.45), C2_ROCK(0.45, 2.5)] },
-  /* 10. the cactus garden on a leaning canyon floor: the cup sits up on the high side */
-  { par: 3, sol: [[30,0.67,0]], tee: [-0.7, 0.5], cup: [1.05, 5.9],
-    shape: [[-1.0, 0], [1.5, 0], [1.5, 6.0], [0.9, 6.8], [-1.6, 6.8], [-1.6, 1.0]],
-    tiers: [{ poly: rect(-1.7, -0.1, 1.6, 6.9), h: 0.08, sx: 0.05, sz: 0.008 }],
-    posts: [C2_CACTUS(-0.2, 1.9), C2_CACTUS(0.6, 2.3), C2_CACTUS(-1.0, 2.9), C2_CACTUS(0.15, 3.4), C2_CACTUS(1.05, 3.7),
-      C2_CACTUS(-0.55, 4.3), C2_CACTUS(0.5, 4.8), C2_ROCK(-1.15, 5.4, 0.15), C2_CACTUS(1.0, 5.15), C2_CACTUS(0.35, 6.0)],
-    zones: [{ surf: 'sand', poly: rect(-1.6, 6.2, -0.4, 6.8) }, { surf: 'sand', poly: [[1.5, 6.0], [1.5, 6.25], [1.1, 6.8], [0.9, 6.8]] }] },
+  /* 10. horseshoe bend: the whole canyon leans back toward the tee. Putt hard up the right side, the curved
+     back board swings the ball round the big rock, and it trickles home down the left to a cup beside the tee */
+  { par: 2, sol: [[2,0.96,0]], tee: [-0.6, 0.5], cup: [0.35, 1.2], aim0: 0,
+    shape: [[-1.2, 0], [-1.2, 3], [-1.16, 3.31], [-1.04, 3.6], [-0.85, 3.85], [-0.6, 4.04], [-0.31, 4.16], [0, 4.2], [0.31, 4.16], [0.6, 4.04], [0.85, 3.85], [1.04, 3.6], [1.16, 3.31], [1.2, 3], [1.2, 0]],
+    inner: [[[0, 0], [0, 2.55]]],
+    tiers: [{ poly: rect(-1.3, -0.1, 1.3, 4.3), h: 0, sz: 0.05 }],
+    posts: [C2_ROCK(0, 3.0, 0.35)] },
   /* 11. mesa hop: up a ramp, across the mesa past a tumbleweed, off the far left edge to the green */
   { par: 3, sol: [[12,0.98,0]], tee: [0, 0.5], cup: [-0.3, 7.8],
     shape: [[-0.8, 0], [0.8, 0], [0.8, 3], [2.4, 3], [2.4, 8.6], [-0.8, 8.6]],
@@ -124,7 +123,7 @@ registerWorld(2, { holes: [
     zones: [{ surf: 'sand', poly: rect(1.2, 11.6, 2.2, 12.5) }],
     posts: [C2_CACTUS(-1.7, 1.8), C2_CACTUS(1.9, 7.4)] },
   /* 16. the slot canyon: drop off the tee mesa, a tumbleweed in each leg, then up to the green */
-  { par: 5, crazy: true, sol: [[354,0.96,1],[116,0.8,2],[132,0.96,0]], tee: [0, 0.5], cup: [3.1, 9.2],
+  { par: 5, crazy: true, sol: [[354,0.96,1],[116,0.8,2],[134,0.94,0]], tee: [0, 0.5], cup: [3.1, 9.2],
     shape: [[-0.5, 0], [0.5, 0], [0.5, 4.2], [3.6, 4.2], [3.6, 10], [2.7, 10], [2.7, 5.0], [-0.5, 5.0]],
     ramps: [{ x0: 3.0, z0: 6.6, x1: 3.6, z1: 7.6, axis: 'z', h0: 0, h1: 0.3 }],
     tiers: [{ poly: rect(-0.6, -0.1, 0.6, 2.6), h: 0.35 }, { poly: rect(2.6, 7.6, 3.7, 10.1), h: 0.3 }],
@@ -140,14 +139,16 @@ registerWorld(2, { holes: [
     bumps: [{ x: 0.7, z: 5.4, r: 0.4, h: 0.14 }],
     zones: [{ surf: 'sand', poly: rect(0.4, 7.0, 1.4, 7.6) }],
     posts: [C2_CACTUS(-0.75, 5.4), C2_CACTUS(0.1, 7.0)] },
-  /* 18. the three-mesa descent: off the high mesa, across the middle mesa past a tumbleweed,
-     down a narrow gap to the dune green and round the rock spur to the cup */
-  { par: 4, crazy: true, sol: [[32,1,0],[36,1,0]], tee: [-0.3, 0.6], cup: [0.55, 9.35],
-    shape: [[-0.8, 0], [0.8, 0], [0.8, 3], [1.2, 3], [1.2, 6.5], [1.2, 10], [-1.8, 10], [-1.8, 6.5], [-1.8, 3], [-0.8, 3]],
-    inner: [[[-0.8, 3], [0.2, 3]], [[-1.15, 6.5], [1.2, 6.5]], [[-0.45, 8.5], [1.2, 8.5]]],
-    tiers: [{ poly: rect(-1.9, 2.9, 1.3, 6.5), h: 0.35 }, { poly: rect(-0.9, -0.1, 0.9, 3), h: 0.7 }, { poly: rect(-1.9, 6.5, 1.3, 10.1), h: 0.05, sx: 0.03 }],
-    bumps: [{ x: -0.9, z: 7.6, r: 0.4, h: 0.2 }],
-    zones: [{ surf: 'sand', poly: rect(-1.8, 9.4, -0.9, 10) }, { surf: 'sand', poly: rect(0.4, 3.0, 1.2, 3.5) }],
-    movers: [C2_WEED(-1.4, 5.0, 0.75, 5.0, 3.2), C2_WEED(-1.35, 6.9, -1.35, 8.6, 2.6, 1.0, 0.15)],
-    posts: [C2_CACTUS(0.5, 4.1), C2_CACTUS(-1.3, 3.8), C2_CACTUS(-0.4, 6.0), C2_ROCK(0.85, 6.05, 0.12), C2_CACTUS(-0.3, 9.4), C2_CACTUS(0.9, 7.4)] },
+  /* 18. the lost mine: the plank straight over the creek (or the dry ford round its left end), up the ore ramp
+     onto the mesa and into the mine shaft between the two boulders, which drops the ball on the leaning
+     green behind. Miss the shaft and it is the long way down the chute on the left, into the sand */
+  { par: 3, crazy: true, sol: [[0,1,0],[14,0.4,0]], tee: [0, 0.5], cup: [0.7, 9.4], aim0: 0,
+    shape: rect(-1.6, 0, 1.6, 10.2),
+    inner: [[[-1.6, 6.6], [0.9, 6.6]]],
+    ramps: [{ x0: -0.5, z0: 4.0, x1: 0.5, z1: 5.2, axis: 'z', h0: 0, h1: 0.3 }, { x0: 0.9, z0: 6.6, x1: 1.65, z1: 7.6, axis: 'z', h0: 0.3, h1: 0.01 }],
+    tiers: [{ poly: rect(-1.7, -0.1, 1.7, 3.0), h: 0.06 }, { poly: rect(-1.7, 5.2, 1.7, 6.6), h: 0.3 }, { poly: rect(-1.7, 6.6, 1.7, 10.3), h: 0.05, sx: -0.03 }],
+    tubes: [{ a: [0, 6.1], b: [-1.0, 7.1], dir: 0, keep: 0.2, add: 0.6 }],
+    zones: [{ surf: 'water', poly: rect(-1.6, 1.9, -0.22, 2.9) }, { surf: 'water', poly: rect(0.22, 1.9, 0.95, 2.9) },
+      { surf: 'fast', poly: rect(-0.22, 1.8, 0.22, 3.0) }, { surf: 'sand', poly: rect(0.9, 7.6, 1.6, 8.7) }],
+    posts: [C2_ROCK(-0.42, 6.15, 0.13), C2_ROCK(0.42, 6.15, 0.13), C2_CACTUS(-1.15, 3.6), C2_CACTUS(-0.9, 9.5)] },
 ] });

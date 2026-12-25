@@ -56,8 +56,16 @@
     g.userData.c9rad = k < 0.35 ? 0.3 : k < 0.75 ? 0.24 : 0.3;
     g.name = 'c9prop'; return g;
   };
+  /* castle turret: a caramel wafer tower of the post's own radius under a cone roof */
+  const turret = p => {
+    const g = new THREE.Group(), top = p.top || 0.5;
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(p.r, p.r, top, 16), mat('#c98a4a', { roughness: 0.7 })); body.position.y = top / 2;
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 1.12, p.r * 1.12, 0.05, 16), mat('#fff8ec', { roughness: 0.5 })); band.position.y = top;
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(p.r * 1.25, 0.26, 16), mat('#ef7d6d', { roughness: 0.5 })); roof.position.y = top + 0.155;
+    body.castShadow = roof.castShadow = true; g.add(body, band, roof); return g;
+  };
   /* gumdrop bumper */
-  const post = p => p.look === 'gumdrop' ? gumdrop(p.r, pick(p.x, p.z), p.top || 0.22) : defaultPost(p, lookOf(9));
+  const post = p => p.look === 'gumdrop' ? gumdrop(p.r, pick(p.x, p.z), p.top || 0.22) : p.look === 'turret' ? turret(p) : defaultPost(p, lookOf(9));
   /* lollipop spinner: striped sticks along local z, one per blade, a swirl lollipop on the hub */
   const spinner = m => {
     const g = new THREE.Group(), n = m.blades || 1;
@@ -81,7 +89,9 @@
     icing.position.y = 0.18; g.add(icing);
     return g;
   };
-  const mover = m => m.look === 'lollipop' ? spinner(m) : m.look === 'press' ? press(m) : defaultMover(m, lookOf(9));
+  /* the gumdrop guard: a big gumdrop of the sliding disc's own radius (a slide's mesh rides m.r above the ground) */
+  const guard = m => { const g = new THREE.Group(), d = gumdrop(m.r, '#74c465', 0.36); d.position.y = -m.r; g.add(d); return g; };
+  const mover = m => m.look === 'lollipop' ? spinner(m) : m.look === 'press' ? press(m) : m.look === 'guard' ? guard(m) : defaultMover(m, lookOf(9));
   WORLD_LOOK[9] = {
     /* white ball against this felt and the candy surfaces stays above 3:1 */
     felt: '#a8487a', wall: '#8fe0c8', ground: '#ffd9e8', sky: ['#ffb8d6', '#fff4e0'], flag: '#6fc0df', icon: LOLLY_SVG,

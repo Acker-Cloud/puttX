@@ -4,6 +4,7 @@
 const C12_CACTUS = (x, z, r = 0.09) => ({ x, z, r, top: 0.34, look: 'cactus' });
 const C12_ROCK = (x, z, r = 0.14) => ({ x, z, r, top: 0.2, look: 'rock' });
 const C12_WEED = (ax, az, bx, bz, period, phase = 0, r = 0.17) => ({ kind: 'slide', ax, az, bx, bz, r, period, phase, look: 'weed' });
+const C12_PEG = (x, z) => ({ x, z, r: 0.08, top: 0.3, look: 'cactus' });
 const C12_GATE = (ax, az, bx, bz, len, ang, period, phase = 0) => ({ kind: 'gate', ax, az, bx, bz, len, ang, period, phase });
 registerWorld(12, { holes: [
   /* 1. two ramps up the mesa: the wide one on the right, the narrow one on the left */
@@ -12,14 +13,18 @@ registerWorld(12, { holes: [
     tiers: [{ poly: rect(-1.1, 3.5, 1.1, 6.6), h: 0.3 }],
     zones: [{ surf: 'sand', poly: rect(0.2, 4.9, 1, 6.0) }],
     posts: [C12_CACTUS(-0.3, 4.6), C12_ROCK(0, 1.6)] },
-  /* 2. up onto the mesa past a tumbleweed, then off the left gap onto a leaning green */
-  { par: 3, sol: [[17.75,0.92,0.5]], tee: [0, 0.5], cup: [-0.5, 7.2], shape: rect(-1, 0, 1, 8),
-    inner: [[[-1, 5.5], [0.35, 5.5]]],
-    ramps: [{ x0: -1, z0: 1.5, x1: 1, z1: 2.5, axis: 'z', h0: 0, h1: 0.35 }],
-    tiers: [{ poly: rect(-1.1, 2.5, 1.1, 5.5), h: 0.35 }, { poly: rect(-1.1, 5.5, 1.1, 8.1), h: 0.05, sx: 0.02 }],
-    bumps: [{ x: 0.3, z: 6.6, r: 0.35, h: 0.14 }],
-    movers: [C12_WEED(-0.6, 4.0, 0.6, 4.0, 2.4)],
-    posts: [C12_CACTUS(0.1, 3.2), C12_CACTUS(0.05, 7.5)] },
+  /* 2. pick a shaft: up the ramp to three mine shafts, each in its own dished hollow. The middle one drops the ball
+     on the green below the cup, the left one in the sand, and the right one up on the high side, where it can trickle in */
+  { par: 2, sol: [[334,0.96,0]], tee: [0, 0.5], cup: [-0.35, 7.2], aim0: 0,
+    shape: rect(-1.3, 0, 1.3, 8.2),
+    inner: [[[-1.3, 4.6], [1.3, 4.6]]],
+    ramps: [{ x0: -1.4, z0: 1.8, x1: 1.4, z1: 2.8, axis: 'z', h0: 0, h1: 0.3 }],
+    tiers: [{ poly: rect(-1.4, 2.8, 1.4, 4.6), h: 0.3 }, { poly: rect(-1.4, 4.6, 1.4, 8.3), h: 0.04, sx: -0.03 }],
+    bumps: [{ x: 0, z: 4.0, r: 0.43, h: -0.11 }, { x: 0.86, z: 4.0, r: 0.43, h: -0.11 }, { x: -0.86, z: 4.0, r: 0.43, h: -0.11 }],
+    tubes: [{ a: [0, 4.0], b: [0, 5.1], dir: 0, keep: 0.5, add: 0.45 }, { a: [0.86, 4.0], b: [0.95, 5.1], dir: 0, keep: 0.4, add: 0.8 },
+      { a: [-0.86, 4.0], b: [-0.95, 5.1], dir: 0, keep: 0.4, add: 0.3 }],
+    zones: [{ surf: 'sand', poly: rect(0.6, 5.9, 1.3, 7.0) }],
+    posts: [C12_CACTUS(0.9, 7.7), C12_ROCK(0.35, 6.1, 0.13)] },
   /* 3. the mine shaft or the ramp: a tube up through the mesa face, or the long way round on the left */
   { par: 3, sol: [[0,0.8,0],[26,0.64,0]], tee: [0, 0.5], cup: [1.6, 6.8], aim0: 10,
     shape: rect(-1, 0, 2.6, 7.5),
@@ -63,14 +68,16 @@ registerWorld(12, { holes: [
       { surf: 'fast', poly: rect(0.85, 3.4, 1.35, 4.4) }, { surf: 'sand', poly: rect(-1.6, 8.9, -0.6, 9.5) }],
     bumps: [{ x: 0.1, z: 5.6, r: 0.45, h: 0.2 }],
     posts: [C12_CACTUS(-1.1, 2.0), C12_CACTUS(0.1, 8.9)] },
-  /* 8. the sluice gate: across the mesa, through the gap while the gate is open, drop to the green behind the spur */
-  { par: 3, sol: [[6,0.96,0.5],[0,0.32,0]], tee: [0, 0.5], cup: [0.6, 7.2], shape: rect(-1.5, 0, 1.5, 8),
-    inner: [[[-1.5, 4], [-0.2, 4]], [[0.6, 4], [1.5, 4]], [[1.5, 6.2], [-0.2, 6.2]]],
-    tiers: [{ poly: rect(-1.6, -0.1, 1.6, 4), h: 0.45 }, { poly: rect(-1.6, 4, 1.6, 8.1), h: 0.05, sx: -0.025 }],
-    bumps: [{ x: -0.7, z: 5.3, r: 0.4, h: 0.15 }],
-    zones: [{ surf: 'sand', poly: rect(-1.5, 7.3, -0.5, 8) }],
-    movers: [C12_GATE(-0.35, 4, 0.75, 4, 0.3, 90, 3)],
-    posts: [C12_CACTUS(-0.7, 2.4), C12_CACTUS(0.8, 2.0)] },
+  /* 8. the mine whim: the hoist's four spokes turn across the mouth of the ore chute. Time the putt between the
+     spokes and ride the chute down to the green, or skip the whim and drop off the open right end into the sand */
+  { par: 3, sol: [[56,0.96,0]], tee: [0, 0.5], cup: [0.55, 7.0], aim0: 0,
+    shape: rect(-1.2, 0, 1.2, 8),
+    inner: [[[-0.7, 3.75], [-0.3, 3.75]], [[0.3, 3.75], [1.2, 3.75]]],
+    ramps: [{ x0: -0.3, z0: 3.75, x1: 0.3, z1: 4.95, axis: 'z', h0: 0.3, h1: 0.035 }],
+    tiers: [{ poly: rect(-1.3, -0.1, 1.3, 3.75), h: 0.3 }, { poly: rect(-1.3, 3.75, 1.3, 8.1), h: 0.035, sx: -0.025 }],
+    zones: [{ surf: 'fast', poly: rect(-0.3, 3.75, 0.3, 4.95) }, { surf: 'sand', poly: rect(-1.2, 3.75, -0.5, 6.6) }],
+    movers: [{ kind: 'spin', x: 0.33, z: 2.85, len: 0.7, w: 1.3, phase: 0, blades: 2, look: 'whim' }],
+    posts: [C12_CACTUS(-0.85, 7.3), C12_ROCK(0.9, 5.4, 0.13)] },
   /* 9. the mine railway: off the top deck down the fast chute, banked off two corner boards, down the rail,
      into the shaft, and spat out sideways at a fixed pace into the big coin-funnel drain that spirals it
      round and round into the cup. A firm straight putt rides it all the way in. */
@@ -86,15 +93,14 @@ registerWorld(12, { holes: [
     tubes: [{ a: [3.0, 8.0], b: [2.05, 5.6], dir: 340, keep: 0, add: 1.4 }],
     zones: [{ surf: 'fast', poly: rect(-0.4, 2, 0.4, 3.3) }],
     posts: [C12_CACTUS(-0.9, 4.9), C12_ROCK(1.7, 7.9, 0.13)] },
-  /* 10. the staircase: up the first lane to the crossover, back down lane two and up its ramp to the high shelf */
-  { par: 3, sol: [[344,0.94,0],[4,0.97,0]], tee: [0, 0.5], cup: [1.5, 1.5], aim0: 0,
-    shape: rect(-0.6, 0, 2.4, 7.6),
-    inner: [[[0.6, 0], [0.6, 6]]],
-    ramps: [{ x0: -0.7, z0: 4.8, x1: 0.6, z1: 6, axis: 'z', h0: 0, h1: 0.25 }, { x0: 0.6, z0: 4.5, x1: 2.5, z1: 6, axis: 'z', h0: 0.4, h1: 0.25 }],
-    tiers: [{ poly: rect(-0.7, 6, 2.5, 7.7), h: 0.25 }, { poly: rect(0.6, -0.1, 2.5, 4.5), h: 0.4 }],
-    zones: [{ surf: 'sand', poly: rect(-0.6, 6.9, 0.3, 7.6) }],
-    movers: [C12_WEED(-0.25, 3.0, 0.25, 3.0, 1.9, 0, 0.13)],
-    posts: [C12_CACTUS(1.0, 2.6), C12_ROCK(2.0, 3.4, 0.13)] },
+  /* 10. the ore conveyor: roll the ball onto the belt and it is carried up the mesa face and tipped out on top,
+     where the mesa top leans hard left, away from the cup. Fall off the belt into the sand wash, or take the steep ramp on the left */
+  { par: 3, sol: [[20,1,0],[90,0.76,0]], tee: [0, 0.5], cup: [-0.75, 7.6],
+    shape: rect(-1.4, 0, 1.4, 8.6),
+    ramps: [{ x0: -0.3, z0: 2.5, x1: 0.3, z1: 5.5, axis: 'z', h0: 0, h1: 0.35 }, { x0: 0.8, z0: 3.9, x1: 1.4, z1: 5.5, axis: 'z', h0: 0, h1: 0.28 }],
+    tiers: [{ poly: rect(-1.5, 5.5, 1.5, 8.7), h: 0.35, sx: -0.06 }],
+    zones: [{ push: [0, 2.5], poly: rect(-0.3, 2.5, 0.3, 5.5) }, { surf: 'sand', poly: rect(-1.4, 3.2, -0.3, 5.5) }, { surf: 'sand', poly: rect(0.5, 7.9, 1.4, 8.6) }],
+    posts: [C12_CACTUS(0.55, 4.6), C12_ROCK(-0.9, 2.4, 0.13), C12_CACTUS(1.0, 6.3)] },
   /* 11. long green: the punch bowl. A long rising front tier with a ridge on the left, a broad step up, and the
      cup in a wide shallow bowl on the back tier: too soft stays on the rim, too firm climbs the far side */
   { par: 3, sol: [[0,0.95,0]], tee: [0, 0.5], cup: [-0.7, 10.8],
@@ -104,17 +110,15 @@ registerWorld(12, { holes: [
     bumps: [{ x: 1.0, z: 4.0, r: 1.4, h: 0.12 }, { x: -0.7, z: 10.8, r: 1.6, h: -0.12 }, { x: -1.0, z: 2.0, r: 1.0, h: -0.06 }],
     zones: [{ surf: 'sand', poly: rect(1.0, 11.6, 1.9, 12.4) }],
     posts: [C12_CACTUS(1.5, 8.2), C12_ROCK(-1.5, 5.6, 0.12)] },
-  /* 12. the canyon descent: down off the high deck, across the mid mesa past the tumbleweed, through the
-     gate onto the low green and round the spur */
-  { par: 4, crazy: true, sol: [[6,0.72,0],[30,0.72,0]], tee: [0, 0.5], cup: [0.55, 9.35],
-    shape: [[-0.8, 0], [0.8, 0], [0.8, 4], [1.2, 4], [1.2, 10], [-1.8, 10], [-1.8, 4], [-0.8, 4]],
-    inner: [[[-1.8, 6.5], [-0.6, 6.5]], [[0, 6.5], [1.2, 6.5]], [[-0.45, 8.5], [1.2, 8.5]]],
-    ramps: [{ x0: -0.8, z0: 3, x1: 0.8, z1: 4, axis: 'z', h0: 0.44, h1: 0.25 }],
-    tiers: [{ poly: rect(-0.9, -0.1, 0.9, 3), h: 0.44 }, { poly: rect(-1.9, 4, 1.3, 6.5), h: 0.25 }, { poly: rect(-1.9, 6.5, 1.3, 10.1), h: 0.05, sx: 0.025 }],
-    bumps: [{ x: -0.9, z: 7.6, r: 0.4, h: 0.2 }],
-    zones: [{ surf: 'sand', poly: rect(-1.8, 9.4, -0.9, 10) }, { surf: 'sand', poly: rect(0.4, 4, 1.2, 4.5) }],
-    movers: [C12_WEED(-1.4, 5.3, 0.75, 5.3, 3.0), C12_GATE(-0.75, 6.5, 0.15, 6.5, 0.3, 90, 2.6)],
-    posts: [C12_CACTUS(-1.2, 4.5), C12_CACTUS(-0.3, 9.4), C12_CACTUS(0.8, 7.4)] },
+  /* 12. the rockslide: tip the ball off the high mesa and it tumbles down the scree through a field of cactus
+     pegs into the wash at the bottom, where the cup sits in the middle and a sand trap waits at each end */
+  { par: 3, crazy: true, sol: [[0,0.8,0]], tee: [0, 0.5], cup: [0, 5.8],
+    shape: [[-1.4, 0], [1.4, 0], [1.4, 3.2], [1.4, 6.3], [-1.4, 6.3], [-1.4, 3.2]],
+    ramps: [{ x0: -1.5, z0: 1.5, x1: 1.5, z1: 5.0, axis: 'z', h0: 0.6, h1: 0.04 }],
+    tiers: [{ poly: rect(-1.5, -0.1, 1.5, 1.5), h: 0.6 }, { poly: rect(-1.5, 5.0, 1.5, 6.4), h: 0.04 }],
+    zones: [{ surf: 'sand', poly: rect(-1.4, 5.0, -0.85, 6.3) }, { surf: 'sand', poly: rect(0.85, 5.0, 1.4, 6.3) }],
+    posts: [C12_PEG(-0.95, 2.4), C12_PEG(-0.25, 2.4), C12_PEG(0.45, 2.4), C12_PEG(1.15, 2.4), C12_PEG(-0.6, 3.1), C12_PEG(0.1, 3.1), C12_PEG(0.8, 3.1),
+      C12_PEG(-0.95, 3.8), C12_PEG(-0.25, 3.8), C12_PEG(0.45, 3.8), C12_PEG(1.15, 3.8), C12_ROCK(0, 5.3, 0.13)] },
   /* 13. the dust devil: a whirlwind spins in the canyon mouth, then up the ramp to the mesa green */
   { par: 3, crazy: true, sol: [[26.75,0.96,0]], tee: [0, 0.5], cup: [-0.5, 7.4], shape: rect(-1.4, 0, 1.4, 8.4),
     ramps: [{ x0: -0.2, z0: 5.6, x1: 1.4, z1: 6.4, axis: 'z', h0: 0, h1: 0.25 }],
@@ -165,7 +169,7 @@ registerWorld(12, { holes: [
     posts: [C12_CACTUS(1.1, 1.4), C12_CACTUS(-1.0, 5.0), C12_CACTUS(-1.3, 9.6)] },
   /* 18. the grand descent: high deck, gate at the ramp foot, the mid mesa with two tumbleweeds, the shaft or the
      gated drop to the dunes, then up to the summit green */
-  { par: 5, crazy: true, sol: [[0,1,0.5],[1.5,1,0]], tee: [0, 0.5], cup: [-0.6, 11.3],
+  { par: 5, crazy: true, sol: [[4,0.76,0]], tee: [0, 0.5], cup: [-0.6, 11.3],
     shape: [[-0.8, 0], [0.8, 0], [0.8, 3.5], [2, 3.5], [2, 12], [-2, 12], [-2, 3.5], [-0.8, 3.5]],
     inner: [[[-2, 6.3], [0.1, 6.3]], [[0.9, 6.3], [2, 6.3]]],
     ramps: [{ x0: -0.9, z0: 2.5, x1: 0.9, z1: 3.5, axis: 'z', h0: 0.44, h1: 0.27 }, { x0: -2.1, z0: 9.2, x1: 0.2, z1: 10, axis: 'z', h0: 0.05, h1: 0.3 }],

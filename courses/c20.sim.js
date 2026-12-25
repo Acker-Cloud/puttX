@@ -35,35 +35,27 @@ registerWorld(20, { holes: [
     shape: [[-0.9, 0], [0.9, 0], [1.6, 2], [1.6, 5], [1.0, 8], [0.6, 10.2], [-1.0, 10.6], [-2.4, 9.4], [-2.6, 7], [-1.8, 4.5], [-1.4, 2]],
     tiers: [{ poly: rect(-3, -1, 3, 5), h: 0, sx: 0.02 }, { poly: rect(-3, 5, 3, 12), h: -0.15, sx: 0.02, sz: 0.03 }],
     bumps: [{ x: -1.2, z: 7, r: 1.4, h: -0.1 }, { x: 1.0, z: 4, r: 1.0, h: 0.1 }] },
-  /* 5. windmill bridges: a windmill on each bare bridge, with a bumper isle between */
-  { par: 3, sol: [[358,0.67,1],[352.5,0.88,0]], tee: [0, 0.6], cup: [-0.45, 9.0],
-    floors: [rect(-0.7, 0, 0.7, 2), rect(-0.35, 2, 0.35, 4), rect(-1.2, 4, 1.2, 6), rect(-0.35, 6, 0.35, 7.8), rect(-1.2, 7.8, 1.2, 9.8)],
-    walls: [[[-0.35, 2], [-0.7, 2], [-0.7, 0], [0.7, 0], [0.7, 2], [0.35, 2]], [[-1.2, 9], [-1.2, 9.8], [1.2, 9.8], [1.2, 9]]],
-    tiers: [{ poly: rect(-1.2, 4, 1.2, 6), h: 0.15 }, { poly: rect(-0.35, 6, 0.35, 7.8), h: 0.15 }, { poly: C20_PAD(-1.2, 7.8, 1.2, 9.8), h: 0.15 }],
-    ramps: [{ x0: -0.35, z0: 3.4, x1: 0.35, z1: 4, axis: 'z', h0: 0, h1: 0.15 }],
-    posts: [{ x: 0.6, z: 5.0, r: 0.13, e: 1.1, look: 'cloud' }, { x: -0.6, z: 5.3, r: 0.13, e: 1.1, look: 'cloud' }],
-    bumps: [{ x: -0.45, z: 9.0, r: 0.3, h: -0.05 }],
-    movers: [{ kind: 'spin', x: 0, z: 2.8, len: 0.3, w: 1.7, phase: 0, blades: 1, look: 'windmill' },
-      { kind: 'spin', x: 0, z: 6.9, len: 0.3, w: -1.9, phase: 0.6, blades: 1, look: 'windmill' }] },
-  /* 6. cloud steps: four islands stepping down over gaps under a crosswind, or the tube from the second straight to the green */
-  { par: 3, sol: [[10,0.8,0],[0,0.08,0]], tee: [0, 0.6], cup: [0.65, 8.05],
-    floors: [rect(-0.7, 0, 0.7, 2), rect(-0.9, 2.3, 0.9, 4), rect(-0.9, 4.3, 0.9, 6), rect(-1.2, 6.3, 1.2, 8.6)],
-    walls: [[[-0.7, 2], [-0.7, 0], [0.7, 0], [0.7, 2]], [[-1.2, 7.6], [-1.2, 8.6], [1.2, 8.6], [1.2, 7.3], [0, 7.3]]],
-    tiers: [{ poly: C20_PAD(-0.7, 0, 0.7, 2), h: 0.6 }, { poly: rect(-0.9, 2.3, 0.9, 4), h: 0.4 }, { poly: rect(-0.9, 4.3, 0.9, 6), h: 0.2 }],
-    zones: [{ push: [-1.2, 0], poly: rect(-0.9, 2.5, 0.9, 3.0) }, { push: [1.3, 0], poly: rect(-0.9, 4.3, 0.9, 6) }],
-    bumps: [{ x: -0.3, z: 3.3, r: 0.3, h: 0.07 }, { x: 0.65, z: 8.05, r: 0.3, h: -0.05 }],
-    tubes: [{ a: [0.6, 3.65], b: [-0.75, 6.75], dir: 15 }] },
-  /* 7. sky locks: two gates lock the bare neck; then the windmill tube or the kicker jump to the fan-swept green */
-  { par: 4, sol: [[357,0.52,1],[90,0.68,0]], tee: [0, 0.6], cup: [-0.6, 8.3],
-    floors: [rect(-0.7, 0, 0.7, 2), rect(-0.3, 2, 0.3, 4), rect(-1.3, 4, 1.3, 6), rect(-1.4, 6.8, 1.4, 9)],
-    walls: [[[-0.3, 2], [-0.7, 2], [-0.7, 0], [0.7, 0], [0.7, 2], [0.3, 2]], [[-1.4, 8.4], [-1.4, 9], [1.4, 9], [1.4, 6.8]]],
-    ramps: [{ x0: 0.2, z0: 5.6, x1: 1.0, z1: 6, axis: 'z', h0: 0, h1: 0.12 }],
-    zones: [{ push: [-1.2, 0], poly: rect(-1.4, 7.3, 1.4, 7.8) }],
-    bumps: [{ x: -0.6, z: 8.3, r: 0.35, h: -0.05 }],
-    movers: [{ kind: 'gate', ax: -0.62, az: 2.7, bx: 0.62, bz: 2.7, len: 0.3, ang: 90, period: 2.2, look: 'gate' },
-      { kind: 'gate', ax: 0.62, az: 3.4, bx: -0.62, bz: 3.4, len: 0.3, ang: 90, period: 2.2, look: 'gate' },
-      { kind: 'spin', x: -0.5, z: 4.85, len: 0.3, w: -2, phase: 0, blades: 2, look: 'windmill' }],
-    tubes: [{ a: [-0.5, 5.6], b: [0.8, 7.05], dir: 335 }] },
+  /* 5. thunder humps: over the camel hump, through the valley and up onto the table-top green; too
+     soft and you roll back into the valley, too bold and you run off the back into the pocket */
+  { par: 2, sol: [[338,0.88,0],[58,0.24,0]], tee: [0, 0.6], cup: [1.5, 7.2], aim0: 0,
+    shape: [[-0.7, 0], [0.7, 0], [0.7, 6.0], [2.1, 6.0], [2.1, 10.0], [-0.7, 10.0]],
+    tiers: [{ poly: [[-0.8, 6.0], [0.75, 6.0], [0.75, 5.9], [2.2, 5.9], [2.2, 8.4], [-0.8, 8.4]], h: 0.3 }],
+    ramps: [{ x0: -0.8, z0: 1.8, x1: 0.8, z1: 2.8, axis: 'z', h0: 0, h1: 0.3 }, { x0: -0.8, z0: 2.8, x1: 0.8, z1: 3.8, axis: 'z', h0: 0.3, h1: 0 },
+      { x0: -0.8, z0: 4.6, x1: 0.8, z1: 5.3, axis: 'z', h0: 0, h1: 0.2 }, { x0: -0.8, z0: 5.3, x1: 0.8, z1: 6.0, axis: 'z', h0: 0.2, h1: 0.3 },
+      { x0: -0.8, z0: 8.4, x1: 2.2, z1: 9.2, axis: 'z', h0: 0.3, h1: 0 }],
+    bumps: [{ x: 1.5, z: 7.2, r: 0.5, h: 0.08 }, { x: 1.5, z: 7.2, r: 0.24, h: -0.05 }] },
+  /* 6. lightning alley: a zigzag bolt with a bank board at each of its four corners; one board
+     at a time is a bogey, two banks strung together, twice over, is the par */
+  { par: 2, sol: [[6,1,0],[262,0.68,0]], tee: [0, 0.6], cup: [0, 7.9], aim0: 0,
+    shape: [[-0.5, 0], [0.5, 0], [0.5, 2.7], [2.38, 2.7], [3.3, 3.8], [3.3, 5.38], [2.2, 6.3], [0.5, 6.3], [0.5, 8.6], [-0.5, 8.6], [-0.5, 6.4],
+      [0.42, 5.3], [2.3, 5.3], [2.3, 3.7], [0.6, 3.7], [-0.5, 2.78]] },
+  /* 7. eye of the storm: the cup hides behind the wall; roll round the rim of the whirlwind and
+     let it sling the ball through the gap, or drive a bank off the far board across its pull */
+  { par: 3, sol: [[48,1,0],[78,0.92,0]], tee: [-1.2, 0.6], cup: [-1.2, 6.6], aim0: 40,
+    shape: [[-1.8, 0], [1.8, 0], [1.8, 7.4], [-1.8, 7.4]],
+    inner: [[[-1.8, 5.0], [0.2, 5.0]]],
+    drains: [{ x: 0.5, z: 3.3, r: 1.2, depth: 0.3 }],
+    bumps: [{ x: -1.2, z: 6.6, r: 0.5, h: 0.08 }, { x: -1.2, z: 6.6, r: 0.24, h: -0.05 }] },
   /* 8. ice palace: down onto a walled cloud-ice court swept by two gates, then up the narrow stair to the palace green */
   { par: 3, sol: [[1.5,0.86,0.5]], tee: [0, 0.6], cup: [0.5, 8.6],
     floors: [rect(-0.7, 0, 0.7, 2), rect(-0.35, 2, 0.35, 3), rect(-1.6, 3, 1.6, 6.6), rect(-0.4, 6.6, 0.4, 7.4), rect(-1.2, 7.4, 1.2, 9.4)],

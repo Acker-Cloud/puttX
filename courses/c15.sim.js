@@ -4,6 +4,7 @@
 registerWorld(15, (() => {
   const BARREL = (x, z, r = 0.14) => ({ x, z, r, top: 0.26, look: 'barrel' });
   const ANCHOR = (x, z) => ({ x, z, r: 0.1, top: 0.3, look: 'anchor' });
+  const TOWER = (x, z) => ({ x, z, r: 0.16, top: 0.5, look: 'tower' });
   const CANNON = (ax, az, bx, bz, period, phase = 0) => ({ kind: 'slide', ax, az, bx, bz, r: 0.15, period, phase, look: 'cannon' });
   const BRIDGE = (ax, az, bx, bz, len, ang, period, phase = 0) => ({ kind: 'gate', ax, az, bx, bz, len, ang, period, phase, look: 'bridge' });
   const WHEEL = (x, z, len, w, phase = 0) => ({ kind: 'spin', x, z, len, w, phase, blades: 2, look: 'wheel' });
@@ -29,7 +30,7 @@ registerWorld(15, (() => {
       bumps: [{ x: 0.3, z: 1.6, r: 0.5, h: 0.18 }, { x: 0, z: 3.7, r: 0.5, h: 0.2 }],
       zones: [sand(rect(1.0, 2.2, 1.6, 3.0))], posts: [BARREL(0.2, 6.0)] },
     /* 4 cannon deck: up the plank, dodge the cannonball, off the end to the green */
-    { par: 3, sol: [[176,0.92,0.5],[30,1,0]], tee: [0, 0.5], cup: [-0.6, 7.8], shape: rect(-1.2, 0, 1.2, 8.6),
+    { par: 3, sol: [[176,0.92,0.5],[30,0.98,0]], tee: [0, 0.5], cup: [-0.6, 7.8], shape: rect(-1.2, 0, 1.2, 8.6),
       ramps: [{ x0: -0.4, z0: 1.8, x1: 0.4, z1: 3, axis: 'z', h0: 0, h1: 0.3 }], tiers: [{ poly: rect(-1.3, 3, 1.3, 6), h: 0.3 }],
       inner: [[[-1.2, 3], [-0.4, 3]], [[0.4, 3], [1.2, 3]], [[-1.2, 6], [0.2, 6]]],
       movers: [CANNON(-0.8, 4.5, 0.8, 4.5, 2.6)], zones: [lagoon(rect(0.5, 7.6, 1.2, 8.6))],
@@ -62,12 +63,12 @@ registerWorld(15, (() => {
       tiers: [{ poly: rect(-0.4, 3.0, 0.4, 6.85), h: 0.3 }, { poly: rect(-1.5, 6.15, -0.3, 6.85), h: 0.3 }],
       drains: [{ x: -2.4, z: 6.5, r: 1.1, depth: 0.3 }, { x: -1.85, z: 2.6, r: 1.3, depth: 0.35, flat: 0.12 }],
       tubes: [{ a: [-2.4, 6.5], b: [-1.85, 1.2], dir: 46, keep: 0, add: 1.2 }] },
-    /* 9 twin wheels: past the beach wheel, up the plank, past the deck wheel */
-    { par: 3, sol: [[210,1,0],[8,0.76,0]], tee: [0, 0.5], cup: [0.6, 7.2], shape: rect(-1.4, 0, 1.4, 8),
-      movers: [WHEEL(0, 2.0, 0.5, 1.4), WHEEL(-0.5, 5.6, 0.45, -1.7)],
-      ramps: [{ x0: -0.5, z0: 3, x1: 0.5, z1: 4, axis: 'z', h0: 0, h1: 0.25 }], tiers: [{ poly: rect(-1.5, 4, 1.5, 8.1), h: 0.25 }],
-      inner: [[[-1.4, 4], [-0.5, 4]], [[0.5, 4], [1.4, 4]]],
-      zones: [lagoon(rect(-1.4, 6.6, -0.4, 8)), sand(rect(0.7, 4.6, 1.4, 5.4))], bumps: [{ x: 0.9, z: 3.0, r: 0.4, h: 0.15 }] },
+    /* 9 horseshoe bay: hit it hard up one leg, the banked back board swings it round and down the other leg to the green tucked in beside it */
+    { par: 2, sol: [[10,0.92,0],[6,0.96,0]], tee: [-1.0, 0.5], cup: [2.7, 1.1], aim0: 0,
+      shape: [[-1.5, 0], [-0.5, 0], [-0.5, 3.4], [0.5, 3.4], [0.5, 2.2], [0.5, 1.0], [1.5, 0], [3.1, 0], [3.1, 1.6], [1.5, 1.6], [1.5, 2.2], [1.5, 3.4], ...arc(0, 4.2, 1.5, 90, -90, 20), [-1.5, 3.4]],
+      tiers: [{ poly: rect(-1.6, -0.1, -0.45, 3.4), h: 0.25 }, { poly: rect(-1.6, 3.4, 1.6, 6), h: -0.26, sz: 0.15 }],
+      ramps: [{ x0: 0.5, z0: 2.2, x1: 1.5, z1: 3.4, axis: 'z', h0: 0, h1: 0.25 }],
+      zones: [sand(rect(2.75, 1.1, 3.1, 1.6))] },
     /* 10 the two-tier green: 12 m, down a broad step from the fort lawn to a lower green that rolls away round a hollow */
     { par: 3, sol: [[2,0.69,0]], tee: [-0.8, 0.5], cup: [1.1, 11.2], shape: rect(-2, 0, 2, 12.2),
       tiers: [{ poly: rect(-2.1, -0.1, 2.1, 5.2), h: 0.15, sx: 0 }, { poly: rect(-2.1, 6.4, 2.1, 12.3), h: 0.064, sz: -0.01 }],
@@ -114,28 +115,31 @@ registerWorld(15, (() => {
       tubes: [{ a: [1.15, 5.6], b: [1.0, 7.0], dir: 0 }],
       zones: [lagoon(rect(0.3, 8.0, 1.6, 9.4)), sand(rect(-1.6, 6.8, -0.6, 7.4))],
       bumps: [{ x: -0.1, z: 7.6, r: 0.4, h: 0.14 }], posts: [BARREL(-0.4, 1.6), ANCHOR(-1.1, 5.4)] },
-    /* 16 the shipwreck: up the plank onto the listing wreck, past the wheel, then the hull cave or off the stern */
-    { par: 4, crazy: true, sol: [[1,0.96,0],[90,0.44,0],[50,0.68,0]], tee: [0.8, 0.5], cup: [1.0, 9.2], aim0: 0, shape: rect(-1.8, 0, 1.8, 10),
-      ramps: [{ x0: 0.4, z0: 2.0, x1: 1.0, z1: 3.2, axis: 'z', h0: 0, h1: 0.34 }],
-      tiers: [{ poly: rect(-1.9, 3.2, 1.9, 7), h: 0.3, sx: 0.06 }],
-      inner: [[[-1.8, 3.2], [0.4, 3.2]], [[1.0, 3.2], [1.8, 3.2]], [[-1.8, 7], [-0.6, 7]], [[0.6, 7], [1.8, 7]]],
-      movers: [WHEEL(0.2, 5.3, 0.45, 1.4)],
-      tubes: [{ a: [-1.3, 4.2], b: [-1.2, 8.2], dir: 0 }],
-      posts: [BARREL(1.3, 4.4), BARREL(-0.9, 6.3), BARREL(1.3, 6.3)],
-      zones: [lagoon(rect(-0.4, 8.6, 0.4, 10)), sand(rect(-1.8, 1.2, -0.6, 2.2))], bumps: [{ x: 0.3, z: 7.9, r: 0.4, h: 0.14 }] },
+    /* 16 storm the fort: over the drawbridge and in at the gate, where the sally port tunnels under the keep to the green; or the long way round the beach end of the moat */
+    { par: 3, crazy: true, sol: [[0,0.84,0],[48,0.92,0]], tee: [0, 0.5], cup: [-1.1, 8.5], aim0: 0,
+      shape: [[-1.8, 0], [1.8, 0], [1.8, 3.0], [1.8, 4.2], [1.8, 6.4], [1.8, 9.2], [-1.8, 9.2], [-1.8, 6.4], [-1.8, 4.2], [-1.8, 3.0]],
+      ramps: [{ x0: -0.35, z0: 3.0, x1: 0.35, z1: 4.2, axis: 'z', h0: 0, h1: 0.3 }],
+      tiers: [{ poly: rect(-1.2, 4.2, 1.2, 6.4), h: 0.3 }],
+      inner: [[[-0.6, 5.1], [-0.6, 4.2], [-1.2, 4.2], [-1.2, 6.4], [1.2, 6.4], [1.2, 4.2], [0.6, 4.2], [0.6, 5.1], [-0.6, 5.1]]],
+      zones: [lagoon(rect(-1.8, 3.0, -0.35, 4.2)), lagoon(rect(0.35, 3.0, 1.2, 4.2)), sand(rect(1.2, 3.0, 1.8, 4.2))],
+      tubes: [{ a: [0, 4.7], b: [0.9, 6.9], dir: 300, keep: 0.2, add: 0.6 }],
+      posts: [TOWER(-0.9, 4.5), TOWER(0.9, 4.5), TOWER(-0.9, 6.1), TOWER(0.9, 6.1), BARREL(1.5, 6.75)],
+      bumps: [{ x: -0.3, z: 7.9, r: 0.6, h: 0.08 }] },
     /* 17 the skull rock green: 13 m past the skull's shadow, over two long ridges to a cup tucked behind a hollow */
     { par: 3, sol: [[0,0.9,0]], tee: [0.8, 0.5], cup: [-0.9, 12.3], shape: rect(-2.2, 0, 2.2, 13.3),
       tiers: [{ poly: rect(-2.3, -0.1, 2.3, 13.4), h: 0, sx: 0.022 }],
       bumps: [{ x: -0.8, z: 3.6, r: 2.0, h: 0.16 }, { x: 1.0, z: 7.4, r: 2.2, h: 0.14 }, { x: -0.6, z: 10.4, r: 1.2, h: -0.12 }, { x: 1.2, z: 11.6, r: 0.9, h: 0.06 }],
       zones: [sand(rect(1.4, 4.4, 2.2, 5.6)), lagoon(rect(-2.2, 7.6, -1.6, 9.4))], posts: [ANCHOR(1.8, 1.4)] },
-    /* 18 board the galleon: gangplank, the main deck's wheel and cannon, the quarterdeck, then walk the plank or the cave to treasure island */
-    { par: 5, crazy: true, sol: [[326,0.96,0],[200,0.96,0],[30,0.36,0]], tee: [0, 0.5], cup: [-0.6, 12.0], aim0: -20, shape: rect(-2, 0, 2, 13),
-      ramps: [{ x0: -2, z0: 2.4, x1: -1.3, z1: 3.6, axis: 'z', h0: 0, h1: 0.25 }, { x0: 1.3, z0: 6.4, x1: 2, z1: 7.6, axis: 'z', h0: 0.25, h1: 0.44 }],
-      tiers: [{ poly: rect(-2.1, 3.6, 2.1, 9), h: 0.25 }, { poly: rect(-2.1, 7.6, 2.1, 9), h: 0.44 }, { poly: rect(-0.2, 9, 0.2, 10), h: 0.44 }],
-      inner: [[[-1.3, 3.6], [2, 3.6]], [[-2, 7.6], [1.3, 7.6]], [[-2, 9], [-0.2, 9]], [[0.2, 9], [2, 9]]],
-      movers: [WHEEL(0.4, 5.0, 0.5, 1.3), CANNON(-1.5, 6.6, 0.3, 6.6, 2.8)],
-      tubes: [{ a: [-1.4, 8.3], b: [1.2, 10.6], dir: 0 }],
-      zones: [lagoon(rect(-2, 9, -0.2, 10)), lagoon(rect(0.2, 9, 2, 10)), sand(rect(0.4, 1.4, 2, 2.2))],
-      bumps: [{ x: 0.8, z: 0.9, r: 0.5, h: 0.18 }, { x: 0.3, z: 11.4, r: 0.45, h: 0.16 }], posts: [ANCHOR(-0.2, 12.4), BARREL(1.4, 12.2)] },
+    /* 18 skull island: jump the creek off the gangplank, feed the skull's cave (or take the plank up the far shore) to the terrace, then the rail-less bridge to the summit green */
+    { par: 4, crazy: true, sol: [[6,1,0],[174,1,0]], tee: [0, 0.5], cup: [-0.9, 11.6], aim0: 0,
+      shape: [[-2, 0], [2, 0], [2, 3.0], [2, 7.6], [2, 9.0], [2, 10.2], [2, 12.6], [-2, 12.6], [-2, 10.2], [-2, 9.0], [-2, 7.6], [-2, 3.0]],
+      ramps: [{ x0: -0.4, z0: 1.8, x1: 0.4, z1: 3.0, axis: 'z', h0: 0, h1: 0.25 }, { x0: -2, z0: 6.4, x1: -1.3, z1: 7.6, axis: 'z', h0: 0, h1: 0.25 },
+        { x0: -0.35, z0: 9.0, x1: 0.35, z1: 10.2, axis: 'z', h0: 0.25, h1: 0.4 }],
+      tiers: [{ poly: rect(-2.1, 7.6, 2.1, 9.0), h: 0.25 }, { poly: rect(-2.1, 10.2, 2.1, 12.7), h: 0.4 }],
+      inner: [[[-1.3, 7.6], [2, 7.6]], [[-2, 9.0], [-0.4, 9.0]], [[0.4, 9.0], [2, 9.0]], [[-2, 10.2], [-0.4, 10.2]], [[0.4, 10.2], [2, 10.2]]],
+      zones: [lagoon(rect(-2, 3.0, 1.2, 3.55)), sand(rect(-1.0, 3.55, 1.0, 5.0)), lagoon(rect(-2, 9.0, -0.35, 10.2)), lagoon(rect(0.35, 9.0, 2, 10.2))],
+      tubes: [{ a: [0.7, 6.0], b: [1.3, 8.3], dir: 270, keep: 0.2, add: 0.6 }],
+      posts: [{ x: 0.7, z: 6.6, r: 0.3, top: 0.5, look: 'skull' }, BARREL(1.2, 11.9)],
+      bumps: [{ x: -0.6, z: 5.6, r: 0.6, h: 0.14 }, { x: -0.45, z: 11.0, r: 0.5, h: 0.1 }] },
   ] };
 })());
