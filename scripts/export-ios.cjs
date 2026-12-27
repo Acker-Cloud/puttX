@@ -120,7 +120,7 @@ function hole(h) {
     posts: h.posts.map(p => ({ x: p.x, z: p.z, r: p.r, top: p.top || 0.22, e: p.e || 0, look: p.look || null })),
     movers: h.movers.map(m => m.kind === 'spin'
       ? { kind: 'spin', x: m.x, z: m.z, len: m.len, w: m.w, phase: m.phase, blades: m.blades || 1, look: m.look || null }
-      : { kind: m.kind, ax: m.ax, az: m.az, bx: m.bx, bz: m.bz, period: m.period, phase: m.phase || 0, r: num(m.r, 0), len: num(m.len, 0), ang: m.ang || 0, look: m.look || null }),
+      : { kind: m.kind, ax: m.ax, az: m.az, bx: m.bx, bz: m.bz, period: m.period, phase: m.phase || 0, r: num(m.r, 0), len: num(m.len, 0), ang: m.ang || 0, rise: m.rise || 0, foot: m.foot === undefined ? null : m.foot, look: m.look || null }),
     tubes: h.tubes.map(t => ({ a: t.a, b: t.b, dir: t.dir, keep: num(t.keep, 0.7), add: t.add || 0.3, color: t.color || null })),
   };
 }

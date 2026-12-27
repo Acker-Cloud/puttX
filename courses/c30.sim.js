@@ -57,16 +57,16 @@ registerWorld(30, { holes: [
     drains: [{ x: 5.6, z: 1.2, r: 1.1, depth: 0.3, flat: 0.14 }, { x: 3.0, z: 6.0, r: 1.5, depth: 0.35 }],
     tubes: [{ a: [0, 3.7], b: [1.5, 1.0], dir: 90, keep: 0, add: 2.2, color: '#ffd66e' },
       { a: [5.6, 1.2], b: [4.43, 6.0], dir: 240, keep: 0, add: 2.4, color: '#6fc0df' }] },
-  /* 7. switchback: up the rainbow rail, round the windmill deck, up the second rail the other way, along the walled ridge to the crown */
-  { par: 5, crazy: true, sol: [[12,0.92,0.5],[336,1,1],[198,0.96,0],[2,0.72,0]], tee: [1.0, 0.6], cup: [-1.8, 5.2], aim0: 0,
-    floors: [rect(0.5, 0, 1.5, 1.5), rect(0.7, 1.5, 1.3, 4), rect(-0.9, 4, 1.5, 5.3), rect(-0.9, 1.6, -0.3, 4), rect(-2.3, 0.2, -0.1, 1.6), rect(-2.1, 1.6, -1.5, 3.6), rect(-2.6, 3.6, -1.2, 6)],
-    walls: [[[0.7, 1.5], [0.5, 1.5], [0.5, 0], [1.5, 0], [1.5, 1.5], [1.3, 1.5]], [[1.3, 1.5], [1.3, 4]], [[0.7, 1.5], [0.7, 4]],
-      [[1.3, 4], [1.5, 4], [1.5, 5.3], [-0.9, 5.3], [-0.9, 4]], [[-0.3, 4], [-0.3, 1.6]], [[-0.9, 4], [-0.9, 1.6]],
-      [[-0.3, 1.6], [-0.1, 1.6], [-0.1, 0.2], [-2.3, 0.2], [-2.3, 1.6], [-2.1, 1.6], [-2.1, 3.6]], [[-0.9, 1.6], [-1.5, 1.6], [-1.5, 3.6]], [[-1.2, 5.2], [-1.2, 6], [-2.6, 6], [-2.6, 5.0]]],
-    ramps: [{ x0: 0.7, z0: 1.5, x1: 1.3, z1: 4, axis: 'z', h0: 0, h1: 0.3 }, { x0: -1.0, z0: 1.6, x1: -0.2, z1: 4, axis: 'z', h0: 0.6, h1: 0.3 }],
-    tiers: [{ poly: C30_PAD(-0.9, 4, 1.5, 5.3), h: 0.3 }, { poly: C30_PAD(-2.3, 0.2, -0.1, 1.6), h: 0.6 }, { poly: rect(-2.2, 1.6, -1.4, 3.6), h: 0.6 }, { poly: C30_PAD(-2.6, 3.6, -1.2, 6), h: 0.6 }],
-    bumps: [{ x: -1.8, z: 2.6, r: 0.25, h: 0.05 }, { x: -1.8, z: 5.2, r: 0.5, h: 0.12 }, { x: -1.8, z: 5.2, r: 0.22, h: -0.05 }],
-    movers: [{ kind: 'spin', x: 0.3, z: 4.65, len: 0.28, w: 1.8, phase: 0, blades: 2, look: 'windmill' }] },
+  /* 7. plinko falls: off the high deck and down the tilted board through the cloud pegs to one of
+     three slots; the cup waits below the left one, so pick the side you drop in from */
+  { crazy: true, par: 3, sol: [[10,1,0]], tee: [0, 0.6], cup: [-0.45, 8.1], aim0: 0,
+    shape: [[-1.4, 0], [1.4, 0], [1.4, 2.0], [1.4, 3.8], [1.4, 5.6], [1.4, 8.3], [0.7, 9.0], [-0.7, 9.0], [-1.4, 8.3], [-1.4, 5.6], [-1.4, 3.8], [-1.4, 2.0]],
+    bumps: [{ x: -0.45, z: 8.1, r: 0.5, h: 0.08 }, { x: -0.45, z: 8.1, r: 0.24, h: -0.05 }],
+    inner: [[[-0.47, 4.9], [-0.47, 5.9]], [[0.47, 4.9], [0.47, 5.9]]],
+    tiers: [{ poly: rect(-1.5, -0.1, 1.5, 2.0), h: 0.54 }, { poly: rect(-1.5, 2.0, 1.5, 5.6), h: 0.84, sz: -0.15 }],
+    posts: [{ x: -0.9, z: 2.9, r: 0.09, e: 0.9, look: 'cloud' }, { x: -0.3, z: 2.9, r: 0.09, e: 0.9, look: 'cloud' }, { x: 0.3, z: 2.9, r: 0.09, e: 0.9, look: 'cloud' }, { x: 0.9, z: 2.9, r: 0.09, e: 0.9, look: 'cloud' },
+      { x: -0.6, z: 3.6, r: 0.09, e: 0.9, look: 'cloud' }, { x: 0.6, z: 3.6, r: 0.09, e: 0.9, look: 'cloud' },
+      { x: -0.9, z: 4.3, r: 0.09, e: 0.9, look: 'cloud' }, { x: -0.3, z: 4.3, r: 0.09, e: 0.9, look: 'cloud' }, { x: 0.3, z: 4.3, r: 0.09, e: 0.9, look: 'cloud' }, { x: 0.9, z: 4.3, r: 0.09, e: 0.9, look: 'cloud' }] },
   /* 8. chained tubes: the bare rainbow down to the green, or the gold tube to the perch whose blue tube chains on to the high isle */
   { par: 3, crazy: true, sol: [[180,0.94,0],[37.5,0.5,0]], tee: [0, 0.5], cup: [1.0, 7.0],
     floors: [rect(-0.8, 0, 0.8, 1.6), rect(-0.2, 1.6, 0.2, 5.6), rect(1.4, 1.0, 2.4, 2.4), rect(1.4, 3.4, 2.6, 5.0), rect(1.6, 5.0, 2.2, 5.6), rect(-1.2, 5.6, 2.4, 7.8)],
@@ -131,34 +131,18 @@ registerWorld(30, { holes: [
     bumps: [{ x: -3.2, z: 7.6, r: 0.3, h: -0.05 }],
     movers: [{ kind: 'spin', x: 0.9, z: 3.9, len: 0.3, w: 1.9, phase: 0, blades: 2, look: 'windmill' }],
     tubes: [{ a: [1.2, 3.2], b: [-3.2, 5.85], dir: 0, keep: 0, add: 0.6 }] },
-  /* 15. aurora relay: four bare rainbows between tiny islands, each with its own crosswind, up to the crown */
-  { par: 5, crazy: true, sol: [[0,0.6,0],[74,0.36,0],[0,0.76,0]], tee: [0, 0.6], cup: [3.3, 11.6],
-    floors: [rect(-0.7, 0, 0.7, 1.8), rect(-0.25, 1.8, 0.25, 3.6), rect(-0.6, 3.6, 0.6, 4.6), rect(0.6, 3.85, 2.6, 4.35), rect(2.6, 3.4, 3.6, 5.2),
-      rect(2.85, 5.2, 3.35, 7.2), rect(2.0, 7.2, 4.4, 9), rect(2.8, 9, 3.5, 10.6), rect(2.0, 10.6, 4.4, 12.4)],
-    walls: [[[-0.25, 1.8], [-0.7, 1.8], [-0.7, 0], [0.7, 0], [0.7, 1.8], [0.25, 1.8]], [[0.6, 4.6], [-0.6, 4.6], [-0.6, 3.6]],
-      [[2.6, 3.4], [3.6, 3.4], [3.6, 5.2]], [[2.0, 7.2], [2.0, 9], [2.8, 9]], [[3.5, 9], [4.4, 9], [4.4, 7.2]], [[2.0, 11.6], [2.0, 12.4], [4.4, 12.4], [4.4, 11.4]]],
-    tiers: [{ poly: C30_PAD(-0.6, 3.6, 0.6, 4.6), h: 0.15 }, { poly: rect(0.6, 3.85, 2.6, 4.35), h: 0.15 }, { poly: C30_PAD(2.6, 3.4, 3.6, 5.2), h: 0.15 }, { poly: C30_PAD(2.0, 10.6, 4.4, 12.4), h: 0.25 }],
-    ramps: [{ x0: -0.25, z0: 1.8, x1: 0.25, z1: 3.6, axis: 'z', h0: 0, h1: 0.15 }, { x0: 2.85, z0: 5.2, x1: 3.35, z1: 7.2, axis: 'z', h0: 0.15, h1: 0 },
-      { x0: 2.7, z0: 9, x1: 3.6, z1: 10.6, axis: 'z', h0: 0, h1: 0.25 }],
-    zones: [{ surf: 'fast', push: [0.8, 0], poly: rect(-0.25, 2.2, 0.25, 3.3) }, { surf: 'fast', poly: rect(-0.25, 1.8, 0.25, 2.2) }, { surf: 'fast', poly: rect(-0.25, 3.3, 0.25, 3.6) },
-      { surf: 'fast', push: [0, -0.35], poly: rect(1.0, 3.85, 2.2, 4.35) }, { surf: 'fast', poly: rect(0.6, 3.85, 1.0, 4.35) }, { surf: 'fast', poly: rect(2.2, 3.85, 2.6, 4.35) },
-      { surf: 'fast', push: [-0.8, 0], poly: rect(2.85, 5.6, 3.35, 6.8) }, { surf: 'fast', poly: rect(2.85, 5.2, 3.35, 5.6) }, { surf: 'fast', poly: rect(2.85, 6.8, 3.35, 7.2) },
-      { surf: 'fast', push: [-0.4, 0], poly: rect(2.8, 9.4, 3.5, 10.2) }],
-    bumps: [{ x: 3.3, z: 11.6, r: 0.35, h: -0.05 }] },
-  /* 16. skywalk locks: two gates lock the neck, a windmill court with a kicker over the gap, a sliding cloud on the
-     slick court, then the royal ramp to the crown */
-  { par: 4, sol: [[359.91,1,0.5]], tee: [0, 0.6], cup: [0.35, 11.1],
-    floors: [rect(-0.7, 0, 0.7, 2), rect(-0.3, 2, 0.3, 4), rect(-1.3, 4, 1.3, 6), rect(-1.5, 6.4, 1.5, 9.2), rect(-0.35, 9.2, 0.35, 10.2), rect(-1, 10.2, 1, 11.8)],
-    walls: [[[-0.3, 2], [-0.7, 2], [-0.7, 0], [0.7, 0], [0.7, 2], [0.3, 2]], [[-1.3, 4], [-1.3, 6]], [[1.3, 4], [1.3, 6]],
-      [[-1.5, 6.4], [-1.5, 9.2], [-0.35, 9.2]], [[1.5, 6.4], [1.5, 9.2], [0.35, 9.2]], [[-1, 10.2], [-1, 11.8], [1, 11.8], [1, 10.2]]],
-    tiers: [{ poly: C30_PAD(-1, 10.2, 1, 11.8), h: 0.4 }],
-    ramps: [{ x0: -0.4, z0: 5.6, x1: 0.4, z1: 6, axis: 'z', h0: 0, h1: 0.12 }, { x0: -0.35, z0: 9.2, x1: 0.35, z1: 10.2, axis: 'z', h0: 0, h1: 0.4 }],
-    zones: [{ surf: 'fast', poly: rect(-1.5, 6.4, 1.5, 9.2) }],
-    bumps: [{ x: 0.35, z: 11.1, r: 0.3, h: -0.05 }],
-    movers: [{ kind: 'gate', ax: -0.62, az: 2.7, bx: 0.62, bz: 2.7, len: 0.3, ang: 90, period: 2.2, look: 'gate' },
-      { kind: 'gate', ax: 0.62, az: 3.4, bx: -0.62, bz: 3.4, len: 0.3, ang: 90, period: 2.2, look: 'gate' },
-      { kind: 'spin', x: 0.6, z: 4.9, len: 0.3, w: 1.8, phase: 0, blades: 2, look: 'windmill' },
-      { kind: 'slide', ax: -0.8, az: 8.0, bx: 0.8, bz: 8.0, r: 0.13, period: 2.4, look: 'cloud' }] },
+  /* 15. stardust cape: the fairway doglegs round a great bunker; play the two felt legs, or blast
+     straight across the sand at the flag and leave a short one from the far lip */
+  { par: 2, sol: [[20,1,0],[26,0.48,0]], tee: [0, 0.6], cup: [2.85, 4.8], aim0: 0,
+    shape: [[-0.6, 0], [0.6, 0], [3.4, 2.8], [3.4, 5.5], [-0.6, 5.5]],
+    zones: [{ surf: 'sand', poly: [[0.62, 0.02], [0.62, 2.6], [0.3, 2.9], [0.3, 4.2], ...C10_ARC(0, 0.6, 4.3, 22, 52, 6), [3.45, 2.85]] }],
+    bumps: [{ x: 2.85, z: 4.8, r: 0.5, h: 0.08 }, { x: 2.85, z: 4.8, r: 0.24, h: -0.05 }] },
+  /* 16. cloud labyrinth: three walls bar the way, each with its door on the other side; walk it
+     room by room, or bank off the side boards and thread two doors with one putt */
+  { par: 3, sol: [[52,0.96,0],[72,0.8,0]], tee: [0, 0.6], cup: [-0.8, 7.2], aim0: 30,
+    shape: [[-1.5, 0], [1.5, 0], [1.5, 8.0], [-1.5, 8.0]],
+    inner: [[[-1.5, 2.4], [0.3, 2.4]], [[1.5, 4.4], [-0.3, 4.4]], [[-1.5, 6.2], [0.3, 6.2]]],
+    bumps: [{ x: -0.8, z: 7.2, r: 0.5, h: 0.08 }, { x: -0.8, z: 7.2, r: 0.24, h: -0.05 }] },
   /* 17. (auto) sky cascade: up the rainbow into the gold tube, along the top step of the sky stair
      and over two cloud falls to the blue tube, which slings the ball round the first whirlwind;
      its eye drops it into the red tube and out round and round the aurora whirlwind into the cup */

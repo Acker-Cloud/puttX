@@ -9,6 +9,11 @@ const C24_POOL = (cx, cz, rx, rz = rx, n = 10) => Array.from({ length: n }, (_, 
   const a = i * 2 * Math.PI / n, k = 1 + 0.08 * dcos(3 * a);
   return [+(cx + dsin(a) * rx * k).toFixed(3), +(cz + dcos(a) * rz * k).toFixed(3)];
 });
+/* a rounded board: n straight pieces round (cx, cz) from heading a0 to a1 degrees (0 is +z, 90 is +x) */
+const C24_ARC = (cx, cz, r, a0, a1, n = 6) => Array.from({ length: n + 1 }, (_, i) => {
+  const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180;
+  return [+(cx + dsin(a) * r).toFixed(3), +(cz + dcos(a) * r).toFixed(3)];
+});
 registerWorld(24, { holes: [
   /* 1. gondola deck: off the deck, over the ice past the snowball, up the ramp to the cup shelf */
   { par: 3, sol: [[12.75,0.81,0]], tee: [0, 0.5], cup: [0.4, 6.7], shape: rect(-1, 0, 1, 7.6),
@@ -42,11 +47,11 @@ registerWorld(24, { holes: [
     movers: [C24_LIFT(-0.8, 4.0, 0.8, 4.0, 0.35, 90, 3.2), C24_LIFT(-0.5, 5.75, 0.5, 5.75, 0.25, 90, 2.6, 1)], tubes: [{ a: [1.0, 1.4], b: [0.9, 4.9], dir: 330 }],
     zones: [{ surf: 'water', poly: C24_POOL(0.5, 8.0, 0.4, 0.35) }, { surf: 'ice', poly: rect(-1.4, 6.0, 1.4, 7.4) }],
     bumps: [{ x: -0.6, z: 8.6, r: 0.5, h: 0.08 }], posts: [C24_MAN(0.1, 9.0)] },
-  /* 7. terraced switchback: up the first run, across the top, down the icy second run, across the bottom and up the third run past the snowball */
-  { par: 4, crazy: true, sol: [[340,1,0],[174,1,0],[20,0.8,0]], tee: [0, 0.5], cup: [2.4, 5.7], aim0: 0, shape: rect(-0.6, 0, 3, 6.6), inner: [[[0.6, 0], [0.6, 5.4]], [[1.8, 6.6], [1.8, 1.2]]],
-    ramps: [{ x0: -0.6, z0: 1.4, x1: 0.6, z1: 4.0, axis: 'z', h0: 0, h1: 0.3 }, { x0: 0.6, z0: 1.2, x1: 1.8, z1: 4.0, axis: 'z', h0: 0.1, h1: 0.3 }, { x0: 1.8, z0: 1.2, x1: 3, z1: 2.0, axis: 'z', h0: 0.1, h1: 0.2 }],
-    tiers: [{ poly: rect(-0.6, 4.0, 1.8, 6.6), h: 0.3 }, { poly: rect(0.6, 0, 3, 1.2), h: 0.1 }, { poly: rect(1.8, 2.0, 3, 6.6), h: 0.2 }],
-    zones: [{ surf: 'ice', poly: rect(0.6, 1.2, 1.8, 4.0) }], movers: [C24_BALL(2.06, 3.6, 2.74, 3.6, 2.4, 0, 0.14)], bumps: [{ x: 2.4, z: 5.7, r: 0.5, h: 0.06 }] },
+  /* 7. slap shot: a hockey rink with rounded boards; round the defender on the ice, past the goalie sliding across the crease and into the net */
+  { par: 2, sol: [[28,0.72,0]], tee: [0, 0.6], cup: [0, 6.46], aim0: 0,
+    shape: [...C24_ARC(0.7, 0.8, 0.8, 180, 90), ...C24_ARC(0.7, 7.0, 0.8, 90, 0), ...C24_ARC(-0.7, 7.0, 0.8, 0, -90), ...C24_ARC(-0.7, 0.8, 0.8, -90, -180)],
+    inner: [[[-0.4, 6.1], [-0.4, 6.8], [0.4, 6.8], [0.4, 6.1]]], zones: [{ surf: 'ice', poly: rect(-1.5, 1.5, 1.5, 5.0) }],
+    drains: [{ x: 0, z: 6.46, r: 0.3, depth: 0.02, flat: 0.12 }], posts: [C24_MAN(0, 3.4)], movers: [C24_BALL(-0.26, 5.7, 0.26, 5.7, 2, 0, 0.2)] },
   /* 8. crevasse: cross one of the two ice bridges over the crevasse, then up the narrow ramp to the cup shelf */
   { par: 3, sol: [[341,0.92,0]], tee: [0, 0.5], cup: [0.6, 7.0], aim0: 0,
     floors: [rect(-0.8, 0, 0.8, 3.0), rect(-0.8, 3.0, -0.4, 4.2), rect(0.4, 3.0, 0.8, 4.2), rect(-1.2, 4.2, 1.2, 7.8)],
@@ -83,14 +88,12 @@ registerWorld(24, { holes: [
     zones: [{ surf: 'water', poly: C24_POOL(-0.7, 3.6, 0.3, 0.35) }, { surf: 'ice', poly: rect(-1.4, 1.4, 0, 5.6) }],
     bumps: [{ x: 0.5, z: 2.6, r: 0.3, h: 0.12 }, { x: 0.9, z: 3.6, r: 0.3, h: 0.12 }, { x: 0.4, z: 4.6, r: 0.3, h: 0.12 }],
     movers: [C24_LIFT(-0.5, 6.75, 0.5, 6.75, 0.25, 90, 2.6)], posts: [C24_MAN(0.4, 8.6)] },
-  /* 13. avalanche chain: four terraces, a fence on each edge; or the summit cave that skips straight to the third */
-  { par: 4, crazy: true, sol: [[299.95,0.833,0],[8.23,0.97,0]], tee: [0, 0.5], cup: [0.5, 8.2], shape: rect(-1.4, 0, 1.4, 9),
-    inner: [[[-1.4, 1.8], [0.6, 1.8]], [[-0.6, 4.0], [1.4, 4.0]], [[-1.4, 6.2], [-0.3, 6.2]], [[0.3, 6.2], [1.4, 6.2]]],
-    tiers: [{ poly: rect(-1.4, 0, 1.4, 1.8), h: 0.42 }, { poly: rect(-1.4, 1.8, 1.4, 4.0), h: 0.28 }, { poly: rect(-1.4, 4.0, 1.4, 6.2), h: 0.14 }],
-    tubes: [{ a: [-1.0, 1.2], b: [-1.0, 4.6], dir: 60 }],
-    zones: [{ surf: 'water', poly: C24_POOL(0.2, 3.0, 0.4, 0.35) }, { surf: 'ice', poly: rect(-1.4, 1.8, 1.4, 4.0) }],
-    bumps: [{ x: -0.1, z: 5.2, r: 0.3, h: 0.1 }, { x: 0.8, z: 5.3, r: 0.3, h: 0.12 }, { x: 0.5, z: 8.2, r: 0.5, h: 0.06 }],
-    movers: [C24_BALL(-0.8, 7.2, 0.8, 7.2, 2.8), C24_LIFT(0.75, 1.55, 1.0, 1.55, 0.2, 90, 2.2)] },
+  /* 13. the trough: the cup lies in the dip between two big drifts; carry the first with just enough to rock to a stop in the trough,
+     too firm and you sail over the second into the run-out and have to come back */
+  { par: 2, sol: [[8,0.6,0]], tee: [-0.45, 0.5], cup: [0.45, 4.0], aim0: 0,
+    shape: [[-1, 0], [1, 0], [1, 2.6], [1, 4.4], [1, 5.4], [1, 6.4], [1, 7.4], [0.5, 7.9], [-0.5, 7.9], [-1, 7.4], [-1, 6.4], [-1, 5.4], [-1, 4.4], [-1, 2.6]],
+    ramps: [{ x0: -1, z0: 1.6, x1: 1, z1: 2.6, axis: 'z', h0: 0, h1: 0.3 }, { x0: -1, z0: 2.6, x1: 1, z1: 3.6, axis: 'z', h0: 0.3, h1: 0 },
+      { x0: -1, z0: 4.4, x1: 1, z1: 5.4, axis: 'z', h0: 0, h1: 0.36 }, { x0: -1, z0: 5.4, x1: 1, z1: 6.4, axis: 'z', h0: 0.36, h1: 0 }] },
   /* 14. sinkholes: three icy sinkholes with a cave at the bottom of each; one to the cup shelf, two back up the hill */
   { par: 4, sol: [[17,0.78,0]], tee: [0, 0.5], cup: [0.6, 7.6], shape: rect(-1.6, 0, 1.6, 8.4),
     tiers: [{ poly: rect(-1.6, 0, 1.6, 1.6), h: 0.25 }, { poly: rect(-1.6, 6.4, 1.6, 8.4), h: 0.2 }],
@@ -99,7 +102,7 @@ registerWorld(24, { holes: [
     tubes: [{ a: [-0.3, 4.9], b: [-1.0, 7.0], dir: 90 }, { a: [-0.8, 3.0], b: [-1.2, 1.0], dir: 90 }, { a: [0.7, 3.4], b: [1.2, 1.0], dir: 270 }],
     zones: [{ surf: 'fast', poly: rect(-1.6, 1.6, 1.6, 5.8) }], posts: [C24_MAN(1.1, 8.0)] },
   /* 15. lift chain: three decks up the mountain, a lift bar at the top of every ramp, then off the summit deck to the lake */
-  { par: 5, crazy: true, sol: [[10,0.833,2],[144,0.88,2],[276,0.96,0]], tee: [0, 0.5], cup: [0.5, 11.0], shape: rect(-1.4, 0, 1.4, 11.8),
+  { par: 5, crazy: true, sol: [[10,0.833,2],[144,0.88,2],[316,0.52,1.5]], tee: [0, 0.5], cup: [0.5, 11.0], shape: rect(-1.4, 0, 1.4, 11.8),
     ramps: [{ x0: -0.45, z0: 1.4, x1: 0.45, z1: 2.6, axis: 'z', h0: 0, h1: 0.14 }, { x0: 0.5, z0: 4.4, x1: 1.4, z1: 5.4, axis: 'z', h0: 0.14, h1: 0.28 },
       { x0: -1.4, z0: 7.0, x1: -0.5, z1: 8.0, axis: 'z', h0: 0.28, h1: 0.42 }],
     tiers: [{ poly: rect(-1.4, 2.6, 1.4, 5.4), h: 0.14 }, { poly: rect(-1.4, 5.4, 1.4, 8.0), h: 0.28 }, { poly: rect(-1.4, 8.0, 1.4, 9.4), h: 0.42 }],
@@ -118,13 +121,12 @@ registerWorld(24, { holes: [
     tubes: [{ a: [-0.9, 1.8], b: [0.9, 3.0], dir: 0 }, { a: [0.0, 4.0], b: [-0.9, 5.2], dir: 90 }, { a: [0.9, 6.2], b: [0.9, 7.4], dir: 270 }],
     tiers: [{ poly: rect(-1.6, 6.8, 1.6, 9.0), h: 0.15 }], ramps: [{ x0: 1.0, z0: 6.2, x1: 1.6, z1: 7.4, axis: 'z', h0: 0, h1: 0.15 }],
     zones: [{ surf: 'ice', poly: rect(-1.6, 2.4, 1.6, 4.6) }], posts: [C24_MAN(0.3, 1.2), C24_MAN(-0.2, 8.4)], movers: [C24_BALL(-0.4, 5.8, 0.6, 5.8, 2.6)] },
-  /* 18. the peak: off the summit, down the ice funnel, over the moguls, through the gated fence or the cave to the lake, and the cup past the snowball */
-  { par: 5, crazy: true, sol: [[178.5,0.83,0]], tee: [0, 0.5], cup: [0.6, 10.6], shape: rect(-1.6, 0, 1.6, 11.6),
-    inner: [[[-1.6, 2.6], [-0.5, 4.4]], [[1.6, 2.6], [0.5, 4.4]], [[-1.6, 7.4], [-0.3, 7.4]], [[0.3, 7.4], [1.6, 7.4]]],
-    tiers: [{ poly: rect(-1.6, 0, 1.6, 1.4), h: 0.42 }, { poly: rect(-1.6, 4.4, 1.6, 7.4), h: 0.22 }],
-    ramps: [{ x0: -1.6, z0: 1.4, x1: 1.6, z1: 4.4, axis: 'z', h0: 0.42, h1: 0.22 }],
-    zones: [{ surf: 'ice', poly: rect(-1.6, 1.4, 1.6, 4.4) }, { surf: 'water', poly: C24_POOL(-0.6, 10.4, 0.4, 0.35) }],
-    bumps: [{ x: 0.6, z: 5.3, r: 0.3, h: 0.12 }, { x: -0.5, z: 5.9, r: 0.3, h: 0.1 }, { x: 0.3, z: 6.5, r: 0.25, h: 0.1 }],
-    tubes: [{ a: [-1.1, 6.6], b: [-1.0, 8.4], dir: 45 }], movers: [C24_LIFT(-0.5, 7.15, 0.5, 7.15, 0.25, 90, 2.6), C24_BALL(0.0, 9.4, 1.2, 9.4, 2.6)],
-    posts: [C24_MAN(1.2, 10.9)] },
+  /* 18. the ice palace: up the grand stair, through the gate while the lift bar is clear (or by the secret passage in the corner),
+     down into the courtyard, round the snowman guard and in at the door of the round keep, whose floor gathers the ball home */
+  { par: 4, crazy: true, sol: [[356,0.96,0.5],[0,0.48,0]], tee: [0, 0.5], cup: [0, 9.6], aim0: 0,
+    shape: [[-0.7, 0], [0.7, 0], [0.7, 3.4], [1.8, 3.4], [1.8, 5.4], [1.8, 8.654], ...C24_ARC(0, 9.5, 0.9, 160, -160, 16), [-1.8, 8.654], [-1.8, 5.4], [-1.8, 3.4], [-0.7, 3.4]],
+    inner: [[[-1.8, 5.4], [-0.32, 5.4]], [[0.32, 5.4], [1.8, 5.4]]], tiers: [{ poly: rect(-2.1, 3.4, 2.1, 5.4), h: 0.24 }],
+    ramps: [{ x0: -0.7, z0: 1.6, x1: 0.7, z1: 3.4, axis: 'z', h0: 0, h1: 0.24 }, { x0: -2.1, z0: 5.4, x1: 2.1, z1: 6.6, axis: 'z', h0: 0.24, h1: 0 }],
+    drains: [{ x: 0, z: 9.6, r: 0.6, depth: 0.05, flat: 0.12 }], tubes: [{ a: [-1.4, 4.9], b: [1.3, 7.9], dir: 300 }],
+    posts: [C24_MAN(0, 7.5)], movers: [C24_LIFT(-0.5, 5.02, 0.5, 5.02, 0.25, 90, 2.6)] },
 ] });

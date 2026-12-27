@@ -63,6 +63,10 @@ public struct Mover: Sendable, Codable {
     // a gate a bar of half-length len held at heading ang degrees
     public let ax, az, bx, bz, period, r, ang: Double?
     public let len: Double?
+    /// a gate at the foot of a deck stands this much taller, to the deck (the web's gateRise, exported)
+    public let rise: Double?
+    /// the height a gate or a disc keeps where its travel runs past the edge of its floor (the web's pathFoot, exported)
+    public let foot: Double?
     public let phase: Double
     public let look: String?
 }

@@ -14,9 +14,10 @@ registerWorld(4, { holes: [
   /* 2. mogul field: turn left into a field of moguls, the cup on top of the last one */
   { par: 3, sol: [[2,1,0],[16,0.64,0]], tee: [0, 0.5], cup: [2.9, 4.7], aim0: 10, shape: [[-0.6, 0], [0.6, 0], [0.6, 3.4], [3.8, 3.4], [3.8, 5.9], [-0.6, 5.9]],
     bumps: [{ x: 0.1, z: 4.9, r: 0.4, h: 0.16 }, { x: 1.0, z: 4.0, r: 0.4, h: 0.18 }, { x: 1.5, z: 5.2, r: 0.42, h: 0.2 }, { x: 2.1, z: 3.95, r: 0.35, h: 0.14 }, { x: 2.9, z: 4.7, r: 0.6, h: 0.1 }] },
-  /* 3. ice corner: a dogleg left whose elbow and leg are glare ice */
-  { par: 3, sol: [[32,0.92,0],[0,0.08,0]], tee: [0, 0.5], cup: [2.2, 4.7], aim0: 0, shape: [[-0.6, 0], [0.6, 0], [0.6, 4], [3.6, 4], [3.6, 5.4], [-0.6, 5.4]],
-    zones: [{ surf: 'water', poly: rect(3.0, 4.0, 3.6, 5.4) }, { surf: 'ice', poly: rect(-0.6, 3.3, 3.0, 5.4) }], bumps: [{ x: 1.2, z: 4.7, r: 0.3, h: 0.1 }] },
+  /* 3. the zigzag: a lightning-bolt alley with two angled boards and ice between them; putt straight and firm and it banks twice */
+  { par: 2, sol: [[0,0.92,0]], tee: [0, 0.5], cup: [2.35, 4.5], aim0: 0,
+    shape: [[-0.5, 0], [0.5, 0], [0.5, 2], [2, 2], [3, 3.07], [3, 5.2], [2, 5.2], [2, 3], [0.57, 3], [-0.5, 2]],
+    zones: [{ surf: 'ice', poly: [[0.5, 2], [2, 2], [2, 3], [0.57, 3]] }] },
   /* 4. the snowfield: a long, open green. A low ridge off the tee, a broad ramp up to the back
      tier, and a swale in front of the cup; read the tilt both ways and lag it close */
   { par: 3, sol: [[0,0.92,0]], tee: [0, 0.5], cup: [0.6, 9.9], shape: rect(-1.6, 0, 1.6, 11),
@@ -59,20 +60,22 @@ registerWorld(4, { holes: [
   { par: 3, sol: [[21.75,0.79,0]], tee: [0, 0.5], cup: [-0.8, 5.4], aim0: 330, shape: rect(-1.5, 0, 1.5, 6.2), inner: [[[-1.5, 3.2], [1.0, 3.2]]],
     tubes: [{ a: [-1.0, 2.5], b: [-1.0, 4.0], dir: 270 }], posts: [C4_MAN(-0.45, 1.55)],
     zones: [{ surf: 'ice', poly: rect(-1.5, 3.2, 1.5, 6.2) }], bumps: [{ x: -0.8, z: 5.4, r: 0.6, h: 0.1 }] },
-  /* 13. ice run: a switchback with banked turns and an ice straight down the middle */
-  { par: 4, sol: [[336,0.8,0],[38,0.96,0]], tee: [0, 0.5], cup: [2.4, 5.3], aim0: 0, shape: rect(-0.6, 0, 3, 6.2), inner: [[[0.6, 0], [0.6, 5.0]], [[1.8, 6.2], [1.8, 1.2]]],
-    ramps: [{ x0: -0.6, z0: 5.6, x1: 1.8, z1: 6.2, axis: 'z', h0: 0, h1: 0.2 }, { x0: 0.6, z0: 0, x1: 3, z1: 0.6, axis: 'z', h0: 0.2, h1: 0 }],
-    zones: [{ surf: 'ice', poly: rect(0.6, 0.6, 1.8, 5.6) }], posts: [C4_MAN(2.1, 3.0), C4_MAN(2.7, 3.9)], bumps: [{ x: 2.4, z: 5.3, r: 0.55, h: 0.1 }] },
-  /* 14. pond carry: a sheet of ice full of open water between the tee and the cup */
-  { par: 4, sol: [[150,0.64,0],[0,0.32,0]], tee: [-1.2, 0.5], cup: [1.2, 7.2], shape: rect(-2, 0, 2, 8),
-    zones: [{ surf: 'water', poly: C4_POOL(-0.4, 3.2, 0.5) }, { surf: 'water', poly: C4_POOL(0.9, 4.3, 0.55) }, { surf: 'water', poly: C4_POOL(-1.0, 5.1, 0.45) },
-      { surf: 'water', poly: C4_POOL(0.3, 5.9, 0.35) }, { surf: 'ice', poly: rect(-2, 2, 2, 6.4) }],
-    posts: [C4_MAN(0.7, 7.0), C4_MAN(1.55, 6.6)], bumps: [{ x: 1.2, z: 7.2, r: 0.55, h: 0.1 }] },
-  /* 15. mogul descent: down a steep slope of moguls into a ring of snowmen */
-  { par: 3, sol: [[4,0.84,1.5]], tee: [0, 0.5], cup: [-0.6, 7.8], shape: rect(-1.2, 0, 1.2, 9),
-    tiers: [{ poly: rect(-1.2, 0, 1.2, 1.4), h: 0.4 }], ramps: [{ x0: -1.2, z0: 1.4, x1: 1.2, z1: 5.4, axis: 'z', h0: 0.4, h1: 0 }],
-    bumps: [{ x: 0.4, z: 2.4, r: 0.35, h: 0.14 }, { x: -0.5, z: 3.2, r: 0.4, h: 0.16 }, { x: 0.3, z: 4.2, r: 0.4, h: 0.15 }, { x: -0.2, z: 5.0, r: 0.35, h: 0.12 }],
-    inner: [[[-1.2, 6.0], [0.5, 6.0]]], posts: [C4_MAN(-0.05, 7.5), C4_MAN(-0.6, 8.45)], movers: [C4_BALL(0.1, 5.6, 0.8, 5.6, 2.8)] },
+  /* 13. the snowflake: a turning bar sweeps the yard in front of the tunnel through the snowbank; time it and run the tunnel to the green */
+  { par: 3, sol: [[0,0.55,0.5],[0,0.04,0]], tee: [0, 0.5], cup: [-0.6, 6.5], aim0: 0,
+    shape: [[-0.6, 0], [0.6, 0], [0.6, 1.3], [1.4, 2.1], [1.4, 7.4], [-1.4, 7.4], [-1.4, 2.1], [-0.6, 1.3]],
+    inner: [[[-1.4, 4.2], [-0.3, 4.2], [-0.3, 5.0]], [[1.4, 4.2], [0.3, 4.2], [0.3, 5.0]]],
+    movers: [{ kind: 'spin', x: -0.45, z: 3.2, len: 0.5, w: 1.7, phase: 0, look: 'flake' }], bumps: [{ x: 0.7, z: 6.0, r: 0.6, h: 0.1 }] },
+  /* 14. creek bridge: the brave line is the narrow humpback bridge straight over the open creek; the safe one is the ledge round its end */
+  { par: 3, sol: [[358,0.76,0]], tee: [0, 0.5], cup: [-0.75, 6.4], aim0: 0,
+    shape: [[-0.7, 0], [0.7, 0], [0.7, 1.6], [1.6, 2.5], [1.6, 7.6], [-1.2, 7.6], [-1.2, 5.4], [-1.6, 5.0], [-1.6, 2.5], [-0.7, 1.6]],
+    ramps: [{ x0: -0.25, z0: 2.7, x1: 0.25, z1: 3.75, axis: 'z', h0: 0, h1: 0.16 }, { x0: -0.25, z0: 3.75, x1: 0.25, z1: 4.8, axis: 'z', h0: 0.16, h1: 0 }],
+    zones: [{ surf: 'water', poly: [[-0.25, 2.8], [-0.25, 4.7], [-1.6, 4.7], [-1.6, 2.8]] }, { surf: 'water', poly: rect(0.25, 2.8, 0.85, 4.7) }],
+    bumps: [{ x: 0.9, z: 6.2, r: 0.8, h: 0.08 }], posts: [{ x: -0.33, z: 4.88, r: 0.06 }, { x: 0.33, z: 4.88, r: 0.06 }] },
+  /* 15. the summit: a snow cone with the cup in the crater on top; pace it exactly, too soft rolls back and too hard runs off the far side */
+  { par: 2, sol: [[-2.5,0.84,0]], tee: [0, 0.5], cup: [0, 6.2],
+    shape: [[-0.7, 0], [0.7, 0], [0.7, 4.35], [1.85, 5.43], [1.85, 6.97], [0.77, 8.05], [-0.77, 8.05], [-1.85, 6.97], [-1.85, 5.43], [-0.7, 4.35]],
+    bumps: [{ x: 0, z: 6.2, r: 0.95, h: 0.34 }, { x: -0.5, z: 2.6, r: 0.9, h: 0.07 }], drains: [{ x: 0, z: 6.2, r: 0.32, depth: 0.05, flat: 0.12 }],
+    zones: [{ surf: 'fast', poly: C4_POOL(0, 6.2, 1.1, 1.1, 12) }] },
   /* 16. the big bowl: a long, wide green with an avalanche bowl in the middle and a ridge on the
      right; the cup sits on the flat back tier above a gentle ramp */
   { par: 3, sol: [[0,0.88,0]], tee: [-1.2, 0.5], cup: [1.0, 10.6], shape: rect(-2, 0, 2, 11.6),

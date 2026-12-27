@@ -7,6 +7,10 @@ const C27_GATE = (ax, az, bx, bz, len, ang, period, phase) => ({ kind: 'gate', a
 const C27_GHOST = (ax, az, bx, bz, period, phase) => ({ kind: 'slide', ax, az, bx, bz, r: 0.17, period, phase, look: 'ghost' });
 const C27_GARG = (x, z) => ({ x, z, r: 0.12, top: 0.3, look: 'gargoyle' });
 const C27_MOAT = poly => ({ surf: 'water', poly });
+/* a slice of the round moat: the band between radius 1.15 and 2.0 round (0, 5), from heading a0 round to a1 */
+const C27_RING = (a0, a1, n) => C7_ARC(0, 5, 2.0, a0, a1, n).concat(C7_ARC(0, 5, 1.15, a1, a0, n));
+/* a skee pocket: a shallow dish with a pipe mouth in the bottom */
+const C27_POCKET = (x, z) => ({ x, z, r: 0.3, depth: 0.05, flat: 0.13 });
 registerWorld(27, { holes: [
   /* 1: the barbican: the portcullis in the middle or the narrow postern door by the wall */
   { par: 2, sol: [[-1.25,0.6,0]], tee: [0, 0.5], cup: [-0.3, 5.3], shape: rect(-1.1, 0, 1.1, 6.2),
@@ -27,11 +31,12 @@ registerWorld(27, { holes: [
     ramps: [{ x0: -0.4, z0: 0, x1: 0.6, z1: 2.5, axis: 'x', h0: 0, h1: 0.15 }, { x0: -0.2, z0: 2.5, x1: 0.6, z1: 5, axis: 'x', h0: 0.3, h1: 0.15 }],
     posts: [C27_GARG(1.1, 1.9)],
     movers: [C27_MILL(-0.75, 1.4, 0.45, 1.5, 0)] },
-  /* 4: island hopping: the bridge, the windmill island, then the ghost on the far bridge */
-  { par: 3, sol: [[154,0.8,0],[271.75,0.78,2]], tee: [0, 0.5], cup: [0.6, 7.1], aim0: 15, shape: rect(-1.5, 0, 1.5, 8),
-    zones: [C27_MOAT(rect(-1.5, 2.4, 0.9, 3.4)), C27_MOAT(rect(-0.9, 5.0, 1.5, 6.0)), { surf: 'sand', poly: rect(-1.5, 3.4, -0.9, 4.0) }],
-    posts: [C27_GARG(-0.1, 6.7)],
-    movers: [C27_MILL(0, 4.2, 0.5, 1.5, 0), C27_GHOST(-1.2, 4.6, -1.2, 6.4, 2.4, 0)] },
+  /* 4: the moat island: a round green in a ring of water; straight over the narrow plank from the
+     tee, or round the side lawn to the wide causeway */
+  { par: 2, sol: [[0,0.56,0]], tee: [0, 0.5], cup: [-0.4, 5.5], shape: rect(-2.7, 0, 2.7, 7.6),
+    zones: [C27_MOAT(C27_RING(174, 101.5, 8)), C27_MOAT(C27_RING(78.5, -174, 28))],
+    inner: [C7_ARC(0, 5, 1.15, 112, 167, 6), C7_ARC(0, 5, 1.15, -167, 67, 26)],
+    bumps: [{ x: 0.2, z: 4.9, r: 0.7, h: 0.07 }] },
   /* 5: three cellars in a row: a chain of passages, a pair of mouths where only one goes on */
   { par: 3, sol: [[0,0.8,0],[62,0.56,0]], tee: [1.2, 0.5], cup: [-1.2, 4.2], aim0: 0, shape: rect(-1.8, 0, 1.8, 5),
     inner: [[[-0.6, 0], [-0.6, 5]], [[0.6, 0], [0.6, 5]]],
@@ -109,15 +114,16 @@ registerWorld(27, { holes: [
   { par: 3, sol: [[14,0.84,0],[60,1,0]], tee: [1.0, 0.5], cup: [-1.9, 11.4], shape: [[0, 0], [2.2, 0], [2.2, 6.5], [0.5, 12.6], [-3.0, 12.6], [-3.0, 9.0], [0, 5.5]],
     tiers: [{ poly: [[0, 0], [2.2, 0], [2.2, 6.5], [0.5, 12.6], [-3.0, 12.6], [-3.0, 9.0], [0, 5.5]], h: 0.15, sx: 0.025 }],
     bumps: [{ x: 0.2, z: 7.6, r: 1.0, h: 0.15 }, { x: 1.8, z: 9.0, r: 1.0, h: 0.12 }, { x: 1.2, z: 3.0, r: 1.2, h: -0.08 }, { x: -1.0, z: 10.6, r: 1.1, h: 0.07 }] },
-  /* 14: graveyard switchbacks to the raised crypt row: hills in the turns, a passage from the first corner */
-  { par: 4, sol: [[340,0.64,0.5],[154.25,1,0]], tee: [-1.4, 0.5], cup: [1.4, 6.3], shape: rect(-2.1, 0, 2.1, 7),
-    inner: [[[-0.7, 0], [-0.7, 5.6]], [[0.7, 7], [0.7, 1.4]]],
-    tiers: [{ poly: rect(0.7, 2.2, 2.1, 7), h: 0.15 }],
-    ramps: [{ x0: 0.7, z0: 1.4, x1: 2.1, z1: 2.2, axis: 'z', h0: 0, h1: 0.15 }],
-    bumps: [{ x: -0.7, z: 6.4, r: 0.45, h: 0.25 }, { x: 0.7, z: 0.6, r: 0.45, h: 0.25 }, { x: 1.4, z: 4.6, r: 0.45, h: -0.22 }],
-    tubes: [{ a: [-1.85, 3.0], b: [0, 4.4], dir: 180 }],
-    posts: [C27_GARG(1.05, 5.6)],
-    movers: [C27_GHOST(-0.35, 2.6, 0.35, 2.6, 2.0, 0)] },
+  /* 14: the oubliette board: a skee-ball rise with three pockets; the higher the pocket, the nearer
+     its pipe drops the ball to the cup behind the wall */
+  { par: 3, sol: [[24,0.8,0],[24,0.68,0]], tee: [0, 0.5], cup: [0.7, 7.7], aim0: 0,
+    shape: [[-0.7, 0], [0.7, 0], [0.7, 2.0], [1.3, 2.0], [1.3, 8.4], [-1.3, 8.4], [-1.3, 2.0], [-0.7, 2.0]],
+    inner: [[[-1.3, 5.2], [1.3, 5.2]]],
+    ramps: [{ x0: -1.3, z0: 2.0, x1: 1.3, z1: 5.2, axis: 'z', h0: 0, h1: 0.352 }],
+    drains: [C27_POCKET(0, 3.0), C27_POCKET(0.75, 3.9), C27_POCKET(-0.6, 4.6)],
+    bumps: [{ x: -0.2, z: 7.0, r: 0.6, h: 0.08 }],
+    tubes: [{ a: [0, 3.0], b: [-0.95, 5.65], dir: 0, keep: 0, add: 0.7 }, { a: [0.75, 3.9], b: [0, 5.65], dir: 0, keep: 0, add: 0.9 },
+      { a: [-0.6, 4.6], b: [0.7, 5.65], dir: 0, keep: 0, add: 1.25 }] },
   /* 15: the crypt descent: four floating floors, a portcullis on the first drop, passages to skip ahead */
   { par: 4, sol: [[330,0.8,0],[42,0.56,0]], tee: [0, 0.5], cup: [-0.3, 9.7], floors: [rect(-0.7, 0, 0.7, 2.6), rect(-1.2, 2.9, 1.2, 5.1), rect(-1.2, 5.4, 1.2, 7.6), rect(-1.0, 7.9, 1.0, 10.5)],
     tiers: [{ poly: rect(-0.7, 0, 0.7, 2.6), h: 0.45 }, { poly: rect(-1.2, 2.9, 1.2, 5.1), h: 0.3 }, { poly: rect(-1.2, 5.4, 1.2, 7.6), h: 0.15 }],
@@ -143,18 +149,15 @@ registerWorld(27, { holes: [
     tiers: [{ poly: rect(-2.0, 10.6, 2.0, 14.6), h: 0.12 }],
     bumps: [{ x: 1.2, z: 3.6, r: 1.2, h: -0.08 }, { x: 0, z: 5.6, r: 1.2, h: -0.08 }, { x: -1.2, z: 7.6, r: 1.2, h: -0.08 },
       { x: -1.9, z: 12.6, r: 1.0, h: 0.14 }, { x: 1.4, z: 12.0, r: 1.2, h: 0.08 }] },
-  /* 18: the showpiece: the gate, the switchback stair, the right passage into the gallery and the
-     next passage on to the throne room, past a ghost and up onto the dais */
-  { par: 5, crazy: true, sol: [[62,1,1],[244,1,0],[268,1,0],[90,0.92,1.5]], tee: [0, 0.5], cup: [0, 9.3], shape: rect(-2.0, 0, 2.0, 10),
-    inner: [[[-2.0, 2.6], [-0.3, 2.6]], [[0.3, 2.6], [2.0, 2.6]], [[-2.0, 3.6], [1.0, 3.6]], [[-1.0, 4.6], [2.0, 4.6]], [[-2.0, 5.6], [2.0, 5.6]],
-      [[1.2, 5.6], [1.2, 8.0], [2.0, 8.0]]],
-    tiers: [{ poly: [[1.0, 2.6], [2.0, 2.6], [2.0, 4.6], [0.6, 4.6], [0.6, 3.6], [1.0, 3.6]], h: 0.15 },
-      { poly: [[-2.0, 3.6], [-1.0, 3.6], [-1.0, 4.6], [2.0, 4.6], [2.0, 5.6], [-2.0, 5.6]], h: 0.3 },
-      { poly: rect(-0.8, 8.4, 0.8, 10), h: 0.15 }],
-    ramps: [{ x0: 0.2, z0: 2.6, x1: 1.0, z1: 3.6, axis: 'x', h0: 0, h1: 0.15 }, { x0: -1.0, z0: 3.6, x1: 0.6, z1: 4.6, axis: 'x', h0: 0.3, h1: 0.15 },
-      { x0: -0.4, z0: 7.8, x1: 0.4, z1: 8.4, axis: 'z', h0: 0, h1: 0.15 }],
-    tubes: [{ a: [1.5, 5.1], b: [1.6, 6.0], dir: 0, keep: 0, add: 1.6 }, { a: [1.6, 7.0], b: [-1.4, 6.2], dir: 0, keep: 0.5, add: 0.3 },
-      { a: [-0.2, 5.1], b: [-1.5, 0.5], dir: 0 }],
-    posts: [C27_GARG(-0.55, 9.0), C27_GARG(0.55, 9.0)],
-    movers: [C27_GATE(0, 2.6, -0.6, 2.6, 0.3, 90, 3, 0), C27_GHOST(-1.4, 7.2, 0.8, 7.2, 3.2, 0)] },
+  /* 18: the showpiece, storming the keep: over the drawbridge and through the gate, up the stair and
+     off the buttress onto the roof, then down the well and out of the pipe to the cup; or hit it
+     hard and leap off the roof's open edge onto the green */
+  { par: 3, crazy: true, sol: [[4,1,0],[78,0.96,0]], tee: [-0.9, 0.5], cup: [1.2, 10.0], aim0: 0,
+    shape: [[-1.8, 0], [1.8, 0], [1.8, 11], [-1.8, 11], [-1.8, 8.4], [-1.0, 8.4], [-1.0, 5.6], [-1.8, 5.6]],
+    zones: [C27_MOAT(rect(-1.8, 1.8, -1.15, 3.2)), C27_MOAT(rect(-0.65, 1.8, 1.8, 3.2))],
+    tiers: [{ poly: rect(-1.0, 5.6, 1.8, 8.4), h: 0.3 }, { poly: rect(1.0, 4.8, 1.8, 5.6), h: 0.3 }],
+    ramps: [{ x0: -0.2, z0: 4.8, x1: 1.0, z1: 5.6, axis: 'x', h0: 0, h1: 0.3 }],
+    inner: [[[-0.65, 3.2], [1.8, 3.2]], [[-1.8, 3.2], [-1.15, 3.2]], [[1.0, 5.6], [-1.0, 5.6]], [[-1.0, 8.4], [0.6, 8.4]], [[1.0, 4.8], [1.8, 5.6]]],
+    drains: [{ x: -0.1, z: 7.0, r: 0.5, depth: 0.16, flat: 0.13 }],
+    tubes: [{ a: [-0.1, 7.0], b: [0.3, 9.0], dir: 42, keep: 0, add: 1.35 }] },
 ] });

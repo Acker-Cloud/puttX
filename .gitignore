@@ -11,5 +11,6 @@ ios/**/*.xcodeproj/
 ios/**/xcuserdata/
 ios/PuttX/Info.plist
 ios/build/
+ios/build-sim/
 ios/build-device/
 ios/build-plain.entitlements

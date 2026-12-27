@@ -46,6 +46,14 @@ function c01Column(p) {
   g.add(c01Box(w * 1.1, 0.03, w * 1.1, C01.red, 0, h + 0.015, 0));
   return g;
 }
+/* traffic cone as a peg: a round rubber foot the size of the collision disc, the cone standing on it */
+function c01Peg(p) {
+  const g = new THREE.Group(), h = p.top || 0.3;
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(p.r, p.r, 0.05, 18), mat(C01.redDown, { roughness: 0.6 })); foot.position.y = 0.025;
+  const cone = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.18, p.r * 0.8, h - 0.05, 18), mat(C01.red, { roughness: 0.5 })); cone.position.y = 0.05 + (h - 0.05) / 2;
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.44, p.r * 0.56, (h - 0.05) * 0.22, 18), mat(C01.cream, { roughness: 0.5 })); band.position.y = 0.05 + (h - 0.05) * 0.5;
+  cone.castShadow = true; g.add(foot, cone, band); return g;
+}
 /* crane jib: a yellow truss arm (the collision bar) on a red slewing hub with a little cab */
 function c01Crane(m) {
   const g = new THREE.Group(), n = m.blades || 1, L = m.len * 2;
@@ -68,6 +76,15 @@ function c01Boom(m) {
   for (let k = 0; k < n; k++) g.add(c01Box(0.074, 0.13, L / n, k % 2 ? C01.cream : C01.red, 0, 0.065, -L / 2 + (k + 0.5) * L / n));
   return g;
 }
+/* site container: a solid red box with a cream roof, filling a closed rectangle of girders (its
+   footprint is the walls' inside, so what the ball meets is still the girder) */
+function c01Hut(x0, z0, x1, z1) {
+  const g = new THREE.Group(), w = x1 - x0 - 0.1, d = z1 - z0 - 0.1, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  g.add(c01Box(w, 0.34, d, C01.red, cx, 0.17, cz), c01Box(w + 0.04, 0.03, d + 0.04, C01.cream, cx, 0.355, cz));
+  const ribs = Math.max(2, Math.round(d / 0.22));
+  for (let i = 1; i < ribs; i++) g.add(c01Box(w + 0.02, 0.16, 0.03, C01.redDown, cx, 0.25, cz - d / 2 + i * d / ribs));
+  return g;
+}
 /* scenery tidy: scatterProps only spaces prop centres from the course, so drop any prop whose footprint
    would touch a wall, a floor edge or another prop. Every prop carries its footprint radius in userData.c01r */
 function c01Tidy(group, h) {
@@ -88,10 +105,17 @@ function c01Tidy(group, h) {
 WORLD_LOOK[1] = {
   /* felt and dirt keep the white ball at >= 3:1 (render-check) */
   felt: '#36803a', sand: '#8a6236', wall: C01.yellow, ground: '#c9a476', sky: ['#9fd8ef', '#fff1d6'], flag: C01.red, icon: C01_SVG,
-  push: '#5a4634', skirt: '#a8804e', tube: C01.red,
+  push: '#5a4634', skirt: '#a8804e', tube: C01.red, fast: '#7d7468',
   jingle: [523, 659, 784, 659, 1047],
   prop: r => { const k = r(); return k < 0.4 ? c01Cone() : k < 0.65 ? c01Girders(r) : k < 0.85 ? c01Barrels() : c01Digger(r); },
-  post: (p, look) => p.look === 'girder' ? c01Column(p) : defaultPost(p, look),
+  post: (p, look) => p.look === 'girder' ? c01Column(p) : p.look === 'cone' ? c01Peg(p) : defaultPost(p, look),
   mover: (m, look) => m.look === 'crane' ? c01Crane(m) : m.look === 'boom' ? c01Boom(m) : defaultMover(m, look),
-  decor: (group, h) => c01Tidy(group, h),
+  decor: (group, h) => {
+    for (const w of h.inner) {
+      if (w.length !== 5 || w[0][0] !== w[4][0] || w[0][1] !== w[4][1]) continue;
+      const xs = w.map(p => p[0]), zs = w.map(p => p[1]);
+      group.add(c01Hut(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)));
+    }
+    c01Tidy(group, h);
+  },
 };

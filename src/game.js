@@ -57,6 +57,11 @@ const SURF = { felt: { mu: FELT_MU * GLIDE, slide: 0.22, e: 0.5 }, ice: { mu: 0.
 /* walls are timber or steel borders that meet the ball at its equator: restitution and friction at the rail */
 const WALL_TOP = 0.15, WALL_HALF = 0.05, WALL_E = 0.8, WALL_MU = 0.18;
 const POST_E = 0.65, MOVER_E = 0.8, HOP_V = 0.25;   /* a wall's friction that lifts the ball faster than HOP_V makes it hop */
+/* a mover is this tall (a sliding disc: its own diameter). A flying ball that comes down on top of
+   a wall, a post or a mover bounces off the top (TOP_E) and, if it has no way on, is shouldered off
+   (TOP_SHOVE m/s). A mover that hits a ball within PINCH_N steps of a wall or a post, from the
+   other side (the two pushes oppose), is squeezing it: that knock adds no speed. */
+const MOVER_TOP = 0.22, TOP_E = 0.4, TOP_SHOVE = 0.4, PINCH_N = 24;
 const STEP_MAX = 0.03;           /* ground rising more than this under the ball's leading edge is a cliff face */
 const CLIFF_E = 0.45;
 const BOUNCE_VY = 0.75;          /* a landing faster than this bounces (each surface's e); slower joins the ground */
@@ -168,7 +173,37 @@ function makeHole(def) {
   /* computed on first use: sampling every wall over every hole at boot costs seconds */
   let tops = null;
   Object.defineProperty(h, 'segTop', { enumerable: false, get: () => tops || (tops = wallTops(h)) });
+  for (const m of h.movers) if (m.kind !== 'spin') { m.foot = pathFoot(h, m); if (m.kind === 'gate') m.rise = gateRise(h, m); }
   return h;
+}
+/* a gate or a disc whose travel runs past the edge of its floor (into a slot in the wall, out over a
+   gap) keeps the height of the floor it stands on: the ground where its path is on the floor, nearest
+   the middle of the path. Undefined when it never stands on a floor at all. */
+function pathFoot(h, m) {
+  for (let d = 0; d <= 10; d++) for (const i of d ? [10 - d, 10 + d] : [10]) {
+    const x = m.ax + (m.bx - m.ax) * i / 20, z = m.az + (m.bz - m.az) * i / 20;
+    if (onFloor(h, x, z)) return groundH(h, x, z);
+  }
+}
+/* the height a gate or a disc stands at when it is at (x, z) */
+function footAt(h, m, x, z) { return m.foot !== undefined && !onFloor(h, x, z) ? m.foot : groundH(h, x, z); }
+function moverFoot(h, m, s) { return footAt(h, m, s.x, s.z); }
+/* a gate at the foot of a deck is a door in the deck's edge. It stands on the floor below, so it
+   rises by this much more: as tall over the deck as over its own floor, to show from up there and
+   to shut the doorway. A gate further out needs less (a sight line over the edge that drops 1 in 2). */
+const GATE_NEAR = [0.1, 0.3, 0.5];
+function gateRise(h, m) {
+  const a = (m.ang || 0) * Math.PI / 180, ux = dsin(a), uz = dcos(a);
+  let lo = Infinity, hi = -Infinity;
+  for (const k of [0, 0.5, 1]) for (const e of [-1, 0, 1]) {
+    const px = m.ax + (m.bx - m.ax) * k + ux * m.len * e, pz = m.az + (m.bz - m.az) * k + uz * m.len * e;
+    lo = Math.min(lo, footAt(h, m, px, pz));
+    for (const r of GATE_NEAR) for (const [ex, ez] of [[uz, -ux], [-uz, ux], [ux, uz], [-ux, -uz]]) {
+      const qx = px + ex * r, qz = pz + ez * r;
+      if (onFloor(h, qx, qz)) hi = Math.max(hi, groundH(h, qx, qz) - 0.5 * (r - 0.1));
+    }
+  }
+  return hi - lo > 0.05 ? hi - lo : 0;
 }
 function wallTops(h) {
   return h.segs.map(([ax, az, bx, bz]) => {
@@ -335,47 +370,140 @@ function moverState(m, t) {
   }
   return st;
 }
-function moverTouch(h, b, t) {
+/* a flying ball beside a thing that stands on the ground (a wall, a post, a mover) with its foot
+   at `base` and its top at `top`. 1: the ball is clear of it, over its top or already below its
+   foot (off a deck, down a bowl). 2: it came down through the top this step (its height a step ago
+   is y - vy dt, near enough even where the cup splits the step). 0: they meet side on. */
+function airPass(b, base, top) {
+  if (b.y > top || b.y + 2 * BALL_R < base) return 1;
+  return b.vy <= 0 && b.y - b.vy * SIM_DT >= top - 1e-6 ? 2 : 0;
+}
+/* the ball came down on top of the thing: it bounces off the top and keeps its way, or is shouldered
+   off the side it is nearer if it has none, instead of being snapped out sideways through the thing.
+   (nx, nz), of length d, runs from the thing's middle to the ball. Returns how hard it landed. */
+function landOnTop(b, top, nx, nz, d) {
+  const v = -b.vy;
+  b.y = top; b.vy = v * TOP_E;
+  if (hyp(b.vx, b.vz) < TOP_SHOVE) {
+    if (d < 1e-9) { nx = 1; nz = 0; d = 1; }   /* dead on the middle line: any way off will do */
+    b.vx = nx / d * TOP_SHOVE; b.vz = nz / d * TOP_SHOVE;
+  }
+  return v;
+}
+/* does any mover touch a ball at rest here at time t (the play layer's drift check); `pad` widens the reach */
+function moverTouch(h, b, t, pad = 0) {
   for (const m of h.movers) {
     const s = moverState(m, t);
     if (s.bars) {
-      for (const [ax, az, bx, bz] of s.bars) { const p = closestOnSeg(ax, az, bx, bz, b.x, b.z); if (hyp(b.x - p[0], b.z - p[1]) < BALL_R + WALL_HALF) return true; }
-    } else if (hyp(b.x - s.x, b.z - s.z) < m.r + BALL_R) return true;
+      for (const [ax, az, bx, bz] of s.bars) { const p = closestOnSeg(ax, az, bx, bz, b.x, b.z); if (hyp(b.x - p[0], b.z - p[1]) < BALL_R + WALL_HALF + pad) return true; }
+    } else if (hyp(b.x - s.x, b.z - s.z) < m.r + BALL_R + pad) return true;
   }
   return false;
 }
+/* a mover's sweep is everything it ever covers. sweepGap is how far (x, z) is from it: negative inside. */
+function sweepGap(m, x, z) {
+  if (m.kind === 'spin') return hyp(x - m.x, z - m.z) - m.len - WALL_HALF;
+  if (m.kind === 'slide') { const p = closestOnSeg(m.ax, m.az, m.bx, m.bz, x, z); return hyp(x - p[0], z - p[1]) - m.r; }
+  /* a gate: the bar's centre line sweeps the parallelogram between its two ends at A and at B */
+  const a = (m.ang || 0) * Math.PI / 180, dx = dsin(a) * m.len, dz = dcos(a) * m.len;
+  const quad = [[m.ax - dx, m.az - dz], [m.ax + dx, m.az + dz], [m.bx + dx, m.bz + dz], [m.bx - dx, m.bz - dz]];
+  if (inPoly(quad, x, z)) return -WALL_HALF;
+  let d = Infinity;
+  for (let i = 0; i < 4; i++) { const q = quad[i], r = quad[(i + 1) % 4], p = closestOnSeg(q[0], q[1], r[0], r[1], x, z); d = Math.min(d, hyp(x - p[0], z - p[1])); }
+  return d - WALL_HALF;
+}
+const inSweep = (h, x, z, pad) => h.movers.some(m => sweepGap(m, x, z) < pad);
 function collideAll(h, b, t) {
-  const air = b.air;
+  const air = b.air, s0 = hyp(b.vx, b.vz);
+  let fixed = false;
   for (let i = 0; i < h.segs.length; i++) {
     const bb = h.segBox[i];
     if (b.x < bb[0] || b.x > bb[1] || b.z < bb[2] || b.z > bb[3]) continue;
-    if (air && h.open && b.y > h.segTop[i][0]) continue;   /* open holes: a flying ball can clear a wall; walled holes keep it in */
-    const s = h.segs[i], v = hitSeg(b, s[0], s[1], s[2], s[3], WALL_E);
-    if (v) b.hits.push(['wall', v]);
+    const s = h.segs[i];
+    if (air && h.open) {   /* open holes: a flying ball can clear a wall, drop past its foot or land on it; walled holes keep it in */
+      const pass = airPass(b, h.segTop[i][1], h.segTop[i][0]);
+      if (pass === 1) continue;
+      if (pass === 2) {
+        const p = closestOnSeg(s[0], s[1], s[2], s[3], b.x, b.z), nx = b.x - p[0], nz = b.z - p[1], d = hyp(nx, nz);
+        if (d < BALL_R + WALL_HALF) { const v = landOnTop(b, h.segTop[i][0], nx, nz, d); if (v > 0.3) b.hits.push(['wall', v]); }
+        continue;
+      }
+    }
+    const v = hitSeg(b, s[0], s[1], s[2], s[3], WALL_E);
+    if (v) {
+      b.hits.push(['wall', v]); fixed = true;
+      const p = closestOnSeg(s[0], s[1], s[2], s[3], b.x, b.z); b.pnx = (b.x - p[0]) / (BALL_R + WALL_HALF); b.pnz = (b.z - p[1]) / (BALL_R + WALL_HALF);
+    }
   }
   for (const p of h.posts) {
-    if (air && b.y > groundH(h, p.x, p.z) + (p.top || 0.22)) continue;
-    const e = p.e || POST_E, v = hitCircle(b, p.x, p.z, p.r, e);
-    if (v) b.hits.push([e > 1 ? 'bump' : 'post', v]);
+    const e = p.e || POST_E;
+    if (air) {
+      const py = groundH(h, p.x, p.z), top = py + (p.top || 0.22), pass = airPass(b, py, top);
+      if (pass === 1) continue;
+      if (pass === 2) {
+        const nx = b.x - p.x, nz = b.z - p.z, d = hyp(nx, nz);
+        if (d < p.r + BALL_R) { const v = landOnTop(b, top, nx, nz, d); if (v > 0.3) b.hits.push([e > 1 ? 'bump' : 'post', v]); }
+        continue;
+      }
+    }
+    const v = hitCircle(b, p.x, p.z, p.r, e);
+    if (v) { b.hits.push([e > 1 ? 'bump' : 'post', v]); fixed = true; b.pnx = (b.x - p.x) / (p.r + BALL_R); b.pnz = (b.z - p.z) / (p.r + BALL_R); }
   }
+  /* a wall or a post pushed the ball just now (along (pnx, pnz)): a mover that pushes back against that is squeezing it */
+  if (fixed) b.pin = PINCH_N; else if (b.pin > 0) b.pin--;
   for (const m of h.movers) {
     const s = moverState(m, t);
-    let v = 0;
+    if (air) {
+      /* it stands on its own ground, and where its bar reaches over lower or higher floor it stands on that too: the floor under the part of it nearest the ball */
+      const own = m.kind === 'spin' ? groundH(h, m.x, m.z) : moverFoot(h, m, s);
+      let under = own;
+      if (m.kind !== 'slide') {
+        let near = Infinity, qx = 0, qz = 0;
+        for (const [ax, az, bx, bz] of s.bars) { const p = closestOnSeg(ax, az, bx, bz, b.x, b.z), d = hyp(b.x - p[0], b.z - p[1]); if (d < near) { near = d; qx = p[0]; qz = p[1]; } }
+        if (onFloor(h, qx, qz)) under = groundH(h, qx, qz);
+      }
+      const base = Math.min(own, under), top = Math.max(own, under) + (m.kind === 'slide' ? 2 * m.r : MOVER_TOP + (m.rise || 0)), pass = airPass(b, base, top);
+      if (pass === 1) continue;
+      if (pass === 2) {
+        let nx = b.x - s.x, nz = b.z - s.z, d = hyp(nx, nz), reach = m.r + BALL_R;
+        if (s.bars) {
+          d = Infinity; reach = BALL_R + WALL_HALF;
+          for (const [ax, az, bx, bz] of s.bars) { const p = closestOnSeg(ax, az, bx, bz, b.x, b.z), qx = b.x - p[0], qz = b.z - p[1], q = hyp(qx, qz); if (q < d) { d = q; nx = qx; nz = qz; } }
+        }
+        if (d < reach) { const v = landOnTop(b, top, nx, nz, d); if (v > 0.3) b.hits.push(['mover', v]); }
+        continue;
+      }
+    }
+    let v = 0, ms = 0, against = false;
+    /* does the mover's push, from (qx, qz) on it, oppose the wall's or the post's */
+    const opposes = (qx, qz, reach) => b.pin > 0 && (b.x - qx) * b.pnx + (b.z - qz) * b.pnz < -0.5 * reach;
     if (m.kind === 'spin') {
       for (const [ax, az, bx, bz] of s.bars) {
-        const p = closestOnSeg(ax, az, bx, bz, b.x, b.z), rx = p[0] - m.x, rz = p[1] - m.z;
-        v = Math.max(v, hitSeg(b, ax, az, bx, bz, MOVER_E, m.w * rz, -m.w * rx));   /* contact point velocity = w x r */
+        const p = closestOnSeg(ax, az, bx, bz, b.x, b.z), rx = p[0] - m.x, rz = p[1] - m.z, hv = hitSeg(b, ax, az, bx, bz, MOVER_E, m.w * rz, -m.w * rx);   /* contact point velocity = w x r */
+        if (hv) { v = Math.max(v, hv); ms = Math.max(ms, Math.abs(m.w) * hyp(rx, rz)); const q = closestOnSeg(ax, az, bx, bz, b.x, b.z); if (opposes(q[0], q[1], BALL_R + WALL_HALF)) against = true; }
       }
-    } else if (m.kind === 'gate') v = hitSeg(b, ...s.bars[0], MOVER_E, s.vx, s.vz);
-    else v = hitCircle(b, s.x, s.z, m.r, MOVER_E, s.vx, s.vz);
-    if (v) b.hits.push(['mover', v]);
+    } else if (m.kind === 'gate') {
+      const g = s.bars[0];
+      v = hitSeg(b, g[0], g[1], g[2], g[3], MOVER_E, s.vx, s.vz);
+      if (v) { ms = hyp(s.vx, s.vz); const q = closestOnSeg(g[0], g[1], g[2], g[3], b.x, b.z); against = opposes(q[0], q[1], BALL_R + WALL_HALF); }
+    } else {
+      v = hitCircle(b, s.x, s.z, m.r, MOVER_E, s.vx, s.vz);
+      if (v) { ms = hyp(s.vx, s.vz); against = opposes(s.x, s.z, m.r + BALL_R); }
+    }
+    if (v) {
+      b.hits.push(['mover', v]);
+      if (against) {   /* squeezed: the ball leaves no faster than it came or than the mover moves */
+        const s1 = hyp(b.vx, b.vz), cap = Math.max(s0, ms);
+        if (s1 > cap) { b.vx *= cap / s1; b.vz *= cap / s1; }
+      }
+    }
   }
 }
 
 /* ---- 2d. the ball ---- */
 /* b.y is the height of the bottom of the ball (its centre is BALL_R above); (vx, vy, vz) its velocity,
    (wx, wy, wz) its spin. On the ground vy follows the slope; b.slide is 1 while the contact slides. */
-function newBall(h, x, z) { return { x, z, y: groundH(h, x, z), vx: 0, vz: 0, vy: 0, wx: 0, wy: 0, wz: 0, slide: 0, air: false, tube: null, hits: [] }; }
+function newBall(h, x, z) { return { x, z, y: groundH(h, x, z), vx: 0, vz: 0, vy: 0, wx: 0, wy: 0, wz: 0, slide: 0, air: false, tube: null, pin: 0, pnx: 0, pnz: 0, hits: [] }; }
 function puttVelocity(angleDeg, power) {
   const a = angleDeg * Math.PI / 180, v = MIN_V + (MAX_V - MIN_V) * clamp(power, 0, 1);
   return [dsin(a) * v, dcos(a) * v];
@@ -548,8 +676,44 @@ function simulatePutt(h, from, angleDeg, power, t0 = 0) {
    corner along its bisector), or a little less if that spot is not fair (off the floor, in water, on
    a slope, by the cup, a tube or another wall). Deterministic, so live play, ghosts, shot codes and the solver agree. */
 const RELIEF_GAP = 0.025, RELIEF_TO = 0.12;
-function restSpot(h, x, z) {
+/* the same rule for the moving parts: a ball that stops where a mover will come through is placed
+   clear of it, at the nearest fair spot outside every sweep (up to SWEEP_REACH away, no wall, cliff
+   or water in between), so a windmill never bats a resting ball about and never interrupts a
+   swing. Only a sweep too wide to step out of keeps the ball, and there the mover knocks it (a drift). */
+const SWEEP_PAD = BALL_R + 0.03, SWEEP_REACH = 1, SWEEP_RING = 0.03, SWEEP_DIRS = 24;
+function sweepRelief(h, x, z) {
+  if (!inSweep(h, x, z, SWEEP_PAD)) return [x, z];
+  const y0 = groundH(h, x, z), cross = (ax, az, bx, bz, px, pz) => (bx - ax) * (pz - az) - (bz - az) * (px - ax);
+  const fair = (tx, tz, d) => {
+    if (!onFloor(h, tx, tz) || inSweep(h, tx, tz, SWEEP_PAD + 0.01)) return false;
+    const zn = zoneAt(h, tx, tz), gg = groundGrad(h, tx, tz);
+    if ((zn && zn.surf === 'water') || Math.abs(groundH(h, tx, tz) - y0) > 0.02 + 0.3 * d || hyp(gg[0], gg[1]) * ROLL > STATIC_MU) return false;
+    if (hyp(tx - h.cup[0], tz - h.cup[1]) < DISH_R || h.tubes.some(tb => hyp(tx - tb.a[0], tz - tb.a[1]) < TUBE_R + BALL_R + 0.03)) return false;
+    if (h.posts.some(p => hyp(tx - p.x, tz - p.z) < p.r + BALL_R + RELIEF_GAP * 1.5)) return false;
+    for (const sg of h.segs) {
+      const p = closestOnSeg(sg[0], sg[1], sg[2], sg[3], tx, tz);
+      if (hyp(tx - p[0], tz - p[1]) < WALL_HALF + BALL_R + RELIEF_GAP * 1.5) return false;
+      /* never across a wall */
+      if (cross(x, z, tx, tz, sg[0], sg[1]) * cross(x, z, tx, tz, sg[2], sg[3]) < 0 && cross(sg[0], sg[1], sg[2], sg[3], x, z) * cross(sg[0], sg[1], sg[2], sg[3], tx, tz) < 0) return false;
+    }
+    /* nor up or down a cliff, nor over a gap or water, on the way there */
+    for (let k = 1, n = Math.ceil(d / 0.05), py = y0; k <= n; k++) {
+      const qx = x + (tx - x) * k / n, qz = z + (tz - z) * k / n, qy = groundH(h, qx, qz), qn = zoneAt(h, qx, qz);
+      if (!onFloor(h, qx, qz) || (qn && qn.surf === 'water') || Math.abs(qy - py) > STEP_MAX) return false;
+      py = qy;
+    }
+    return true;
+  };
+  for (let r = SWEEP_RING; r <= SWEEP_REACH + 1e-9; r += SWEEP_RING) for (let i = 0; i < SWEEP_DIRS; i++) {
+    const a = i * 2 * Math.PI / SWEEP_DIRS, tx = x + dsin(a) * r, tz = z + dcos(a) * r;
+    if (fair(tx, tz, r)) return [tx, tz];
+  }
+  return [x, z];
+}
+function restSpot(h, x0, z0) {
+  const [x, z] = h.movers.length ? sweepRelief(h, x0, z0) : [x0, z0];
   const y0 = groundH(h, x, z), fair = (tx, tz) => {
+    if (inSweep(h, tx, tz, SWEEP_PAD)) return false;
     const zn = zoneAt(h, tx, tz), gg = groundGrad(h, tx, tz);
     if (!onFloor(h, tx, tz) || (zn && zn.surf === 'water') || Math.abs(groundH(h, tx, tz) - y0) > 0.02 || hyp(gg[0], gg[1]) * ROLL > STATIC_MU) return false;
     if (hyp(tx - h.cup[0], tz - h.cup[1]) < DISH_R || h.tubes.some(tb => hyp(tx - tb.a[0], tz - tb.a[1]) < TUBE_R + BALL_R + 0.03)) return false;
@@ -1467,6 +1631,13 @@ function defaultMover(m, look) {
   }
   return g;
 }
+/* a gate in a deck's doorway (its `rise`): the gate, lifted to deck height on a footing as long and as thick as its bar */
+function raised(o, m, look) {
+  if (!m.rise) return o;
+  const g = new THREE.Group(), foot = new THREE.Mesh(new THREE.BoxGeometry(WALL_HALF * 2, m.rise, m.len * 2), mat(look.wall, { roughness: 0.6 }));
+  foot.position.y = m.rise / 2; foot.castShadow = true; o.position.y = m.rise; g.add(foot, o);
+  return g;
+}
 function scatterProps(group, h, look) {
   const B = holeBounds(h), x0 = B.x0 - 3, x1 = B.x1 + 3, z0 = B.z0 - 3, z1 = B.z1 + 3;
   const r = rng32([...h.key].reduce((a, c) => a * 31 + c.charCodeAt(0), 7));
@@ -1715,7 +1886,7 @@ function buildHoleScene(h) {
   holeGroup.add(wallGroup(h, wallMaterial(look, holeWorld(h))), cupGroup(h, look), tubeGroup(h), teeGroup(h, look));
   const caps = wallCaps(h, look); if (caps) holeGroup.add(caps);
   for (const p of h.posts) { const o = (look.post || defaultPost)(p, look); o.position.set(p.x, groundH(h, p.x, p.z), p.z); holeGroup.add(o); }
-  for (const mv of h.movers) { const o = (look.mover || defaultMover)(mv, look); o.userData.mover = mv; moverMeshes.push(o); holeGroup.add(o); }
+  for (const mv of h.movers) { const o = raised((look.mover || defaultMover)(mv, look), mv, look); o.userData.mover = mv; moverMeshes.push(o); holeGroup.add(o); }
   if (look.ground) {
     /* drawn first without depth, so bowls that dip below it still show: the ground is backdrop */
     const gg = new THREE.PlaneGeometry(120, 120, 60, 60), gp = gg.attributes.position, gn = fbm(113, 4, 3), gc = [];
@@ -1751,8 +1922,8 @@ function updateMovers(t) {
   for (const o of moverMeshes) {
     const m = o.userData.mover, s = moverState(m, t);
     if (m.kind === 'spin') { o.position.set(m.x, groundH(play.hole, m.x, m.z), m.z); o.rotation.y = s.th; }
-    else if (m.kind === 'gate') { o.position.set(s.x, groundH(play.hole, s.x, s.z), s.z); o.rotation.y = (m.ang || 0) * Math.PI / 180; }
-    else { o.position.set(s.x, groundH(play.hole, s.x, s.z) + m.r, s.z); o.rotation.y = t * 0.8; }
+    else if (m.kind === 'gate') { o.position.set(s.x, moverFoot(play.hole, m, s), s.z); o.rotation.y = (m.ang || 0) * Math.PI / 180; }
+    else { o.position.set(s.x, moverFoot(play.hole, m, s) + m.r, s.z); o.rotation.y = t * 0.8; }
   }
 }
 const _axis = new THREE.Vector3(), _q = new THREE.Quaternion();
@@ -2249,10 +2420,12 @@ function tickSim() {
   if (play.phase === 'roll' || play.phase === 'drift') {
     const end = stepBall(h, play.ball, play.time);
     play.time += SIM_DT;
+    /* a mover still leaning on the ball is one push, not a stutter of pushes: the drift ends once it has let go (or after 1.5 s of leaning) */
+    if (end === 'stop' && play.phase === 'drift' && ++play.driftHold < 360 && moverTouch(h, play.ball, play.time, 0.03)) return;
     if (end) endRoll(end);
     return;
   }
-  if (play.phase === 'aim' && moverTouch(h, play.ball, play.time)) { play.from = [play.ball.x, play.ball.z]; play.phase = 'drift'; play.swing = null; play.aimDrag = null; hideAim(); drawPad(); }
+  if (play.phase === 'aim' && moverTouch(h, play.ball, play.time)) { play.from = [play.ball.x, play.ball.z]; play.phase = 'drift'; play.driftHold = 0; play.swing = null; play.aimDrag = null; hideAim(); drawPad(); }
   play.time += SIM_DT;
 }
 /* is the cup in plain sight from (x, z): no wall between */

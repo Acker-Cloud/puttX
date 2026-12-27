@@ -9,6 +9,11 @@ const C14_POOL = (cx, cz, rx, rz = rx, n = 10) => Array.from({ length: n }, (_, 
   const a = i * 2 * Math.PI / n, k = 1 + 0.08 * dcos(3 * a);
   return [+(cx + dsin(a) * rx * k).toFixed(3), +(cz + dcos(a) * rz * k).toFixed(3)];
 });
+/* a rounded board: n straight pieces round (cx, cz) from heading a0 to a1 degrees (0 is +z, 90 is +x) */
+const C14_ARC = (cx, cz, r, a0, a1, n = 14) => Array.from({ length: n + 1 }, (_, i) => {
+  const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180;
+  return [+(cx + dsin(a) * r).toFixed(3), +(cz + dcos(a) * r).toFixed(3)];
+});
 registerWorld(14, { holes: [
   /* 1. first chair: off the lift deck, down the ramp, over the ice to the cup on a drift */
   { par: 2, sol: [[-1,0.75,0]], tee: [0, 0.5], cup: [0, 5.7], shape: rect(-0.7, 0, 0.7, 6.6),
@@ -56,27 +61,33 @@ registerWorld(14, { holes: [
     ramps: [{ x0: -0.3, z0: 5.4, x1: 0.3, z1: 6.2, axis: 'z', h0: 0, h1: 0.2 }, { x0: 0.75, z0: 5.4, x1: 1.4, z1: 6.2, axis: 'z', h0: 0, h1: 0.2 }],
     bumps: [{ x: 0, z: 3.9, r: 1.0, h: -0.3 }], zones: [{ surf: 'fast', poly: C14_POOL(0, 3.9, 1.1, 1.1, 12) }],
     movers: [C14_BALL(-0.7, 6.7, 0.7, 6.7, 2.6)], posts: [C14_MAN(0.6, 7.5)] },
-  /* 9. lift tower: up the lift ramp and past the bar, or thread the snow cave straight onto the deck; then down to the lake */
-  { par: 4, sol: [[3.75,0.96,0.5]], tee: [0, 0.5], cup: [0.6, 8.4], shape: rect(-1.4, 0, 1.4, 9.2),
-    ramps: [{ x0: -0.45, z0: 2.0, x1: 0.45, z1: 3.8, axis: 'z', h0: 0, h1: 0.35 }], tiers: [{ poly: rect(-1.4, 3.8, 1.4, 5.8), h: 0.35 }],
-    movers: [C14_LIFT(-0.8, 4.3, 0.8, 4.3, 0.35, 90, 3.2)], tubes: [{ a: [-1.0, 1.4], b: [-0.9, 5.1], dir: 0 }],
-    zones: [{ surf: 'water', poly: C14_POOL(-0.6, 7.9, 0.4, 0.35) }, { surf: 'ice', poly: rect(-1.4, 5.8, 1.4, 7.2) }],
-    bumps: [{ x: 0.6, z: 8.4, r: 0.5, h: 0.08 }], posts: [C14_MAN(0, 8.7)] },
-  /* 10. switchback: up the first run, round the banked turn, down the ice, round again and past the snowball;
-     or find the side cave in the first run */
-  { par: 4, sol: [[26,1,0]], tee: [0, 0.5], cup: [2.4, 5.4], aim0: 0, shape: rect(-0.6, 0, 3, 6.3), inner: [[[0.6, 0], [0.6, 5.0]], [[1.8, 6.3], [1.8, 1.2]]],
-    ramps: [{ x0: -0.6, z0: 5.7, x1: 1.8, z1: 6.3, axis: 'z', h0: 0, h1: 0.2 }, { x0: 0.6, z0: 0, x1: 3, z1: 0.6, axis: 'z', h0: 0.2, h1: 0 }],
-    zones: [{ surf: 'ice', poly: rect(0.6, 0.6, 1.8, 5.7) }], tubes: [{ a: [-0.3, 3.6], b: [2.4, 1.0], dir: 0 }],
-    movers: [C14_BALL(2.1, 3.4, 2.7, 3.4, 2.4, 0, 0.15)], bumps: [{ x: 2.4, z: 5.4, r: 0.5, h: 0.08 }] },
+  /* 9. high road, low road: the high road climbs the narrow ridge to the deck, where the ice cave drops you by the cup;
+     the low road is the long icy lane round the fence */
+  { par: 3, sol: [[0,0.7,0],[107,0.45,0],[44,0.28,0]], tee: [-1.2, 0.5], cup: [0.4, 7.4], aim0: 0,
+    shape: [[-1.5, 0], [1.5, 0], [1.5, 7.6], [0.7, 8.4], [-0.7, 8.4], [-1.5, 7.6]], inner: [[[-1.5, 5.6], [0.5, 5.6], [0.5, 1.7]]],
+    tiers: [{ poly: rect(-1.5, 3.8, 0.5, 5.6), h: 0.26 }], ramps: [{ x0: -1.5, z0: 2.0, x1: -0.9, z1: 3.8, axis: 'z', h0: 0, h1: 0.26 }],
+    tubes: [{ a: [0.0, 4.7], b: [-0.9, 6.3], dir: 50 }], zones: [{ surf: 'ice', poly: rect(0.5, 2.6, 1.5, 5.0) }],
+    bumps: [{ x: -0.6, z: 7.55, r: 0.5, h: 0.08 }] },
+  /* 10. the luge: up the climb, round the iced horseshoe on its curved boards, down the chute and into the
+     finish bowl, which swirls you home. A firm putt rides the whole run in. */
+  { par: 3, auto: true, sol: [[0,0.8,0]], tee: [-0.575, 0.5], cup: [1.0, 1.05], aim0: 0,
+    shape: [[-1.15, 0], [1.4, 0], [2.05, 0.65], [2.05, 1.5], [1.15, 2.6], ...C14_ARC(0, 4.6, 1.15, 90, -90)], inner: [[[0, 0], [0, 4.6]]],
+    tiers: [{ poly: [[-1.45, 3.8], [1.45, 3.8], ...C14_ARC(0, 4.6, 1.45, 90, -90)], h: 0.12 }],
+    ramps: [{ x0: -1.15, z0: 1.6, x1: 0, z1: 3.8, axis: 'z', h0: 0, h1: 0.12 }, { x0: 0, z0: 2.8, x1: 1.15, z1: 3.8, axis: 'z', h0: 0, h1: 0.12 }],
+    drains: [{ x: 1.0, z: 1.05, r: 0.95, depth: 0.22, flat: 0.12 }],
+    zones: [{ surf: 'ice', poly: [[-1.15, 3.8], [0, 3.8], [0, 2.8], [1.15, 2.8], ...C14_ARC(0, 4.6, 1.15, 90, -90)] }] },
   /* 11. the long traverse: a broad green that kinks right as it climbs away, leaning hard left the
      whole way; a wide swale in the middle and a ridge on the left catch a careless lag */
   { par: 3, sol: [[12,0.84,0]], tee: [-0.8, 0.5], cup: [1.6, 11.0], aim0: 8, shape: [[-1.8, 0], [1.8, 0], [2.6, 6], [2.6, 12], [-1.0, 12], [-1.8, 6]],
     tiers: [{ poly: [[-1.8, 0], [1.8, 0], [2.6, 6], [2.6, 12], [-1.0, 12], [-1.8, 6]], h: 0.04, sx: 0.016, sz: 0.008 }],
     bumps: [{ x: 0.3, z: 5.6, r: 2.0, h: -0.12 }, { x: 1.8, z: 3.2, r: 1.1, h: 0.14 }, { x: -0.2, z: 9.0, r: 1.2, h: 0.1 }] },
-  /* 12. cave network: three chambers; walk the gaps round or take a cave from either chamber to the cup */
-  { par: 3, sol: [[212,0.96,0]], tee: [0.4, 0.5], cup: [0.2, 6.4], aim0: 30, shape: rect(-1.6, 0, 1.6, 7.2), inner: [[[-1.6, 2.6], [1.0, 2.6]], [[-1.0, 4.6], [1.6, 4.6]]],
-    tubes: [{ a: [-1.0, 1.9], b: [-0.4, 5.3], dir: 20 }, { a: [1.0, 3.9], b: [1.0, 5.3], dir: 340 }],
-    zones: [{ surf: 'ice', poly: rect(-1.6, 4.6, 1.6, 7.2) }], bumps: [{ x: 0.2, z: 6.4, r: 0.55, h: 0.1 }], posts: [C14_MAN(-0.5, 6.6), C14_MAN(0.0, 1.5)] },
+  /* 12. the slalom: off the start deck and down the steep run through a field of snowmen; the fences at the
+     bottom funnel every ball out onto the green */
+  { par: 3, sol: [[10,0.68,0]], tee: [0, 0.5], cup: [0.75, 7.7], aim0: 0,
+    shape: [[-0.7, 0], [0.7, 0], [0.7, 1.0], [1.4, 1.5], [1.4, 3.5], [1.4, 5.4], [0.4, 6.3], [1.4, 6.3], [1.4, 8.6], [-1.4, 8.6], [-1.4, 6.3], [-0.4, 6.3], [-1.4, 5.4], [-1.4, 3.5], [-1.4, 1.5], [-0.7, 1.0]],
+    tiers: [{ poly: rect(-1.7, -0.3, 1.7, 1.4), h: 0.7 }], ramps: [{ x0: -1.7, z0: 1.4, x1: 1.7, z1: 6.3, axis: 'z', h0: 0.7, h1: 0 }],
+    posts: [C14_MAN(-0.99, 2.2, 0.12), C14_MAN(-0.33, 2.2, 0.12), C14_MAN(0.33, 2.2, 0.12), C14_MAN(0.99, 2.2, 0.12), C14_MAN(-0.66, 3.0, 0.12), C14_MAN(0, 3.0, 0.12), C14_MAN(0.66, 3.0, 0.12),
+      C14_MAN(-0.99, 3.8, 0.12), C14_MAN(-0.33, 3.8, 0.12), C14_MAN(0.33, 3.8, 0.12), C14_MAN(0.99, 3.8, 0.12), C14_MAN(-0.66, 4.6, 0.12), C14_MAN(0, 4.6, 0.12), C14_MAN(0.66, 4.6, 0.12)] },
   /* 13. avalanche terraces: four terraces down the mountain, each snow fence open at a different end */
   { par: 4, crazy: true, sol: [[52,0.88,0],[12,0.96,0]], tee: [0, 0.5], cup: [0.5, 8.2], shape: rect(-1.4, 0, 1.4, 9),
     inner: [[[-1.4, 1.8], [0.6, 1.8]], [[-0.6, 4.0], [1.4, 4.0]], [[-1.4, 6.2], [-0.3, 6.2]], [[0.3, 6.2], [1.4, 6.2]]],

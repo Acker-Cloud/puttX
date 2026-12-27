@@ -184,6 +184,20 @@ WORLD_LOOK[7] = {
       const wn = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.13, 0.05), winM); wn.position.set(0, 0.42, 1.75 - 0.36);
       group.add(tw, roof, door, wn);
     }
+    /* wooden decks over the water, flat on the turf: the slanting drawbridge of 17-13, the plank to
+       the island on 27-4 and the drawbridge of 27-18 as [x, z, width, length, turn] */
+    const deck = { '17-13': [0.0815, 4.1, 0.3, 1.9, 0.309], '27-4': [0, 3.42, 0.24, 0.9, 0], '27-18': [-0.9, 2.5, 0.5, 1.4, 0] }[h.key];
+    if (deck) {
+      const pl = new THREE.Mesh(new THREE.BoxGeometry(deck[2], 0.004, deck[3]), mat('#7a5a3c', { roughness: 0.9 }));
+      pl.position.set(deck[0], 0.003, deck[1]); pl.rotation.y = deck[4]; pl.receiveShadow = true; group.add(pl);
+    }
+    /* 27-18 storms a keep: its tower stands outside the wall, in the notch beside the roof */
+    if (h.key === '27-18') {
+      const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.33, 1.3, 16), mat(C7_STONE, { roughness: 0.85 })); tw.position.set(-1.42, 0.65, 7.0); tw.castShadow = true;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.55, 16), mat('#8f7dc6', { roughness: 0.6 })); roof.position.set(-1.42, 1.575, 7.0); roof.castShadow = true;
+      const wn = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.1), winM); wn.position.set(-1.1, 0.9, 7.0);
+      group.add(tw, roof, wn);
+    }
     /* bats circling high over the hole */
     const bats = [];
     for (let i = 0; i < 5; i++) {

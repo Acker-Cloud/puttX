@@ -6,6 +6,12 @@ function c11Box(x0, z0, x1, z1, cuts) {
   const zs = cuts.flatMap(c => [c - 0.06, c + 0.06]);
   return [[x0, z0], [x1, z0], ...zs.map(z => [x1, z]), [x1, z1], [x0, z1], ...zs.slice().reverse().map(z => [x0, z])];
 }
+/* points along a circle from bearing a0 to a1 (degrees, 0 is +z and 90 is +x), for curved boards */
+function c11Arc(cx, cz, r, a0, a1, n) {
+  const pts = [];
+  for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; pts.push([Math.round((cx + dsin(a) * r) * 1000) / 1000, Math.round((cz + dcos(a) * r) * 1000) / 1000]); }
+  return pts;
+}
 registerWorld(11, { holes: [
   /* 1: two belts. Opposite conveyors shove the ball both ways before the dirt pocket */
   { par: 2, sol: [[4,0.91,0]], tee: [0, 0.5], cup: [0.3, 6.9], shape: rect(-0.8, 0, 0.8, 7.6),
@@ -18,13 +24,16 @@ registerWorld(11, { holes: [
     tiers: [{ poly: rect(-1.9, 0, 1.9, 5), h: 0, sz: 0.008 }, { poly: rect(-1.9, 6.2, 1.9, 12.5), h: 0.2, sx: -0.012 }],
     ramps: [{ x0: -1.9, z0: 5, x1: 1.9, z1: 6.2, axis: 'z', h0: 0.04, h1: 0.2 }],
     bumps: [{ x: -1.3, z: 3, r: 1.6, h: 0.13 }, { x: 1.4, z: 8.5, r: 1.5, h: 0.15 }, { x: -0.5, z: 10, r: 1, h: -0.06 }] },
-  /* 3: boom and jib (3 parts). Beat the barrier, time the crane, then crest the mound */
-  { par: 3, sol: [[359.5,0.82,0]], tee: [0, 0.5], cup: [-0.4, 7.5], shape: rect(-1.1, 0, 1.1, 8.4),
-    inner: [[[-1.1, 3], [-0.25, 3]], [[0.25, 3], [1.1, 3]]],
-    movers: [{ kind: 'gate', ax: 0.5, az: 3, bx: 0, bz: 3, len: 0.26, ang: 90, period: 3.2, look: 'boom' },
-             { kind: 'spin', x: 0, z: 5.2, len: 0.7, w: -1.3, phase: 0.4, look: 'crane' }],
-    bumps: [{ x: 0.15, z: 6.6, r: 0.4, h: 0.15 }],
-    zones: [{ surf: 'sand', poly: rect(0.45, 7, 1.1, 8.4) }] },
+  /* 3: the culverts (3 parts). Three pipes off the retaining deck: the open side pipes drop you at the back of the
+     lower green, the middle one hides in a girder booth you bank into and drops you beside the cup */
+  { par: 3, sol: [[12,0.96,0]], tee: [0, 0.5], cup: [0, 6.1], aim0: 0, shape: rect(-1.5, 0, 1.5, 8.4),
+    tiers: [{ poly: rect(-1.5, 0, 1.5, 4.2), h: 0.3 }],
+    inner: [[[-1.5, 4.2], [1.5, 4.2]], [[0.45, 2.9], [-0.45, 2.9], [-0.45, 4.2]]],
+    tubes: [{ a: [0, 3.55], b: [0, 5.2], dir: 0, keep: 0, add: 1.15 },
+            { a: [1.05, 3.7], b: [1.1, 7.9], dir: 270, keep: 0, add: 1 },
+            { a: [-1.05, 3.7], b: [-1.1, 4.75], dir: 0, keep: 0, add: 1.1 }],
+    bumps: [{ x: -0.75, z: 6.3, r: 0.4, h: 0.1 }],
+    zones: [{ surf: 'sand', poly: rect(0.7, 5.6, 1.5, 6.6) }] },
   /* 4: the pipe corner (3 parts). Round the girder dogleg against the belt, or thread the pipe past it */
   { par: 3, sol: [[8,0.56,0],[20,1,0]], tee: [0, 0.5], cup: [-3.45, 4.2], aim0: 0,
     shape: [[-0.7, 0], [0.7, 0], [0.7, 5], [-4, 5], [-4, 3.4], [-0.7, 3.4]],
@@ -51,14 +60,13 @@ registerWorld(11, { holes: [
     zones: [{ push: [0, 1], poly: rect(-0.4, 3, 0.4, 6.6) }, { push: [-1, 0], poly: rect(-3.9, 6.6, -0.4, 7.4) }],
     tubes: [{ a: [-3.4, 7], b: [-6.3, 3.44], dir: 90, keep: 0, add: 1.3 }, { a: [-4.6, 4.4], b: [-1.04, 3.3], dir: 180, keep: 0, add: 1.3 }],
     drains: [{ x: -4.6, z: 4.4, r: 1.2, depth: 0.3, flat: 0.1 }, { x: -2, z: 1.6, r: 1.2, depth: 0.3 }] },
-  /* 7: trench jump (3 parts, open). Launch off the plank over the trench or creep round the side plank, then the jib */
-  { par: 3, sol: [[1.75,0.98,0]], tee: [0, 0.5], cup: [0.25, 8.3],
-    floors: [rect(-0.8, 0, 0.8, 3.5), rect(0.75, 2.6, 1.35, 5.3), rect(-0.8, 4.3, 0.8, 9)],
-    walls: [[[0.8, 2.6], [0.8, 0], [-0.8, 0], [-0.8, 3.5]], [[-0.8, 4.3], [-0.8, 9], [0.8, 9], [0.8, 5.3]]],
-    ramps: [{ x0: -0.35, z0: 2.4, x1: 0.35, z1: 3.5, axis: 'z', h0: 0, h1: 0.22 }],
-    movers: [{ kind: 'spin', x: 0, z: 6.7, len: 0.5, w: 1.5, phase: 0.6, look: 'crane' }],
-    zones: [{ surf: 'sand', poly: rect(-0.8, 8.7, 0.8, 9) }],
-    bumps: [{ x: -0.35, z: 5.4, r: 0.3, h: 0.1 }] },
+  /* 7: the hopper (3 parts). Off the angled girder, up the loading plank and into the hopper: the funnel swirls
+     the ball round and down to the cup. Too soft stops on the plank, too hot runs through and out the far side */
+  { par: 2, sol: [[0,0.88,0]], tee: [0, 0.5], cup: [3.7, 3.2], aim0: 0,
+    shape: [[-0.7, 0], [0.7, 0], [0.7, 1.7], ...c11Arc(3.7, 3.2, 1.7, 180, -107, 20), [0.1, 2.7], [-0.7, 1.9]],
+    tiers: [{ poly: rect(2, 1.4, 5.5, 5), h: 0.12 }],
+    ramps: [{ x0: 1, z0: 1.6, x1: 2, z1: 2.8, axis: 'x', h0: 0, h1: 0.12 }],
+    drains: [{ x: 3.7, z: 3.2, r: 1.15, depth: 0.15, flat: 0.12 }] },
   /* 8: switchback (3 parts). Up the feed belt, round the jib at the top, down against the return belt */
   { par: 3, sol: [[186,0.84,1.5],[136,0.88,0]], tee: [0.8, 0.5], cup: [-0.8, 1.1], aim0: 0, shape: rect(-1.6, 0, 1.6, 7),
     inner: [[[0, 0], [0, 5.4]]],
@@ -66,15 +74,15 @@ registerWorld(11, { holes: [
     zones: [{ push: [0, 0.8], poly: rect(0, 1.5, 1.6, 4) }, { push: [0, 1.1], poly: rect(-1.6, 2.2, 0, 4) },
             { surf: 'sand', poly: rect(-1.6, 4.4, -1, 5.4) }],
     bumps: [{ x: -0.5, z: 0.6, r: 0.3, h: 0.08 }] },
-  /* 9: tower drop (3 parts). Off the scaffold, through twin cranes, then up the ramp past the boom */
-  { par: 3, crazy: true, sol: [[-0.5,0.91,1]], tee: [0, 0.5], cup: [0.6, 9.1], shape: rect(-1.3, 0, 1.3, 10),
-    tiers: [{ poly: rect(-1.3, 0, 1.3, 3), h: 0.4 }, { poly: rect(-1.3, 7.6, 1.3, 10), h: 0.3 }],
-    ramps: [{ x0: -0.4, z0: 6.4, x1: 0.4, z1: 7.6, axis: 'z', h0: 0, h1: 0.3 }],
-    inner: [[[-1.3, 7.6], [-0.4, 7.6]], [[0.4, 7.6], [1.3, 7.6]]],
-    movers: [{ kind: 'spin', x: 0.35, z: 4.3, len: 0.55, w: 1.2, phase: 0, look: 'crane' },
-             { kind: 'spin', x: -0.35, z: 5.6, len: 0.55, w: -1.4, phase: 0.8, look: 'crane' },
-             { kind: 'gate', ax: 0.7, az: 7.6, bx: 0, bz: 7.6, len: 0.4, ang: 90, period: 3, look: 'boom' }],
-    bumps: [{ x: -0.4, z: 8.8, r: 0.35, h: 0.12 }] },
+  /* 9: the cone field (3 parts). Off the scaffold deck and down the bank through the traffic cones: the strip of turf
+     in the middle runs on to the cup, the dirt either side stops you short */
+  { par: 3, crazy: true, sol: [[6,0.4,0]], tee: [0, 0.6], cup: [0, 7.4], shape: rect(-1.7, 0, 1.7, 8.4),
+    tiers: [{ poly: rect(-1.7, 0, 1.7, 1.6), h: 0.42 }],
+    ramps: [{ x0: -1.7, z0: 1.6, x1: 1.7, z1: 4.2, axis: 'z', h0: 0.42, h1: 0 }],
+    posts: [[2.1, [0, 0.6, -0.6, 1.2, -1.2]], [2.65, [0.3, -0.3, 0.9, -0.9]], [3.2, [0, 0.6, -0.6, 1.2, -1.2]], [3.75, [0.3, -0.3, 0.9, -0.9]]]
+      .flatMap(([z, xs]) => xs.map(x => ({ x, z, r: 0.08, top: 0.3, look: 'cone' }))),
+    zones: [{ surf: 'sand', poly: rect(-1.7, 4.5, -0.3, 5.6) }, { surf: 'sand', poly: rect(0.3, 4.5, 1.7, 5.6) }],
+    bumps: [{ x: 0, z: 7.4, r: 0.5, h: -0.05 }] },
   /* 10: the spoil heap (long green). Downhill off the top deck, a long bank to a lower green that leans
      right, a wide dirt ridge across the line and a hump short and left of the cup */
   { par: 3, sol: [[4.5,1,0]], tee: [0, 0.5], cup: [0.9, 11.8], shape: rect(-1.9, 0, 1.9, 13),

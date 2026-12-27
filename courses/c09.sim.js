@@ -3,7 +3,6 @@
    (water), candy-cane pipes (tubes) and frosting hills. Hard: course 9 of 10. */
 const C9_GUM = (x, z, r = 0.13, e = 1.12) => ({ x, z, r, e, look: 'gumdrop' });
 const C9_POP = (x, z, len, w, phase = 0, blades = 1) => ({ kind: 'spin', x, z, len, w, phase, blades, look: 'lollipop' });
-const C9_PRESS = (ax, az, bx, bz, len, ang, period, phase = 0) => ({ kind: 'gate', ax, az, bx, bz, len, ang, period, phase, look: 'press' });
 const C9_BELT = (poly, ax, az) => ({ push: [ax, az], poly });
 const C9_PIPE = (a, b, dir, keep, add) => ({ a, b, dir, keep, add, color: '#ef7d6d' });
 registerWorld(9, { holes: [
@@ -35,11 +34,12 @@ registerWorld(9, { holes: [
     zones: [{ surf: 'mud', poly: rect(1.25, 7.4, 1.95, 7.6) }, { surf: 'mud', poly: rect(0.95, 7.4, 1.25, 8.7) }, { surf: 'mud', poly: rect(1.95, 7.4, 2.4, 8.7) }],
     posts: [C9_GUM(0.9, 6.9)],
     tubes: [C9_PIPE([1.9, 3.8], [0.0, 6.3], 0)] },
-  /* 7: three candy presses slam across the lane, then a taffy sill */
-  { par: 3, sol: [[14,0.92,0]], tee: [0, 0.5], cup: [0.3, 9.2], shape: rect(-1, 0, 1, 10),
-    movers: [C9_PRESS(-0.55, 3, 0.55, 3, 0.55, 90, 3), C9_PRESS(0.55, 5.2, -0.55, 5.2, 0.55, 90, 3.4), C9_PRESS(-0.55, 7.4, 0.55, 7.4, 0.55, 90, 2.8, 1)],
-    bumps: [{ x: -0.45, z: 8.6, r: 0.4, h: 0.12 }],
-    zones: [{ surf: 'mud', poly: rect(-0.15, 8.55, 1, 8.75) }] },
+  /* 7: the lollipop mill: its blade gates the tunnel between two chocolate vats to the cup; the taffy door is the long way */
+  { par: 3, sol: [[2,0.68,0.5]], tee: [0, 0.5], cup: [-0.6, 7.5], shape: rect(-1.3, 0, 1.3, 8.6),
+    inner: [ring(rect(-1.3, 4.0, -0.25, 5.0)), ring(rect(0.25, 4.0, 0.7, 5.0))],
+    zones: [{ surf: 'water', poly: rect(-1.22, 4.08, -0.33, 4.92) }, { surf: 'water', poly: rect(0.33, 4.08, 0.62, 4.92) }, { surf: 'mud', poly: rect(0.7, 4.0, 1.3, 5.0) }],
+    bumps: [{ x: 0.9, z: 6.6, r: 1.3, h: 0.14 }],
+    movers: [C9_POP(-0.3, 3.1, 0.6, -1.6, 0, 1)] },
   /* 8: the chocolate river: a thin wafer bridge straight on, or the wide bridge the long way */
   { par: 3, sol: [[324,0.84,0]], tee: [0, 0.5], cup: [0.6, 6.2], shape: rect(-2, 0, 2, 7),
     zones: [{ surf: 'water', poly: rect(-1.3, 3, 0.45, 4) }, { surf: 'water', poly: rect(0.8, 3, 2, 4) }],
@@ -56,11 +56,11 @@ registerWorld(9, { holes: [
     ramps: [{ x0: -2.2, z0: 5.6, x1: 2.2, z1: 7.4, axis: 'z', h0: 0, h1: 0.16 }],
     tiers: [{ poly: rect(-2.2, 7.4, 2.2, 13), h: 0.16, sx: 0.011 }],
     bumps: [{ x: 1.0, z: 3.0, r: 1.6, h: 0.1 }, { x: 0.4, z: 9.4, r: 1.3, h: 0.09 }, { x: -1.6, z: 3.6, r: 1.2, h: -0.08 }] },
-  /* 11: belts in a zig-zag factory floor */
-  { par: 2, sol: [[54,0.92,0],[66,0.8,0]], tee: [-1, 0.5], cup: [-0.9, 7.2], aim0: 30, shape: rect(-1.5, 0, 1.5, 8),
-    inner: [[[-1.5, 2.5], [0.8, 2.5]], [[-0.8, 5], [1.5, 5]]],
-    zones: [C9_BELT(rect(-1.5, 0, 1.5, 2.5), -1.2, 0), C9_BELT(rect(-1.5, 2.5, 1.5, 5), -1.6, 0), C9_BELT(rect(-1.5, 5.6, 1.5, 6.6), 1.5, 0)],
-    posts: [C9_GUM(0, 3.7)] },
+  /* 11: the bank-shot alley: the cup sits on a crown behind a caramel diamond, so play it off a rail and the back board */
+  { par: 2, sol: [[28,0.88,0],[26,0.88,0]], tee: [0, 0.5], cup: [0, 5.3], aim0: 345, shape: rect(-1.1, 0, 1.1, 6.6),
+    inner: [ring([[0, 2.9], [0.6, 3.5], [0, 4.1], [-0.6, 3.5]])],
+    zones: [{ surf: 'mud', poly: [[0, 2.98], [0.52, 3.5], [0, 4.02], [-0.52, 3.5]] }],
+    bumps: [{ x: 0, z: 5.3, r: 0.5, h: 0.11 }] },
   /* 12: candy-cane pipes link three pads */
   { par: 3, crazy: true, sol: [[10,1,0],[4,0.64,0],[16,0.6,0]], tee: [0, 0.5], cup: [0, 8.6], aim0: 20,
     floors: [rect(-0.8, 0, 0.8, 2.6), rect(1.6, 3.4, 3.6, 6.2), rect(-0.8, 7, 0.8, 9.2)],
@@ -68,10 +68,11 @@ registerWorld(9, { holes: [
     zones: [{ surf: 'fast', poly: rect(1.6, 3.4, 3.6, 6.2) }, { surf: 'mud', poly: rect(-0.8, 8.0, -0.3, 9.2) }, { surf: 'mud', poly: rect(0.3, 8.0, 0.8, 9.2) }, { surf: 'mud', poly: rect(-0.3, 8.0, 0.3, 8.2) }],
     posts: [C9_GUM(2.4, 4.7), C9_GUM(3.0, 5.3)],
     tubes: [C9_PIPE([0.4, 2.1], [2.0, 3.8], 30), C9_PIPE([3.1, 5.7], [-0.45, 7.35], 0)] },
-  /* 13: a hard-candy causeway through the chocolate */
-  { par: 3, sol: [[1.5,0.43,0]], tee: [0, 0.5], cup: [0.3, 6.4], shape: rect(-1.5, 0, 1.5, 7),
-    zones: [{ surf: 'water', poly: rect(-1.5, 1.6, -0.8, 6) }, { surf: 'water', poly: rect(0.8, 1.6, 1.5, 6) }, { surf: 'fast', poly: rect(-0.8, 1.6, 0.8, 6) }],
-    posts: [C9_GUM(0.35, 3, 0.12, 1.1), C9_GUM(-0.05, 4.4, 0.12, 1.1), C9_GUM(0.3, 5.5, 0.11, 1.1)] },
+  /* 13: the gumdrop mountain: a hard-candy volcano with the cup on its top, so pace it to die at the summit */
+  { par: 3, sol: [[0,0.76,0]], tee: [0, 0.5], cup: [0, 5.6],
+    shape: [[-0.7, 0], [0.7, 0], [0.7, 3.2], [1.4, 3.2], [2.4, 4.2], [2.4, 7.0], [1.4, 8.0], [-1.4, 8.0], [-2.4, 7.0], [-2.4, 4.2], [-1.4, 3.2], [-0.7, 3.2]],
+    bumps: [{ x: 0, z: 5.6, r: 0.7, h: 0.3 }, { x: 0, z: 5.6, r: 2.6, h: 0.07 }],
+    zones: [{ surf: 'fast', poly: [[0, 4.8], [0.4, 4.91], [0.69, 5.2], [0.8, 5.6], [0.69, 6], [0.4, 6.29], [0, 6.4], [-0.4, 6.29], [-0.69, 6], [-0.8, 5.6], [-0.69, 5.2], [-0.4, 4.91]] }] },
   /* 14: up to the lollipop deck, drop into the crater, through the taffy to the cup */
   { par: 3, sol: [[10,0.91,0]], tee: [0, 0.5], cup: [0.7, 8.0], aim0: 0,
     shape: [[-0.7, 0], [0.7, 0], [0.7, 3], [1.2, 3], [1.2, 8.6], [-1.2, 8.6], [-1.2, 3], [-0.7, 3]],
@@ -80,12 +81,16 @@ registerWorld(9, { holes: [
     bumps: [{ x: -0.2, z: 6.0, r: 0.55, h: -0.2 }],
     zones: [{ surf: 'mud', poly: rect(0.35, 7.3, 1.2, 7.5) }, { surf: 'mud', poly: rect(0.15, 7.3, 0.35, 8.6) }],
     movers: [C9_POP(0, 4, 0.5, 1.5, 0, 2)] },
-  /* 15: lollipop, press, taffy: the packing line */
-  { par: 3, sol: [[16,0.8,0.5]], tee: [0, 0.5], cup: [0.4, 8.3], shape: rect(-1, 0, 1, 9),
-    movers: [C9_POP(0, 2.8, 0.55, -1.7, 0.4, 2), C9_PRESS(-0.55, 5.4, 0.55, 5.4, 0.55, 90, 2.6)],
-    zones: [{ surf: 'mud', poly: rect(-1, 4.0, -0.1, 4.4) }, { surf: 'mud', poly: rect(0.05, 7.6, 0.75, 7.8) }, { surf: 'mud', poly: rect(-0.15, 7.6, 0.05, 9) },
-      { surf: 'mud', poly: rect(0.75, 7.6, 1, 9) }],
-    bumps: [{ x: -0.3, z: 7.6, r: 0.4, h: 0.15 }] },
+  /* 15: the mixing bowl: cross the belt and climb the wafer ramp to swirl down the plughole pipe to the crowned cup, or take the low road round */
+  { par: 4, crazy: true, sol: [[354,0.84,0],[90,0.92,0]], tee: [0, 0.5], cup: [-0.6, 9.2], aim0: 352, shape: rect(-1.3, 0, 2.7, 10.2),
+    inner: [[[1.3, 4.6], [1.3, 7.2], [-1.3, 7.2]]],
+    tiers: [{ poly: rect(-1.3, 4.6, 1.3, 7.2), h: 0.4 }],
+    ramps: [{ x0: -0.25, z0: 3.0, x1: 0.25, z1: 4.6, axis: 'z', h0: 0, h1: 0.4 }],
+    drains: [{ x: 0, z: 5.9, r: 1.2, depth: 0.3 }],
+    zones: [C9_BELT(rect(-1.3, 1.4, 2.7, 2.6), 1.6, 0), C9_BELT(rect(1.3, 5.0, 2.7, 6.6), 0, -1.2)],
+    bumps: [{ x: -0.6, z: 9.2, r: 0.5, h: 0.1 }],
+    posts: [C9_GUM(1.9, 8.3)],
+    tubes: [C9_PIPE([0, 5.9], [0.7, 7.7], 0, 0.3, 0.5)] },
   /* 16: long green: the caramel double green, a dogleg with a deep swale in the elbow and a back-left shelf */
   { par: 3, sol: [[18,0.8,0],[84,0.92,0]], tee: [0, 0.5], cup: [-2.9, 11.0], aim0: 0,
     shape: [[-1.4, 0], [1.4, 0], [1.4, 12.4], [-4.2, 12.4], [-4.2, 8.6], [-1.4, 8.6]],

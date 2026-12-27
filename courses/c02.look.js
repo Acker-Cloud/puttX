@@ -66,6 +66,26 @@ function c2Tumbleweed(m) {
   tangle.castShadow = true; inner.add(tangle); g.add(inner); g.userData.weed = inner;
   return g;
 }
+/* a pinball pop bumper: the cream body is what the ball strikes, the red cap overhangs it above ball height */
+function c2Bumper(p) {
+  const g = new THREE.Group(), top = p.top || 0.24;
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(p.r, p.r, top * 0.7, 20), mat('#fffdf7', { roughness: 0.4 })); body.position.y = top * 0.35;
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 1.22, p.r * 1.12, top * 0.3, 20), mat('#ef7d6d', { roughness: 0.4 })); cap.position.y = top * 0.85;
+  const stud = new THREE.Mesh(new THREE.SphereGeometry(p.r * 0.4, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat('#ffd66e', { roughness: 0.4 })); stud.position.y = top;
+  body.castShadow = cap.castShadow = true; g.add(body, cap, stud);
+  return g;
+}
+/* a mine whim (the horse-drawn hoist): the default spokes and hub at ball height, exactly what the sim collides
+   with, and above them, clear of the ball, the mast with its rope drum */
+function c2Whim(m, look) {
+  const g = defaultMover(m, look), timber = mat('#8a5a32', { roughness: 0.8 });
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.5, 12), timber); mast.position.y = 0.5;
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.16, 16), mat('#d6bf8f', { roughness: 0.9 })); drum.position.y = 0.5;
+  const rim0 = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.03, 16), timber); rim0.position.y = 0.41;
+  const rim1 = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.03, 16), timber); rim1.position.y = 0.59;
+  mast.castShadow = drum.castShadow = true; g.add(mast, drum, rim0, rim1);
+  return g;
+}
 function c2Butte(r, w, hgt) {
   /* a flat-topped sandstone tower in strata, rising from the canyon floor */
   const g = new THREE.Group(), n = C2_STRATA.length;
@@ -109,10 +129,11 @@ WORLD_LOOK[2] = {
     const g = new THREE.Group();
     if (p.look === 'cactus') g.add(c2Saguaro(p.r, p.top || 0.34));
     else if (p.look === 'rock') g.add(c2Boulder(p.r * 1.05, Math.round(p.x * 100 + p.z * 7) + 11));
+    else if (p.look === 'bumper') g.add(c2Bumper(p));
     else return defaultPost(p, look);
     return g;
   },
-  mover: (m, look) => m.look === 'weed' ? c2Tumbleweed(m) : defaultMover(m, look),
+  mover: (m, look) => m.look === 'weed' ? c2Tumbleweed(m) : m.look === 'whim' ? c2Whim(m, look) : defaultMover(m, look),
   decor(group, h) {
     c2Tidy(group, h);
     const B = holeBounds(h);

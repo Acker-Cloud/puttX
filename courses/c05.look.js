@@ -1,5 +1,6 @@
 /* world 5, pirate cove: plank walls, a turquoise lagoon all round, sand islands with palms,
-   floating barrels, a friendly skull flag, barrel and anchor posts, cannonball, drawbridge and
+   floating barrels, a friendly skull flag, barrel, anchor and mooring posts, a skull rock, a watchtower
+   and a lighthouse, cannonball, capstan, drawbridge and
    ship's-wheel movers, and the pirate ship anchored off the course. */
 WORLD_LOOK[5] = (() => {
   const SKULL = '<svg viewBox="0 0 64 64"><path d="M14 28 C14 14 22 7 32 7 C42 7 50 14 50 28 C50 35 46 39 44 41 V49 H20 V41 C18 39 14 35 14 28 Z" fill="#fff8ec"/>' +
@@ -33,11 +34,62 @@ WORLD_LOOK[5] = (() => {
     for (const s of [-1, 1]) { const tip = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.05, 4), iron); tip.position.set(s * 0.075, 0.165, 0); g.add(tip); }
     return g;
   }
+  /* a mooring post: a plain timber pile (the ball meets its true radius), a rope turn and a rounded cap up top */
+  function bollard(p) {
+    const g = new THREE.Group(), top = p.top || 0.2;
+    const pile = shade(new THREE.Mesh(new THREE.CylinderGeometry(p.r, p.r, top, 14), mat(WOOD_DARK, { roughness: 0.8 }))); pile.position.y = top / 2;
+    const rope = new THREE.Mesh(new THREE.TorusGeometry(p.r * 1.02, 0.012, 6, 16), mat('#e8d6a8', { roughness: 0.9 })); rope.rotation.x = Math.PI / 2; rope.position.y = top - 0.045;
+    const cap = shade(new THREE.Mesh(new THREE.SphereGeometry(p.r * 1.08, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(WOOD, { roughness: 0.7 }))); cap.scale.y = 0.5; cap.position.y = top;
+    g.add(pile, rope, cap); return g;
+  }
+  /* skull rock: a round rock jaw (the ball meets its true radius) under a skull's dome; it looks back at the tee */
+  function skullRock(p) {
+    const g = new THREE.Group(), bone = mat('#efe6cf', { roughness: 0.9 }), dark = mat('#3a2c1e', { roughness: 1 }), jaw = 0.26, r = p.r;
+    const base = shade(new THREE.Mesh(new THREE.CylinderGeometry(r, r, jaw, 22), bone)); base.position.y = jaw / 2;
+    const dome = shade(new THREE.Mesh(new THREE.SphereGeometry(r * 1.12, 22, 14), bone)); dome.position.y = jaw + r * 0.7; dome.scale.set(1, 0.9, 1.05);
+    g.add(base, dome);
+    for (const s of [-1, 1]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(r * 0.3, 12, 10), dark); eye.position.set(s * r * 0.42, jaw + r * 0.78, -r * 0.98); eye.scale.z = 0.5; g.add(eye); }
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(r * 0.14, r * 0.3, 3), dark); nose.position.set(0, jaw + r * 0.36, -r * 1.1); g.add(nose);
+    for (let i = -2; i <= 2; i++) { const gap = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.1, 0.014), dark); gap.position.set(Math.sin(i * 0.28) * r, jaw - 0.07, -Math.cos(i * 0.28) * r); g.add(gap); }
+    return g;
+  }
+  /* a fort watchtower: a timber drum (true radius at ball height), a lookout deck and a red cone roof */
+  function tower(p) {
+    const g = new THREE.Group(), top = p.top || 0.5;
+    const drum = shade(new THREE.Mesh(new THREE.CylinderGeometry(p.r, p.r, top, 16), mat(WOOD, { roughness: 0.8 }))); drum.position.y = top / 2;
+    const deck = shade(new THREE.Mesh(new THREE.CylinderGeometry(p.r * 1.2, p.r * 1.2, 0.05, 16), mat(WOOD_DARK, { roughness: 0.7 }))); deck.position.y = top + 0.025;
+    const roof = shade(new THREE.Mesh(new THREE.ConeGeometry(p.r * 1.25, 0.24, 16), mat('#ef7d6d', { roughness: 0.7 }))); roof.position.y = top + 0.17;
+    g.add(drum, deck, roof);
+    for (const k of [0.3, 0.7]) { const band = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 1.01, p.r * 1.01, 0.03, 16), mat(IRON, { roughness: 0.5 })); band.position.y = top * k + 0.26 * (1 - k); g.add(band); }
+    return g;
+  }
+  /* the lighthouse: a stone foot of true radius at ball height, a tapering white tower with red bands, a lit lamp room and a red cap */
+  function lighthouse(p) {
+    const g = new THREE.Group(), top = p.top || 1.1, r = p.r, white = mat('#f4efe2', { roughness: 0.8 }), red = mat('#d9483b', { roughness: 0.7 });
+    const foot = shade(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.26, 24), mat('#8d8f96', { roughness: 0.95 }))); foot.position.y = 0.13;
+    const shaft = shade(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.62, r * 0.94, top - 0.26, 24), white)); shaft.position.y = 0.26 + (top - 0.26) / 2;
+    g.add(foot, shaft);
+    for (const k of [0.3, 0.68]) { const rr = r * (0.94 - 0.32 * k) + 0.004, band = new THREE.Mesh(new THREE.CylinderGeometry(rr - 0.02, rr, (top - 0.26) * 0.16, 24), red); band.position.y = 0.26 + (top - 0.26) * k; g.add(band); }
+    const deck = shade(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.86, r * 0.86, 0.04, 24), mat(IRON, { roughness: 0.5 }))); deck.position.y = top + 0.02;
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.46, r * 0.46, 0.2, 16), new THREE.MeshStandardMaterial({ color: '#ffe9a6', emissive: '#ffc94d', emissiveIntensity: 1.4, roughness: 0.3 })); lamp.position.y = top + 0.14;
+    const cap = shade(new THREE.Mesh(new THREE.ConeGeometry(r * 0.66, 0.2, 16), red)); cap.position.y = top + 0.34;
+    g.add(deck, lamp, cap); return g;
+  }
   function cannonball(m) {
     const g = new THREE.Group();
     const s = shade(new THREE.Mesh(new THREE.SphereGeometry(m.r, 22, 14), mat('#3b3b46', { roughness: 0.35, metalness: 0.35 })));
     const glint = new THREE.Mesh(new THREE.SphereGeometry(m.r * 0.22, 10, 8), mat('#8f8fa0', { roughness: 0.3 })); glint.position.set(m.r * 0.45, m.r * 0.6, -m.r * 0.4);
     g.add(s, glint); return g;
+  }
+  /* the capstan: one long bar through a drum, as wide and as long as the sim's arm; the wide drum head sits above the ball */
+  function capstan(m) {
+    const g = new THREE.Group(), wood = mat(WOOD, { roughness: 0.65 }), dark = mat(WOOD_DARK, { roughness: 0.7 });
+    const bar = shade(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, m.len * 2), wood)); bar.position.y = 0.09;
+    const drum = shade(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.3, 16), dark)); drum.position.y = 0.15;
+    const head = shade(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.07, 16), wood)); head.position.y = 0.335;
+    g.add(bar, drum, head);
+    for (const s of [-1, 1]) { const cap = new THREE.Mesh(new THREE.BoxGeometry(0.104, 0.104, 0.03), mat(IRON, { roughness: 0.5 })); cap.position.set(0, 0.09, s * (m.len - 0.015)); g.add(cap); }
+    return g;
   }
   function drawbridge(m) {
     const g = new THREE.Group(), L = m.len * 2;
@@ -125,8 +177,8 @@ WORLD_LOOK[5] = (() => {
     sand: '#a37440', water: '#2aa7b8', skirt: '#8a6538', mud: '#5b4630', ice: '#2f7ea6', fast: '#3f5f86', push: '#e9a23b',
     jingle: [392, 523, 659, 523, 784],
     prop: r => r() < 0.75 ? island(r) : floater(r),
-    post: (p, look) => p.look === 'barrel' ? barrel(p.r, p.top || 0.26, (p.e || 0) > 1 ? '#ef7d6d' : IRON) : p.look === 'anchor' ? anchor(p) : defaultPost(p, look),
-    mover: (m, look) => m.look === 'cannon' ? cannonball(m) : m.look === 'bridge' ? drawbridge(m) : m.look === 'wheel' ? shipWheel(m) : defaultMover(m, look),
+    post: (p, look) => p.look === 'barrel' ? barrel(p.r, p.top || 0.26, (p.e || 0) > 1 ? '#ef7d6d' : IRON) : p.look === 'anchor' ? anchor(p) : p.look === 'peg' ? bollard(p) : p.look === 'skull' ? skullRock(p) : p.look === 'tower' ? tower(p) : p.look === 'lighthouse' ? lighthouse(p) : defaultPost(p, look),
+    mover: (m, look) => m.look === 'cannon' ? cannonball(m) : m.look === 'bridge' ? drawbridge(m) : m.look === 'wheel' ? shipWheel(m) : m.look === 'capstan' ? capstan(m) : defaultMover(m, look),
     decor(group, h) {
       const B = holeBounds(h), s = ship();
       s.position.set(B.x1 + 3.2, -0.05, B.z1 + 2.2); s.rotation.y = 0.5; group.add(s); group.userData.ship = s;

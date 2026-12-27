@@ -72,6 +72,15 @@ registerWorld(N, { g: 1, feltMu: 0.075, holes: [
 - **Walls** meet the ball at its equator: a rolling ball comes off a rail at about half its speed into the rail and flatter
   than it went in, then checks as it grips again. Banks are real but dead; a hard knock hops.
 - **The border rule:** a ball that stops with its edge within 2.5 cm of a wall or post is placed 12 cm out, square to it.
+- **Movers** stand on their own ground and are 0.22 m tall (a sliding disc: its own diameter):
+  - A flying ball passes over one, a ball that has dropped below its footing passes under it, and a ball that comes down on top of one bounces off the top.
+  - A mover that catches a ball against a wall or a post squeezes it out; the squeeze adds no speed.
+  - A gate at the foot of a deck (a door in the deck's edge) stands on the floor below, so it rises to the deck by itself (`rise`, worked out by `makeHole`):
+    it shows from the deck and shuts the doorway to a hopping ball. Nothing to author.
+  - A gate or a disc whose travel runs past the edge of its floor (into a slot in the wall, out over a gap) keeps its floor's height out there (`foot`, also worked out by `makeHole`).
+  - **The sweep rule:** a ball that stops anywhere a mover ever covers is placed clear of it, at the nearest fair spot outside the sweep
+    (up to 1 m away, never across a wall, a cliff or water), so a mover never knocks a resting ball. Keep sweeps narrow enough to step out of:
+    spinner arms of 0.9 m at most.
 - **`aim0`** is the opening aim at the tee in degrees. Set it whenever the cup is not the way to go from the tee: blind doglegs, tubes, bank shots.
 - **`par`** is 2 to 5. The stroke cap is double par: the ball auto-sinks and the hole scores double par, so there are no fail states.
 - **`sol`** is a list of `[angle, power, t0]` from `scripts/solve.cjs`. `holes-check` replays it, so it must sink within par.
@@ -159,7 +168,9 @@ Lessons from re-proving every auto hole under the real cup (no magnet pulls a sl
 - **Clean layouts:**
   - Every wall, post, mover, tube and zone sits cleanly; nothing overlaps or pokes through anything.
   - The cup sits on flat ground with clear approach space.
-  - Movers never sweep the tee, the cup or a post.
+  - Movers never sweep the tee, the cup or a post, sit on flat ground, and keep a full ball of room (0.16 m) from every wall and post.
+  - No gate slides lengthwise into a wall slot where a ball can be caught between the bar's end and the wall.
+  - A custom mover mesh matches what the sim collides with at ball height: bars of half-length `len` and half-width 0.05 along local z, or a disc of radius `r`. Decoration goes above 0.25 m.
   - `holes-check` enforces most of this; the screenshots catch the rest.
 
 ## Workflow (your course only)
@@ -172,6 +183,7 @@ PUTTX_ONLY=N node scripts/solve.cjs --hole N-7 --bot      # how hard is it reall
 PUTTX_ONLY=N node scripts/solve.cjs --course N --bot      # the whole course at the end (slow)
 PUTTX_ONLY=N node tests/holes-check.cjs                   # well formed, nothing stuffed, sol replays, not a gimme
 PUTTX_ONLY=N node tests/lint.cjs                          # 0 findings
+PUTTX_ONLY=N N=150 node scripts/mover-fuzz.cjs            # after any hole with movers: prints only the putt count when clean
 node scripts/shot.cjs --course N [--hole N-7] [--swing]   # PNGs in preview/shots/cNN/: LOOK at them
 ```
 

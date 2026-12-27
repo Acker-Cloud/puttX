@@ -15,7 +15,7 @@ permissions:
 jobs:
   suites:
     runs-on: ubuntu-latest
-    timeout-minutes: 90   # software rendering: holes-check (567 holes) and perf-check (renders every hole once) take about 20 minutes each
+    timeout-minutes: 120   # software rendering: holes-check (567 holes) and perf-check (renders every hole once) take about 20 minutes each
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

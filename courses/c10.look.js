@@ -69,11 +69,14 @@ WORLD_LOOK[10] = {
       /* skip bridges, and L shapes whose bounding box would stick a root out under open sky */
       const area = Math.abs(f.reduce((a, p, i) => { const q = f[(i + 1) % f.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
       if (Math.min(w, d) < 0.7 || area < w * d * 0.8) continue;
+      /* nor an island with a corner cut off: the root's top would show past the slanted edge */
+      const k = f.length === 4 ? 0.94 : 0.7, mx = (Math.max(...xs) + Math.min(...xs)) / 2, mz = (Math.max(...zs) + Math.min(...zs)) / 2;
+      if ([[-1, -1], [1, -1], [1, 1], [-1, 1]].some(([sx, sz]) => !inPoly(f, mx + sx * w * k / 2, mz + sz * d * k / 2))) continue;
       /* the square pyramid is turned to line up with x and z first, then the wrap stretches it to the island, so it never pokes out past an edge */
       const deep = 0.6 + Math.min(w, d) * 0.5, root = new THREE.Mesh(new THREE.CylinderGeometry(0.7071, 0.06, deep, 4, 1), rock);
       root.rotation.y = Math.PI / 4;
-      const wrap = new THREE.Group(); wrap.add(root); const k = f.length === 4 ? 0.94 : 0.7; wrap.scale.set(w * k, 1, d * k);
-      wrap.position.set((Math.max(...xs) + Math.min(...xs)) / 2, -0.5 - deep / 2, (Math.max(...zs) + Math.min(...zs)) / 2);
+      const wrap = new THREE.Group(); wrap.add(root); wrap.scale.set(w * k, 1, d * k);
+      wrap.position.set(mx, -0.5 - deep / 2, mz);
       group.add(wrap);
     }
     /* a slanted island edge is drawn by a square grid and comes out saw-toothed: a slim trim along it hides the teeth */

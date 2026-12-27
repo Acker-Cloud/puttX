@@ -39,10 +39,13 @@ registerWorld(3, { holes: [
     tiers: [{ poly: [[-0.6, 4.2], [3.0, 4.2], [3.0, 5.6], [-0.6, 5.6]], h: 0.2 }, { poly: rect(1.8, 3.4, 3.0, 4.2), h: 0.2 }, { poly: rect(1.8, 0, 3.0, 2.4), h: 0.4 }],
     zones: [J3_WATER(rect(0.1, 2.75, 0.6, 3.1)), J3_MUD(rect(1.0, 4.6, 1.6, 5.6))],
     tubes: [{ a: [0.38, 2.4], b: [2.4, 1.9], dir: 180, keep: 0, add: 0.6 }], posts: [J3_IDOL(2.0, 1.2), J3_IDOL(2.75, 0.45)] },
-  /* 8: the crocodile pool: a skinny causeway straight over, or the long way round the banks */
-  { par: 3, sol: [[180.75,0.88,0]], tee: [0, 0.5], cup: [-0.5, 5.3], shape: rect(-1.4, 0, 1.4, 6),
-    zones: [J3_WATER(rect(-0.9, 2.0, -0.2, 4.2)), J3_WATER(rect(0.3, 2.0, 0.9, 4.2))],
-    bumps: [{ x: 0, z: 4.6, r: 0.45, h: 0.18 }], posts: [J3_IDOL(-1.0, 4.7)] },
+  /* 8: the pyramid: up the temple stair to the cup on top, behind the idol; too soft rolls back down, too hard runs off the far side. A stair on every face */
+  { par: 3, sol: [[2.5,0.66,0]], tee: [0, 0.5], cup: [0, 5.25],
+    shape: [[-0.7, 0], [0.7, 0], [0.7, 2.0], [2.3, 2.8], [2.3, 7.2], [1.5, 7.8], [-1.5, 7.8], [-2.3, 7.2], [-2.3, 2.8], [-0.7, 2.0]],
+    tiers: [{ poly: rect(-1.25, 3.65, 1.25, 6.35), h: 0.12 }, { poly: rect(-0.8, 4.1, 0.8, 5.9), h: 0.24 }],
+    ramps: [{ x0: -0.25, z0: 3.2, x1: 0.25, z1: 4.1, axis: 'z', h0: 0, h1: 0.24 }, { x0: -0.25, z0: 5.9, x1: 0.25, z1: 6.8, axis: 'z', h0: 0.24, h1: 0 },
+      { x0: -1.7, z0: 4.75, x1: -0.8, z1: 5.25, axis: 'x', h0: 0, h1: 0.24 }, { x0: 0.8, z0: 4.75, x1: 1.7, z1: 5.25, axis: 'x', h0: 0.24, h1: 0 }],
+    posts: [J3_IDOL(0, 4.62)], drains: [{ x: 0, z: 5.25, r: 0.45, depth: 0.03, flat: 0.12 }] },
   /* 9: the boulder run: downhill, over the bridge, past two rolling boulders */
   { par: 3, sol: [[18.5,0.51,0]], tee: [0, 0.5], cup: [0.4, 8.4], shape: rect(-0.9, 0, 0.9, 9),
     tiers: [{ poly: rect(-0.9, 0, 0.9, 9), h: 0.4, sz: -0.04 }],
@@ -59,12 +62,12 @@ registerWorld(3, { holes: [
     ramps: [{ x0: 0.2, z0: 6.6, x1: 1.0, z1: 7.4, axis: 'x', h0: 0, h1: 0.3 }], tiers: [{ poly: rect(1, 5.5, 3, 8), h: 0.3 }],
     tubes: [{ a: [0.6, 1.5], b: [-0.6, 3.4], dir: 0, keep: 0.5 }, { a: [-0.6, 1.6], b: [1.4, 7.6], dir: 90, keep: 0, add: 0.55 }],
     posts: [J3_IDOL(-0.33, 1.25, 0.11), J3_IDOL(-0.85, 1.05, 0.1)], zones: [J3_MUD(rect(-1, 5, 0.2, 5.8))] },
-  /* 12: the rope bridge, or wade the mud ford */
-  { par: 3, sol: [[180,0.72,0],[50,0.8,0]], tee: [0, 0.5], cup: [-0.6, 5.6], shape: rect(-1.2, 0, 1.2, 6.4),
-    zones: [J3_WATER(rect(-1.2, 2.6, -0.2, 3.7)), J3_WATER(rect(0.22, 2.6, 0.7, 3.7)), J3_MUD(rect(0.7, 2.6, 1.2, 3.7))],
-    posts: [J3_IDOL(-0.2, 5.1)], bumps: [{ x: -0.9, z: 4.6, r: 0.5, h: 0.15 }] },
+  /* 12: the ricochet: off the first carved corner, along the gallery, off the second and up to the cup, with the pool waiting behind it */
+  { par: 2, sol: [[6,0.8,0]], tee: [0, 0.5], cup: [1.95, 3.7], aim0: 0,
+    shape: [[-0.5, 0], [0.5, 0], [0.5, 1.44], [1.5, 1.44], [2.25, 2.44], [2.25, 4.4], [1.25, 4.4], [1.25, 2.44], [0.5, 2.44], [-0.5, 1.6]],
+    zones: [J3_WATER(rect(1.25, 4.0, 2.25, 4.4))] },
   /* 13: three temple terraces, each ramp on the other side, a boulder guarding the top */
-  { par: 4, sol: [[24,1,0],[275.5,0.63,0]], tee: [0, 0.5], cup: [0.5, 8.4], shape: [[-1.2, 0], [1.2, 0], [1.2, 2.5], [1.2, 5], [1.2, 7], [1.2, 9], [-1.2, 9], [-1.2, 7], [-1.2, 5], [-1.2, 2.5]],
+  { par: 4, sol: [[296,0.92,0],[10,0.56,0]], tee: [0, 0.5], cup: [0.5, 8.4], shape: [[-1.2, 0], [1.2, 0], [1.2, 2.5], [1.2, 5], [1.2, 7], [1.2, 9], [-1.2, 9], [-1.2, 7], [-1.2, 5], [-1.2, 2.5]],
     ramps: [{ x0: 0.5, z0: 1.7, x1: 1.2, z1: 2.5, axis: 'z', h0: 0, h1: 0.15 }, { x0: -1.2, z0: 4.3, x1: -0.5, z1: 5, axis: 'z', h0: 0.15, h1: 0.3 },
       { x0: -0.25, z0: 6.4, x1: 0.25, z1: 7, axis: 'z', h0: 0.3, h1: 0.42 }],
     tiers: [{ poly: rect(-1.2, 2.5, 1.2, 5), h: 0.15 }, { poly: rect(-1.2, 5, 1.2, 7), h: 0.3 }, { poly: rect(-1.2, 7, 1.2, 9), h: 0.42 }],
@@ -92,12 +95,14 @@ registerWorld(3, { holes: [
     zones: [J3_WATER(rect(-0.8, 4.4, -0.15, 5.0)), J3_WATER(rect(0.3, 4.4, 0.8, 5.0)), J3_MUD(rect(1.8, 4.0, 2.6, 5.0))],
     tubes: [{ a: [2.6, 3.0], b: [2.6, 2.0], dir: 180, keep: 0, add: 0.5 }],
     posts: [J3_IDOL(3.1, 3.4), J3_IDOL(2.1, 3.4), J3_IDOL(2.15, 0.8)] },
-  /* 17: the boulder gauntlet down the temple corridor */
-  { par: 4, sol: [[-1.75,0.9,0]], tee: [0, 0.5], cup: [-1.4, 7.6], aim0: 0,
-    shape: [[-0.6, 0], [0.6, 0], [0.6, 8.4], [-2.0, 8.4], [-2.0, 6.8], [-0.6, 6.8]],
-    zones: [J3_MUD(rect(-0.6, 1.8, -0.15, 2.4)), J3_MUD(rect(0.15, 3.6, 0.6, 4.2)), J3_WATER(rect(-2.0, 6.8, -1.0, 7.1))],
-    movers: [J3_ROCK(-0.27, 2.9, 0.27, 2.9, 1.8, 0, 0.16), J3_ROCK(0.27, 4.9, -0.27, 4.9, 2.2, 1, 0.16), J3_ROCK(0, 6.3, 0, 7.9, 2.6, 0, 0.16)],
-    bumps: [{ x: -1.4, z: 7.6, r: 0.45, h: -0.1 }] },
+  /* 17: the idol garden: off the high deck and down the slope, rattling through the idols, out of the funnel and onto the green */
+  { par: 3, sol: [[2,0.2,0]], tee: [0.1, 0.5], cup: [-0.5, 7.9], aim0: 0,
+    shape: [[-1.2, 0], [1.2, 0], [1.2, 1.74], [0.9, 2.3], [1.2, 2.86], [0.9, 3.42], [1.2, 3.98], [0.3, 5.5], [1.3, 6.1], [1.3, 8.0], [0.7, 8.6], [-0.7, 8.6], [-1.3, 8.0], [-1.3, 6.1], [-0.3, 5.5],
+      [-1.2, 3.98], [-0.9, 3.42], [-1.2, 2.86], [-0.9, 2.3], [-1.2, 1.74]],
+    tiers: [{ poly: rect(-1.3, -0.1, 1.3, 1.5), h: 0.6 }, { poly: rect(-1.3, 1.5, 1.3, 5.5), h: 0.825, sz: -0.15 }],
+    posts: [J3_IDOL(-0.31, 2.3, 0.12), J3_IDOL(0.31, 2.3, 0.12), J3_IDOL(-0.62, 2.86, 0.12), J3_IDOL(0, 2.86, 0.12), J3_IDOL(0.62, 2.86, 0.12),
+      J3_IDOL(-0.31, 3.42, 0.12), J3_IDOL(0.31, 3.42, 0.12), J3_IDOL(-0.62, 3.98, 0.12), J3_IDOL(0, 3.98, 0.12), J3_IDOL(0.62, 3.98, 0.12)],
+    bumps: [{ x: 0.3, z: 7.0, r: 0.7, h: 0.14 }] },
   /* 18: the temple. Climb the steps, through the idol's mouth tunnel, then leap the river to the cup */
   { par: 5, crazy: true, sol: [[306,1,0],[0,0.96,0],[4,0.6,0]], tee: [0, 0.5], cup: [0.3, 9.4], shape: [[-1.5, 0], [1.5, 0], [1.5, 3], [1.5, 5], [1.5, 6.5], [1.5, 10], [-1.5, 10], [-1.5, 6.5], [-1.5, 5], [-1.5, 3]],
     ramps: [{ x0: -0.35, z0: 2.2, x1: 0.35, z1: 3.0, axis: 'z', h0: 0, h1: 0.2 }, { x0: 0.9, z0: 4.3, x1: 1.5, z1: 5.0, axis: 'z', h0: 0.2, h1: 0.4 },

@@ -45,13 +45,13 @@ registerWorld(29, { holes: [
     tiers: [{ poly: rect(-0.4, 3, 2.8, 5.2), h: 0.3 }],
     zones: [C29_BELT(rect(-0.4, 1, 0.4, 3), 0, 1.8), C29_BELT(rect(0.4, 4.4, 2.0, 5.2), 1.0, 0), C29_MUD(2.0, 1.95, 2.55, 2.1)],
     posts: [C29_GUM(2.6, 3.0)] },
-  /* 7: three layers: off the high deck past a press, off the middle deck past another, down to the green */
-  { par: 4, sol: [[36,0.83,0],[86,1,1.5]], tee: [0, 0.5], cup: [0.5, 8.6], shape: rect(-1.2, 0, 1.2, 9.4),
-    inner: [[[-1.2, 3.2], [0.2, 3.2]], [[-0.2, 6.2], [1.2, 6.2]]],
-    tiers: [{ poly: rect(-1.2, 0, 1.2, 3.2), h: 0.44 }, { poly: rect(-1.2, 3.2, 1.2, 6.2), h: 0.22 }],
-    movers: [C29_PRESS(0.7, 2.95, 1.45, 2.95, 0.5, 90, 3), C29_PRESS(-0.7, 5.95, -1.45, 5.95, 0.5, 90, 2.6, 1)],
-    zones: [C29_BELT(rect(-1.2, 3.2, 1.2, 4.2), 0.8, 0), C29_MUD(-0.3, 7.9, 1.2, 8.05)],
-    posts: [C29_GUM(0.4, 5.0), C29_GUM(-0.6, 7.6)] },
+  /* 7: the candy-cane bridges: crest the humpback bridge to the island and die in the caramel verge, or swim in the chocolate; then turn across the second bridge to the crowned cup */
+  { par: 3, sol: [[4,0.56,0],[64,0.72,0]], tee: [0, 0.5], cup: [4.5, 5.9], aim0: 0,
+    floors: [rect(-1.2, 0, 1.2, 2.6), rect(-0.35, 2.6, 0.35, 4.6), rect(-1.3, 4.6, 1.3, 6.8), rect(1.3, 6.1, 2.9, 6.8), rect(2.9, 5.2, 5.3, 7.7)],
+    walls: [[[0.35, 4.6], [0.35, 2.6], [1.2, 2.6], [1.2, 0], [-1.2, 0], [-1.2, 2.6], [-0.35, 2.6], [-0.35, 4.6], [-1.3, 4.6], [-1.3, 6.8]],
+      [[0.35, 4.6], [1.3, 4.6], [1.3, 6.1], [2.9, 6.1], [2.9, 5.2], [5.3, 5.2], [5.3, 7.7], [2.9, 7.7], [2.9, 6.8], [1.3, 6.8]]],
+    bumps: [{ x: 0, z: 3.6, r: 0.7, h: 0.16 }, { x: 2.1, z: 6.45, r: 0.6, h: 0.1 }, { x: 4.5, z: 5.9, r: 0.5, h: 0.06 }],
+    zones: [C29_MUD(-1.3, 6.4, 0.6, 6.8)] },
   /* 8: the candy mixer cascade: a belt chute up to the pipe bowl, the pipe spins the ball round the wafer deck's
      mixer drain, its plughole pipe drops it to the green and spins it round the second drain, into the cup */
   { par: 4, auto: true, sol: [[0, 0.6, 0]], tee: [0, 0.5], cup: [-0.6, 10.4], aim0: 0,
@@ -63,16 +63,13 @@ registerWorld(29, { holes: [
     bumps: [{ x: 0, z: 3.95, r: 0.35, h: -0.08 }],
     drains: [{ x: 2.6, z: 6.3, r: 1.2, depth: 0.3, flat: 0.13 }, { x: -0.6, z: 10.4, r: 1.2, depth: 0.3, flat: 0.12 }],
     tubes: [C29_PIPE([0, 3.95], [1.35, 7.3], 90, 0, 1.2), C29_PIPE([2.6, 6.3], [0.65, 11.4], 270, 0, 1.2)] },
-  /* 9: floating wafers: a belt bridge that shoves you off, or the pipe; then jump the gap or pipe down */
-  { par: 4, crazy: true, sol: [[0,0.77,0]], tee: [0, 0.5], cup: [0.4, 9.0], aim0: 0,
-    floors: [rect(-0.7, 0, 0.7, 2.4), rect(-0.25, 2.4, 0.25, 4.6), rect(-1.4, 4.6, 1.4, 6.6), rect(-1.4, 7.0, 1.4, 9.6)],
-    walls: [[[-0.25, 2.4], [-0.7, 2.4], [-0.7, 0], [0.7, 0], [0.7, 2.4], [0.25, 2.4]],
-      [[-0.25, 4.6], [-1.4, 4.6], [-1.4, 6.6], [-0.6, 6.6]], [[0.25, 4.6], [1.4, 4.6], [1.4, 6.6]],
-      [[-0.6, 7.0], [-1.4, 7.0], [-1.4, 9.6], [1.4, 9.6], [1.4, 7.0]]],
-    tiers: [{ poly: rect(-1.4, 0, 1.4, 6.6), h: 0.35 }],
-    zones: [C29_BELT(rect(-0.25, 2.8, 0.25, 4.2), 0.6, 0)],
-    posts: [C29_GUM(-0.2, 8.4)],
-    tubes: [C29_PIPE([0.4, 1.9], [1.0, 5.0], 0), C29_PIPE([-1.0, 6.1], [-1.0, 7.5], 20)] },
+  /* 9: high road, low road: up the wafer ramp and along the causeway past its belt to drop by the crowned cup, with the chocolate river waiting behind the green; or the long way through the belt, the taffy and the gumdrops */
+  { par: 3, crazy: true, sol: [[10,0.92,0]], tee: [1.05, 0.5], cup: [0.2, 8.6], aim0: 0, shape: rect(-1.6, 0, 1.4, 10.0),
+    ramps: [{ x0: 0.7, z0: 1.6, x1: 1.4, z1: 2.8, axis: 'z', h0: 0, h1: 0.4 }],
+    tiers: [{ poly: rect(0.7, 2.8, 1.4, 6.2), h: 0.4 }],
+    zones: [C29_BELT(rect(0.7, 3.8, 1.4, 4.8), -0.6, 0), C29_MUD(-1.6, 4.2, -0.6, 5.2), C29_BELT(rect(-1.6, 2.4, 0.7, 3.4), 0, -1.0), { surf: 'water', poly: rect(-1.52, 9.55, 1.32, 9.92) }],
+    bumps: [{ x: 0.2, z: 8.6, r: 0.5, h: 0.08 }],
+    posts: [C29_GUM(-0.2, 4.4), C29_GUM(0.1, 5.6), C29_GUM(-0.9, 6.3)] },
   /* 10: long green: the big dipper, a deep wide swale across the middle and a low ridge by the cup */
   { par: 2, sol: [[-2,0.8,0]], tee: [0, 0.5], cup: [-0.6, 10.6], shape: rect(-2.2, 0, 2.2, 12),
     tiers: [{ poly: rect(-2.2, 0, 2.2, 12), h: 0.05, sz: 0.01 }],
@@ -93,14 +90,15 @@ registerWorld(29, { holes: [
     bumps: [{ x: -0.3, z: 7.4, r: 0.5, h: -0.18 }],
     posts: [C29_GUM(0.5, 2.4), C29_GUM(-0.4, 3.0), C29_GUM(0.2, 3.8), C29_GUM(1.0, 4.3), C29_GUM(-1.0, 3.9)],
     tubes: [C29_PIPE([-0.8, 4.5], [-0.8, 5.6], 25)] },
-  /* 13: presses guard both drops off the high deck; the pipe takes you down to the lollipop green */
-  { par: 4, crazy: true, sol: [[334,1,0],[24,0.88,0],[332,0.96,1]], tee: [0, 0.5], cup: [0.6, 9.2], shape: rect(-1.4, 0, 1.4, 10),
-    inner: [[[-0.9, 3], [0.9, 3]], [[-1.4, 6.5], [1.4, 6.5]]],
-    tiers: [{ poly: rect(-1.4, 0, 1.4, 3), h: 0.44 }, { poly: rect(-1.4, 3, 1.4, 6.5), h: 0.22 }],
-    movers: [C29_PRESS(1.15, 2.8, 1.8, 2.8, 0.25, 90, 2.4), C29_PRESS(-1.15, 2.8, -1.8, 2.8, 0.25, 90, 2.4, 1.6), C29_POP(-0.4, 8.4, 0.45, 1.4, 0, 1)],
-    zones: [C29_BELT(rect(-1.4, 3, 1.4, 4.4), 0, 0.6)],
-    posts: [C29_GUM(-0.5, 5.0), C29_GUM(0.6, 5.3)],
-    tubes: [C29_PIPE([0, 6.0], [0, 7.0], 0)] },
+  /* 13: the gingerbread castle: over the drawbridge, through the gate between the turrets, past the gumdrop guard and up the ramp between the battlements to the cup on the keep */
+  { par: 3, crazy: true, sol: [[358,0.88,0],[20,0.72,0]], tee: [0, 0.5], cup: [0.9, 7.6], aim0: 0, shape: rect(-1.6, 0, 1.6, 8.2),
+    inner: [[[-1.6, 4.0], [-0.4, 4.0]], [[0.4, 4.0], [1.6, 4.0]], [[-1.6, 6.9], [-0.3, 6.9]], [[0.3, 6.9], [1.6, 6.9]]],
+    zones: [{ surf: 'water', poly: rect(-1.6, 2.2, -0.4, 3.4) }, { surf: 'water', poly: rect(0.4, 2.2, 1.6, 3.4) }, C29_MUD(-1.6, 3.4, -0.4, 3.95), C29_MUD(0.4, 3.4, 1.6, 3.95)],
+    ramps: [{ x0: -0.3, z0: 5.9, x1: 0.3, z1: 6.9, axis: 'z', h0: 0, h1: 0.25 }],
+    tiers: [{ poly: rect(-1.6, 6.9, 1.6, 8.2), h: 0.25 }],
+    bumps: [{ x: 0.9, z: 7.6, r: 0.45, h: 0.06 }],
+    movers: [{ kind: 'slide', ax: -0.7, az: 5.3, bx: 0.7, bz: 5.3, r: 0.2, period: 2.8, look: 'guard' }],
+    posts: [{ x: -0.75, z: 4.35, r: 0.14, top: 0.5, look: 'turret' }, { x: 0.75, z: 4.35, r: 0.14, top: 0.5, look: 'turret' }] },
   /* 14: three pipes chain four pads: belt pad, gumdrop pad, the lollipop green */
   { par: 4, sol: [[10,0.44,0],[18,0.6,0],[0,0.56,0]], tee: [0, 0.5], cup: [-0.6, 9.3], aim0: 20,
     floors: [rect(-0.7, 0, 0.7, 2.4), rect(1.2, 3.0, 3.4, 5.2), rect(1.2, 6.0, 3.4, 8.2), rect(-1.6, 6.0, 0.4, 10.0)],
