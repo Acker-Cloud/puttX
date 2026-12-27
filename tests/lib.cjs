@@ -11,8 +11,7 @@ function check(name, ok, detail) {
 }
 function done() {
   const p = results.filter(Boolean).length;
-  console.log(`\n${p}/${results.length} passed`);
-  process.exit(p === results.length ? 0 : 1);
+  process.stdout.write(`\n${p}/${results.length} passed\n`, () => process.exit(p === results.length ? 0 : 1));
 }
 async function open(query = '', { reducedMotion = 'no-preference', viewport = { width: 1024, height: 768 } } = {}) {
   const pw = require('playwright-core');

@@ -169,11 +169,18 @@ check('fuzz: 1080 putts stay on the floor and terminate', bad.length === 0, JSON
 const src = regionSource();
 check('sim region is deterministic and DOM-free', !/Math\.random|Date\b|performance|document|window|THREE/.test(src));
 {
-  /* the trig the sim uses is fdlibm in plain arithmetic: Node's exact bits in every engine */
-  let same = true, seed = 99; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 20000 && same; i++) { const x = (rnd() - 0.5) * 60; same = Object.is(S.dsin(x), Math.sin(x)) && Object.is(S.dcos(x), Math.cos(x)) && Object.is(S.dexp(-Math.abs(x)), Math.exp(-Math.abs(x))); }
+  /* the trig the sim uses is fdlibm 5.3 in plain arithmetic: exact same bits in every engine,
+     even when Node's own Math.sin/cos/exp uses FMA. Digest verified against fdlibm 5.3 (Java StrictMath). */
+  const h = require('crypto').createHash('sha256'), buf = Buffer.allocUnsafe(24);
+  let seed = 99; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 20000; i++) {
+    const x = (rnd() - 0.5) * 60;
+    buf.writeDoubleBE(S.dsin(x), 0); buf.writeDoubleBE(S.dcos(x), 8); buf.writeDoubleBE(S.dexp(-Math.abs(x)), 16);
+    h.update(buf);
+  }
+  const digest = h.digest('hex'), same = digest === '7d8734db5c71e3ce797584afc5357a7f2f29fdca1709b8916cd50a50be564454';
   const raw = src.replace(/const \{ dsin, dcos, dexp \}[\s\S]*?\}\)\(\);/, '');
-  check('the sim and every course pack call dsin, dcos and dexp, never Math.sin, cos or exp (engines differ there)', same && !/Math\.(sin|cos|exp|pow)\(|\*\*/.test(raw), same ? 'a Math trig call remains' : 'port differs from Node');
+  check('the sim and every course pack call dsin, dcos and dexp, never Math.sin, cos or exp (engines differ there)', same && !/Math\.(sin|cos|exp|pow)\(|\*\*/.test(raw), same ? 'a Math trig call remains' : 'port differs from fdlibm 5.3: ' + digest);
 }
 
 /* ---- obstacles ---- */

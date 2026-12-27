@@ -75,7 +75,7 @@ struct WorldPainter {
             var rays = ctx
             rays.translateBy(x: sun.x, y: sun.y); rays.rotate(by: .radians(t * 0.25))
             for i in 0..<10 {
-                let a = Double(i) / 10 * 2 * .pi, r0 = sr * 1.25, r1 = sr * 1.7
+                let a = CGFloat(i) / 10 * 2 * .pi, r0 = sr * 1.25, r1 = sr * 1.7
                 var p = Path()
                 p.move(to: CGPoint(x: cos(a) * r0, y: sin(a) * r0)); p.addLine(to: CGPoint(x: cos(a) * r1, y: sin(a) * r1))
                 rays.stroke(p, with: .color(Color(hex: "#ffd66e")), style: StrokeStyle(lineWidth: 7 * u, lineCap: .round))
