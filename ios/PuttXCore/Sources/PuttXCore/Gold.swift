@@ -34,3 +34,19 @@ extension PlayerProgress {
                   feat: g.feat.map { f in let d = goldFeat(f, catalog: c); return .init(kind: f.kind, n: d.n, of: d.of, course: d.course) })
     }
 }
+
+/// what a hole shows of the gold market: every player of a party shows the profile's, but rolls a ball in
+/// their own colour, with no crown on it
+public struct GoldWorn: Sendable, Equatable {
+    public var trail: GoldTrail?, sink: GoldFX?, ace: GoldFX?
+    /// the flag's item id
+    public var flag: String?
+    public var putter = false, ball = false
+    public init() {}
+    public init(_ p: PlayerProgress, shop: Shop, party: Bool) {
+        func style(_ slot: String) -> String? { p.goldWorn(slot, shop: shop)?.style }
+        trail = style("trail").flatMap(GoldTrail.init(rawValue:)); sink = style("sink").flatMap(GoldFX.init(rawValue:)); ace = style("ace").flatMap(GoldFX.init(rawValue:))
+        flag = p.goldWorn("flag", shop: shop)?.id
+        putter = p.goldWorn("putter", shop: shop) != nil; ball = !party && p.goldWorn("ball", shop: shop) != nil
+    }
+}

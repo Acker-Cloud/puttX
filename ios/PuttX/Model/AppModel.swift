@@ -105,7 +105,8 @@ final class AppModel {
             // the extras: its lost ball, if not found yet, pays a token and 15 coins when rolled over
             p.lostGot = progress.lost[key] != nil
             p.setGhost(progress.ghosts[key])
-            p.gear = (progress.coinGear("putter", shop: .shared), progress.coinGear("ball", shop: .shared))
+            p.gear = (progress.wornGear("putter", shop: .shared), progress.wornGear("ball", shop: .shared))
+            p.worn = GoldWorn(progress, shop: .shared, party: party != nil)
             p.night = progress.neon; p.beatOn = progress.sound
             p.practice = practice && party == nil
             if p.practice { p.lostGot = true }
@@ -240,6 +241,19 @@ final class AppModel {
         }
     }
 
+    /// `-route market:g7`: the shop open on that gold item, unbought; `market:g7@2.8` holds its preview 2.8 s in
+    @ObservationIgnored private(set) var marketShot: String?
+    @ObservationIgnored private(set) var marketHeld: Double?
+    /// `-gold g1,g7`: found enough gold balls, done the feats, and wears these; `-gold all` owns everything
+    /// and wears nothing. Like `-demo`, it changes the profile it runs on
+    private func wearGold(_ list: String) {
+        for c in catalog.allCourses { for h in catalog.holes(course: c) { progress.lost[h.key] = 1 } }
+        for g in Shop.shared.gold where list == "all" || list.split(separator: ",").contains(Substring(g.id)) {
+            progress.gold[g.id] = g.price
+            if list != "all" { progress.equip(g.id, shop: .shared) }
+        }
+    }
+
     /// `-route map:5` / `-route hole:5-3` / `-route done:5-3` (the solver plays it in) / `-route card:1`, and `-demo` for a profile with every course
     /// played: how CI takes a screenshot of every scene (the web's ?hole= and ?map)
     private func applyLaunchArguments() {
@@ -257,6 +271,7 @@ final class AppModel {
             progress = p
             save()
         } else if neonShot { progress.neon = true }
+        if let i = args.firstIndex(of: "-gold"), i + 1 < args.count { wearGold(args[i + 1]) }
         guard let i = args.firstIndex(of: "-route"), i + 1 < args.count else { return }
         let parts = args[i + 1].split(separator: ":", maxSplits: 1).map(String.init)
         let arg = parts.count > 1 ? parts[1] : ""
@@ -268,8 +283,14 @@ final class AppModel {
         case "hole": go(.hole(arg.isEmpty ? "1-1" : arg))
         case "card": go(.card(Int(arg) ?? 1))
         case "done": go(.hole(arg.isEmpty ? "1-1" : arg)); play?.autoSol = true
+            // `-held 1.2`: stopped that long into its celebration
+            if let h = args.firstIndex(of: "-held"), h + 1 < args.count { play?.heldAt = Double(args[h + 1]) }
         case "soak": soak = true; go(.hole(arg.isEmpty ? "1-1" : arg))
         case "shop": go(.shop)
+        case "market":
+            let at = arg.split(separator: "@").map(String.init)
+            marketShot = at.first ?? "g1"; marketHeld = at.count > 1 ? Double(at[1]) : nil
+            go(.shop)
         default: break
         }
     }

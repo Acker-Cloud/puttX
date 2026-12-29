@@ -45,6 +45,19 @@ import Testing
         #expect(p.goldWorn("trail", shop: shop) == nil && p.goldWorn("ball", shop: shop) == nil && p.wornGear("ball", shop: shop) == "b1")
     }
 
+    /// what a hole shows: the profile's trail, celebrations, flag and putter for every player of a party, whose
+    /// balls are the players' own colours and wear no crown
+    @Test func aPartyKeepsTheLooksButNotTheBall() {
+        var p = save(found: 200, aces: 40)
+        #expect(GoldWorn(p, shop: shop, party: false) == GoldWorn())
+        for id in ["g12", "g13"] { p.gold[id] = shop.gold(id)!.price; p.equip(id, shop: shop) }
+        for id in ["g3", "g7", "g15", "g16"] { let ok = p.buyGold(id, shop: shop, catalog: c); #expect(ok) }
+        let alone = GoldWorn(p, shop: shop, party: false), party = GoldWorn(p, shop: shop, party: true)
+        #expect(alone.trail == .fire && alone.sink == .treasure && alone.ace == .fireworks && alone.flag == "g3" && alone.putter && alone.ball)
+        #expect(party.trail == .fire && party.sink == .treasure && party.ace == .fireworks && party.flag == "g3" && party.putter && !party.ball)
+        #expect(p.wornGear("ball", shop: shop) == "g16")
+    }
+
     @Test func offersFollowTheWallet() {
         var p = save(found: 4)
         let g1 = shop.gold("g1")!, g2 = shop.gold("g2")!

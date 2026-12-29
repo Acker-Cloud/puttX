@@ -51,7 +51,7 @@ final class PlayFX {
         // the trail: a dot every 30 ms while rolling, each fading over 0.4 s
         trailClock += dt
         let rolling = play.phase == .roll || play.phase == .drift || play.phase == .replay
-        if !calm && rolling && b.tube == nil && trailClock >= trailNext && hypot(b.vx, b.vz) > 0.3, let i = trail.firstIndex(where: { !$0.e.isEnabled }) ?? trail.indices.first {
+        if !calm && play.worn.trail == nil && rolling && b.tube == nil && trailClock >= trailNext && hypot(b.vx, b.vz) > 0.3, let i = trail.firstIndex(where: { !$0.e.isEnabled }) ?? trail.indices.first {
             trailNext = trailClock + 0.03
             trail[i].life = night ? 0.8 : 0.4; trail[i].e.isEnabled = true
             if night, var m = trail[i].e.model?.materials.first as? UnlitMaterial { m.color.tint = PlayFX.neon[trailN % 5]; trailN += 1; trail[i].e.model?.materials = [m] }

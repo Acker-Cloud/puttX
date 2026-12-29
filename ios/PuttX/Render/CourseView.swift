@@ -33,6 +33,7 @@ struct CourseView: UIViewRepresentable {
         private var rig: CourseRig?
         private let props = PlayProps()
         private var fx: PlayFX?
+        private var gold: GoldPlay?
         private weak var view: ARView?
         private let camera = PerspectiveCamera()
         private var anchor = AnchorEntity(world: .zero)
@@ -59,6 +60,9 @@ struct CourseView: UIViewRepresentable {
                 let f = PlayFX(flag: r.anim.named("flag"), night: r.night)
                 anchor.addChild(f.root)
                 fx = f
+                let g = GoldPlay(play, flag: r.anim.named("flag"), putter: props.putter)
+                anchor.addChild(g.root)
+                gold = g
                 rig = r
                 view = v
                 // the sky, once it is made: the backdrop and the image-based light
@@ -76,10 +80,22 @@ struct CourseView: UIViewRepresentable {
             play.driveFromRenderer()
             update(0, snap: true)
             tick = v.scene.subscribe(to: SceneEvents.Update.self) { [weak self] e in
-                MainActor.assumeIsolated { self?.update(e.deltaTime, snap: false) }
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    if let at = self.play.heldAt { if !self.stopped { self.playToHeld(at) } } else { self.update(e.deltaTime, snap: false) }
+                }
             }
         }
         func detach() { tick?.cancel(); tick = nil }
+
+        /// `-held 1.2`: plays the hole at a steady 60 a second up to that moment of the celebration (of the putt, with
+        /// none worn), then stops there, for a screenshot
+        private var stopped = false
+        private func playToHeld(_ at: Double) {
+            guard let gold, gold.ready else { return }
+            stopped = true
+            for _ in 0..<3600 where gold.since < at { update(1.0 / 60, snap: false) }
+        }
 
         private func update(_ dt: Double, snap: Bool) {
             guard let rig else { return }
@@ -128,6 +144,7 @@ struct CourseView: UIViewRepresentable {
             let sh = Float(fx?.shake ?? 0), tt = Float(play.time)
             let jolt = sh > 0.01 ? SIMD3(sin(tt * 90) * 0.03 * sh, cos(tt * 77) * 0.02 * sh, 0) : .zero
             camera.look(at: camLook! + jolt, from: camPos! + jolt, relativeTo: nil)
+            gold?.update(snap ? 0 : dt, ball: props.ball, camera: camera.transform.matrix)
             // the ground's fog is measured from the camera
             if let g = rig.ground, var m = g.model?.materials.first as? CustomMaterial {
                 let c = camPos!
@@ -190,7 +207,10 @@ struct CourseView: UIViewRepresentable {
             // the drop: swoop in low over the lip and look down into the cup
             if play.phase == .sinking && !play.reduceMotion, let f = play.sinkFrom {
                 let dx = h.cup.x - f.x, dz = h.cup.z - f.z, d = max(1e-6, hypot(dx, dz)), cy = h.groundH(h.cup.x, h.cup.z)
-                return (SIMD3(Float(h.cup.x - dx / d * 0.42), Float(cy + 0.36), Float(h.cup.z - dz / d * 0.42)), SIMD3(Float(h.cup.x), Float(cy - 0.08), Float(h.cup.z)))
+                // a worn celebration is seen from further back, and higher up
+                let g = GoldFX.view(ace: play.goldAce, sink: play.worn.sink != nil), x = h.cup.x - dx / d * 0.42 * g.k, z = h.cup.z - dz / d * 0.42 * g.k
+                let y = g.k > 1 ? max(cy + 0.36 * g.k, h.groundH(x, z) + 0.3) : cy + 0.36
+                return (SIMD3(Float(x), Float(y), Float(z)), SIMD3(Float(h.cup.x), Float(cy - 0.08 + g.up), Float(h.cup.z)))
             }
             let aiming = play.phase == .aim
             if aiming { yaw = play.aim * .pi / 180 }
