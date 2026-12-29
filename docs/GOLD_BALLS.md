@@ -51,10 +51,10 @@ on a course with a hole that has none. That was so before this change and is lef
 
 ## The maximum
 
-`node scripts/gold-max.cjs` runs the page's own search over every hole. On the courses as of commit 882efdcb:
+`node scripts/gold-max.cjs` runs the page's own search over every hole. On the courses as of commit 0bab8dd7:
 
-- **557 gold balls on 567 holes**: 533 of 540 on the 30 main courses, 18 on course 98, 6 of 9 on course 99.
-- None on 11-6, 25-5, 8-6, 28-5, 19-9, 30-6, 30-17, 99-4, 99-5 and 99-9.
+- **554 gold balls on 567 holes**: 530 of 540 on the 30 main courses, 18 on course 98, 6 of 9 on course 99.
+- None on 11-6, 13-12, 24-7, 25-5, 6-7, 16-7, 8-6, 19-9, 30-6, 30-17, 99-4, 99-5 and 99-9.
 - Run it again after courses change. The total moves by a few, and the prices rest on it.
 
 ## A realistic rate
@@ -76,7 +76,7 @@ What is left to spend is **found minus spent**. `progress.lost` is never touched
 down. `progress.gold` holds a receipt for each item bought (item id -> gold balls paid), and the receipt is both
 the ownership and the spending, so the two cannot disagree.
 
-The whole market costs 492 of 557 (88%): everything can be owned with 65 gold balls to spare.
+The whole market costs 492 of 554 (89%): everything can be owned with 62 gold balls to spare.
 
 | Id | Kind | In play | Price | Also needs |
 |---|---|---|---|---|
