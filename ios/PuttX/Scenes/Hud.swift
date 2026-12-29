@@ -34,18 +34,18 @@ struct HudBug: View {
     }
 }
 
-/// practice (a target), or the hole of the day (a calendar and today's best)
+/// practice (a target), or the hole of the day (a calendar and the days in a row)
 struct ModeChip: View {
     @Environment(\.stage) private var st
-    let practice: Bool, best: Int?
+    let practice: Bool, streak: Int?
     var body: some View {
         HStack(spacing: st.s(12)) {
             Ic(practice ? .target : .cal).foregroundStyle(Club.brass300)
-            if let best { Text("\(best)") }
+            if let streak { Text("\(streak)") }
         }
         .font(Club.font(32, .semibold, st)).foregroundStyle(Club.ivory50)
         .padding(.horizontal, st.s(26)).frame(height: st.s(88)).smokePlate(st, live: true)
-        .accessibilityElement(children: .ignore).tag("hudMode", practice ? "practice" : "hole of the day")
+        .accessibilityElement(children: .ignore).tag("hudMode", practice ? "practice" : "hole of the day" + (streak.map { ", \($0) in a row" } ?? ""))
     }
 }
 
@@ -182,6 +182,8 @@ struct HoleIntro: View {
     @Environment(AppModel.self) private var app
     @Environment(\.stage) private var st
     let hole: Hole
+    /// between live controls on a phone: the pin's own tag already says how far and how steep
+    var brief = false
     var body: some View {
         let c = Catalog.course(of: hole.key), n = Catalog.number(of: hole.key), k = st.h < 620 ? 0.88 : 1
         let far = hypot(hole.cup.x - hole.tee.x, hole.cup.z - hole.tee.z), rise = Int(((hole.groundH(hole.cup.x, hole.cup.z) - hole.groundH(hole.tee.x, hole.tee.z)) * 100).rounded())
@@ -189,9 +191,11 @@ struct HoleIntro: View {
         HStack(spacing: st.s(28)) {
             HoleColumn(n: n, par: hole.par, size: CGSize(width: 104 * k, height: 112 * k), numeral: 54 * k)
             HoleMap(hole, 118 * k, .dark)
-            Hair(length: 84)
-            HStack(spacing: st.s(12)) { Ic(.ruler).foregroundStyle(Club.brass300); Text(String(format: "%.1f", far)).font(Club.font(40, .semibold, st)).foregroundStyle(Club.ivory50) }.fixedSize()
-            if abs(rise) >= 2 { Rise(cm: rise, size: 34) }
+            if !brief {
+                Hair(length: 84)
+                HStack(spacing: st.s(12)) { Ic(.ruler).foregroundStyle(Club.brass300); Text(String(format: "%.1f", far)).font(Club.font(40, .semibold, st)).foregroundStyle(Club.ivory50) }.fixedSize()
+                if abs(rise) >= 2 { Rise(cm: rise, size: 34) }
+            }
             Spacer(minLength: 0)
             HStack(spacing: st.s(16)) {
                 Medal(course: c, 64)

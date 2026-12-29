@@ -46,11 +46,11 @@ struct HoleView: View {
                     .frame(maxHeight: .infinity, alignment: .top).ignoresSafeArea().allowsHitTesting(false)
                 // what shows when (shell.html #hole[data-phase]): the pad and the shot readout go while the
                 // hole introduces itself, under the done card and in the replay; the aim controls only
-                // while the ball is the player's to aim or watch
+                // while the ball is the player's to aim or watch. With Reduce Motion nothing flies, so all are live at once
                 let club = ClubLayout(st), box = club.hud(lefty: lefty, tools: play.canGuide ? 3 : 2)
-                let padUp = play.phase != .done && play.phase != .replay && !play.banner
+                let padUp = play.phase != .done && play.phase != .replay && play.intro == nil
                 // solid while the ball is yours to aim, gone while it rolls: nothing half-faded over the course
-                let aimUp = play.phase == .aim && !play.banner
+                let aimUp = play.phase == .aim && play.intro == nil
                 // the swing pad on the player's side, the aim buttons and the overview on the other
                 if padUp { SwingPad(play: play, feel: app.feel).at(box.pad, st).transition(.opacity) }
                 if aimUp {
@@ -68,9 +68,9 @@ struct HoleView: View {
                     .at(box.tools, st).transition(.opacity)
                     Capsuled {
                         HStack(spacing: 0) {
-                            AimButton(glyph: .back, id: "aimL", label: "aim left") { if play.phase == .aim { play.aim += $0 } }
+                            AimButton(glyph: .back, id: "aimL", label: "aim left") { turn($0) }
                             Hair(length: 60)
-                            AimButton(glyph: .fwd, id: "aimR", label: "aim right") { if play.phase == .aim { play.aim -= $0 } }
+                            AimButton(glyph: .fwd, id: "aimR", label: "aim right") { turn(-$0) }
                         }
                     }
                     .at(box.aim, st).transition(.opacity)
@@ -86,7 +86,7 @@ struct HoleView: View {
                     Group {
                         if let party = app.party { PartyChip(party: party) }
                         else if play.practice || play.daily != nil {
-                            ModeChip(practice: play.practice, best: play.daily != nil && app.progress.daily?.d == play.daily ? app.progress.daily?.best : nil)
+                            ModeChip(practice: play.practice, streak: play.daily != nil ? app.dailyToday.streak : nil)
                         }
                     }
                     .fixedSize().padding(.trailing, st.s(24)).padding(.top, st.s(club.top))
@@ -103,7 +103,8 @@ struct HoleView: View {
                 if play.lostPop { LostPop().position(x: geo.size.width / 2, y: st.s(club.bar + 12 + 38)).allowsHitTesting(false) }
                 // the lower third, while the hole introduces itself
                 if play.banner {
-                    HoleIntro(hole: play.hole).at(club.intro, st)
+                    let live = play.intro == nil
+                    HoleIntro(hole: play.hole, brief: live && club.short).at(live ? club.introBeside(lefty: lefty) : club.intro, st)
                         .transition(play.reduceMotion ? .opacity : .rise(st))
                         .onTapGesture { withAnimation(Club.ease(Club.state)) { play.skipIntro() } }
                 }
@@ -136,6 +137,12 @@ struct HoleView: View {
     }
 
     // MARK: input
+    /// an aim button: the strip that introduces the hole steps aside, it stands over the ball
+    private func turn(_ d: Double) {
+        guard play.phase == .aim else { return }
+        if play.banner { play.skipIntro() }
+        play.aim += d
+    }
     /// drag the course sideways to turn the aim, as on the web (0.12 degrees per stage px)
     /// a finger on a phone covers less ground than a mouse: the course drag turns half as much again
     static let AIM_TOUCH = 1.5
@@ -143,7 +150,7 @@ struct HoleView: View {
         // no dead zone: the aim follows the finger from the first point, with nothing to catch up on
         DragGesture(minimumDistance: 0)
             .onChanged { g in
-                if play.intro != nil { withAnimation { play.skipIntro() } }
+                if play.banner { withAnimation { play.skipIntro() } }
                 guard play.phase == .aim else { return }
                 let from = aimFrom ?? play.aim
                 aimFrom = from
@@ -307,6 +314,7 @@ struct SwingPad: View {
         if samples.isEmpty {
             guard play.phase == .aim else { return }
             struck = false
+            if play.banner { play.skipIntro() }
             samples = [sample(v, at: v.startLocation)]
             if v.location == v.startLocation { return }
         }

@@ -84,15 +84,19 @@ public struct ClubLayout: Sendable {
     }
 
     // MARK: 4.3 profiles
-    public struct Profiles: Sendable { public let back: CGRect, cards, bins, plays: [CGRect], spine: CGFloat }
+    public struct Profiles: Sendable { public let back: CGRect, cards, bins, plays: [CGRect], spine: CGFloat
+        /// the row under a profile set to two or more players: the bin, the player count, the way on
+        public let party: [(bin: CGRect, players: CGRect, play: CGRect)]
+    }
     public var profiles: Profiles {
         let gap: CGFloat = W >= 1150 ? 40 : 20, w = min(328, ((W - 2 * m - 2 * gap) / 3).rounded(.down)), x0 = (W - 3 * w - 2 * gap) / 2
         let under: CGFloat = short ? 10 : 12, foot: CGFloat = short ? 10 : 24, y0 = bar + (short ? 10 : 24)
         let h = min(452, H - y0 - foot - T - under), y = y0 + (H - y0 - foot - T - under - h) / 2
         let cards = (0..<3).map { box(x0 + CGFloat($0) * (w + gap), y, w, h) }
-        let pair = T + 8 + 146
+        let pair = T + 8 + 146, gap3 = min(16, (w - 2 * T - 96) / 2), three = 2 * T + 96 + 2 * gap3
         return Profiles(back: left(0), cards: cards, bins: cards.map { box($0.midX - pair / 2, y + h + under, T, T) },
-                        plays: cards.map { box($0.midX - pair / 2 + T + 8, y + h + under, 146, T) }, spine: short ? 56 : 72)
+                        plays: cards.map { box($0.midX - pair / 2 + T + 8, y + h + under, 146, T) }, spine: short ? 56 : 72,
+                        party: cards.map { let x = $0.midX - three / 2, y = y + h + under; return (box(x, y, T, T), box(x + T + gap3, y, T, T), box(x + 2 * (T + gap3), y, 96, T)) })
     }
 
     // MARK: 4.4 worlds
@@ -197,6 +201,14 @@ public struct ClubLayout: Sendable {
     }
     /// 4.8: the lower third while the hole introduces itself
     public var intro: CGRect { let w = min(780, W - 2 * m), h: CGFloat = short ? 132 : 148; return box((W - w) / 2, H - h - (short ? 28 : 56), w, h) }
+
+    /// the same strip when there is no flight (Reduce Motion): the controls are live at once, so on a phone it
+    /// stands between the aim buttons and the pad
+    public func introBeside(lefty: Bool) -> CGRect {
+        if !short { return intro }
+        let h = hud(lefty: lefty, tools: 2), l = lefty ? h.pad.maxX : h.aim.maxX, r = lefty ? h.aim.minX : h.pad.minX
+        return box(l + 12, intro.minY, r - l - 24, intro.height)
+    }
 
     // MARK: 4.9 and 4.11, the dock a finished hole and a party's hole share
     public struct Done: Sendable {

@@ -154,6 +154,27 @@ import Testing
     @Test func profiles() {
         for s in Layouts.screens { let l = ClubLayout(StageMetrics.fit(s)).profiles; check("profiles", s, [l.back] + l.cards + l.bins + l.plays); #expect(l.cards.count == 3) }
     }
+    /// a profile set to two or more: the player count stands between the bin and the way on, under its own card
+    @Test func partyProfiles() {
+        for s in Layouts.screens {
+            let l = ClubLayout(StageMetrics.fit(s)).profiles
+            check("party profiles", s, [l.back] + l.cards + l.party.flatMap { [$0.bin, $0.players, $0.play] })
+            for (card, r) in zip(l.cards, l.party) { #expect(r.bin.minX >= card.minX - 0.01 && r.play.maxX <= card.maxX + 0.01 && r.players.minX > r.bin.maxX && r.play.minX > r.players.maxX, "\(s)") }
+        }
+        let r = ClubLayout(StageMetrics(size: StageMetrics.design, scale: 1)).profiles, x = r.cards[0].minX
+        #expect(r.party[0].bin.minX == x + 12 && r.party[0].players.minX == x + 116 && r.party[0].play.minX == x + 220)
+    }
+    /// with Reduce Motion the controls are live while the hole introduces itself, so its strip keeps off them
+    @Test func introLeavesLiveControlsClear() {
+        for s in Layouts.screens {
+            let l = ClubLayout(StageMetrics.fit(s))
+            for lefty in [false, true] { for tools in [2, 3] {
+                let h = l.hud(lefty: lefty, tools: tools), i = l.introBeside(lefty: lefty)
+                check("still intro", s, [h.home, h.bug, h.aim, h.tools, h.pad, i])
+                #expect(i.width >= 440, "\(s) \(i.width)")
+            } }
+        }
+    }
     @Test func worlds() {
         for s in Layouts.screens { let l = ClubLayout(StageMetrics.fit(s)).worlds; check("worlds", s, [l.home, l.classic, l.bonus, l.stars, l.wallet, l.shop, l.settings] + l.cards); #expect(l.cards.count == 10) }
     }
