@@ -68,11 +68,11 @@ struct MapView: View {
                 HoleMap(h, lay, next ? .accent : .glass).padding(.top, st.s(38 + (r.height - 38 - foot - lay) / 2))
                 HStack(spacing: 4) {
                     if !open { Ic(.lock, 26) } else if let rec {
-                        ScoreCell(score: rec.best, par: h.par, size: 36)
-                        HStack(spacing: 1) { ForEach(0..<3) { Star(16.5, $0 < rec.stars ? Club.earned : Club.unearned) } }
+                        ScoreCell(score: rec.best, par: h.par, size: small ? 31 : 36)
+                        HStack(spacing: 1) { ForEach(0..<3) { Star(small ? 12 : 16.5, $0 < rec.stars ? Club.earned : Club.unearned) } }
                     } else if next { PlayMark(33, alone: true) }
                 }
-                .frame(height: st.s(36)).padding(.bottom, small ? 4 : 6).frame(maxHeight: .infinity, alignment: .bottom)
+                .frame(height: st.s(small ? 31 : 36)).padding(.bottom, 6).frame(maxHeight: .infinity, alignment: .bottom)
             }
             .foregroundStyle(next ? Club.onAccent : .white).opacity(open ? 1 : 0.5)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
