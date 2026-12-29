@@ -11,14 +11,14 @@ registerWorld(2, { holes: [
     tiers: [{ poly: rect(-0.9, 3.2, 0.9, 6.5), h: 0.3 }],
     zones: [{ surf: 'sand', poly: rect(0.1, 4.7, 0.8, 5.9) }],
     posts: [C2_CACTUS(-0.27, 4.5)] },
-  /* 2. ride off the mesa: a canyon drop onto a green that tilts to the right, the cup tucked behind a rock spur */
-  { par: 3, sol: [[22,1,0],[26,0.96,0]], tee: [0, 0.6], cup: [1.2, 6.8],
-    shape: [[-0.7, 0], [0.7, 0], [0.7, 2.6], [1.8, 2.6], [1.8, 7.6], [-1.8, 7.6], [-1.8, 2.6], [-0.7, 2.6]],
-    inner: [[[1.8, 5.2], [-0.3, 5.2]]],
-    tiers: [{ poly: rect(-0.75, -0.1, 0.75, 2.6), h: 0.42 }, { poly: rect(-1.9, 2.6, 1.9, 7.7), h: 0.08, sx: 0.042 }],
-    bumps: [{ x: -0.9, z: 4.1, r: 0.45, h: 0.16 }],
-    zones: [{ surf: 'sand', poly: rect(-1.8, 6.6, -0.5, 7.6) }],
-    posts: [C2_CACTUS(1.3, 4.0), C2_CACTUS(0.3, 6.2)] },
+  /* 2. the half-pipe: the canyon floor is a gully with a bank up each side, and the cup is on a shelf over the left bank.
+     Carve up the bank with the right pace, or lay up along the gully first. The shelf on the right is all sand */
+  { par: 3, sol: [[326,0.6,0],[70,0.76,0]], tee: [0, 0.5], cup: [1.75, 6.3], aim0: 0,
+    shape: [[-1.2, 0], [1.2, 0], [1.2, 5.25], [2.2, 5.25], [2.2, 6.8], [1.2, 6.8], [1.2, 7.4], [-1.2, 7.4], [-1.2, 4.2], [-2, 4.2], [-2, 2.6], [-1.2, 2.6]],
+    tiers: [{ poly: rect(1.2, 5.15, 2.3, 6.9), h: 0.3 }, { poly: rect(-2.1, 2.5, -1.2, 4.3), h: 0.3 }],
+    ramps: [{ x0: 0.3, z0: -0.1, x1: 1.2, z1: 7.5, axis: 'x', h0: 0, h1: 0.3 }, { x0: -1.2, z0: -0.1, x1: -0.3, z1: 7.5, axis: 'x', h0: 0.3, h1: 0 }],
+    zones: [{ surf: 'sand', poly: rect(1.2, 5.25, 2.2, 5.6) }, { surf: 'sand', poly: rect(-2, 2.6, -1.2, 4.2) }],
+    posts: [C2_CACTUS(0, 4.2), C2_ROCK(0.1, 2.6, 0.12), C2_CACTUS(1.38, 6.1, 0.11)] },
   /* 3. long green: the canyon fairway, eleven metres of rolling felt. A low swell on the left, a swale on the
      right, a broad step up to the back tier that falls away from you; the cup sits on the high left of the back tier */
   { par: 3, sol: [[336,0.96,0]], tee: [0, 0.5], cup: [-0.9, 10.2],
@@ -81,16 +81,14 @@ registerWorld(2, { holes: [
     inner: [[[0, 0], [0, 2.55]]],
     tiers: [{ poly: rect(-1.3, -0.1, 1.3, 4.3), h: 0, sz: 0.05 }],
     posts: [C2_ROCK(0, 3.0, 0.35)] },
-  /* 11. mesa hop: up a ramp, across the mesa past a tumbleweed, off the far left edge to the green */
-  { par: 3, sol: [[12,0.98,0]], tee: [0, 0.5], cup: [-0.3, 7.8],
-    shape: [[-0.8, 0], [0.8, 0], [0.8, 3], [2.4, 3], [2.4, 8.6], [-0.8, 8.6]],
-    inner: [[[-0.8, 5.5], [1.0, 5.5]]],
-    ramps: [{ x0: -0.8, z0: 2, x1: 0.8, z1: 3, axis: 'z', h0: 0, h1: 0.4 }],
-    tiers: [{ poly: rect(-0.9, 3, 2.5, 5.5), h: 0.4 }, { poly: rect(-0.9, 5.5, 2.5, 8.7), h: 0.1, sx: 0.025 }],
-    bumps: [{ x: 0.7, z: 7.0, r: 0.45, h: 0.16 }],
-    zones: [{ surf: 'sand', poly: rect(-0.8, 6.3, 0.2, 6.8) }],
-    movers: [C2_WEED(1.7, 3.55, 1.7, 4.95, 2.2)],
-    posts: [C2_CACTUS(0.2, 4.4), C2_CACTUS(-0.4, 3.6), C2_CACTUS(1.9, 7.9)] },
+  /* 11. the sidewinder: the whole slab leans right, to the dry wash, and a sandstone outcrop sits on the direct line. Take
+     the high road round the left and let it curl back, or the tight gap along the wash, then in behind the fence */
+  { par: 3, sol: [[18,0.8,0],[26,0.64,0]], tee: [0, 0.5], cup: [-0.25, 7.8], aim0: 10,
+    shape: [[-0.7, 0], [0.7, 0], [2, 1.6], [2, 6.2], [0.2, 6.9], [0.2, 8.4], [-1.8, 8.4], [-1.8, 1.6]],
+    tiers: [{ poly: rect(-1.9, -0.1, 2.1, 8.5), h: 0.1, sx: 0.05 }],
+    inner: [[[0.2, 6.9], [-0.75, 6.9]], ring([[-0.75, 3.4], [0.2, 3.2], [0.45, 3.9], [-0.1, 4.5], [-0.75, 4.3]])],
+    zones: [{ surf: 'sand', poly: rect(-1.8, 2.2, -1.25, 6.6) }],
+    posts: [C2_CACTUS(1.2, 5.4), C2_CACTUS(-0.9, 7.55, 0.11)] },
   /* 12. long green: a twelve metre canyon floor that leans hard to the right, a long low ridge across the middle
      and the cup tucked up on the high side at the back */
   { par: 3, sol: [[18,0.83,0]], tee: [-0.6, 0.5], cup: [1.2, 11.6],

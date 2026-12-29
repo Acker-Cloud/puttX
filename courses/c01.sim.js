@@ -93,11 +93,12 @@ registerWorld(1, { holes: [
     inner: [[[0.3, 7], [1.5, 7]], [[-0.8, 5], [-0.3, 5]], [[0.3, 5], [1.5, 5]]],
     bumps: [{ x: 0.85, z: 7.6, r: 0.5, h: -0.1 }],
     zones: [{ surf: 'sand', poly: rect(0.45, 3.2, 1.5, 5) }, { surf: 'sand', poly: rect(-1.5, 8.1, 1.5, 8.5) }] },
-  /* 14: belt yard. Three belts run alternate ways between the girders */
-  { par: 3, sol: [[48,0.96,0]], tee: [0, 0.5], cup: [-1, 7.3], shape: rect(-1.8, 0, 1.8, 8),
-    inner: [[[-1.8, 3.3], [0.4, 3.3]], [[-0.4, 5.1], [1.8, 5.1]]],
-    zones: [{ push: [1.5, 0], poly: rect(-1.8, 2, 1.8, 2.8) }, { push: [-1.5, 0], poly: rect(-1.8, 3.8, 1.8, 4.6) },
-            { push: [1.5, 0], poly: rect(-1.8, 5.6, 1.8, 6.4) }, { surf: 'sand', poly: rect(-0.2, 6.8, 0.6, 8) }] },
+  /* 14: the site office: the container fills the yard, so go round it. A firm putt off the angled board on the right
+     skims the dirt and runs up to the neck; the left is clean but takes a lay-up. Then ride over the belt into the booth round the cup */
+  { par: 3, sol: [[320,1,0],[314,0.68,0]], tee: [0, 0.5], cup: [1.15, 7.95], aim0: 20,
+    shape: [[-0.6, 0], [0.6, 0], [0.6, 1.9], [2, 3.3], [2, 4.5], [0.31, 6.19], [0.31, 6.6], [1.7, 6.6], [1.7, 8.4], [-1.7, 8.4], [-1.7, 6.6], [-0.31, 6.6], [-0.31, 6.19], [-2, 4.5], [-2, 3.3], [-0.6, 1.9]],
+    inner: [[[0.55, 7.65], [0.55, 8.4]], ring(rect(-0.9, 3.1, 0.9, 4.4))],
+    zones: [{ surf: 'sand', poly: rect(-2, 3.3, -1.1, 4.2) }, { push: [-1.3, 0], poly: rect(-1.7, 6.9, 1.7, 7.5) }, { surf: 'sand', poly: rect(-1.7, 7.5, -0.9, 8.4) }] },
   /* 15: boom gate climb (3 parts). Ramp to the deck, beat the barrier, then the chute or the pipe to the green */
   { crazy: true, par: 3, sol: [[2,0.96,1]], tee: [0, 0.5], cup: [0.6, 8.7], shape: rect(-1.4, 0, 1.4, 9.6),
     tiers: [{ poly: rect(-1.4, 3.6, 1.4, 6.4), h: 0.35 }],
@@ -113,16 +114,15 @@ registerWorld(1, { holes: [
     tiers: [{ poly: rect(-1.7, 0, 1.7, 14), h: 0, sz: 0.012 }],
     bumps: [{ x: -1, z: 5, r: 1.5, h: 0.15 }, { x: 1.2, z: 6.5, r: 1.5, h: 0.12 }, { x: 0, z: 9.5, r: 1.6, h: -0.08 }, { x: -1.2, z: 12, r: 1.2, h: 0.1 }],
     zones: [{ surf: 'sand', poly: rect(-1.7, 8.6, -1.1, 10.4) }] },
-  /* 17: the long haul (4 parts, open). Off the deck, along the belt, down the pipe over the trench, to the crane green */
-  { crazy: true, par: 3, sol: [[26,1,0],[0,0.16,0]], tee: [0, 0.5], cup: [-2.2, 9], aim0: 0,
-    floors: [rect(-0.7, 0, 0.7, 6), rect(-3.6, 4.6, -0.65, 6), rect(-3.6, 7, -0.8, 10)],
-    walls: [[[-0.7, 4.6], [-0.7, 0], [0.7, 0], [0.7, 6], [-2, 6]], [[-0.7, 4.6], [-3.6, 4.6], [-3.6, 6]],
-            [[-3.6, 7], [-3.6, 10], [-0.8, 10], [-0.8, 7]]],
-    tiers: [{ poly: rect(-0.7, 0, 0.7, 3), h: 0.4 }],
-    zones: [{ push: [-1.2, 0], poly: rect(-3, 4.6, -0.7, 6) }, { surf: 'sand', poly: rect(-3.6, 9.6, -0.8, 10) }],
-    tubes: [{ a: [-3.15, 5.3], b: [-3.1, 7.5], dir: 80 }],
-    movers: [{ kind: 'spin', x: -1.6, z: 8.2, len: 0.45, w: 1.4, phase: 0, look: 'crane' }],
-    bumps: [{ x: -2.2, z: 9, r: 0.45, h: -0.08 }] },
+  /* 17: the quarry (3 parts). Drop two gravel benches into the pit, past the crane, and straight up the haul ramp;
+     or walk the turf rim round the left, where one soft putt too wide falls in. Then over the spoil hump to the cup */
+  { crazy: true, par: 3, sol: [[338,0.92,0],[20,1,0]], tee: [0, 0.5], cup: [1, 7.8], aim0: 0, shape: [[-1.7, 0], [1.7, 0], [1.7, 8.6], [-1.7, 8.6], [-1.7, 6.4], [-1.7, 1.6]],
+    tiers: [{ poly: rect(-1.8, -0.1, 1.8, 8.7), h: 0.3 }, { poly: rect(-1.8, 1.6, 1.1, 5.5), h: 0.15 }, { poly: rect(-1.8, 2.5, 0.6, 4.6), h: 0 }],
+    ramps: [{ x0: -1.8, z0: 4.6, x1: -0.95, z1: 6.4, axis: 'z', h0: 0, h1: 0.3 }],
+    inner: [[[-0.95, 6.4], [1.1, 6.4], [1.1, 7.1]]],
+    movers: [{ kind: 'spin', x: -0.6, z: 3.7, len: 0.5, w: 1.3, phase: 0, look: 'crane' }],
+    zones: [{ surf: 'sand', poly: rect(0, 4, 0.6, 4.6) }, { surf: 'fast', poly: rect(-1.7, 1.6, 1.1, 5.5) }, { surf: 'fast', poly: rect(-1.7, 5.5, -0.95, 6.4) }],
+    bumps: [{ x: 0, z: 7.6, r: 0.45, h: 0.12 }] },
   /* 18: topping out (4 parts, open). The belt ramp, the boom gate on the deck, the chute or the pipe, the crane green */
   { crazy: true, par: 5, sol: [[326,0.8,0],[100,1,0]], tee: [0, 0.5], cup: [0.4, 9.4], aim0: 0,
     floors: [rect(-1, 0, 1, 3.05), rect(-0.45, 3, 0.45, 4.45), rect(-1.2, 4.4, 3.4, 6), rect(-0.2, 5.99, 3.6, 10.2)],
