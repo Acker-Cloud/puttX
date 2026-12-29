@@ -3422,7 +3422,7 @@ const hexA = (hex, a = 1) => { const v = parseInt(hex.slice(1), 16); return `rgb
 const STILL_W = 720, STILL_H = 420, STILL_SCENES = ['worlds', 'world', 'map'];
 /* course: [hole, yaw off the aim, distance and height as shares of half the hole] */
 const SHOT_AT = { 1: ['1-18', 0.5, 0.5, 0.34], 12: ['12-8', 0.62, 0.5, 0.3], 3: ['3-18', 0.55, 0.42, 0.3], 4: ['4-18', 0.6, 0.6, 0.33], 5: ['5-18', 0.62, 0.6, 0.36],
-  6: ['6-18', 0.55, 0.62, 0.42], 7: ['7-18', 0.75, 0.5, 0.28], 8: ['8-18', 0.5, 0.52, 0.32], 9: ['9-18', 0.6, 0.62, 0.4], 10: ['10-18', 0.6, 0.62, 0.42] };
+  6: ['6-18', 0.55, 0.62, 0.42], 7: ['7-18', 0.75, 0.5, 0.28], 8: ['8-18', 0.5, 0.52, 0.32], 9: ['9-18', 0.6, 0.62, 0.4], 10: ['10-18', 0.6, 0.62, 0.42], 28: ['28-5', 0.6, 0.55, 0.34] };
 const windowOf = w => w === 2 ? 12 : w;   /* the course whose photograph stands for its world */
 const stills = new Map();
 let stillWant = [], stillTimer = 0, stillTouch = -1e9, stillDb = null;

@@ -21,7 +21,7 @@ const only = (i => i > 0 ? process.argv[i + 1].split(',').map(Number) : null)(pr
 const OUT = path.join(ROOT, 'ios/PuttX/Assets.xcassets/Stills'), INFO = { author: 'export-stills', version: 1 };
 /* course: [hole, yaw, r, h]. World 2's window is course 12. Any other course: its last hole */
 const AT = { 1: ['1-18', .50, .50, .34], 12: ['12-8', .62, .50, .30], 3: ['3-18', .55, .42, .30], 4: ['4-18', .60, .60, .33], 5: ['5-18', .62, .60, .36],
-  6: ['6-18', .55, .62, .42], 7: ['7-18', .75, .50, .28], 8: ['8-18', .50, .52, .32], 9: ['9-18', .60, .62, .40], 10: ['10-18', .60, .62, .42] };
+  6: ['6-18', .55, .62, .42], 7: ['7-18', .75, .50, .28], 8: ['8-18', .50, .52, .32], 9: ['9-18', .60, .62, .40], 10: ['10-18', .60, .62, .42], 28: ['28-5', .60, .55, .34] };
 const SHOTS = [{ name: 'still', w: 1080, h: 630, shift: 0 }, { name: 'home', w: 1800, h: 1200, shift: 230 / 1200 }];
 
 /* runs in the page: one course's pictures, as JPEG data */

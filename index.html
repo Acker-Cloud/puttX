@@ -656,7 +656,7 @@ const t="170",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN
    4. audio   5. render (+ world looks)   6. play   7. scenes   8. fx   9. boot */
 'use strict';
 /* this build's fingerprint (scripts/build.cjs fills it in): a home-screen app compares it with the live page to pick up updates */
-const BUILD_ID = '85eb59d34ad2';
+const BUILD_ID = '30ea807fc2cf';
 /* ============ 1. STAGE ============ */
 let stageScale = 1, currentScene = '';
 function fit() {
@@ -6350,7 +6350,7 @@ let wallKindNow = 'wood';
 /* ---- the course's soundscape: very quiet, under everything. Water burbles where a hole has water,
    wind blows on the peaks and in the sky, birds call by day and crickets by night ---- */
 const amb = { key: '', bed: null, birds: 0, crickets: 0, next: 0 };
-function setAmbience(look, h) {
+function setAmbience(h) {
   const water = h.zones.some(z => z.surf === 'water'), w = worldOf(holeWorld(h)), wind = w === 4 || w === 10 || w === 2;
   /* no synthesised birds or crickets: they read as bleeps, not wildlife */
   amb.birds = 0; amb.crickets = 0;
@@ -6368,7 +6368,7 @@ function setAmbience(look, h) {
 }
 function tickAmbience(dt) {
   /* the audio wakes on the first touch, often mid-hole: start this hole's bed then */
-  if (actx && master && !amb.key && play.hole) setAmbience(lookOf(holeWorld(play.hole)), play.hole);
+  if (actx && master && !amb.key && play.hole) setAmbience(play.hole);
   if (!actx || !master || currentScene !== 'hole') { if (amb.bed && actx) amb.bed.g.gain.setTargetAtTime(0, actx.currentTime, 0.3); return; }
   if (amb.bed) amb.bed.g.gain.setTargetAtTime(amb.key.startsWith('true') ? 0.025 : 0.03, actx.currentTime, 0.6);
   if ((amb.next -= dt) > 0) return;
@@ -7350,7 +7350,6 @@ function buildHoleScene(h) {
   /* daylight: a warm low sun for long soft shadows and real modelling of every slope, the sky itself as
      image-based light (so turf, water, ice, the ball and the putter all reflect the world they are in) */
   wallKindNow = look.night ? 'paint' : look.wallKind || WALL_KIND_OF[worldOf(holeWorld(h))] || 'wood';
-  setAmbience(look, h);
   /* the sky carries the ambient light now; the hemisphere only lifts the shade a touch */
   scene.environmentIntensity = look.night ? 0.35 : 1.0;
   hemi.intensity = look.night ? 0.35 : 0.35; hemi.color.set(look.night ? 0x9a7cff : 0xfff4e0);
@@ -10123,7 +10122,7 @@ function setHand(h) {
   if (putter) putter.scale.x = (progress.hand === 'L' ? -1 : 1) * PUTTER_SCALE;
   document.getElementById('hole').classList.toggle('lefty', progress.hand === 'L');
   handR.classList.toggle('on', progress.hand !== 'L'); handL.classList.toggle('on', progress.hand === 'L');
-  handView();
+  if (currentScene !== 'title') handView();   /* home keeps its own view; the next startHole takes the hand's */
 }
 /* the course sits a little to the side, clear of the swing pad */
 function handView() { if (camera) camera.setViewOffset(1200, 700, progress.hand === 'L' ? -60 : 60, 0, 1200, 700); }
@@ -10188,6 +10187,7 @@ function startHole(key, opts = {}) {
   simAcc = 0;
   for (const k in lastHitSfx) delete lastHitSfx[k];
   buildHoleScene(h);
+  setAmbience(h);   /* here, not in the build: a photograph for the menus builds a hole too, and is silent */
   hideAim();
   for (const m of trailDots.concat(confetti)) m.visible = false;
   holeDone.classList.remove('show'); shotPanel.classList.remove('show'); play.lastPath = null; holeBanner.classList.remove('show');
@@ -11210,7 +11210,7 @@ const hexA = (hex, a = 1) => { const v = parseInt(hex.slice(1), 16); return `rgb
 const STILL_W = 720, STILL_H = 420, STILL_SCENES = ['worlds', 'world', 'map'];
 /* course: [hole, yaw off the aim, distance and height as shares of half the hole] */
 const SHOT_AT = { 1: ['1-18', 0.5, 0.5, 0.34], 12: ['12-8', 0.62, 0.5, 0.3], 3: ['3-18', 0.55, 0.42, 0.3], 4: ['4-18', 0.6, 0.6, 0.33], 5: ['5-18', 0.62, 0.6, 0.36],
-  6: ['6-18', 0.55, 0.62, 0.42], 7: ['7-18', 0.75, 0.5, 0.28], 8: ['8-18', 0.5, 0.52, 0.32], 9: ['9-18', 0.6, 0.62, 0.4], 10: ['10-18', 0.6, 0.62, 0.42] };
+  6: ['6-18', 0.55, 0.62, 0.42], 7: ['7-18', 0.75, 0.5, 0.28], 8: ['8-18', 0.5, 0.52, 0.32], 9: ['9-18', 0.6, 0.62, 0.4], 10: ['10-18', 0.6, 0.62, 0.42], 28: ['28-5', 0.6, 0.55, 0.34] };
 const windowOf = w => w === 2 ? 12 : w;   /* the course whose photograph stands for its world */
 const stills = new Map();
 let stillWant = [], stillTimer = 0, stillTouch = -1e9, stillDb = null;
@@ -11395,6 +11395,7 @@ function setNeon(on) {
   progress.neon = !!on; saveProgress();
   neonBtn.classList.toggle('on', progress.neon); neonSet.classList.toggle('on', progress.neon);
   if (currentScene === 'world') showWorld(mapWorld); else if (currentScene === 'map') renderMap();
+  else if (currentScene === 'title') { buildHoleScene(play.hole); homeDrawn = false; }   /* the hole behind home, where it stands */
 }
 /* three profiles: a card per save with its ball, stars, coins and furthest world. A new profile
    tees straight off on world 1, course 1, hole 1. Erasing takes two taps: the first arms the bin. */
