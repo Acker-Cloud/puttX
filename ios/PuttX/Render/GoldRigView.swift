@@ -12,6 +12,8 @@ final class GoldRigView {
     private let band = ModelEntity()
     private var bandMesh: GoldMesh?, bandStyle: GoldTrail?, bandColors: [SIMD4<Float>] = []
     private var shows: [ObjectIdentifier: GoldShowView] = [:]
+    /// drawings of shows that are over or still to come: making one takes far longer than a frame
+    private var spare: [GoldFX: GoldShowView] = [:]
 
     init(_ rig: GoldRig, look: GoldLook) {
         self.rig = rig; self.look = look
@@ -20,6 +22,12 @@ final class GoldRigView {
         for e in [plain.entity, glow.entity, band] { root.addChild(e) }
     }
 
+    /// makes a show's drawing before it is wanted
+    func prepare(_ fx: GoldFX, at: GoldV3, calm: Bool) {
+        let r = GoldRig(); r.ground = rig.ground
+        let v = GoldShowView(r.play(fx, at: at, calm: calm, delay: 0), look: look, ground: rig.ground)
+        spare[fx] = v; root.addChild(v.root)
+    }
     /// after the rig has stepped: draw what it says, facing the camera
     func update(camera: simd_float4x4) {
         let right = SIMD3(camera.columns.0.x, camera.columns.0.y, camera.columns.0.z), up = SIMD3(camera.columns.1.x, camera.columns.1.y, camera.columns.1.z)
@@ -28,10 +36,13 @@ final class GoldRigView {
         var live = Set<ObjectIdentifier>()
         for s in rig.shows {
             let id = ObjectIdentifier(s); live.insert(id)
-            if shows[id] == nil { let v = GoldShowView(s, look: look, ground: rig.ground); shows[id] = v; root.addChild(v.root) }
+            if shows[id] == nil {
+                if spare[s.fx] == nil { prepare(s.fx, at: s.at, calm: s.calm) }
+                shows[id] = spare.removeValue(forKey: s.fx); shows[id]!.draw(s)
+            }
             shows[id]!.update()
         }
-        for (id, v) in shows where !live.contains(id) { v.root.removeFromParent(); shows[id] = nil }
+        for (id, v) in shows where !live.contains(id) { v.root.isEnabled = false; spare[v.show.fx] = v; shows[id] = nil }
     }
 
     /// up to `cap` quads facing the camera in one draw
@@ -112,10 +123,11 @@ final class GoldRigView {
 @MainActor
 final class GoldShowView {
     let root = Entity()
-    private let show: GoldShow, ground: ((Double, Double) -> Double)?
+    private(set) var show: GoldShow
+    private let ground: ((Double, Double) -> Double)?
     /// a flat ring laid on the green: its corners as made, and the mesh they are written to
     private struct Decal { let mesh: GoldMesh, flat: [GoldV3], uv: [SIMD2<Float>] }
-    private struct Bit { let node: GoldNode, entity: Entity, models: [ModelEntity], own: [Float], live: GoldMesh?, swarm: Swarm?, decal: Decal?; var alpha = -1.0, glow = -1.0, scroll = 0.0, color = GoldV3.zero }
+    private struct Bit { var node: GoldNode; let entity: Entity, models: [ModelEntity], own: [Float], live: GoldMesh?, swarm: Swarm?, decal: Decal?; var alpha = -1.0, glow = -1.0, scroll = 0.0, color = GoldV3.zero }
     private struct Swarm { let mesh: GoldMesh, pos: [SIMD3<Float>], nor: [SIMD3<Float>], count: Int }
     private var bits: [Bit] = []
     private static let far = BoundingBox(min: SIMD3(repeating: -2), max: SIMD3(repeating: 3))
@@ -166,6 +178,11 @@ final class GoldShowView {
             // each see-through part's own opacity, for the ones the show does not set but fades
             bits.append(Bit(node: n, entity: e, models: models, own: models.map { n.alpha != nil ? 1 : ($0.model?.materials.first as? CustomMaterial)?.custom.value.z ?? 1 }, live: live, swarm: swarm, decal: decal))
         }
+    }
+    /// takes on another run of the same show at the same cup: the parts are the same, in the same order
+    func draw(_ s: GoldShow) {
+        show = s
+        for i in bits.indices { bits[i].node = s.nodes[i] }
     }
     private static let swarms: Set<String> = ["coins", "body", "fins", "belly"]
 

@@ -10,18 +10,16 @@ final class GoldMarket {
     enum Outcome { case bought, short, worn, takenOff }
 
     let items = Shop.shared.gold
-    private(set) var picked: String
+    private(set) var picked = Shop.shared.gold[0].id
     @ObservationIgnored private let app: AppModel
 
-    init(_ app: AppModel) {
-        self.app = app
+    init(_ app: AppModel) { self.app = app }
+    /// it opens on something worn, else on the first item. `shot`: on this one, for a screenshot
+    func open(_ shot: String?) {
         let p = app.progress
-        // it opens on something worn, else on the first item
-        picked = Shop.shared.gold.first { p.goldWorn($0.kind, shop: .shared)?.id == $0.id }?.id ?? Shop.shared.gold[0].id
+        picked = shot.flatMap { Shop.shared.gold($0)?.id } ?? items.first { p.goldWorn($0.kind, shop: .shared)?.id == $0.id }?.id ?? items[0].id
     }
 
-    /// picked without a sound or putting it on
-    func show(_ id: String) { if Shop.shared.gold(id) != nil { picked = id } }
     var item: ShopGold { items.first { $0.id == picked } ?? items[0] }
     var left: Int { app.progress.goldLeft(.shared, catalog: app.catalog) }
     var found: Int { app.progress.goldFound(app.catalog) }

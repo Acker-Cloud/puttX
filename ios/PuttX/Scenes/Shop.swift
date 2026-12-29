@@ -18,10 +18,7 @@ struct ShopView: View {
     @State private var nudge = 0
     @State private var shake = 0
     @State private var market: GoldMarket
-    init(_ app: AppModel) {
-        let m = GoldMarket(app); _market = State(initialValue: m)
-        if let id = app.marketShot { m.show(id); _tab = State(initialValue: .gold); _page = State(initialValue: [.gold: (m.items.firstIndex { $0.id == id } ?? 0) / 8]) }
-    }
+    init(_ app: AppModel) { _market = State(initialValue: GoldMarket(app)) }
     private let shop = Shop.shared
     // the layout reflows to the stage (never scaled below it, so every button stays at least 64 pt):
     // the grid takes the width the preview leaves, two rows of as many columns as fit
@@ -59,7 +56,11 @@ struct ShopView: View {
             }
             .frame(width: st.s(st.w), height: st.s(st.h))
         }
-        .onAppear { for (t, k) in [(Tab.putter, "putter"), (.ball, "ball")] { let id = app.progress.coinGear(k, shop: shop); sel[t] = id; page[t] = pageOf(t, id) } }
+        .onAppear {
+            market.open(app.marketShot)
+            if app.marketShot != nil { pick(.gold) }
+            for (t, k) in [(Tab.putter, "putter"), (.ball, "ball")] { let id = app.progress.coinGear(k, shop: shop); sel[t] = id; page[t] = pageOf(t, id) }
+        }
     }
 
     /// the preview panel's parts on a short stage: the stats give a little, the studio the rest

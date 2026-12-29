@@ -31,9 +31,12 @@ final class GoldPlay {
             flame = GoldDress.flag(id, number: h.key.split(separator: "-").last.map(String.init) ?? "", stick: flag, cup: cup, hole: h, look: look)
         }
         if worn.ball { let c = GoldDress.crown(look); crown = c; root.addChild(c) }
-        // what may play later is loaded now, not as the ball drops
-        for fx in [worn.sink, worn.ace].compactMap({ $0 }) { if let g = Shop.shared.gold.first(where: { $0.style == fx.rawValue }) { _ = look.model(g.id) } }
+        // what may play later is made now, not as the ball drops
+        for fx in [worn.sink, worn.ace].compactMap({ $0 }) { v.prepare(fx, at: GoldPlay.top(h), calm: play.reduceMotion) }
     }
+
+    /// the middle of the cup, level with the green
+    private static func top(_ h: Hole) -> GoldV3 { GoldV3(h.cup.x, h.groundH(h.cup.x, h.cup.z), h.cup.z) }
 
     func update(_ dt: Double, ball: ModelEntity, camera: simd_float4x4) {
         waiting += play.goldEvents; play.goldEvents.removeAll()
@@ -42,7 +45,7 @@ final class GoldPlay {
         if since > 0 || !waiting.isEmpty || worn.sink == nil && worn.ace == nil && play.phase != .aim { since += dt }
         for e in waiting {
             switch e {
-            case .show(let fx): rig.play(fx, at: GoldV3(h.cup.x, h.groundH(h.cup.x, h.cup.z), h.cup.z), calm: calm, delay: fx.isAce ? GoldFX.aceDelay : 0)
+            case .show(let fx): rig.play(fx, at: GoldPlay.top(h), calm: calm, delay: fx.isAce ? GoldFX.aceDelay : 0)
             case .clear: rig.clear()
             }
         }
