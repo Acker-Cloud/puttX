@@ -92,10 +92,6 @@ import Testing
         // every ace ends inside its hold: nothing is cut off by the done card
         for f in GoldFX.allCases where f.isAce { #expect(1.45 + f.hold >= GoldFX.aceDelay + f.dur - 1e-9) }
     }
-    @Test func onlyAWornAceCanBeSkipped() {
-        #expect(GoldFX.canSkip(sunk: true, ace: true))
-        #expect(!GoldFX.canSkip(sunk: true, ace: false) && !GoldFX.canSkip(sunk: false, ace: true))
-    }
     @Test func everyItemHasItsEffect() {
         for g in shop.gold {
             switch g.kind {
@@ -236,7 +232,10 @@ import Testing
         #expect(st.rig.shows.count == 1)
     }
     @Test func theStageMatchesTheWeb() {
-        for g in Shop.shared.gold { guard let want = web.stage[g.id] else { continue }
+        // three flags stand still on the web's stage and the crown putter has the studio, so none of them is recorded there
+        let recorded = Set(Shop.shared.gold.map(\.id)).subtracting(["g3", "g5", "g11", "g15"])
+        #expect(Set(web.stage.keys) == recorded)
+        for g in Shop.shared.gold where recorded.contains(g.id) { let want = web.stage[g.id]!
             let st = GoldStage(kind: g.kind, style: g.style, calm: false)
             // on the web the second round's show starts with the ball still rolling in (goldStageStep tests the time
             // from before its reset); here it waits for the drop every round, so the shows are compared for one round
@@ -276,5 +275,78 @@ import Testing
         var px: [UInt8] = [188, 255, 255, 10]
         Glow.tint(&px, by: [0.5, 0.5, 0])
         #expect(abs(Int(px[0]) - 137) <= 1 && px[1] == 188 && px[2] == 0 && px[3] == 10)
+    }
+}
+
+/// a hole's ending, driven the way HolePlay drives it: every way out, counting the results given out
+@Suite struct HoleEndTests {
+    /// steps at 60 a second until something happens; how long that took, and what
+    private func run(_ e: inout HoleEnd, swallowAt: Double? = nil) -> (t: Double, next: HoleEnd.Next) {
+        for i in 1...1200 {
+            let t = Double(i) / 60
+            if let s = swallowAt, t >= s { e.swallow() }
+            let n = e.step(1 / 60)
+            if n != .wait { return (t, n) }
+        }
+        return (20, .wait)
+    }
+    /// every way out tried again after the end: nothing more is banked
+    private func isOver(_ e: inout HoleEnd) -> Bool {
+        let skip = e.skip(), replayed = e.replayed(), leave = e.leave()
+        e.drop(ace: .dragon)
+        return !skip && !replayed && !leave && e.step(9) == .wait && e.stage == .done && !e.canSkip
+    }
+
+    @Test func aPlainDropEndsOnTime() {
+        var e = HoleEnd(); e.drop()
+        #expect(!e.canSkip && !e.skip())
+        let r = run(&e)
+        #expect(r.next == .bank && abs(r.t - 1.45) < 0.04 && isOver(&e))
+    }
+    @Test func theCupIsHeldForAWornAce() {
+        for fx in GoldFX.allCases where fx.isAce {
+            var e = HoleEnd(); e.drop(ace: fx)
+            let r = run(&e)
+            #expect(r.next == .bank && r.t >= GoldFX.aceDelay + fx.dur - 1e-6 && r.t < GoldFX.aceDelay + fx.dur + 0.04, "\(fx)")
+            #expect(isOver(&e))
+        }
+    }
+    @Test func aReplayFollowsAndBanksOnce() {
+        var e = HoleEnd(); e.drop(ace: .ufo, replay: true)
+        let r = run(&e)
+        #expect(r.next == .replay && e.stage == .replay && !e.canSkip && !e.skip() && e.step(9) == .wait)
+        let first = e.replayed()
+        #expect(first && isOver(&e))
+    }
+    @Test func aTapSkipsAWornAceAndItsReplay() {
+        var e = HoleEnd(); e.drop(ace: .dragon, sink: .treasure, replay: true)
+        _ = e.step(1)
+        #expect(e.canSkip && e.ace)
+        let first = e.skip()
+        #expect(first && isOver(&e))
+        // a worn sink alone is not skipped, as on the web
+        var s = HoleEnd(); s.drop(sink: .treasure)
+        #expect(!s.canSkip && !s.skip() && s.stage == .sinking)
+    }
+    /// going home, or the app going to the background, at any moment: banked then, and not again on the way back
+    @Test func leavingBanksOnceAtAnyMoment() {
+        var open = HoleEnd(), a = open.leave()
+        #expect(a && isOver(&open))
+        var mid = HoleEnd(); mid.drop(ace: .volcano, replay: true); _ = mid.step(1); a = mid.leave()
+        #expect(a && isOver(&mid))
+        var re = HoleEnd(); re.drop(replay: true); _ = run(&re); a = re.leave()
+        #expect(a && isOver(&re))
+        var after = HoleEnd(); after.drop(); _ = run(&after)
+        #expect(isOver(&after))
+    }
+    /// a course's last hole swallows the ball: with nothing worn the round is over there and then, but a
+    /// worn celebration plays out in full, as on the web (updateBall: sunkT > 1.45 + goldHold)
+    @Test func theLastHoleLetsAWornCelebrationFinish() {
+        var plain = HoleEnd(); plain.drop()
+        #expect(abs(run(&plain, swallowAt: 0.9).t - 0.9) < 0.02)
+        var sink = HoleEnd(); sink.drop(sink: .kintsugi)
+        #expect(abs(run(&sink, swallowAt: 0.9).t - 1.45) < 0.04)
+        var ace = HoleEnd(); ace.drop(ace: .dragon)
+        #expect(run(&ace, swallowAt: 0.9).t >= GoldFX.aceDelay + GoldFX.dragon.dur - 1e-6)
     }
 }

@@ -170,8 +170,6 @@ public enum GoldFX: String, Sendable, CaseIterable {
     public var hold: Double { max(0, GoldFX.aceDelay + dur - 1.45) }
     /// how far the cup camera steps back, and how much higher it looks
     public static func view(ace: Bool, sink: Bool) -> (k: Double, up: Double) { ace ? (2.5, 0.33) : sink ? (1.45, 0.09) : (1, 0) }
-    /// a tap goes straight to the done card only while a worn hole in one plays
-    public static func canSkip(sunk: Bool, ace: Bool) -> Bool { sunk && ace }
 }
 
 /// a part of a show the app poses: a mesh of the item's gear file, or one it draws itself (waveN, net, rim)
