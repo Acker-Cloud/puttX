@@ -1,4 +1,4 @@
-// The Clubhouse look's testable parts: how scores are written and marked, who leads and what a tie
+// The look's testable parts: how scores are written and marked, who leads and what a tie
 // does, and every screen's layout on every iPhone and iPad we ship to.
 import Foundation
 #if canImport(CoreGraphics)
@@ -9,25 +9,23 @@ import Testing
 
 @Suite struct ScoreWriting {
     @Test func relativeScores() {
-        #expect(ScoreText.relative(0) == "\u{00B1}0")
+        #expect(ScoreText.relative(0) == "0")
         #expect(ScoreText.relative(3) == "+3")
         #expect(ScoreText.relative(-1) == "\u{2212}1")   // a true minus, never a hyphen
         #expect(ScoreText.relative(-12) == "\u{2212}12")
     }
-    @Test func thousandsPartWithAThinSpace() {
+    @Test func thousandsTakeAComma() {
         #expect(ScoreText.number(0) == "0" && ScoreText.number(999) == "999")
-        #expect(ScoreText.number(1240) == "1\u{202F}240")
-        #expect(ScoreText.number(999_999) == "999\u{202F}999")
-        #expect(ScoreText.number(1_000_000) == "1\u{202F}000\u{202F}000")
+        #expect(ScoreText.number(1240) == "1,240")
+        #expect(ScoreText.number(999_999) == "999,999")
+        #expect(ScoreText.number(1_000_000) == "1,000,000")
     }
-    /// the web's markClass: a for an ace, e and b under par, nothing at par, o and d over
+    /// a lime chip under par, an outline over it, plain at par
     @Test func marks() {
         #expect(ScoreMark(score: 3, par: 3) == .par)
-        #expect(ScoreMark(score: 2, par: 3) == .circle)
-        #expect(ScoreMark(score: 2, par: 4) == .doubleCircle && ScoreMark(score: 2, par: 5) == .doubleCircle)
-        #expect(ScoreMark(score: 4, par: 3) == .box)
-        #expect(ScoreMark(score: 5, par: 3) == .doubleBox && ScoreMark(score: 9, par: 3) == .doubleBox)
-        // a hole in one is a disc whatever the par
+        #expect(ScoreMark(score: 2, par: 3) == .under && ScoreMark(score: 2, par: 4) == .under && ScoreMark(score: 2, par: 5) == .under)
+        #expect(ScoreMark(score: 4, par: 3) == .over && ScoreMark(score: 5, par: 3) == .over && ScoreMark(score: 9, par: 3) == .over)
+        // a hole in one is lime whatever the par
         for par in 1...5 { #expect(ScoreMark(score: 1, par: par) == .ace) }
     }
 }
@@ -73,47 +71,57 @@ import Testing
             #expect(abs(st.w * st.scale - s.width) < 0.01 && abs(st.h * st.scale - s.height) < 0.01)
         }
     }
+    /// a bar: its segments and its lime end side by side from one end to the other, every one a target
+    private func check(_ name: String, _ size: CGSize, _ b: ClubBar, with others: [CGRect] = []) {
+        check(name, size, b.segs + [b.go] + others)
+        check(name + " bar", size, b.segs + [b.go], in: b.frame)
+        #expect(abs((b.segs + [b.go]).reduce(0) { $0 + $1.width } - b.frame.width) < 0.01, "\(name) \(size)")
+    }
+    /// nothing at the top touches the edge, and the bar keeps off the foot
+    @Test func theEdgesStayClear() {
+        for s in Layouts.screens {
+            let st = StageMetrics.fit(s), l = ClubLayout(st)
+            #expect(st.s(l.top) >= 17 && l.home.logo.minY >= l.top && l.home.bar.frame.maxY <= st.h - 8, "\(s)")
+            // a phone without side insets of its own (667 points) is given a margin
+            #expect(l.m >= (l.short && s.width > 700 ? 0 : 16), "\(s)")
+        }
+    }
     @Test func home() {
-        for s in Layouts.screens { let l = ClubLayout(StageMetrics.fit(s)).home; check("home", s, [l.go, l.courses, l.players, l.shop, l.profile, l.settings, l.daily]); check("logo", s, [l.logo, l.go, l.profile], targets: false) }
+        for s in Layouts.screens {
+            let l = ClubLayout(StageMetrics.fit(s)).home
+            check("home", s, l.bar, with: [l.profile, l.settings])
+            check("figures", s, [l.logo, l.num, l.bar.frame, l.profile], targets: false)
+            #expect(l.bar.segs.count == 4 && l.bar.go.minX == l.bar.frame.minX)
+        }
         // the design's own numbers, on its own stage
         let l = ClubLayout(StageMetrics(size: StageMetrics.design, scale: 1)).home
-        #expect(l.go == CGRect(x: 48, y: 176, width: 496, height: 144) && l.shop == CGRect(x: 48, y: 538, width: 496, height: 90) && l.daily == CGRect(x: 704, y: 564, width: 472, height: 108))
+        #expect(l.bar.frame == CGRect(x: 30, y: 563, width: 1140, height: 107) && l.bar.go.width == 324 && l.size == 256 && l.settings == CGRect(x: 1082, y: 30, width: 88, height: 88))
     }
     @Test func shop() {
         for s in Layouts.screens {
             for tabs in [3, 4] {
                 let l = ClubLayout(StageMetrics.fit(s)).shop(tabs: tabs)
-                check("shop", s, [l.back, l.tabs, l.panel, l.prev, l.next])
-                check("panel", s, [l.view, l.stats, l.action], targets: false, in: l.panel)
-                #expect(l.action.height > 87.99 && l.tabs.width / CGFloat(tabs) > 87.99, "\(s)")
-                #expect(l.view.height >= 120 && l.stats.height >= 104, "\(s)")
-                // the picked card's ring (7 px) clears the tabs
-                #expect(l.grid.minY - 7 > l.tabs.maxY, "\(s)")
+                check("shop", s, [l.back, l.tabs, l.action, l.grid])
+                check("shop's left", s, [l.back, l.view, l.stats, l.action, l.grid], targets: false)
+                #expect(l.action.height > 87.99 && (l.tabs.width - 14) / CGFloat(tabs) > 87.99, "\(s)")
+                #expect(l.view.height >= 120 && l.stats.height >= 104, "\(s) \(l.view)")
+                // the picked card's ring (4 px) clears the tabs
+                #expect(l.grid.minY - 4 > l.tabs.maxY, "\(s)")
                 // the wallet has room for five figures and a count, clear of the tabs
-                #expect(l.wallet.minX >= l.tabs.maxX + 8 && l.wallet.width >= 250, "\(s) \(l.wallet)")
+                #expect(l.wallet.minX >= l.tabs.maxX + 8 - 0.01 && l.wallet.width >= 250, "\(s) \(l.wallet)")
                 for kind in ["putter", "ball", "gold", "mull"] {
                     let n = l.cols(kind), one = kind == "mull", w = (l.grid.width - CGFloat(n - 1) * l.gap) / CGFloat(n), h = l.card(rows: one ? 1 : 2)
                     #expect(w > 87.99 && h > 119.99, "\(kind) \(s) \(w) \(h)")
-                    #expect(l.grid.minY + (one ? h : 2 * h + l.gap) <= (one ? l.grid.maxY : l.prev.minY) + 0.01, "\(kind) \(s)")
-                    #expect(l.grid.minX > l.panel.maxX && l.grid.maxX <= StageMetrics.fit(s).w)
+                    // two rows leave the page's ticks their 24
+                    #expect(l.grid.minY + (one ? h : 2 * h + l.gap + 24) <= l.grid.maxY + 0.01, "\(kind) \(s)")
+                    #expect(l.grid.minX > l.view.maxX && l.grid.maxX <= StageMetrics.fit(s).w)
                 }
             }
         }
-        // the market's panel: a taller picture over the six slot discs, and room for a feat's meter when one guards the item
-        for s in Layouts.screens {
-            for feat in [false, true] {
-                let l = ClubLayout(StageMetrics.fit(s)).shop(tabs: 4, gold: true, feat: feat)
-                check("market", s, [l.view, l.stats, l.action], targets: false, in: l.panel)
-                #expect(l.view.maxY <= l.stats.minY && l.stats.maxY <= l.action.minY, "\(s)")
-                #expect(l.view.height >= 120 && l.stats.height >= (feat ? 104 : 48), "\(s) \(l.view.height)")
-            }
-        }
         // the design's own numbers, on its own stage
-        let design = ClubLayout(StageMetrics(size: StageMetrics.design, scale: 1)), l = design.shop(tabs: 4)
-        #expect(design.shop(tabs: 4, gold: true).view.height == 316 && design.shop(tabs: 4, gold: true, feat: true).view.height == 262)
-        #expect(l.panel == CGRect(x: 24, y: 136, width: 372, height: 540) && l.tabs == CGRect(x: 124, y: 20, width: 404, height: 100))
-        #expect(l.view == CGRect(x: 34, y: 146, width: 352, height: 238) && l.action == CGRect(x: 42, y: 572, width: 336, height: 92))
-        #expect(l.grid.minX == 416 && l.grid.width == 760 && l.cols("putter") == 5 && l.cols("ball") == 6 && l.card(rows: 2) == 214 && l.card(rows: 1) == 440)
+        let l = ClubLayout(StageMetrics(size: StageMetrics.design, scale: 1)).shop(tabs: 4)
+        #expect(l.view == CGRect(x: 30, y: 144, width: 454, height: 248) && l.action == CGRect(x: 30, y: 582, width: 454, height: 88))
+        #expect(l.grid == CGRect(x: 508, y: 144, width: 662, height: 526) && l.cols("putter") == 5 && l.cols("gold") == 4 && l.card(rows: 2) == 245 && l.card(rows: 1) == 440)
     }
 
     /// a cup round the corner: its distance tag stays on the stage and beside the pad, and its caret leans to the cup
@@ -150,19 +158,18 @@ import Testing
     @Test func options() {
         for s in Layouts.screens { let l = ClubLayout(StageMetrics.fit(s)).options; check("options", s, [l.close, l.players, l.sound, l.night, l.hand], in: l.panel); check("panel", s, [l.panel]) }
     }
-    /// the three cards used to run past an iPhone's safe area
+    /// the three cards used to run past an iPhone's safe area. A profile set to two or more has the player count
+    /// between the bin and the way on, all on one plate under its own card
     @Test func profiles() {
-        for s in Layouts.screens { let l = ClubLayout(StageMetrics.fit(s)).profiles; check("profiles", s, [l.back] + l.cards + l.bins + l.plays); #expect(l.cards.count == 3) }
-    }
-    /// a profile set to two or more: the player count stands between the bin and the way on, under its own card
-    @Test func partyProfiles() {
-        for s in Layouts.screens {
-            let l = ClubLayout(StageMetrics.fit(s)).profiles
-            check("party profiles", s, [l.back] + l.cards + l.party.flatMap { [$0.bin, $0.players, $0.play] })
-            for (card, r) in zip(l.cards, l.party) { #expect(r.bin.minX >= card.minX - 0.01 && r.play.maxX <= card.maxX + 0.01 && r.players.minX > r.bin.maxX && r.play.minX > r.players.maxX, "\(s)") }
-        }
-        let r = ClubLayout(StageMetrics(size: StageMetrics.design, scale: 1)).profiles, x = r.cards[0].minX
-        #expect(r.party[0].bin.minX == x + 12 && r.party[0].players.minX == x + 116 && r.party[0].play.minX == x + 220)
+        for s in Layouts.screens { for party in [false, true] {
+            let l = ClubLayout(StageMetrics.fit(s)).profiles, three = 0..<3
+            check("profiles", s, [l.back] + l.cards + three.map(l.bin) + three.map { l.play($0, party: party) } + (party ? three.map(l.players) : []))
+            #expect(l.cards.count == 3)
+            for i in three {
+                check("plate", s, [l.bin(i), l.play(i, party: party)] + (party ? [l.players(i)] : []), in: l.plates[i])
+                #expect(l.plates[i].minX == l.cards[i].minX && l.plates[i].width == l.cards[i].width && l.play(i, party: party).minX >= (party ? l.players(i) : l.bin(i)).maxX, "\(s)")
+            }
+        } }
     }
     /// with Reduce Motion the controls are live while the hole introduces itself, so its strip keeps off them
     @Test func introLeavesLiveControlsClear() {
@@ -176,19 +183,21 @@ import Testing
         }
     }
     @Test func worlds() {
-        for s in Layouts.screens { let l = ClubLayout(StageMetrics.fit(s)).worlds; check("worlds", s, [l.home, l.classic, l.bonus, l.stars, l.wallet, l.shop, l.settings] + l.cards); #expect(l.cards.count == 10) }
+        for s in Layouts.screens { let l = ClubLayout(StageMetrics.fit(s)).worlds; check("worlds", s, [l.home, l.stars, l.classic, l.bonus, l.shop] + l.cards); #expect(l.cards.count == 10 && l.stars.width >= 290, "\(s)") }
     }
     @Test func world() {
-        for s in Layouts.screens { for now in [nil, 0, 1, 2] { let l = ClubLayout(StageMetrics.fit(s)).world(current: now); check("world", s, [l.back, l.badge, l.stars, l.night, l.trophy] + l.plaques) } }
+        for s in Layouts.screens { for now in [nil, 0, 1, 2] {
+            let l = ClubLayout(StageMetrics.fit(s)).world(current: now)
+            check("world", s, [l.back, l.badge, l.night, l.trophy] + l.cards)
+            for (i, c) in l.cards.enumerated() where i != now { if let now { #expect(l.cards[now].width > c.width * 1.4) } }
+        } }
     }
     @Test func map() {
-        for s in Layouts.screens { for nines in [1, 2] {
-            let l = ClubLayout(StageMetrics.fit(s)).map(nines: nines)
-            check("map", s, [l.back, l.badge, l.stars, l.lost, l.practice, l.players, l.sheet, l.total, l.tee])
-            // the whole column is the target
-            let cols = (0..<(9 * nines)).map(l.column)
-            check("columns", s, cols + (0..<nines).map(l.totals).map { $0.insetBy(dx: -4, dy: 0) }.map { CGRect(x: $0.minX + 4, y: $0.minY, width: $0.width - 4, height: $0.height) }, targets: false, in: l.sheet)
-            for c in cols { #expect(c.width >= 87.9 && c.height >= 88) }
+        for s in Layouts.screens { for holes in [9, 18] {
+            let l = ClubLayout(StageMetrics.fit(s)).map(holes: holes)
+            // the whole cell is the target
+            check("map", s, l.bar, with: [l.back, l.badge, l.practice, l.players] + l.cells)
+            #expect(l.cells.count == holes)
         } }
     }
     @Test func hud() {
@@ -201,27 +210,37 @@ import Testing
     }
     @Test func done() {
         for s in Layouts.screens {
-            let l = ClubLayout(StageMetrics.fit(s)).done
-            check("done", s, [l.map, l.retry, l.next], in: l.card)
-            check("done parts", s, [l.spine, l.score, l.goals, l.map, l.retry, l.next], targets: false, in: l.card)
-            for n in 2...4 { check("board", s, l.players(n) + [l.spine, l.retry, l.next], targets: false, in: l.card) }
+            let l = ClubLayout(StageMetrics.fit(s)), H = StageMetrics.fit(s).h
+            for pay in 0...2 {
+                let d = l.done(pay: pay)
+                check("done", s, d.bar)
+                check("done figures", s, [d.hole, d.num, d.bar.frame], targets: false)
+                #expect(d.bar.segs.count == (pay == 0 ? 3 : 4))
+                // the course stays in view: nothing but figures over the bar, and those keep to the left
+                #expect(d.bar.frame.minY >= H * 0.5 && d.num.maxX <= StageMetrics.fit(s).w * 0.75, "\(s)")
+            }
+            let p = l.done(pay: 0, party: true)
+            check("board bar", s, p.bar)
+            for n in 2...4 { check("board", s, p.players(n), in: p.board) }
             // docked low: the cup stays in view over it
-            #expect(l.card.minY >= StageMetrics.fit(s).h * 0.5)
+            #expect(p.board.minY >= H * 0.5 - 0.01 && p.board.maxY < p.bar.frame.minY, "\(s)")
         }
     }
     @Test func pass() {
-        for s in Layouts.screens { let l = ClubLayout(StageMetrics.fit(s)).pass; check("pass", s, [l.hole, l.outerRing, l.strip(4)], targets: false) }
+        for s in Layouts.screens { let l = ClubLayout(StageMetrics.fit(s)).pass; check("pass", s, [l.hole, l.ball, l.strip(4)], targets: false); #expect(l.ball.width >= 240 && l.hole.width >= 200, "\(s) \(l)") }
     }
     @Test func card() {
-        for s in Layouts.screens { for nines in [1, 2] { for rows in [1, 2, 3, 4] {
-            let l = ClubLayout(StageMetrics.fit(s)).card(nines: nines, players: rows)
-            check("card", s, (0..<nines).map(l.nine) + [l.rail, l.map, l.next], targets: false, in: l.sheet)
-            #expect(l.map.width >= 88 && l.map.height >= 88 && l.next.width >= 88 && l.next.height >= 88)
-            // a numeral of 20 has room in every cell
-            #expect(l.rowH >= 26 && l.cell >= 40, "rows \(l.rowH) cells \(l.cell) at \(s)")
-        } } }
+        for s in Layouts.screens { for holes in [9, 18] { for players in [1, 2, 3, 4] { for onward in [false, true] {
+            let l = ClubLayout(StageMetrics.fit(s)).card(holes: holes, players: players, onward: onward)
+            check("card bar", s, l.bar)
+            check("card", s, l.rows + [l.total, l.info, l.bar.frame] + (players > 1 ? [l.head] : []), targets: false)
+            #expect(l.rows.count == (players == 1 ? holes / 9 : players))
+            // a numeral of 20 has room in every cell: on a solo row its hole, score and par stand over each other
+            #expect(l.rows.allSatisfy { $0.height >= (players == 1 ? 120 : 50) } && l.cell >= 39.5, "rows \(l.rows[0].height) cells \(l.cell) at \(s)")
+            #expect(abs(l.lab + l.cell * CGFloat(players == 1 ? 9 : holes) + l.tot - l.rows[0].width) < 0.01)
+        } } } }
     }
     @Test func tracker() {
-        for s in Layouts.screens { let l = ClubLayout(StageMetrics.fit(s)).tracker; check("tracker", s, [l.close] + l.totals + [l.grid], targets: false, in: l.sheet); #expect(l.close.width >= 88 && l.totals.count == 4) }
+        for s in Layouts.screens { let l = ClubLayout(StageMetrics.fit(s)).tracker; check("tracker", s, [l.close] + l.totals + [l.grid], in: l.sheet); #expect(l.totals.count == 4 && l.totals[0].width >= 130, "\(s)") }
     }
 }

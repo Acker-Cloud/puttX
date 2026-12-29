@@ -1,26 +1,22 @@
-// The Clubhouse look's rules, apart from any drawing: how a score is written (src/game.js rel, num),
-// the mark a golfer puts round it (markClass), and who leads a party when players tie.
+// The look's rules, apart from any drawing: how a score is written (src/game.js rel, num), how it is
+// marked against par, and who leads a party when players tie.
 
 public enum ScoreText {
-    /// a score against par: a true minus, a plus, and plus-or-minus nothing
-    public static func relative(_ d: Int) -> String { d < 0 ? "\u{2212}\(-d)" : d > 0 ? "+\(d)" : "\u{00B1}0" }
-    /// 1 240: thousands part with a thin no-break space
+    /// a score against par: a true minus, a plus, and a plain nothing at par (the figures font has no plus-or-minus)
+    public static func relative(_ d: Int) -> String { d < 0 ? "\u{2212}\(-d)" : d > 0 ? "+\(d)" : "0" }
+    /// 1,240: thousands take a comma
     public static func number(_ n: Int) -> String {
         let s = String(abs(n))
         var out = ""
-        for (i, c) in s.enumerated() { if i > 0 && (s.count - i) % 3 == 0 { out.append("\u{202F}") }; out.append(c) }
+        for (i, c) in s.enumerated() { if i > 0 && (s.count - i) % 3 == 0 { out.append(",") }; out.append(c) }
         return (n < 0 ? "\u{2212}" : "") + out
     }
 }
 
-/// a circle under par, two for two or more under, a box over, two for two or more over, and a brass
-/// disc for a hole in one
+/// under par is a lime slanted chip, over par a slanted outline, par stands plain, and a hole in one is lime itself
 public enum ScoreMark: Sendable, Equatable {
-    case par, circle, doubleCircle, box, doubleBox, ace
-    public init(score: Int, par: Int) {
-        let d = score - par
-        self = score == 1 ? .ace : d <= -2 ? .doubleCircle : d == -1 ? .circle : d == 1 ? .box : d >= 2 ? .doubleBox : .par
-    }
+    case par, under, over, ace
+    public init(score: Int, par: Int) { self = score == 1 ? .ace : score < par ? .under : score > par ? .over : .par }
 }
 
 /// a party's places, from each player's total (or one hole's scores), lowest first
