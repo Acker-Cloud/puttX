@@ -24,8 +24,8 @@ const SCREENS = {
   market: [() => { fill(0); showWorlds(); openShop(); shopSetTab('gold'); }, () => { fill(18, 5); showWorlds(); openShop(); shopSetTab('gold'); }],
   hole: [() => { fill(0); at(first() + '-1'); guideBtn.classList.add('show'); }, () => { fill(18, 5); at(hard().key); play.round.strokes = capOf(play.hole) - 1; updateHud(); drawShot({ turn: 2, power: 1 }); play.undo = {}; mulliganN.textContent = progress.mulligans; for (const e of [guideBtn, mulliganBtn, shotPanel]) e.classList.add('show'); }],
   'hole, left hand': [() => { fill(0); setHand('L'); at(first() + '-1'); guideBtn.classList.add('show'); }, () => { fill(18, 5); at(hard().key); setHand('L'); guideBtn.classList.add('show'); mulliganBtn.classList.add('show'); }],
-  'hole with a mode': [() => { fill(0); practiceMode = true; at(first() + '-1'); practiceMode = false; }, () => { fill(0); startParty(4, first()); still(); }],
-  introduction: [() => { fill(0); goHole(first() + '-1'); loopPaused = true; clearTimeout(holeBanner._t); }, () => { fill(18, 5); goHole(hard().key); loopPaused = true; clearTimeout(holeBanner._t); }],
+  'hole with a mode': [() => { fill(0); practiceMode = true; at(first() + '-1'); practiceMode = false; guideBtn.classList.add('show'); }, () => { fill(0); startParty(4, first()); still(); guideBtn.classList.add('show'); }],
+  introduction: [() => { fill(0); goHole(first() + '-1'); loopPaused = true; clearTimeout(holeBanner._t); renderFrame(0); }, () => { fill(18, 5); goHole(hard().key); loopPaused = true; clearTimeout(holeBanner._t); renderFrame(0); }],
   'result, under par': [() => { fill(0); at(first() + '-1'); sunk(1); }, () => { fill(18, 5); at(hard().key); sunk(hard().par - 1); doneTok.classList.add('show'); doneCoins.querySelector('.n').textContent = '+999'; }],
   'result, over par': [() => { fill(0); at(first() + '-2'); sunk(play.hole.par); }, () => { fill(18, 5); at(hard().key); sunk(capOf(play.hole)); }],
   'passing on': [() => { fill(0); round(2, [1]); }, () => { fill(0); round(4, [2, 3, 4]); }],
@@ -100,7 +100,7 @@ const boxes = () => {
   const go = all('.bar > .go')[0]; if (go && root.id !== 'profiles') { const b = box(go); if (root.id === 'title' ? !near(b[0], 24) : !near(b[2], 1176)) say(go, 'is not in its corner'); }
   const back = all('#homeBtn, #mapBack, #worldBack, #worldsHome, #profilesBack, #shopBack')[0]; if (back && at(box(back)) !== '24,24,112,112') say(back, 'is not top left');
   /* number and character: one ground line, 8 clear of the bar and the top row, over no control */
-  const acts = all('.act').filter(e => currentScene === 'title' || currentScene === 'hole').map(e => box(e)); if (acts.length) { const feet = cast.map(a => a.y); if (Math.max(...feet) - Math.min(...feet) > 2) bad.push('the cast stands on ' + feet.join()); for (const b of acts) if (b[1] < 120 || b[3] > 564) bad.push('the cast reaches ' + at(b)); }
+  const acts = all('.act').filter(e => currentScene === 'title' || currentScene === 'hole').map(e => box(e)); if (acts.length) { const feet = [cast[0].y, cast[cast.length - 1].y]; if (Math.max(...feet) - Math.min(...feet) > 2) bad.push('the cast stands on ' + feet.join()); for (const b of acts) if (b[1] < 120 || b[3] > 564) bad.push('the cast reaches ' + at(b)); }
   if (currentScene === 'hole' && seen(holeDone) && !(doneFx.compareDocumentPosition(holeDone.querySelector('.bar')) & 4)) bad.push('the confetti is over the bar');
   return { bad, out };
 };

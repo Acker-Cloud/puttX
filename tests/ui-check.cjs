@@ -78,7 +78,7 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   const bars = await page.evaluate(() => { const keep = JSON.stringify(progress), bad = [], r = e => e.getBoundingClientRect();
     const look = (name, bar) => { const segs = [...bar.children].filter(e => e.getClientRects().length), b = r(bar);
       segs.forEach((s, i) => { const a = r(s); if (a.left < b.left - 1 || a.right > b.right + 1) bad.push(name + ' ' + i + ' leaves the bar'); if (i && a.left < r(segs[i - 1]).right - 1) bad.push(name + ' ' + i + ' on ' + (i - 1));
-        for (const k of [...s.children].flatMap(c => c.classList.contains('ft') ? [...c.children] : [c])) if (k.getClientRects().length && !k.classList.contains('tk') && (r(k).left < a.left + 3 || r(k).right > a.right - 3)) bad.push(name + ' ' + (s.id || i) + ' overflows'); }); };
+        for (const k of [...s.children].flatMap(c => c.matches('.ft, .sg') ? [...c.children] : [c])) if (k.getClientRects().length && !k.classList.contains('tk') && (r(k).left < a.left + 3 || r(k).right > a.right - 3)) bad.push(name + ' ' + (s.id || i) + ' overflows'); }); };
     progress.coins = 128655; progress.daily = { d: dayStr(), streak: 128 }; progress.players = 4; for (const c of playable()) for (const h of WORLDS[c].holes) { progress.holes[h.key] = { best: 3, stars: 3 }; progress.lost[h.key] = 1; }
     updatePlayers(); showTitle(); look('home', document.querySelector('#title .bar'));
     showMap(playable()[0]); look('map', mapBar); progress.players = 1; updatePlayers(); showMap(playable()[0]); look('map', mapBar); showCard(playable()[0]); look('card', document.querySelector('#card .bar'));

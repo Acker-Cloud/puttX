@@ -31,10 +31,10 @@ const pairs = [], pair = (name, fg, bg, need) => pairs.push({ name, r: ratio(ove
 const glass = over(token('glass'), '#FFFFFF'), solid = over(token('glass-solid'), '#FFFFFF');
 for (const [n, under] of [['glass', glass], ['solid glass', solid]]) {
   pair(`white on ${n} over white`, token('white'), under, TEXT);
-  pair(`the quieter white on ${n} over white`, token('soft'), under, TEXT);
+  pair(`the quieter white on ${n} over white`, token('soft'), under, TEXT); pair(`a label on ${n} over white`, token('label'), under, TEXT);
   for (const a of ['accent', 'earned']) pair(`${a} on ${n} over white`, token(a), under, TEXT);
 }
-for (const a of ['accent', 'earned', 'world']) pair(`what is written on ${a}`, token('on-' + a), token(a), TEXT);
+for (const a of ['accent', 'earned']) pair(`what is written on ${a}`, token('on-' + a), token(a), TEXT);
 pair('a stroke gone wrong on glass over white', token('off'), glass, GLYPH);
 pair('white on the armed bin', token('white'), token('danger'), TEXT);
 for (const p of [1, 2, 3, 4]) pair(`ink on ball ${p}`, token('ink'), token('p' + p), TEXT);

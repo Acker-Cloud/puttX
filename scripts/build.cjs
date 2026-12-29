@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* build: assembles the single shipped index.html from its sources.
      src/shell.html        CSS and scene markup, with @@FIGURES@@, @@THREE@@ and @@GAME@@ placeholders
-     src/fonts/barlow-figures.woff2   Barlow Condensed ExtraBold Italic (OFL), its digits, signs and P U T X only,
+     src/fonts/barlow-figures.woff2   Barlow Condensed ExtraBold Italic (OFL), its digits, signs and a scoreboard's letters only,
                            set to sit in the middle of the line, inlined as base64
      node_modules/three    three.js r170, inlined as window.THREE inside an IIFE
      src/game.js           the game script, with anchors:

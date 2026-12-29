@@ -1064,7 +1064,7 @@ function initRenderer() {
   ballMesh.castShadow = true; ballMesh.renderOrder = 2;
   /* where scenery or a passing obstacle covers the ball, its place shows in gold: drawn after the course and
      before the ball, only where something stands in front */
-  ballSpot = new THREE.Mesh(new THREE.SphereGeometry(BALL_R * 0.8, 24, 16), new THREE.MeshBasicMaterial({ color: '#FFC83D', depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false, toneMapped: false }));
+  ballSpot = new THREE.Mesh(new THREE.SphereGeometry(BALL_R * 0.8, 24, 16), new THREE.MeshBasicMaterial({ color: ACCENT, depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false, toneMapped: false }));
   ballSpot.renderOrder = 1; ballSpot.visible = false;
   scene.add(ballMesh, ballSpot);
   /* a soft contact shadow under the ball: the sun's shadow map is too coarse to ground a 5 cm ball */
@@ -2109,7 +2109,7 @@ function updateCamera(dt) {
 function renderFrame(dt) {
   const hs = document.getElementById('hole');
   if (hs.dataset.phase !== play.phase) hs.dataset.phase = play.phase;
-  const intro = play.intro ? '1' : '';
+  const intro = introOn() ? '1' : '';
   if (hs.dataset.intro !== intro) hs.dataset.intro = intro;
   /* the 2D scenes cover the whole stage: no point drawing a hole behind them */
   tickAmbience(dt);
@@ -2406,14 +2406,14 @@ const evT = e => (e.timeStamp || performance.now()) / 1000;
 function onViewDown(e) {
   if (play.phase === 'replay') { endReplay(); return; }
   if (goldSkip()) return;
-  if (play.intro) { skipIntro(); return; }
+  if (introOn()) { skipIntro(); return; }
   if (play.phase !== 'aim' || play.aimDrag || play.swing) return;
   const [x, y] = stageXY(e);
   play.aimDrag = { id: e.pointerId, x, y, aim0: play.aim, zoom0: play.camZoom || 0, mode: null };
 }
 function onPadDown(e) {
   e.preventDefault();
-  if (play.intro) skipIntro();
+  if (introOn()) skipIntro();
   if (play.phase === 'replay') { endReplay(); return; }
   if (goldSkip()) return;
   if (play.phase !== 'aim' || play.swing || play.aimDrag || b0()) return;
@@ -2589,7 +2589,9 @@ function holeMapSvg(h, aimDeg, pal = NIGHT) {
     h.walls.map(w => `<polyline points="${w.map(S).join(' ')}" fill="none" stroke="${pal.wall}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`).join('') +
     `<circle cx="${tx}" cy="${ty}" r="4.5" fill="${pal.tee}" stroke="${pal.cup}" stroke-width="1.5"/><path d="M${cx} ${cy} V${+cy - 14}" stroke="${pal.wall}" stroke-width="2"/><path d="M${cx} ${+cy - 14} L${+cx + 9} ${+cy - 10.5} L${cx} ${+cy - 7} Z" fill="${pal.flag}"/><circle cx="${cx}" cy="${cy}" r="3" fill="${pal.cup}"/></svg>`;
 }
-function skipIntro() { if (play.intro) { play.intro = null; holeBanner.classList.remove('show'); } }
+/* the hole is introducing itself: the flight in, or with reduced motion the banner alone */
+const introOn = () => !!play.intro || holeBanner.classList.contains('show');
+function skipIntro() { play.intro = null; holeBanner.classList.remove('show'); }
 function beginPutt(angle, power, clean = true) {
   if (play.phase !== 'aim') return false;
   const b = play.ball;
@@ -4057,7 +4059,7 @@ function renderMap() {
       const i = k + j, rec = plain ? null : recs[i], open = many || holeUnlocked(progress, h.key) || (practiceMode && progress.worlds.includes(mapWorld));
       const now = open && !plain && !rec && h === next, b = document.createElement('button');
       b.className = 'node' + (open ? now ? ' next' : '' : ' locked') + (h.crazy ? ' crazy' : '');
-      b.setAttribute('aria-label', 'hole ' + (i + 1));
+      b.setAttribute('aria-label', `hole ${i + 1}, par ${h.par}` + (rec ? `, best ${rec.best}, ${sayRel(rec.best - h.par)}` : ''));
       b.innerHTML = `<span class="hd"><span>${i + 1}</span>${lab('PAR', h.par, true)}</span>${layout(h, plain ? 112 : 80, now ? LIT : NIGHT)}<span class="foot">`
         + (rec ? `${mark(rec.best, h.par, 36)}<span class="stars">${[0, 1, 2].map(s => star(s < rec.stars)).join('')}</span>` : now ? I('play') : open ? '' : `<span class="lock">${I('lock')}</span>`) + '</span>';
       b.onclick = () => many ? startParty(progress.players, mapWorld) : open ? goHole(h.key) : refuse(b);
