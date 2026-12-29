@@ -14,14 +14,16 @@
 <style>
 /* ---------- 0. GLASS AND BROADCAST (docs/design/glass/spec.md): the course is the star, one glass bar, one accent.
    Where everything sits: docs/design/glass/geometry.md, measured by tests/layout-check.cjs ---------- */
-@font-face { font-family: Figures; src: url(data:font/woff2;base64,@@FIGURES@@) format("woff2"); }   /* Barlow Condensed ExtraBold Italic, figures only (src/fonts) */
+@font-face { font-family: Figures; src: url(data:font/woff2;base64,@@FIGURES@@) format("woff2"); }   /* Barlow Condensed ExtraBold Italic, figures and a scoreboard's letters (src/fonts) */
 :root {
   --ink: #0D0E10; --white: #FFFFFF;
   /* the one colour, by what it says: do this, or chosen; and earned (stars, progress), each with what is written on it.
      Nothing else names it: the drawings read these (src/game.js), and so do the icons (scripts/render-icons.cjs) */
   --accent: #FFC83D; --on-accent: var(--ink); --earned: #FFC83D; --on-earned: var(--ink);
-  /* the world you are in (WORLD_TINT in src/game.js): the X of the wordmark, a chosen card's outline and an under-par chip, and nothing else */
-  --world: var(--accent); --on-world: var(--ink);
+  /* the world you are in (WORLD_TINT in src/game.js): the X of the wordmark and a chosen card's outline, and nothing else */
+  --world: var(--accent);
+  /* under par, as every leaderboard has it; and the scoreboard's labels, over a live course and in a room */
+  --under: #C8102E; --label: rgba(255, 255, 255, .74);
   /* quieter than white: on glass over a live course, on a blurred room, and what waits its turn */
   --soft: rgba(255, 255, 255, .88); --quiet: rgba(255, 255, 255, .62);
   --glass: rgba(13, 14, 16, .69); --glass-solid: rgba(13, 14, 16, .88); --cell: rgba(13, 14, 16, .44);
@@ -38,8 +40,6 @@
   --blur: blur(30px) saturate(1.25);
   --edge: inset 0 0 0 1px var(--ring), inset 0 1px 0 var(--ring-top);
   --drop: 0 12px 34px rgba(0, 0, 0, .26);
-  /* a chip cut at the slant: 9 degrees here, on the bar's end, the hairlines and the ticks */
-  --cut: polygon(.18em 0, 100% 0, calc(100% - .18em) 100%, 0 100%);
   --ease-out: cubic-bezier(.2, .7, .2, 1); --t-press: 90ms; --t-state: 180ms; --t-card: 260ms; --t-sheet: 280ms;
 }
 #sprite { position: absolute; }
@@ -101,7 +101,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; bo
 /* the one thing to press */
 .go { --ic: 40px; background: var(--accent); color: var(--on-accent); }
 .btn.go { --sh: 0 12px 34px rgba(0, 0, 0, .26); -webkit-backdrop-filter: none; backdrop-filter: none; }
-.bar > .go { flex: none; width: 320px; display: flex; align-items: center; justify-content: center; gap: 16px; font-size: calc(var(--ic) / .7); }
+.bar > .go { flex: none; width: 320px; display: flex; align-items: center; justify-content: center; gap: 16px; font-size: calc(var(--ic) / .699); }
 .bar > .go:active { background-color: var(--accent); background-image: linear-gradient(rgba(0, 0, 0, .12), rgba(0, 0, 0, .12)); } .bar > .go:focus-visible { outline-color: var(--on-accent); outline-offset: -12px; }
 /* the slanted end of a 104 px bar; what is on it stands in the middle of its middle width */
 .goL { clip-path: polygon(0 0, 100% 0, calc(100% - 16.5px) 100%, 0 100%); padding-right: 16.5px; } .goR { clip-path: polygon(16.5px 0, 100% 0, 100% 100%, 0 100%); padding-left: 16.5px; }
@@ -109,9 +109,13 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; bo
 .tri:only-child { translate: 16.67% 0; }
 .den { opacity: .76; font-size: .64em; }
 /* gold on gold: a coin, or a player's ball, wears a ring of the ink there */
-:is(.go, .on) > :is(svg.coin, svg.gold) { border-radius: 50%; box-shadow: 0 0 0 3px var(--on-accent); }
-.fp { display: flex; align-items: center; gap: 8px; } .fp .ic { height: .7em; }
-.cut { display: inline-flex; align-items: center; justify-content: center; padding: .22em .28em; background: var(--earned); color: var(--on-earned); clip-path: var(--cut); }
+:is(.go, .on) > :is(svg.coin, svg.gold) { margin: 0 3px; border-radius: 50%; box-shadow: 0 0 0 3px var(--on-accent); }
+/* a scoreboard's label and its number: over it, or in a small cell right before it */
+.lab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; } .lab.row { flex-direction: row; } :is(.lab, .prow, .sc) > i { font-size: 22.9px; color: var(--label); } .go .lab > i { color: inherit; opacity: .8; }
+/* against par: red under it, ink with a ring for even and over */
+.vs { position: relative; z-index: 0; flex: none; width: 64px; height: 40px; display: grid; place-items: center; font-size: 28.6px; color: var(--white); } .vs.small { width: 48px; height: 32px; font-size: 22.9px; } .vs.mid { width: 88px; height: 56px; font-size: 40px; } .vs.big { width: 112px; height: 80px; font-size: 57.2px; }
+.vs::before { content: ''; position: absolute; z-index: -1; inset: 0 .111em; border: 2px solid var(--hair); border-radius: 4px; background: var(--ink); transform: skewX(-9deg); } .vs.under::before { background: var(--under); border-color: var(--under); }
+
 /* progress: slanted ticks, coloured when done */
 .tk { display: flex; gap: 4px; } .tk i { flex: 1; height: 8px; border-radius: 2px; background: rgba(255, 255, 255, .22); transform: skewX(-9deg); } .tk .on { background: var(--earned); }
 /* a dark track, the chosen side a plate of the accent */
@@ -122,23 +126,23 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; bo
 .pball { flex: none; display: inline-grid; place-items: center; border-radius: 50%; line-height: .7; color: var(--ink); box-shadow: inset -.06em -.1em .22em rgba(0, 0, 0, .28), 0 2px 6px rgba(0, 0, 0, .3); }
 .pball.p1 { background: var(--p1); } .pball.p2 { background: var(--p2); } .pball.p3 { background: var(--p3); } .pball.p4 { background: var(--p4); }
 .balls { display: flex; } .balls .pball + .pball { margin-left: -8px; } .go .pball { box-shadow: 0 0 0 3px var(--on-accent), inset -.06em -.1em .22em rgba(0, 0, 0, .28); }
-/* a score: a coloured cut under par, a slanted outline over it (heavier for two), par plain */
-.mk { position: relative; display: inline-grid; place-items: center; }
-.mk:is(.a, .b, .e) { background: var(--earned); color: var(--on-earned); clip-path: polygon(15.84% 0, 100% 0, 84.16% 100%, 0 100%); }
-.mk:is(.o, .d)::before { content: ''; position: absolute; inset: 0 7.9%; border: 2px solid rgba(255, 255, 255, .5); border-radius: 8px; transform: skewX(-9deg); } .mk.d::before { border-width: 3px; border-color: var(--white); }
-/* where you are, on the top row's centre line: the world's emblem and the course, the hole, its par */
-.where { position: absolute; left: 24px; top: 24px; height: 88px; display: flex; align-items: center; gap: 16px; } .where > span { position: relative; display: flex; align-items: center; gap: 8px; } .where > * + span { padding-left: 18px; }
-.where > * + span::before { content: ''; position: absolute; left: 0; top: calc(50% - 20px); width: 2px; height: 40px; background: var(--hair); transform: skewX(-9deg); }
+/* a score on a card, in golf's marks: circles under par, squares over it, two of either for two or more, a hole in one filled */
+.mk { position: relative; z-index: 0; flex: none; display: inline-grid; place-items: center; } .mk:is(.b, .e, .o, .d)::before, .mk:is(.e, .d)::after { content: ''; position: absolute; z-index: -1; inset: 0; border: 2px solid currentColor; border-radius: 4px; }
+.mk:is(.e, .d)::after { inset: 4px; border-radius: 2px; } .mk:is(.b, .e)::before, .mk.e::after { border-radius: 50%; } .mk.a { color: var(--on-earned); } .mk.a::before { background: var(--earned); border-color: var(--earned); }
+
+/* where you are, on the top row's centre line: the world's emblem and the course, the hole, its par; each as wide as its largest */
+.where { position: absolute; left: 24px; top: 24px; height: 88px; } .where, #homeAt { display: flex; align-items: center; gap: 16px; } :is(.where, #homeAt) > * + * { position: relative; padding-left: 18px; } .where .lab { font-size: 57.2px; min-width: 74px; } .where .ct { --ic: 40px; font-size: 57.2px; }
+:is(.where, #homeAt) > * + *::before { content: ''; position: absolute; left: 0; top: calc(50% - 20px); width: 2px; height: 40px; background: var(--hair); transform: skewX(-9deg); }
 .lay, .lay svg { display: block; flex: none; } .lay svg { height: 100%; width: auto; overflow: visible; }
 #soundBtn .cross, #soundBtn.off .wave { display: none; } #soundBtn.off .cross { display: block; }
 
 /* ---------- 3. THE HOLE: glass over the course, and its introduction ---------- */
 #hole::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 170px; background: linear-gradient(rgba(9, 10, 12, .3), transparent); pointer-events: none; }
 #homeBtn { left: 24px; top: 24px; }
-#hudBug { left: 128px; top: 24px; } #hudBug > span:not(.tk) { position: relative; width: 88px; height: 88px; display: flex; align-items: center; justify-content: center; gap: 8px; }
-#hudBug > span:not(.tk) + span:not(.tk)::before { content: ''; position: absolute; left: -1px; top: 24px; width: 2px; height: 40px; background: var(--hair); transform: skewX(-9deg); }
-#hudHole { font-size: 57.1px; } #hudPar { color: var(--soft); } #hudStrokes { color: var(--accent); } #hudStrokes .ic { color: var(--white); }
-#hudPips { position: absolute; left: 24px; right: 24px; bottom: 8px; } #hudPips i { height: 4px; } #hudPips.over i { background: var(--off); }
+#hudBug { left: 128px; top: 24px; } #hudBug .lab { position: relative; width: 88px; height: 88px; padding-top: 12px; justify-content: flex-start; font-size: 40px; } #hudBug #hudHole { font-size: 57.2px; }
+#hudBug .lab + .lab::before { content: ''; position: absolute; left: -1px; top: 24px; width: 2px; height: 40px; background: var(--hair); transform: skewX(-9deg); }
+/* what par allows under PAR, filling as you play; what went past it, outlined, under SHOT */
+#hudBug .tk { position: absolute; left: 12px; right: 12px; bottom: 12px; } #hudOver i { background: none; } #hudOver .on { box-shadow: inset 0 0 0 1.5px var(--white); }
 .roll { display: inline-block; animation: roll var(--t-state) var(--ease-out) both; }
 @keyframes roll { from { transform: translateY(10px); opacity: 0; } }
 #mulliganBtn { left: 400px; top: 24px; width: 136px; display: none; grid-auto-flow: column; align-content: center; justify-content: center; gap: 8px; } #mulliganBtn.show { display: grid; }
@@ -163,7 +167,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; bo
 #shotPanel .lane { fill: rgba(255, 255, 255, .22); } #shotPanel .sweet { fill: var(--earned); } #shotPanel path { stroke: var(--white); stroke-width: 2.5; stroke-linecap: round; }
 #shotMark { stroke: var(--ink); stroke-width: 3; }
 .rise { display: flex; align-items: center; gap: 8px; color: var(--accent); } .rise.down .ic { transform: scaleY(-1); } .rise.flat { display: none; }
-#pinTag { --ic: 24px; translate: -50% calc(-100% - 16px); height: 56px; padding: 0 16px; display: none; gap: 16px; border-radius: 20px; font-size: calc(var(--ic) / .7); pointer-events: none; z-index: 1; }
+#pinTag { --ic: 24px; translate: -50% calc(-100% - 16px); height: 56px; padding: 0 16px; display: none; gap: 16px; border-radius: 20px; font-size: calc(var(--ic) / .699); pointer-events: none; z-index: 1; }
 #pinTag.show { display: flex; } #pinTag > .ic { display: none; } #pinTag .rise .hair { height: 24px; margin-right: 8px; }
 #pinTag::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: calc(var(--px, 0px) - 8px); border: 8px solid transparent; border-top-color: var(--glass); border-bottom-width: 0; }
 #pinTag.over { translate: -50% 0; } #pinTag.over::after { top: -8px; border: 8px solid transparent; border-bottom-color: var(--glass); border-top-width: 0; }
@@ -173,7 +177,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; bo
 @keyframes rise24 { from { transform: translateY(24px); opacity: 0; } }
 #holeBanner { pointer-events: none; visibility: hidden; opacity: 0; transition: opacity var(--t-state), visibility var(--t-state); }
 #holeBanner.show { visibility: visible; opacity: 1; transition: none; animation: rise24 var(--t-card) var(--ease-out) both; }
-#holeBannerN { font-size: 80px; } #holeBannerMap svg { display: block; height: 80px; width: auto; overflow: visible; } #holeBannerCourse { gap: 8px; }
+#holeBanner { font-size: 68.6px; } #holeBanner .sg.wide { flex-grow: 1.5; } #holeBannerCourse { --ic: 40px; gap: 8px; font-size: 57.2px; } #holeBanner .far { font-size: var(--fig); } #holeBannerMap svg { display: block; height: 80px; width: auto; overflow: visible; }
 /* the controls stand aside while the hole introduces itself, and once the ball is home */
 #hole[data-phase="done"] :is(#homeBtn, #hudBug, #hudMode, #partyChip, #hudLeft, #hudLeft *, #hudAim, #hudAim *, #swingPad, #shotPanel, #mulliganBtn, #updateBtn),
 #hole[data-phase="replay"] :is(#hudLeft, #hudLeft *, #hudAim, #hudAim *, #swingPad, #shotPanel, #mulliganBtn, #updateBtn),
@@ -191,9 +195,9 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; bo
 @keyframes rise40 { from { transform: translateY(40px); opacity: 0; } }
 @keyframes slideIn { from { transform: translateX(-60px); opacity: 0; } }
 #doneFx { position: absolute; inset: 0; pointer-events: none; }
-/* the chip at the left edge, under the row that says where you are: the world's tint under par, ink over it, none at par */
-#doneDiff { position: absolute; left: 24px; top: 128px; width: 112px; height: 80px; display: grid; place-items: center; font-size: 57.1px; clip-path: polygon(12.7px 0, 100% 0, calc(100% - 12.7px) 100%, 0 100%); background: var(--ink); }
-#doneDiff.under { background: var(--world); color: var(--on-world); } #doneDiff:not(.under, .over) { display: none; }
+/* against par at the left edge, under the row that says where you are */
+#doneDiff { position: absolute; left: 24px; top: 128px; }
+
 .show > #doneDiff { animation: slideIn .35s .45s var(--ease-out) both; }
 /* the stars over the character, on the top row's centre line */
 #holeDone .stars { position: absolute; left: 779px; top: 24px; width: 264px; height: 88px; display: grid; grid-template-columns: repeat(3, 88px); place-items: center; }
@@ -207,14 +211,14 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; bo
 #doneAwards { flex: none; width: 304px; } .award { display: none; align-items: center; gap: 8px; } .award.show { display: flex; } .award.pop { animation: rise24 var(--t-card) .6s var(--ease-out) both; }
 #doneAwards:not(:has(.show)) { display: none; }
 #holeDone.practice :is(#doneAwards, #doneObj) { display: none; visibility: hidden; } #holeDone.practice #doneMap::before { display: none; }
-/* a feat without its hole: the score against par on its chip */
-.feat { flex: none; }
-/* the party's hole: a column a player, the one best score coloured, under the honour's tee; the bar keeps the running totals */
+
+
+/* the leaderboard: place, player, against par, thru, total, and what each made of this hole; the honour's tee beside the one best */
 #partyDone::before { content: ''; position: absolute; inset: 0; background: rgba(9, 10, 12, .34); }
-#partyRows { position: absolute; left: 24px; bottom: 168px; display: flex; gap: 16px; }
-.prow { position: relative; width: 208px; display: flex; flex-direction: column; align-items: center; gap: 32px; } .prow .s { font-size: 212px; } .prow.best .s { color: var(--earned); }
-.prow .r { height: 56px; display: flex; align-items: center; } .prow .crown { position: absolute; left: 50%; top: -48px; translate: -50% 0; color: var(--earned); }
-#partyDone .tot { gap: 8px; } #partyMap { flex: none; width: 128px; }
+#partyRows { position: absolute; left: 24px; right: 24px; bottom: 144px; border-radius: var(--r-bar); background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--edge), var(--drop); overflow: hidden; }
+.prow { height: 88px; display: grid; grid-template-columns: 128px 160px 208px 176px 208px 272px; place-items: center; } .prow.top { height: 48px; } .prow.top .lab { font-size: 22.9px; } .prow + .prow { box-shadow: inset 0 1px 0 var(--ring); } .prow.best { background-color: rgba(255, 255, 255, .08); }
+.prow .t { font-size: 57.2px; } .prow .s { position: relative; display: grid; place-items: center; } .prow .crown { position: absolute; left: calc(100% + 16px); top: calc(50% - 20px); color: var(--accent); }
+#partyOrder { gap: 8px; } #partyOrder > .ic { color: var(--accent); margin-right: 8px; } #partyMap { flex: none; width: 128px; }
 /* passing the device: the next player's ball, waiting for a tap */
 #partyPass { position: absolute; inset: 0; display: none; z-index: 5; background: rgba(9, 10, 12, .62); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 #partyPass.show { display: block; } #partyPass:active { transform: none; filter: none; }
@@ -224,7 +228,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; bo
 #partyPassBall::after { inset: -40px; border: 2px solid rgba(255, 255, 255, .3); animation: breathe 2.4s ease-in-out infinite; }
 @keyframes breathe { 50% { transform: scale(1.05); } }
 #partyPassBall .pball { display: grid; }
-.pp .s { display: grid; place-items: center; } .pp .mk:not(.a, .b, .e, .o, .d) { width: auto !important; } .pp.up { color: var(--accent); } .pp.wait .pball { opacity: .5; } .pp .s i { width: 8px; height: 8px; border-radius: 50%; background: var(--quiet); }
+.pp .s { display: grid; place-items: center; } .pp.up { color: var(--accent); } .pp.wait .pball { opacity: .5; } .pp .s i { width: 8px; height: 8px; border-radius: 50%; background: var(--quiet); }
 
 /* ---------- 5. THE MAP: a cell a hole, the next one in the accent ---------- */
 .scene.panel.active { animation: fadeIn var(--t-state) backwards; }
@@ -240,43 +244,45 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; bo
 #holePath .nine { display: grid; grid-template-columns: repeat(9, 1fr); gap: 8px; }
 #map.enter .nine { animation: rise12 var(--t-card) var(--ease-out) both; } #map.enter .nine + .nine { animation-delay: 80ms; }
 @keyframes rise12 { from { transform: translateY(12px); opacity: 0; } }
-.node { --sh: inset 0 0 0 1px rgba(255, 255, 255, .1); --ic: 24px; position: relative; height: 210px; border-radius: var(--r-cell); background: var(--cell); font-size: calc(var(--ic) / .7); }
-.node .hd { position: absolute; left: 16px; right: 16px; top: 16px; display: flex; align-items: center; justify-content: space-between; } .node .hd .fp { font-size: 22.9px; color: var(--quiet); }
-.node .lay { position: absolute; left: 0; right: 0; top: 52px; display: flex; justify-content: center; } .node .foot { position: absolute; left: 0; right: 0; bottom: 16px; height: 24px; display: flex; align-items: center; justify-content: center; gap: 8px; }
-.node .stars { --ic: 20px; display: flex; gap: 4px; } .node .best { display: flex; } .node .best.under { color: var(--earned); } :is(#map.practice, #holePath.plain) .node .lay { top: 68px; }
+.node { --sh: inset 0 0 0 1px rgba(255, 255, 255, .1); --ic: 24px; position: relative; height: 210px; border-radius: var(--r-cell); background: var(--cell); font-size: calc(var(--ic) / .699); }
+.node .hd { position: absolute; left: 16px; right: 16px; top: 16px; display: flex; align-items: center; justify-content: space-between; } .node .lab { font-size: 22.9px; }
+.node .lay { position: absolute; left: 0; right: 0; top: 48px; display: flex; justify-content: center; } .node .foot { position: absolute; left: 0; right: 0; bottom: 16px; height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.node .stars { --ic: 16px; display: flex; gap: 4px; } :is(#map.practice, #holePath.plain) .node .lay { top: 68px; }
 /* its corners are round to the eye, square to the finger */
 .node::after { content: ''; position: absolute; inset: 0; }
-.node.next { background: var(--accent); color: var(--on-accent); --sh: 0 0 #0000; } .node.next .hd .fp { color: inherit; opacity: .8; }
+.node.next { background: var(--accent); color: var(--on-accent); --sh: 0 0 #0000; } .node.next .lab > i { color: inherit; opacity: .8; }
 .node.locked > * { opacity: .5; }
-.balls + .n, .tee .n { display: flex; }
-#mapSum { flex: none; width: 208px; gap: 8px; } #mapSumDiff { font-size: 28.6px; } #mapSumDiff.under { color: var(--earned); }
+
+#mapSum { flex: none; width: 208px; gap: 0; }
 #mapBar .run { padding: 0 24px; } #mapBar .run .tk { flex: 1; } #mapBar .run .balls { margin-right: auto; }
 #mapBar .run:first-child::before, #mapSum[style*="none"] + .sg::before { display: none; }
 
 /* ---------- 6. THE SCORECARD, AND THE TRACKER ---------- */
 #cardPanel { position: absolute; inset: 0; }
-#cardSum { position: absolute; left: 24px; right: 24px; top: 24px; height: 88px; display: flex; align-items: center; gap: 16px; } #cardTotal { font-size: 114.3px; } #cardDiff { font-size: 57.1px; } #cardDiff:not(.under) { color: var(--white); background: none; box-shadow: none; padding: 0; }
-#cardSum .rt { margin-left: auto; display: flex; align-items: center; gap: 16px; } #cardSum .rt > span { display: flex; align-items: center; gap: 8px; }
-#cardRow .nine { height: 210px; display: grid; border-radius: var(--r-card); overflow: hidden; background: var(--cell); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); font-size: 28.6px; }
+#cardSum { position: absolute; left: 24px; right: 24px; top: 24px; height: 88px; display: flex; align-items: center; gap: 16px; } #cardSum > .lab { font-size: 80px; min-width: 112px; align-items: flex-start; } #cardStars { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+#cardRow .nine { height: 210px; display: grid; grid-template: 56px 56px 1fr / 104px repeat(9, 88px) 128px 128px; border-radius: var(--r-card); overflow: hidden; background: var(--cell); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); font-size: 28.6px; }
+#cardPanel.party.n2 .nine { grid-template-rows: repeat(4, 1fr); } #cardPanel.party.n3 .nine { grid-template-rows: repeat(5, 1fr); } #cardPanel.party.n4 .nine { grid-template-rows: 28px 28px repeat(4, 1fr); }
 .active #cardRow .nine { animation: rise12 var(--t-card) var(--ease-out) both; }
-.sc { display: grid; place-items: center; } .sc:not(.sub) { font-feature-settings: 'tnum'; } .sc:is(.hd, .par) { color: var(--quiet); font-size: 22.9px; } .sc.sub { background: rgba(255, 255, 255, .08); } .sc.me.sub { font-size: 51.4px; } .sc.par.sub { font-size: 28.6px; color: rgba(255, 255, 255, .72); }
-.party .sc.me.sub { font-size: 34.3px; } .sc.win { background: rgba(255, 255, 255, .16); } .party.p2 .sc.me.sub { font-size: 40px; }
-#cardFeats { flex: 3 1 0; gap: 0; } #cardFeats .ft { position: relative; flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 8px; } #cardFeats .ft.none { opacity: .5; } #cardFeats .feat { font-size: 28.6px; }
+.sc { display: flex; align-items: center; justify-content: center; gap: 8px; } .sc:not(.sub) { font-feature-settings: 'tnum'; } .sc.hd { background: rgba(255, 255, 255, .1); color: var(--soft); } .sc.sub { background: rgba(255, 255, 255, .06); } .sc.hd.sub { background: rgba(255, 255, 255, .16); } .sc.me.sub { font-size: 57.2px; } .sc.badge { --ic: 40px; grid-area: 1 / 12 / -1; flex-direction: column; font-size: 40px; gap: 16px; }
+.party .sc:is(.hd, .par) { font-size: 22.9px; } .party .sc.me.sub { font-size: 34.3px; } .sc.win { background: rgba(255, 255, 255, .16); } .party.n2 .sc.me.sub { font-size: 40px; }
+#cardFeats { flex: 3 1 0; gap: 0; } #cardFeats .ft { position: relative; flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 8px; } #cardFeats .ft.none { opacity: .5; }
 #cardFeats .ft + .ft::before { content: ''; position: absolute; left: -1px; width: 2px; height: 40px; background: var(--hair); transform: skewX(-9deg); }
-#cardCount { gap: 8px; }
-#cardPanel.party :is(#cardTotal, #cardDiff, #cardStars, #cardFeats), #cardPanel:not(.party) :is(#cardRanks, #cardCount) { display: none; }
+#cardCount { gap: 8px; } :is(#cardCount, #partyOrder) .crown { color: var(--earned); }
+#cardPanel.party :is(#cardSum > .lab, #cardDiff, #cardStars, #cardFeats), #cardPanel:not(.party) :is(#cardRanks, #cardCount) { display: none; }
 #cardFeats + #cardCount::before { display: none; }
-#cardRanks { display: flex; gap: 8px; } .rk { width: 232px; height: 88px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r-bar); background: var(--cell); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
-.rk .r { font-size: 22.9px; color: var(--quiet); } .rk .d { font-size: 28.6px; color: var(--quiet); } .rk .d.under { color: var(--earned); } .rk.first { box-shadow: inset 0 0 0 3px var(--earned); } .rk .crown { color: var(--earned); }
+/* the leaderboard, a cell a player: place, player, against par, thru, total */
+#cardRanks { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; } .rk { height: 88px; padding: 0 8px; display: flex; align-items: center; justify-content: space-evenly; border-radius: var(--r-bar); background: var(--cell); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); } .rk .r { font-size: 34.3px; } .rk.first { box-shadow: inset 0 0 0 3px var(--earned); }
+
 .veil { position: absolute; inset: 0; display: none; background: rgba(9, 10, 12, .55); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); z-index: 4; pointer-events: auto; } .veil.show { display: block; animation: fadeIn var(--t-state) both; }
 .lowfx .veil { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(9, 10, 12, .8); }
 .sheet { position: absolute; border-radius: var(--r-sheet); background: var(--glass); box-shadow: var(--edge), var(--drop); } .show > .sheet { animation: rise24 var(--t-sheet) var(--ease-out) both; }
 /* a sheet's first row: its glyph in a cell as wide as the button across from it */
 .sheet > .ic { --ic: 40px; position: absolute; left: 80px; top: 48px; translate: -50% 0; } .sheet > .btn.go { right: 24px; top: 24px; width: 112px; border-radius: var(--r-switch); }
 #trackPanel { left: 40px; right: 40px; top: 48px; bottom: 48px; }
-#trackTotals { position: absolute; left: 152px; right: 152px; top: 24px; height: 88px; display: flex; } .tt { gap: 8px; } .tt .feat { font-size: 28.6px; } .tt.zero { opacity: .55; }
+#trackTotals { position: absolute; left: 152px; right: 152px; top: 24px; height: 88px; display: flex; } .tt { gap: 8px; } .tt.zero { opacity: .55; }
 #trackGrid { position: absolute; left: 24px; right: 24px; top: 128px; bottom: 24px; display: grid; grid-template-columns: repeat(9, 112px); align-content: start; gap: 8px; overflow-y: auto; touch-action: pan-y; }
-.tc { position: relative; height: 80px; display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 0; border-radius: var(--r-cell); background: rgba(255, 255, 255, .07); font-size: 28.6px; } .tc .fp { font-size: 22.9px; color: var(--soft); }
+.tc { position: relative; height: 80px; display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 0; border-radius: var(--r-cell); background: rgba(255, 255, 255, .07); font-size: 28.6px; } .tc .lab { font-size: 22.9px; }
 .tc .tk { position: absolute; left: 12px; top: 12px; } .tc .tk i { flex: none; width: 12px; height: 4px; background: var(--quiet); }
 
 /* ---------- 7. WORLDS AND A WORLD: each a photograph of its own course ---------- */
@@ -294,7 +300,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; bo
 #setBtn { gap: 8px; } #setBtn:not(.many) .cnt { display: none; } #classicBtn.locked, #bonusBtn.locked { display: none; } #worldsStars { width: 192px; }
 #worldsRight { display: flex; gap: 8px; position: absolute; right: 24px; top: 24px; } #worldsRight .plate { position: relative; } #classicBtn, #bonusBtn { width: 104px; gap: 8px; } #shopBtn { width: 248px; }
 #worldGrid { position: absolute; left: 24px; top: 128px; width: 1152px; height: 548px; display: grid; grid-template: repeat(2, 1fr) / repeat(5, 1fr); gap: 8px; }
-.wcard { --ic: 24px; font-size: calc(var(--ic) / .7); } :is(.wcard, .cnode) .tally { right: 16px; bottom: 16px; } .pc.locked .tally { top: 16px; bottom: auto; }
+.wcard { --ic: 24px; font-size: calc(var(--ic) / .699); } :is(.wcard, .cnode) .tally { right: 16px; bottom: 16px; } .pc.locked .tally { top: 16px; bottom: auto; }
 #worldNodes { position: absolute; left: 24px; top: 128px; width: 1152px; height: 548px; display: grid; gap: 16px; }
 .cnode .tk { left: 24px; right: 24px; bottom: 24px; } .cnode:not(.locked) .tally { left: 24px; right: auto; bottom: 48px; } .cnode.locked .tally { right: 24px; top: 24px; } .cnode.now .tk { right: 208px; }
 .cnode .play { right: 0; bottom: 0; width: 184px; height: 104px; padding-left: 16.5px; display: grid; place-items: center; clip-path: polygon(16.5px 0, 100% 0, 100% 100%, 0 100%); }
@@ -306,7 +312,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; bo
 #title .bar > .go { width: 352px; } #dailyBtn { flex: none; width: 192px; } #homeCourses, #homePlayers { gap: 8px; } #homeShop { flex: none; width: 320px; }
 #dailyBtn .streak { color: var(--soft); } #dailyBtn .streak.none { display: none; } #dailyBtn.done > .ct:first-child > .ic { color: var(--earned); }
 #setPanel { left: 152px; top: 72px; width: 896px; height: 556px; } #setPanel .sw { --ic: 40px; position: absolute; }
-#playersSeg { left: 24px; right: 24px; top: 128px; height: 200px; } .pn { align-content: center; gap: 24px; font-size: 80px; } .sw > .pn:not(.on) { color: var(--white); } .pn .dots { display: flex; justify-content: center; gap: 8px; } .pn .pball { width: 24px; height: 24px; box-shadow: none; } .pn.on .pball { box-shadow: 0 0 0 3px var(--on-accent); }
+#playersSeg { left: 24px; right: 24px; top: 128px; height: 200px; } .pn { align-content: center; gap: 24px; font-size: 80px; } .sw > .pn:not(.on) { color: var(--white); } .pn .dots { display: flex; justify-content: center; gap: 8px; } .pn .pball { width: 24px; height: 24px; box-shadow: none; } .pn.on .pball { box-shadow: inset 0 0 0 3px var(--on-accent); }
 #soundBtn, #neonSet, #setHands { top: 344px; width: 272px; height: 188px; } #soundBtn { left: 24px; } #neonSet { left: 312px; } #setHands { right: 24px; }
 /* one button, both states drawn: the plate slides under the one that is on */
 .duo > span { position: relative; } .duo::before { content: ''; position: absolute; left: 8px; top: 8px; bottom: 8px; width: calc(50% - 8px); border-radius: var(--r-plate); background: var(--accent); transition: transform var(--t-state) var(--ease-out); }
@@ -327,13 +333,13 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; bo
 #shopStats { position: absolute; left: 0; right: 0; top: 280px; bottom: 104px; display: flex; flex-direction: column; justify-content: center; gap: 16px; } #shop.gold #shopStats { top: 328px; } #shop.gold .guarded #shopStats { top: 264px; }
 .stat { display: grid; grid-template-columns: 32px 1fr; align-items: center; justify-items: center; gap: 16px; } .stat .tk { width: 100%; } .stat .tk .up { background: var(--white); } .stat .tk .down { background: none; box-shadow: inset 0 0 0 2px var(--off); }
 .swatches { display: flex; justify-content: center; gap: 16px; } .swatches i { width: 64px; height: 64px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .3), inset -5px -6px 12px rgba(0, 0, 0, .22); }
-.tokens { --ic: 40px; display: flex; align-items: center; justify-content: center; gap: 16px; font-size: calc(var(--ic) / .7); } .tokens > .ic { color: var(--quiet); } .tokens .up { color: var(--accent); }
+.tokens { --ic: 40px; display: flex; align-items: center; justify-content: center; gap: 16px; font-size: calc(var(--ic) / .699); } .tokens > .ic { color: var(--quiet); } .tokens .up { color: var(--accent); }
 .kinds { display: flex; } .kinds span { flex: 1 1 0; height: 56px; display: grid; place-items: center; border-radius: var(--r-plate); color: var(--quiet); } .kinds .on { background: rgba(255, 255, 255, .92); color: var(--ink); }
 .meter { display: flex; align-items: center; gap: 8px; } .meter .gauge { flex: 1; margin: 0 8px; height: 8px; border-radius: 2px; overflow: hidden; background: rgba(255, 255, 255, .22); transform: skewX(-9deg); } .meter .gauge i { display: block; height: 100%; background: var(--earned); }
-#shopAction { --ic: 40px; left: 0; right: 0; bottom: 0; width: 416px; height: 104px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: calc(var(--ic) / .7); } #shopAction.eq { color: var(--accent); } #shopAction.locked { color: var(--quiet); }
+#shopAction { --ic: 40px; left: 0; right: 0; bottom: 0; width: 416px; height: 104px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: calc(var(--ic) / .699); } #shopAction.eq { color: var(--accent); } #shopAction.locked { color: var(--quiet); }
 /* one size of card on every counter, eight to a page; the three packs stand full height */
 #shopGrid { position: absolute; left: 456px; top: 128px; width: 720px; height: 428px; display: grid; gap: 8px; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 210px; touch-action: pan-y; } #shopGrid.mull { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 548px; }
-.card { --sh: inset 0 0 0 1px rgba(255, 255, 255, .13); position: relative; border-radius: var(--r-cell); overflow: hidden; background: var(--card-dark); --ic: 24px; font-size: calc(var(--ic) / .7); box-shadow: none; }
+.card { --sh: inset 0 0 0 1px rgba(255, 255, 255, .13); position: relative; border-radius: var(--r-cell); overflow: hidden; background: var(--card-dark); --ic: 24px; font-size: calc(var(--ic) / .699); box-shadow: none; }
 .card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--sh); pointer-events: none; }
 .card .thumb { position: absolute; left: 0; top: 0; width: 100%; height: 154px; } .card .tag { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; } .card.poor .tag .n { color: var(--quiet); } .card.equipped .tag { color: var(--accent); }
 .card.sel { --sh: inset 0 0 0 4px var(--world); }
@@ -432,7 +438,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; bo
       <button class="sg" id="homeSet" aria-label="settings"><svg class="ic" viewBox="0 0 27 26" aria-hidden="true"><use href="#g-gear" width="27" height="26"/></svg></button>
     </div>
     <div class="cast" id="homeCast"></div>
-    <div class="where"><div id="metalLogo" data-logo="1" role="img" aria-label="PuttX">PUTT<b>X</b></div><span id="homeAt" aria-label="next hole: its course and par"></span></div>
+    <div class="where"><div id="metalLogo" data-logo="1" role="img" aria-label="PuttX">PUTT<b>X</b></div><div id="homeAt" aria-label="next hole: its course, number and par"></div></div>
     <div class="bar">
       <button class="go goL" id="titleGo" aria-label="play"></button>
       <button class="sg" id="dailyBtn" aria-label="hole of the day"><span class="ct"><svg class="ic" viewBox="0 0 24.2 26" aria-hidden="true"><use href="#g-cal" width="24.2" height="26"/></svg><span id="dailyDay"></span></span><span class="ct streak"><svg class="ic" viewBox="0 0 16.2 26" aria-hidden="true"><use href="#g-flame" width="16.2" height="26"/></svg><span id="dailyStreakN">0</span></span></button>
@@ -443,9 +449,8 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; bo
   </section>
   <section class="scene" id="hole">
     <button class="btn" id="homeBtn" aria-label="map"><svg class="ic" viewBox="0 0 24.2 26" aria-hidden="true"><use href="#g-home" width="24.2" height="26"/></svg></button>
-    <div class="plate" id="hudBug">
-      <span id="hudHole" aria-label="hole"><span id="hudHoleN">1</span></span><span class="fp" id="hudPar" aria-label="par"><svg class="ic" viewBox="0 0 16.05 26" aria-hidden="true"><use href="#g-flag" width="16.05" height="26"/></svg><span id="hudParN">2</span></span>
-      <span id="hudStrokes" aria-label="strokes"><svg class="ic" viewBox="0 0 19.2 26" aria-hidden="true"><use href="#g-putter" width="19.2" height="26"/></svg><span id="hudStrokesN">0</span></span><span class="tk" id="hudPips" aria-hidden="true"></span>
+    <div class="plate" id="hudBug" role="img" aria-label="hole, par and shot">
+      <span class="lab" id="hudHole"><i>HOLE</i><span id="hudHoleN">1</span></span><span class="lab" id="hudPar"><i>PAR</i><span id="hudParN">2</span><span class="tk" id="hudPips"></span></span><span class="lab" id="hudShot"><i>SHOT</i><span id="hudShotN">1</span><span class="tk" id="hudOver"></span></span>
     </div>
     <button class="btn" id="mulliganBtn" aria-label="take the last putt back"><svg class="ic" viewBox="0 0 22.2 26" aria-hidden="true"><use href="#g-rew" width="22.2" height="26"/></svg><span id="mulliganN">5</span></button>
     <div class="plate" id="hudMode" aria-label="mode"><span class="g"></span><span id="hudModeN"></span></div>
@@ -465,20 +470,20 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; bo
       <i class="hair"></i><span id="shotPower">0</span>
     </div>
     <div class="plate" id="pinTag" aria-label="distance to the cup"><svg class="ic" viewBox="0 0 26.2 26" aria-hidden="true"><use href="#g-ruler" width="26.2" height="26"/></svg><span id="pinTagD">0</span><span class="rise"><i class="hair"></i><svg class="ic" viewBox="0 0 18.2 26" aria-hidden="true"><use href="#g-up" width="18.2" height="26"/></svg><span id="pinTagR"></span></span></div>
-    <div class="bar" id="holeBanner" aria-label="hole and par"><span class="sg no"><span id="holeBannerN">1</span><span class="fp"><svg class="ic" viewBox="0 0 16.05 26" aria-hidden="true"><use href="#g-flag" width="16.05" height="26"/></svg><span id="holeBannerPar">3</span></span></span><span class="sg" id="holeBannerMap"></span><span class="sg far"><span class="ct"><svg class="ic" viewBox="0 0 26.2 26" aria-hidden="true"><use href="#g-ruler" width="26.2" height="26"/></svg><span id="holeBannerFar"></span></span><span class="rise" id="holeBannerRise"><svg class="ic" viewBox="0 0 18.2 26" aria-hidden="true"><use href="#g-up" width="18.2" height="26"/></svg><span></span></span></span><span class="sg" id="holeBannerCourse"></span></div>
+    <div class="bar" id="holeBanner" role="img" aria-label="hole and par"><span class="sg ct" id="holeBannerCourse"></span><span class="sg"><span class="lab"><i>HOLE</i><span id="holeBannerN">1</span></span></span><span class="sg"><span class="lab"><i>PAR</i><span id="holeBannerPar">3</span></span></span><span class="sg wide" id="holeBannerMap"></span><span class="sg wide far"><span class="ct"><svg class="ic" viewBox="0 0 26.2 26" aria-hidden="true"><use href="#g-ruler" width="26.2" height="26"/></svg><span id="holeBannerFar"></span></span><span class="rise" id="holeBannerRise"><svg class="ic" viewBox="0 0 18.2 26" aria-hidden="true"><use href="#g-up" width="18.2" height="26"/></svg><span></span></span></span></div>
     <div class="plate pill" id="lostPop" aria-label="lost ball found"><svg class="gold" viewBox="1.6 1.6 28.8 28.8" aria-hidden="true"><circle cx="16" cy="16" r="14.4" fill="url(#gGold)"/><g fill="#7A4C06" fill-opacity=".6"><circle cx="12" cy="10.5" r="1.7"/><circle cx="18.5" cy="9.5" r="1.7"/><circle cx="23.5" cy="14.5" r="1.6"/><circle cx="15.5" cy="16" r="1.8"/><circle cx="21.5" cy="20.5" r="1.7"/><circle cx="8.8" cy="17" r="1.6"/><circle cx="14" cy="22.5" r="1.7"/></g></svg><span>+1</span></div>
     <div class="plate pill" id="replayTag" aria-label="replay"><svg class="ic" viewBox="0 0 22.2 26" aria-hidden="true"><use href="#g-rew" width="22.2" height="26"/></svg><svg class="ic tri" viewBox="0 0 17.35 26" aria-hidden="true"><use href="#g-play" width="17.35" height="26"/></svg></div>
     <button class="btn go" id="updateBtn" aria-label="update"><svg class="ic" viewBox="0 0 18.2 26" aria-hidden="true"><use href="#g-up" width="18.2" height="26"/></svg></button>
     <button class="live" id="partyPass" aria-label="next player"><span class="where" id="partyPassHole"></span><span id="partyPassBall"></span><span class="bar" id="partyPassRow"></span></button>
     <div id="partyDone" aria-label="players' scores">
-      <div class="where"><span id="partyWorld"></span><span id="partyHoleN" aria-label="hole">1</span><span class="fp" aria-label="par"><svg class="ic" viewBox="0 0 16.05 26" aria-hidden="true"><use href="#g-flag" width="16.05" height="26"/></svg><span id="partyParN">2</span></span></div>
+      <div class="where" id="partyWhere"></div>
       <div id="partyRows"></div>
-      <div class="bar" id="partyBar"><button class="sg" id="partyMap" aria-label="map"><svg class="ic" viewBox="0 0 26.2 26" aria-hidden="true"><use href="#g-map" width="26.2" height="26"/></svg></button><button class="go goR next" id="partyNextBtn" aria-label="next hole"></button></div>
+      <div class="bar" id="partyBar"><span class="sg" id="partyOrder" aria-label="who putts first on the next hole"></span><button class="sg" id="partyMap" aria-label="map"><svg class="ic" viewBox="0 0 26.2 26" aria-hidden="true"><use href="#g-map" width="26.2" height="26"/></svg></button><button class="go goR next" id="partyNextBtn" aria-label="next hole"></button></div>
     </div>
     <div id="holeDone" aria-label="hole done">
       <div class="cast" id="doneCast"></div><canvas id="doneFx" width="1200" height="700" aria-hidden="true"></canvas>
-      <div class="where"><span id="doneWorld"></span><span id="doneHoleN" aria-label="hole">1</span><span class="fp" aria-label="par"><svg class="ic" viewBox="0 0 16.05 26" aria-hidden="true"><use href="#g-flag" width="16.05" height="26"/></svg><span id="donePar">2</span></span></div>
-      <span id="doneDiff" aria-label="against par">0</span><div class="stars"><svg class="star" viewBox="1.8 1.6 20.4 20" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1 1-5.2 5 1.3 7.1L12 18l-6.3 3.4L7 14.3l-5.2-5 7.1-1z"/><text x="11.6" y="16"></text></svg><svg class="star" viewBox="1.8 1.6 20.4 20" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1 1-5.2 5 1.3 7.1L12 18l-6.3 3.4L7 14.3l-5.2-5 7.1-1z"/><text x="11.6" y="16"></text></svg><svg class="star" viewBox="1.8 1.6 20.4 20" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1 1-5.2 5 1.3 7.1L12 18l-6.3 3.4L7 14.3l-5.2-5 7.1-1z"/><text x="11.6" y="16"></text></svg></div>
+      <div class="where" id="doneWhere"></div>
+      <span class="vs big" id="doneDiff" role="img" aria-label="against par">E</span><div class="stars"><svg class="star" viewBox="1.8 1.6 20.4 20" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1 1-5.2 5 1.3 7.1L12 18l-6.3 3.4L7 14.3l-5.2-5 7.1-1z"/><text x="11.6" y="16"></text></svg><svg class="star" viewBox="1.8 1.6 20.4 20" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1 1-5.2 5 1.3 7.1L12 18l-6.3 3.4L7 14.3l-5.2-5 7.1-1z"/><text x="11.6" y="16"></text></svg><svg class="star" viewBox="1.8 1.6 20.4 20" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1 1-5.2 5 1.3 7.1L12 18l-6.3 3.4L7 14.3l-5.2-5 7.1-1z"/><text x="11.6" y="16"></text></svg></div>
       <div class="bar">
         <div class="sg" id="doneObj" aria-label="goals"><i class="obj" data-k="0" aria-label="under par"><svg class="ic" viewBox="0 0 24.2 26" aria-hidden="true"><use href="#g-under" width="24.2" height="26"/></svg></i><i class="obj" data-k="1" aria-label="no walls"><svg class="ic" viewBox="0 0 26.2 26" aria-hidden="true"><use href="#g-nowall" width="26.2" height="26"/></svg></i><i class="obj" data-k="2" aria-label="gold ball"><svg class="ic" viewBox="0 0 24.2 26" aria-hidden="true"><use href="#g-ballg" width="24.2" height="26"/></svg></i></div>
         <div class="sg" id="doneAwards"><span class="award" id="doneCoins" aria-label="coins won"><svg class="coin" viewBox="1 1 30 30" aria-hidden="true"><circle cx="16" cy="16" r="14.2" fill="url(#gCoin)" stroke="#A87A1C" stroke-width="1.6"/><circle cx="16" cy="16" r="10.8" fill="none" stroke="#FFE9A8" stroke-opacity=".85" stroke-width="1.6"/></svg><span class="n">+0</span></span><span class="award" id="doneTok" aria-label="token won"><svg class="tok" viewBox="1.6 1.6 28.8 28.8" aria-hidden="true"><circle cx="16" cy="16" r="14.4" fill="url(#gTok)"/><circle cx="16" cy="16" r="11.4" fill="none" stroke="#0D0E10" stroke-opacity=".34" stroke-width="1.4" stroke-dasharray="2.2 2.3"/><path d="M11.4 10v3.7h3.7M12 13.4a5.6 5.6 0 1 1-1.2 4.2" fill="none" stroke="#0D0E10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>+1</span></span></div>
@@ -514,11 +519,11 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; bo
     <div class="plate top"><span class="sg" id="mapBadge" aria-label="course"><span class="g"></span><span id="mapBadgeN">1</span><svg class="ic" viewBox="0 0 23.2 26" aria-hidden="true"><use href="#g-moon" width="23.2" height="26"/></svg></span><span class="sg" id="mapStars" aria-label="stars"></span><span class="sg" id="mapLost" aria-label="lost balls found"><svg class="gold" viewBox="1.6 1.6 28.8 28.8" aria-hidden="true"><circle cx="16" cy="16" r="14.4" fill="url(#gGold)"/><g fill="#7A4C06" fill-opacity=".6"><circle cx="12" cy="10.5" r="1.7"/><circle cx="18.5" cy="9.5" r="1.7"/><circle cx="23.5" cy="14.5" r="1.6"/><circle cx="15.5" cy="16" r="1.8"/><circle cx="21.5" cy="20.5" r="1.7"/><circle cx="8.8" cy="17" r="1.6"/><circle cx="14" cy="22.5" r="1.7"/></g></svg><span id="mapLostN">0</span></span></div>
     <div class="plate topR"><button class="sg" id="practiceBtn" aria-label="practice"><svg class="ic" viewBox="0 0 25.2 26" aria-hidden="true"><use href="#g-target" width="25.2" height="26"/></svg></button><button class="sg" id="partyBtn" aria-label="players"><svg class="ic" viewBox="0 0 26.2 26" aria-hidden="true"><use href="#g-users" width="26.2" height="26"/></svg><span class="cnt">1</span></button></div>
     <div id="holePath"></div>
-    <div class="bar" id="mapBar"><div class="sg" id="mapSum" aria-label="strokes, and against par"><svg class="ic" viewBox="0 0 19.2 26" aria-hidden="true"><use href="#g-putter" width="19.2" height="26"/></svg><span id="mapSumN">0</span><span id="mapSumDiff"></span></div><div class="sg run"><span class="tk" id="mapRun" aria-hidden="true"></span></div><button class="go goR tee" id="teeBtn" aria-label="tee off"></button></div>
+    <div class="bar" id="mapBar"><div class="sg" id="mapSum" aria-label="strokes, and against par"></div><div class="sg run"><span class="tk" id="mapRun" aria-hidden="true"></span></div><button class="go goR tee" id="teeBtn" aria-label="tee off"></button></div>
   </section>
   <section class="scene panel" id="card">
     <div id="cardPanel">
-      <div id="cardSum"><span id="cardTotal" aria-label="strokes">0</span><span id="cardDiff" aria-label="against par">0</span><span id="cardRanks"></span><span class="rt"><span><span class="g" id="cardBadge"></span><span id="cardBadgeN"></span></span><span id="cardStars" aria-label="stars"></span></span></div>
+      <div id="cardSum"><span class="lab"><i>TOT</i><span id="cardTotal">0</span></span><span id="cardDiff"></span><span id="cardStars" aria-label="stars"></span><span id="cardRanks"></span></div>
       <div id="cardRow"></div>
       <div class="bar">
         <div class="sg" id="cardFeats"></div><div class="sg" id="cardCount" aria-label="players"></div>

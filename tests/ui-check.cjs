@@ -87,7 +87,7 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   /* the number and the character stand on the ground under the flag, either side of it; their pictures are taken once, and then nothing at all is drawn */
   await page.evaluate(() => { window.settleCast = () => { let n = 0; for (; n < 60 && (castDue(0) || castDue(1)); n++) { castRest = castSlow = 0; castTake(0); } for (let i = 0; i < 90; i++) castFrame(1 / 30); return n; }; });
   const crew = await page.evaluate(() => { const real = castArt, r = renderer.render, out = {}, box = a => { const s = stage.getBoundingClientRect(), b = a.el.getBoundingClientRect(); return [(b.left - s.left) / stageScale, (b.top - s.top) / stageScale, (b.right - s.left) / stageScale, (b.bottom - s.top) / stageScale]; }; let taken = 0, drawn = 0; castArt = o => { taken++; return real(o); };
-    castPics.clear(); showTitle(); settle(); settleCast(); out.first = taken; const [num, who] = cast, a = box(num), b = box(who);
+    castPics.clear(); showTitle(); settle(); settleCast(); out.first = taken; out.poses = new Set(cast.flatMap(a => a.needs.flat())).size; const [num, who] = cast, a = box(num), b = box(who);
     out.text = num.text + '/' + carryOn().split('-')[1]; out.w = [num.w, who.w, castOf(carryOn().split('-')[0])].join(); out.sides = Math.abs((600 - num.x) - (who.x - 600)) < 1; out.feet = Math.abs(a[3] - b[3]) < 1 && a[3] < 572 - 8 && Math.min(a[1], b[1]) > 112 + 8;
     out.seen = cast.every(a => [...a.el.children].every(c => c.width > 100 && Number(c.style.opacity) > 0.5)); out.ground = Math.abs(num.y - BIG.y) < 1;
     showWorlds(); showTitle(); settleCast(); out.kept = taken === out.first || taken - out.first;
@@ -95,7 +95,7 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
     const me = cast[1], where = currentScene; me.el.click(); out.hop = me.hop === me.t && sfxLog[sfxLog.length - 1] === 'hop' && currentScene === where; castFrame(0.3); out.up = /translateY\(-[1-9]/.test(me.el.lastChild.style.transform); out.big = Math.min(me.wide, me.tall) >= 88;
     const at = taken; goHole(playable()[0] + '-1'); play.intro = null; for (let i = 0; i < 30; i++) stepFrame(now += 16); out.hole = cast.length === 0 && taken === at; castArt = real; showTitle(); return out; });
   check('home: the number and the world\'s character stand on one ground line either side of the flag, clear of the bar and the top row', crew.sides && crew.feet && crew.ground && crew.seen && crew.text.split('/')[0] === crew.text.split('/')[1] && new Set(crew.w.split(',')).size === 1, JSON.stringify(crew));
-  check('their pictures are taken once and kept, never on a hole, and at rest nothing is drawn in 3D', crew.first === 9 && crew.kept === true && crew.drawn === 0 && crew.hole, JSON.stringify(crew));
+  check('their pictures are taken once and kept, never on a hole, and at rest nothing is drawn in 3D', crew.first === crew.poses && crew.poses > 2 && crew.kept === true && crew.drawn === 0 && crew.hole, JSON.stringify(crew));
   check('the character hops at a touch, and does nothing else', crew.hop && crew.up && crew.big, JSON.stringify(crew));
   /* with a save, play goes straight on: the next hole for one, the course from its first tee for a party */
   const on = await page.evaluate(() => { const keep = JSON.stringify(progress), f = playable()[0], out = {};
@@ -210,9 +210,9 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   });
   check('HUD: 88 px targets, nothing overlaps in either hand', plates.small.length === 0 && plates.over.length === 0, JSON.stringify(plates));
   check('HUD: the pad keeps its size and changes sides with the hand; the top bar stays', plates.R.pad.join() === '1056,316,120,360' && plates.L.pad.join() === '24,316,120,360' && plates.R.bug.join() === '128,24,264,88' && plates.L.bug.join() === plates.R.bug.join() && plates.R.aim[0] === 24 && plates.L.aim[0] === 1000, JSON.stringify(plates));
-  const pips = await page.evaluate(() => { const was = play.round.strokes, par = play.hole.par, at = n => { play.round.strokes = n; updateHud(); return [hudPips.children.length, hudPips.querySelectorAll('.on').length, hudPips.classList.contains('over')].join('/'); };
-    const out = [at(0), at(1), at(par), at(par + 1)]; play.round.strokes = was; updateHud(); return { out, want: [`${par}/0/false`, `${par}/1/false`, `${par}/${par}/false`, `${par}/${par}/true`] }; });
-  check('a pip per stroke of par fills as you play, and all turn past it', pips.out.join() === pips.want.join(), JSON.stringify(pips));
+  const pips = await page.evaluate(() => { const was = play.round.strokes, par = play.hole.par, at = n => { play.round.strokes = n; updateHud(); return [hudPips.children.length, hudPips.querySelectorAll('.on').length, hudOver.querySelectorAll('.on').length, hudShotN.textContent].join('/'); };
+    const out = [at(0), at(1), at(par), at(par + 1)]; play.round.strokes = was; updateHud(); return { out, want: [`${par}/0/0/1`, `${par}/1/0/2`, `${par}/${par}/0/${par + 1}`, `${par}/${par}/1/${Math.min(par + 2, par * 2)}`] }; });
+  check('a pip per stroke of par fills as you play, and one more is outlined for each past it', pips.out.join() === pips.want.join(), JSON.stringify(pips));
   const intro = await page.evaluate(() => { goHole(play.key); const s = stage.getBoundingClientRect(), r = holeBanner.getBoundingClientRect(), h = play.hole;
     const out = { top: (r.top - s.top) / stageScale, shown: getComputedStyle(holeBanner).visibility, far: holeBannerFar.textContent, want: Math.hypot(h.cup[0] - h.tee[0], h.cup[1] - h.tee[1]).toFixed(1), dark: holeBannerMap.innerHTML.includes(NIGHT.felt), emblem: !!holeBannerCourse.querySelector('.ic use[href="#g-w' + worldOf(Number(play.key.split('-')[0])) + '"]'), pad: getComputedStyle(swingPad).visibility };
     skipIntro(); return out; });
@@ -233,11 +233,11 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
     return page.evaluate(() => { while (castDue(0)) { castRest = 0; castTake(0); } for (const a of document.getAnimations()) { try { a.finish(); } catch (e) {} } let hops = 0; for (let i = 0; i < 60; i++) { castFrame(1 / 30); hops += /translateY\(-[1-9]/.test(cast[cast.length - 1].el.lastChild.style.transform); }
       const box = e => { const s = stage.getBoundingClientRect(), r = e.getBoundingClientRect(); return [r.left - s.left, r.top - s.top, r.right - s.left, r.bottom - s.top].map(v => v / stageScale); }, h = play.hole, d = play.round.score - h.par, [num, ...who] = cast, me = who[who.length - 1], a = box(num.el);
       const free = [doneMap, doneRetry, doneNext].every(b => { const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
-      return { d, pic: homeView.classList.contains('on') && homeKey === homeOf(h.key.split('-')[0]), num: num.text === String(play.round.score) && num.x < 600, crowd: who.length, right: who.every(a => a.x > 600), mood: me.mood, last: me.el.lastChild.dataset.k.split('|')[1], hops, feet: Math.abs(num.y - me.y) <= 2,
+      return { d, par: h.par, pic: homeView.classList.contains('on') && homeKey === homeOf(h.key.split('-')[0]), num: num.text === String(play.round.score) && num.x < 600, crowd: who.length, right: who.every(a => a.x > 600), mood: me.mood, last: me.el.lastChild.dataset.k.split('|')[1], hops, feet: Math.abs(num.y - me.y) <= 2,
         clear: a[3] + 8 <= box(holeDone.querySelector('.bar'))[1] && a[1] - 8 >= box(holeDone.querySelector('.where'))[3] && (!doneDiff.getClientRects().length || a[0] - 8 >= box(doneDiff)[2]), stars: Math.abs((box(holeDone.querySelector('.stars'))[0] + box(holeDone.querySelector('.stars'))[2]) / 2 - me.x) < 1,
-        sheet: getComputedStyle(holeDone).backgroundColor + getComputedStyle(holeDone).boxShadow, hole: doneHoleN.textContent, diff: doneDiff.textContent, want: rel(d), chip: doneDiff.getClientRects().length > 0, next: !!doneNext.querySelector('.lay') && doneNext.textContent.trim(), free, paper: !!paper, mute: getComputedStyle(doneFx).pointerEvents }; }); };
+        sheet: getComputedStyle(holeDone).backgroundColor + getComputedStyle(holeDone).boxShadow, hole: [...doneWhere.querySelectorAll('.lab')].map(e => e.textContent).join(), diff: doneDiff.textContent, want: rel(d), chip: doneDiff.getClientRects().length > 0, next: !!doneNext.querySelector('.lay') && doneNext.textContent.trim(), free, paper: !!paper, mute: getComputedStyle(doneFx).pointerEvents }; }); };
   const dock = await pose();
-  check('the result stands in the course\'s picture with no sheet: the strokes left of the flag, clear of the bar, the top row and the chip, signed against par, the next hole drawn', dock.sheet === 'rgba(0, 0, 0, 0)none' && dock.pic && dock.num && dock.right && dock.feet && dock.clear && dock.stars && dock.hole === '1' && dock.diff === dock.want && dock.next === '2', JSON.stringify(dock));
+  check('the result stands in the course\'s picture with no sheet: the strokes left of the flag, clear of the bar, the top row and the chip, signed against par, the next hole drawn', dock.sheet === 'rgba(0, 0, 0, 0)none' && dock.pic && dock.num && dock.right && dock.feet && dock.clear && dock.stars && dock.hole === 'HOLE1,PAR' + dock.par && dock.diff === dock.want && dock.next === 'HOLE2', JSON.stringify(dock));
   check('home, again and next stand in one row, next the last', row[0][2] === row[1][2] && row[1][2] === row[2][2] && row[0][1] <= row[1][0] && row[1][1] <= row[2][0], JSON.stringify(row));
   const need = await page.evaluate(() => { const h = play.hole, was = play.round.score, keep = JSON.stringify(progress), out = [];
     for (const s of [h.par - 1, h.par, h.par + 1]) { play.round.score = s; finishHole(true); out.push([...holeDone.querySelectorAll('.star')].map(e => (e.classList.contains('on') ? '*' : e.classList.contains('next') ? e.textContent.trim() : '-')).join('')); }
@@ -245,15 +245,15 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   /* three leap with confetti under par, one waves at par, one slumps over it; the confetti never comes over a control */
   const moods = []; for (const by of [-1, 0, 1]) { await page.evaluate(by => { const keep = JSON.stringify(progress), was = play.round.score; play.round.score = play.hole.par + by; finishHole(true); progress = JSON.parse(keep); saveProgress(); play.round.was = was; }, by); moods.push(await pose()); }
   await page.evaluate(() => { const keep = JSON.stringify(progress); play.round.score = play.round.was; finishHole(true); progress = JSON.parse(keep); saveProgress(); });
-  check('three leap and confetti flies under par, one stands by at par, one slumps over it', moods.map(m => [m.crowd, m.mood, m.last, m.paper, m.hops > 10, m.chip].join()).join(' ') === '3,yay,' + moods[0].last + ',true,true,true 1,idle,' + moods[1].last + ',false,' + (moods[1].hops > 10) + ',false 1,aww,aww,false,' + (moods[2].hops > 10) + ',true' && /yay|hop/.test(moods[0].last) && /idle|blink|wave/.test(moods[1].last) && moods.every(m => m.num && m.clear && m.feet), JSON.stringify(moods));
+  check('three leap and confetti flies under par, one stands by at par, one slumps over it', moods.map(m => [m.crowd, m.mood, m.last, m.paper, m.hops > 10, m.chip].join()).join(' ') === '3,yay,' + moods[0].last + ',true,true,true 1,idle,' + moods[1].last + ',false,' + (moods[1].hops > 10) + ',true 1,aww,aww,false,' + (moods[2].hops > 10) + ',true' && /yay|hop/.test(moods[0].last) && /idle|blink|wave/.test(moods[1].last) && moods.every(m => m.num && m.clear && m.feet), JSON.stringify(moods));
   check('nothing on the result covers a control', moods.every(m => m.free && m.mute === 'none'));
   check('the next star carries the strokes it takes', need.out.join() === need.want.join(), JSON.stringify(need));
   check('result card: no numeral under 20 stage px', (await smallText()).length === 0, (await smallText()).join());
   await tap(page, 'doneNext');
   check('next goes to hole 2', await page.evaluate(f => play.key === f + '-2' && currentScene === 'hole', first));
   await page.evaluate(() => { loopPaused = false; showMap(playable()[0]); });
-  const m2 = await page.evaluate(() => { const n = holePath.querySelectorAll('.node')[0]; return { stars: n.querySelectorAll('.star.on').length, best: n.querySelector('.best').textContent, open2: !holePath.querySelectorAll('.node')[1].classList.contains('locked'), next: holePath.querySelectorAll('.node')[1].classList.contains('next'), tee: teeBtn.textContent }; });
-  check('map shows hole 1 stars and best, hole 2 open', m2.stars >= 2 && m2.best === '1' && m2.open2 && m2.next && m2.tee.startsWith('2'), JSON.stringify(m2));
+  const m2 = await page.evaluate(() => { const n = holePath.querySelectorAll('.node')[0]; return { stars: n.querySelectorAll('.star.on').length, best: n.querySelector('.mk').textContent, open2: !holePath.querySelectorAll('.node')[1].classList.contains('locked'), next: holePath.querySelectorAll('.node')[1].classList.contains('next'), tee: teeBtn.textContent }; });
+  check('map shows hole 1 stars and best, hole 2 open', m2.stars >= 2 && m2.best === '1' && m2.open2 && m2.next && m2.tee === 'HOLE2', JSON.stringify(m2));
 
   /* the card after the course's last hole */
   const card = await page.evaluate(`(() => {
@@ -295,7 +295,7 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   /* the figures' font is in the page itself, carries every character a screen can show, and columns of numbers line up */
   const face = await page.evaluate(async () => { await document.fonts.load('40px Figures', '0'); const f = [...document.fonts].filter(x => x.family === 'Figures'), rule = [...document.styleSheets[0].cssRules].find(r => r instanceof CSSFontFaceRule).cssText;
     const x = document.createElement('canvas').getContext('2d'), wide = (font, c) => { x.font = '80px ' + font; return x.measureText(c).width; };
-    const none = [...'0123456789+\u2212\u00b1\u221e.,PUTX'].filter(c => wide('Figures, monospace', c) === wide('monospace', c) && wide('Figures, serif', c) === wide('serif', c));
+    const none = [...'0123456789+\u2212\u221e.,AEFHILNOPRSTUX'].filter(c => wide('Figures, monospace', c) === wide('monospace', c) && wide('Figures, serif', c) === wide('serif', c));
     showCard(playable()[0]); return { loaded: f.length === 1 && f[0].status === 'loaded', inlined: /url\("?data:font\/woff2;base64,/.test(rule), none, tnum: getComputedStyle(cardRow.querySelector('.sc.hd')).fontFeatureSettings, used: getComputedStyle(teeBtn).fontFamily === getComputedStyle(stage).fontFamily }; });
   check('one face for every figure, buttons included, inlined in the page and set in even columns', base.face === 'Figures' && face.loaded && face.inlined && face.none.length === 0 && face.used && /tnum/.test(face.tnum), JSON.stringify([base.face, face]));
   check('the keyboard\'s focus wears a ring of the accent over a dark one', base.on === 'BUTTON' && base.ring === 'solid 3px ' + base.accent && base.gap === '3px' && base.dark, JSON.stringify(base));
@@ -328,8 +328,8 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
     box.remove();
     return out;
   });
-  check('scores against par read \u00b10, +2 and a true minus', kit.rel === '\u22123,\u00b10,+2', kit.rel);
-  check('score marks: plain at par, under, two under, over, two over, and an ace', kit.marks === 'mk:3,mk b:2,mk e:3,mk o:4,mk d:6,mk a:1,mk a:1', kit.marks);
+  check('scores against par read E, +2 and a true minus', kit.rel === '\u22123,E,+2', kit.rel);
+  check('score marks: plain at par, under, two under, over, two over, and an ace', kit.marks === 'mk:3,mk b:2,mk e:3,mk o:4,mk d:6,mk b a:1,mk e a:1', kit.marks);
   check('thousands part with a comma', kit.num === '1,240|27', kit.num);
   check('every glyph used is in the sprite, with an emblem for every world', kit.missing.length === 0 && kit.emblems.length === 0 && kit.empty.length === 0, JSON.stringify(kit));
   check('a glyph\'s box is its ink across, so centring the box centres the drawing', kit.snug.length === 0, kit.snug.join());
@@ -337,14 +337,14 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   check('hole drawings take a palette, for glass and for the accent', kit.maps);
   check('star, coin, gold ball and token stand as tall as their row\'s icons', kit.drawn.every(n => n === 30), kit.drawn.join());
 
-  /* a world's tint colours the X of the wordmark, the chosen card's outline and the under-par chips; buttons and stars keep the accent */
+  /* a world's tint colours the X of the wordmark, the chosen card's outline; buttons and stars keep the accent, and under par is the scoreboard's red in every world */
   const tint = await page.evaluate(() => { const keep = JSON.stringify(progress), was = Object.assign({}, WORLD_TINT), T = 'rgb(18, 52, 86)', c = playable()[0], out = {}, bg = e => getComputedStyle(e).backgroundColor;
     for (const k in WORLD_TINT) delete WORLD_TINT[k]; WORLD_TINT[worldOf(c)] = '#123456'; for (const h of WORLDS[c].holes.slice(0, 3)) progress.holes[h.key] = { best: 1, stars: 3 };
     showTitle(); out.x = getComputedStyle(metalLogo.querySelector('b')).color === T && bg(titleGo) !== T;
     showWorld(worldOf(c)); const now = worldNodes.querySelector('.now'); out.ring = getComputedStyle(now).boxShadow.includes(T) && bg(now.querySelector('.play')) !== T && getComputedStyle(now.querySelector('.star')).fill !== T;
-    goHole(c + '-1'); doneDiff.className = 'under'; out.chip = bg(doneDiff) === T; showMap(BONUS); goHole(BONUS + '-1'); out.extra = bg(doneDiff) !== T;
+    goHole(c + '-1'); doneDiff.className = 'vs big under'; out.chip = getComputedStyle(doneDiff, '::before').backgroundColor === 'rgb(200, 16, 46)';
     for (const k in WORLD_TINT) delete WORLD_TINT[k]; Object.assign(WORLD_TINT, was); progress = JSON.parse(keep); saveProgress(); showMap(c); return out; });
-  check('a world tints the wordmark\'s X, the chosen outline and the under-par chip, and nothing you press', tint.x && tint.ring && tint.chip && tint.extra, JSON.stringify(tint));
+  check('a world tints the wordmark\'s X and the chosen outline, and nothing you press; under par is red in all of them', tint.x && tint.ring && tint.chip, JSON.stringify(tint));
 
   /* arriving at the last hole without the earlier records (?hole=, or a gapped save) must not dead-end */
   const lastKey = await page.evaluate(() => { const hs = WORLDS[playable()[0]].holes; return hs[hs.length - 1].key; });
