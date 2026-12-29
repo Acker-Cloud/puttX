@@ -131,6 +131,9 @@ final class AppModel {
     var practice = false
     /// the party on this device, if one is playing
     var party: Party?
+    /// two or more chosen in the options: starting a course tees off a party
+    var isParty: Bool { progress.players > 1 }
+    func setPlayers(_ n: Int) { progress.players = min(4, max(1, n)); save() }
     func startParty(_ n: Int, course c: Int) {
         party = Party(n: n, course: c)
         go(.hole("\(c)-1"))

@@ -81,24 +81,60 @@ public enum Terrain {
         hypot(x - h.cup.x, z - h.cup.z) >= COLLAR_R && h.data.tubes.allSatisfy { hypot(x - $0.a.x, z - $0.a.z) >= Sim.TUBE_R * 0.9 }
     }
 
-    /// a grid over the hole's bounding box keeping cells whose centre passes `keep`; heights follow groundH
-    public static func grid(_ h: Hole, lift: Double = 0, shade: ((Double, Double) -> Double)? = nil, keep: (Double, Double) -> Bool) -> MeshData {
+    /// a grid over the hole's bounding box keeping cells whose centre passes `keep`; heights follow
+    /// groundH. With `cut`, a cell the edge of `keep` runs through is cut along it, so the edge has no stairs
+    public static func grid(_ h: Hole, lift: Double = 0, shade: ((Double, Double) -> Double)? = nil, cut: Bool = false, keep: (Double, Double) -> Bool) -> MeshData {
         let B = bounds(h), C = (B.x1 - B.x0) * (B.z1 - B.z0) > 60 ? 0.07 : 0.05
         let nx = Int(((B.x1 - B.x0) / C).rounded(.up)), nz = Int(((B.z1 - B.z0) / C).rounded(.up))
         var m = MeshData()
         if shade != nil { m.shade = [] }
         let e = 0.02
-        for j in 0...nz { for i in 0...nx {
-            let x = B.x0 + Double(i) * C, z = B.z0 + Double(j) * C
-            m.positions += [Float(x), Float(h.groundH(x, z) + lift), Float(z)]
+        func put(_ x: Double, _ y: Double, _ z: Double) {
+            m.positions += [Float(x), Float(y), Float(z)]
             m.uvs += [Float(x * 1.5), Float(z * 1.5)]
             if let shade { m.shade!.append(Float(shade(x, z))) }
             // normals from the ground's own shape (central differences): no seams where the grid is cut
             let gx = h.groundH(x - e, z) - h.groundH(x + e, z), gz = h.groundH(x, z - e) - h.groundH(x, z + e)
             let l = (gx * gx + 4 * e * e + gz * gz).squareRoot()
             m.normals += [Float(gx / l), Float(2 * e / l), Float(gz / l)]
+        }
+        for j in 0...nz { for i in 0...nx {
+            let x = B.x0 + Double(i) * C, z = B.z0 + Double(j) * C
+            put(x, h.groundH(x, z) + lift, z)
         } }
+        /// src/game.js cutCell: 4 x 4 finer cells, each cut where the edge crosses its sides, their heights in
+        /// the cell's own two triangles as the turf's under them. False when the cell is all in or all out
+        let walk = [(0.0, 0.0), (0.0, 1.0), (1.0, 1.0), (1.0, 0.0)]
+        func cutCell(_ x0: Double, _ z0: Double) -> Bool {
+            func at(_ u: Double, _ v: Double) -> Bool { keep(x0 + u * C, z0 + v * C) }
+            var some = false, all = true
+            for q in 0..<9 { if at(Double(q % 3) / 2, Double(q / 3) / 2) { some = true } else { all = false } }
+            if some == all { return false }
+            func y(_ i: Double, _ j: Double) -> Double { h.groundH(B.x0 + i * C, B.z0 + j * C) + lift }
+            let ci = ((x0 - B.x0) / C).rounded(), cj = ((z0 - B.z0) / C).rounded()
+            let ya = y(ci, cj), yb = y(ci + 1, cj), yc = y(ci, cj + 1), yd = y(ci + 1, cj + 1)
+            func lay(_ p: (Double, Double)) {
+                let (u, v) = p
+                put(x0 + u * C, u + v <= 1 ? ya + (yb - ya) * u + (yc - ya) * v : yd + (yc - yd) * (1 - u) + (yb - yd) * (1 - v), z0 + v * C)
+            }
+            for j in 0..<4 { for i in 0..<4 {
+                let c = walk.map { ((Double(i) + $0.0) / 4, (Double(j) + $0.1) / 4) }, on = c.map { at($0.0, $0.1) }, first = UInt32(m.vertexCount)
+                for k in 0..<4 {
+                    let n = (k + 1) % 4
+                    if on[k] { lay(c[k]) }
+                    if on[k] == on[n] { continue }
+                    var a = on[k] ? c[k] : c[n], b = on[k] ? c[n] : c[k]
+                    for _ in 0..<8 { let mid = ((a.0 + b.0) / 2, (a.1 + b.1) / 2); if at(mid.0, mid.1) { a = mid } else { b = mid } }
+                    lay(a)
+                }
+                let count = UInt32(m.vertexCount) - first
+                if on.allSatisfy({ $0 }) { m.indices += [first, first + 1, first + 3, first + 3, first + 1, first + 2] }
+                else if count > 2 { for k in 2..<count { m.indices += [first, first + k - 1, first + k] } }
+            } }
+            return true
+        }
         for j in 0..<nz { for i in 0..<nx {
+            if cut && cutCell(B.x0 + Double(i) * C, B.z0 + Double(j) * C) { continue }
             if !keep(B.x0 + (Double(i) + 0.5) * C, B.z0 + (Double(j) + 0.5) * C) { continue }
             let a = UInt32(j * (nx + 1) + i), b = a + 1, c = a + UInt32(nx + 1), d = c + 1
             m.indices += [a, c, b, b, c, d]
@@ -141,7 +177,7 @@ public enum Terrain {
     /// zone i (in the hole's order), lifted as the web lifts it (water 2 mm, the rest 4 mm)
     public static func zone(_ h: Hole, _ i: Int) -> MeshData {
         let zn = h.data.zones[i], lift = zn.surf == .water ? 0.002 : 0.004
-        return grid(h, lift: lift) { x, z in
+        return grid(h, lift: lift, cut: true) { x, z in
             // the first zone containing the point is the one it belongs to, as zoneAt decides
             h.data.zones.firstIndex { $0.poly.contains(x, z) } == i && h.onFloor(x, z) && offCup(h, x, z)
         }

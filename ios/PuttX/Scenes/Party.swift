@@ -1,6 +1,7 @@
 // Pass and play (src/game.js party): two to four players share one device on a course. Each takes
 // the hole in turn with their own coloured ball; the lowest score on a hole putts first on the next
 // (ties keep the order); each hole ends on a scoreboard with a crown for its best and running totals.
+// How many play is chosen in the options and kept in the save (PlayerProgress.players).
 // Nothing is saved: no stars, coins or tokens, like practice.
 import SwiftUI
 import PuttXCore
@@ -18,6 +19,15 @@ struct Party: Equatable {
     init(n: Int, course: Int) { self.n = n; self.course = course; order = Array(0..<n) }
     var player: Int { order[turn] }
     func total(_ p: Int) -> Int { scores.values.reduce(0) { $0 + ($1[p] ?? 0) } }
+    /// where a player stands: tied players share a rank and the next one is skipped
+    func rank(_ p: Int) -> Int { 1 + (0..<n).filter { total($0) < total(p) }.count }
+    /// a winner alone; nil when first place is shared
+    var winner: Int? { let first = (0..<n).filter { rank($0) == 1 }; return first.count == 1 ? first[0] : nil }
+    /// alone with a hole's best score: a tie is nobody's
+    func won(_ key: String, _ p: Int) -> Bool {
+        guard let sc = scores[key], let mine = sc[p] else { return false }
+        return sc.allSatisfy { $0.key == p || $0.value > mine }
+    }
 
     /// a player finished the hole: the next one, or the hole's board (and the honour for the next)
     mutating func finish(_ key: String, score: Int) {
@@ -35,7 +45,7 @@ struct PartyBall: View {
     let p: Int
     var size: CGFloat
     var body: some View {
-        Text("\(p + 1)").font(.system(size: size * 0.48, weight: .heavy, design: .rounded)).foregroundStyle(Toy.inkStrong)
+        Text("\(p + 1)").font(.system(size: size * 0.48, weight: .heavy, design: .rounded)).foregroundStyle(Toy.inkDark)
             .frame(width: size, height: size)
             .background(Circle().fill(Color(hex: Party.balls[p])))
             .overlay(Circle().fill(.black.opacity(0.12)).mask(Circle().strokeBorder(lineWidth: size * 0.1).offset(x: -size * 0.06, y: -size * 0.08)))
@@ -44,31 +54,52 @@ struct PartyBall: View {
     }
 }
 
-/// how many players: three panels of balls
-struct PartyPick: View {
+/// the count badge on whatever opens the options (src/shell.html .cnt)
+struct PlayerCount: ViewModifier {
+    @Environment(\.stage) private var st
+    let n: Int
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .bottomTrailing) {
+            Text("\(n)").font(Toy.font(24, st)).foregroundStyle(Toy.inkDark)
+                .frame(width: st.s(38), height: st.s(38))
+                .background(Circle().fill(Toy.yellow)).overlay(Circle().strokeBorder(Toy.yellowLine, lineWidth: st.s(3)))
+                .offset(x: st.s(10), y: st.s(10))
+                .allowsHitTesting(false).accessibilityHidden(true)
+        }
+    }
+}
+
+/// the three balls with the count: shows how many are playing and opens the options
+struct PlayersButton: View {
+    @Environment(\.stage) private var st
+    let n: Int
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) { PartyGlyph().frame(width: st.s(64), height: st.s(64)) }
+            .buttonStyle(ToyButtonStyle()).modifier(PlayerCount(n: n))
+            .accessibilityLabel(n == 1 ? "1 player" : "\(n) players")
+    }
+}
+
+/// the options' first row: one to four players
+struct PlayersSegment: View {
     @Environment(AppModel.self) private var app
     @Environment(\.stage) private var st
-    let course: Int
-    let close: () -> Void
     var body: some View {
-        ZStack {
-            Toy.scrim.ignoresSafeArea().onTapGesture(perform: close)
-            HStack(spacing: st.s(40)) {
-                ForEach(2...4, id: \.self) { n in
-                    Button { app.startParty(n, course: course) } label: {
-                        LazyVGrid(columns: [GridItem(.fixed(st.s(64))), GridItem(.fixed(st.s(64)))], spacing: st.s(8)) {
-                            ForEach(0..<n, id: \.self) { PartyBall(p: $0, size: st.s(64)) }
+        HStack(spacing: st.s(14)) {
+            ForEach(1...4, id: \.self) { n in
+                let on = app.progress.players == n
+                Button { app.setPlayers(n) } label: {
+                    VStack(spacing: st.s(2)) {
+                        Text("\(n)").font(Toy.font(46, st)).foregroundStyle(on ? Toy.inkDark : Toy.inkStrong)
+                        HStack(spacing: st.s(4)) {
+                            ForEach(0..<n, id: \.self) { Circle().fill(Color(hex: Party.balls[$0])).overlay(Circle().strokeBorder(.black.opacity(0.45), lineWidth: st.s(2))).frame(width: st.s(18), height: st.s(18)) }
                         }
-                        .frame(width: st.s(196 - 36), height: st.s(196 - 36))
                     }
-                    .buttonStyle(ToyButtonStyle())
-                    .accessibilityLabel(["two", "three", "four"][n - 2] + " players")
                 }
+                .buttonStyle(ToyButtonStyle(kind: on ? .yellow : .plain, size: CGSize(width: 118, height: 104)))
+                .accessibilityLabel(n == 1 ? "1 player" : "\(n) players").accessibilityAddTraits(on ? .isSelected : [])
             }
-            .padding(st.s(60))
-            .toyCard(st, radius: Toy.rXl)
-            .overlay(alignment: .topTrailing) { IconButton(symbol: "xmark", label: "close", action: close).offset(x: st.s(30), y: -st.s(30)) }
-            .popIn()
         }
     }
 }
@@ -80,16 +111,45 @@ struct PartyOverlay: View {
     let key: String
     var body: some View {
         if let party = app.party {
-            if let p = party.passing {
+            if party.passing != nil {
+                // the device changes hands, so this waits for a tap: who has putted (and their score), who is up, who waits
+                let sc = party.scores[key] ?? [:]
                 ZStack {
                     Toy.scrim.ignoresSafeArea()
-                    PartyBall(p: p, size: st.s(150)).popIn()
+                    VStack(spacing: st.s(22)) {
+                        HStack(spacing: st.s(30)) {
+                            ForEach(Array(party.order.enumerated()), id: \.element) { i, p in
+                                if i == party.turn {
+                                    PartyBall(p: p, size: st.s(150))
+                                        .overlay(Circle().strokeBorder(Toy.yellow, lineWidth: st.s(8)))
+                                        .shadow(color: Toy.yellow.opacity(0.55), radius: st.s(17))
+                                } else {
+                                    VStack(spacing: st.s(10)) {
+                                        PartyBall(p: p, size: st.s(84)).opacity(i < party.turn ? 1 : 0.55)
+                                        Group {
+                                            if i < party.turn { Text("\(sc[p] ?? 0)").font(Toy.font(48, st)).foregroundStyle(Toy.inkStrong) }
+                                            else { Image(systemName: "ellipsis").font(.system(size: st.s(36), weight: .black)).foregroundStyle(Toy.inkSoft) }
+                                        }
+                                        .frame(height: st.s(48))
+                                    }
+                                }
+                            }
+                        }
+                        Image(systemName: "play.fill").font(.system(size: st.s(40), weight: .black)).foregroundStyle(.white)
+                            .frame(width: st.s(184), height: st.s(88))
+                            .background(RoundedRectangle(cornerRadius: st.s(Toy.rLg), style: .continuous).fill(ToyKind.go.fill))
+                            .overlay(RoundedRectangle(cornerRadius: st.s(Toy.rLg), style: .continuous).strokeBorder(ToyKind.go.rim, lineWidth: st.s(4)))
+                    }
+                    .padding(.horizontal, st.s(44)).padding(.vertical, st.s(32))
+                    .toyCard(st, radius: Toy.rXl)
+                    .popIn()
                 }
                 .contentShape(Rectangle())
-                .onTapGesture { app.partyGo() }
+                .onTapGesture { SFX.tap(); app.partyGo() }
                 .onAppear { SFX.tap() }
-                .task { try? await Task.sleep(for: .seconds(1.6)); app.partyGo() }
-                .accessibilityAddTraits(.isButton).accessibilityLabel("next player")
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isButton).accessibilityLabel("player \(party.player + 1) is up")
+                .accessibilityAction { app.partyGo() }
             } else if party.board == key, let sc = party.scores[key] {
                 let best = sc.values.min() ?? 0
                 ZStack {
@@ -129,34 +189,46 @@ struct PartyCard: View {
     @Environment(\.stage) private var st
     let party: Party
     var body: some View {
-        let holes = app.catalog.holes(course: party.course), best = (0..<party.n).map(party.total).min() ?? 0
+        let holes = app.catalog.holes(course: party.course)
         ZStack {
             SkyBackground(colors: app.look(party.course).skyColors)
             VStack(spacing: st.s(12)) {
                 // the web's party scorecard: each nine with a row per player, each row labelled by ball
                 ForEach(Array(stride(from: 0, to: holes.count, by: 9)), id: \.self) { k in nine(Array(holes[k..<min(k + 9, holes.count)]), from: k) }
-                HStack(spacing: st.s(22)) {
-                    ForEach((0..<party.n).sorted { party.total($0) < party.total($1) }, id: \.self) { p in
-                        HStack(spacing: st.s(8)) {
-                            PartyBall(p: p, size: st.s(56))
-                            Text("\(party.total(p))").font(Toy.font(48, st)).foregroundStyle(Toy.inkStrong)
-                            if party.total(p) == best { Crown().frame(width: st.s(48), height: st.s(48)) }
-                        }
-                        .accessibilityElement(children: .ignore).accessibilityLabel("player \(p + 1), total \(party.total(p))" + (party.total(p) == best ? ", winner" : ""))
-                    }
-                    Spacer(minLength: 0)
+                HStack(spacing: st.s(8)) {
                     Button { app.endParty(); app.go(.map(party.course)) } label: { HudIconView(icon: .home).frame(width: st.s(48), height: st.s(48)) }
                         .buttonStyle(ToyButtonStyle()).accessibilityLabel("map")
+                    Spacer(minLength: 0)
+                    // the standings, best first; a crown only for a winner alone
+                    ForEach((0..<party.n).sorted { (party.total($0), $0) < (party.total($1), $1) }, id: \.self) { p in standing(p) }
+                    Spacer(minLength: 0)
+                    // the same players, the same course, again
+                    Button { app.startParty(party.n, course: party.course) } label: { Image(systemName: "arrow.counterclockwise").font(.system(size: st.s(40), weight: .black)) }
+                        .buttonStyle(ToyButtonStyle(kind: .go, size: CGSize(width: 110, height: 88))).accessibilityLabel("play again, same players")
                 }
+                .padding(.top, st.s(10))
             }
             .padding(st.s(28)).toyCard(st, radius: Toy.rXl).padding(.horizontal, st.s(40)).popIn()
         }
         .onAppear { SFX.fanfare() }
     }
+    private func standing(_ p: Int) -> some View {
+        let first = party.rank(p) == 1, shape = RoundedRectangle(cornerRadius: st.s(Toy.rMd), style: .continuous)
+        return HStack(spacing: st.s(6)) {
+            Text("\(party.rank(p))").font(Toy.font(24, st)).foregroundStyle(first ? Toy.yellow : Toy.inkSoft)
+            PartyBall(p: p, size: st.s(44))
+            Text("\(party.total(p))").font(Toy.font(36, st)).foregroundStyle(Toy.inkStrong)
+        }
+        .fixedSize()
+        .padding(.horizontal, st.s(12)).frame(height: st.s(72))
+        .background(shape.fill(Color(hex: "#22252c"))).overlay(shape.strokeBorder(first ? Toy.yellow : Toy.surfaceLine, lineWidth: st.s(3)))
+        .overlay(alignment: .top) { if party.winner == p { Crown().frame(width: st.s(44), height: st.s(44)).offset(y: -st.s(30)) } }
+        .accessibilityElement(children: .ignore).accessibilityLabel("rank \(party.rank(p)), player \(p + 1), total \(party.total(p))" + (party.winner == p ? ", winner" : ""))
+    }
     private var rowH: CGFloat { min(30, max(22, (st.h - 230) / (2 * (2 + CGFloat(party.n))))) }
     private func nine(_ ns: [Hole], from k: Int) -> some View {
         let cell = st.s(min(70, (st.w - 360) / 11)), lab = st.s(56), subW = st.s(84)
-        let paper = Color(hex: "#fffdf3"), rule = Color(hex: "#c9dbe8")
+        let paper = Color(hex: "#22252c"), rule = Color(hex: "#3f444e")   // the solo card's dark plate (CardView)
         func t(_ s: String, _ w: CGFloat, _ c: Color) -> some View { Text(s).font(Toy.font(rowH * 0.75, st)).foregroundStyle(c).frame(width: w, height: st.s(rowH)) }
         return Grid(horizontalSpacing: 0, verticalSpacing: 0) {
             GridRow {
@@ -164,7 +236,7 @@ struct PartyCard: View {
                 ForEach(ns.indices, id: \.self) { i in t("\(k + i + 1)", cell, Toy.inkSoft) }
                 t("\(k + 1)-\(k + ns.count)", subW, Toy.inkSoft)
             }
-            .background(Color(hex: "#f3ead2"))
+            .background(Color(hex: "#2c3039"))
             GridRow {
                 Glyph.flag.image.resizable().scaledToFit().frame(width: st.s(rowH)).frame(width: lab, height: st.s(rowH))
                 ForEach(ns.indices, id: \.self) { i in t("\(ns[i].par)", cell, Toy.inkSoft) }
@@ -173,17 +245,21 @@ struct PartyCard: View {
             ForEach(0..<party.n, id: \.self) { p in
                 GridRow {
                     PartyBall(p: p, size: st.s(rowH - 4)).frame(width: lab, height: st.s(rowH))
-                    ForEach(ns.indices, id: \.self) { i in t(party.scores[ns[i].key]?[p].map { "\($0)" } ?? "", cell, Color(hex: "#2f5d8a")) }
+                    ForEach(ns.indices, id: \.self) { i in
+                        // the hole's one best score, washed in gold
+                        t(party.scores[ns[i].key]?[p].map { "\($0)" } ?? "", cell, Color(hex: "#8fd3ff"))
+                            .background { if party.won(ns[i].key, p) { Toy.yellow.opacity(0.3).overlay(Rectangle().strokeBorder(Toy.yellow, lineWidth: st.s(2))) } }
+                    }
                     t("\(ns.reduce(0) { $0 + (party.scores[$1.key]?[p] ?? 0) })", subW, Toy.inkStrong)
                 }
-                // the card's blue ruling under each player's line
+                // the card's ruling under each player's line
                 .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: st.s(2)) }
             }
         }
         .overlay(alignment: .leading) { Rectangle().fill(Color(hex: "#ef9a8a")).frame(width: st.s(3)).offset(x: lab) }
         .background(paper)
         .clipShape(RoundedRectangle(cornerRadius: st.s(Toy.rMd)))
-        .overlay(RoundedRectangle(cornerRadius: st.s(Toy.rMd)).strokeBorder(Color(hex: "#d9cfb4"), lineWidth: st.s(3)))
+        .overlay(RoundedRectangle(cornerRadius: st.s(Toy.rMd)).strokeBorder(Color(hex: "#6b727e"), lineWidth: st.s(3)))
     }
 }
 

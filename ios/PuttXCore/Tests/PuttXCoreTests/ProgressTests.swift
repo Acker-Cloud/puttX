@@ -30,6 +30,14 @@ import Testing
         #expect(p.holes["1-1"]?.best == 2 && p.sound && p.coins == 0)
     }
 
+    @Test func playerCountIsKeptAndRepaired() throws {
+        func load(_ players: String) throws -> Int { try JSONDecoder().decode(PlayerProgress.self, from: Data(#"{"v":2,"holes":{},"worlds":[1]\#(players)}"#.utf8)).players }
+        for n in 1...4 { #expect(try load(",\"players\":\(n)") == n) }
+        for bad in ["", ",\"players\":0", ",\"players\":5", ",\"players\":-1", ",\"players\":2.5", ",\"players\":\"3\"", ",\"players\":null"] { #expect(try load(bad) == 1, "\(bad)") }
+        var p = PlayerProgress(catalog: cat); p.players = 4
+        #expect(try JSONDecoder().decode(PlayerProgress.self, from: JSONEncoder().encode(p)).players == 4)
+    }
+
     @Test func mergeKeepsTheBestOfBoth() {
         var a = PlayerProgress(catalog: cat), b = PlayerProgress(catalog: cat)
         a.record("1-1", score: 4, par: 3, catalog: cat); b.record("1-1", score: 2, par: 3, catalog: cat)
