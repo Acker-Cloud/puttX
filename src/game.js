@@ -3053,11 +3053,12 @@ function repairExtras(p) {
   const d = p.daily;
   p.daily = d && typeof d.d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d.d) && Number.isInteger(d.best) && d.best >= 1 && d.best <= 99 && Number.isInteger(d.streak) && d.streak >= 1 && d.streak <= 99999
     ? { d: d.d, best: d.best, streak: d.streak } : null;
-  /* ghosts are putt inputs, replayed through the physics: ones recorded under older physics would
-     roll somewhere else now, so they go (bests and stars stay, they only ever go up) */
+  /* ghosts are putt inputs, replayed through the physics: ones recorded under older physics or on
+     holes since rebuilt would roll somewhere else now, so they go (bests and stars stay, they only
+     ever go up). Raise PHYS_VERSION, here and in Progress.swift, whenever either changes. */
   if (p.phys !== PHYS_VERSION) { p.ghosts = {}; p.phys = PHYS_VERSION; }
 }
-const PHYS_VERSION = 3;
+const PHYS_VERSION = 4;
 const addCoins = n => { progress.coins = Math.min(COIN_MAX, (progress.coins || 0) + n); return n; };
 
 /* the mode chip: practice (a target), the daily hole (a calendar), a friend's putt (their score) */

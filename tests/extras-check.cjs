@@ -96,10 +96,17 @@ const SHOTS = process.env.PUTTX_SHOTS;
     play.daily = ds; const again = finishDaily(1) + (progress.daily.streak === 1 ? 0 : 1);
     const y = new Date(); y.setDate(y.getDate() - 1);
     progress.daily = { d: dayStr(y), best: 3, streak: 4 }; play.daily = ds; finishDaily(2);
-    return { same, firstPay, again, streak: progress.daily.streak, locked: !progress.worlds.includes(Number(k.split('-')[0])) ? !progress.holes[k] : true };
+    return { same, firstPay, again, streak: progress.daily.streak };
   })()`);
   check('the daily hole is stable for a date and pays a token once a day', daily.same && daily.firstPay.tokens >= 1 && daily.firstPay.d.streak === 1 && daily.again === 0, JSON.stringify(daily));
-  check('a daily played yesterday grows the streak; a locked course is not recorded', daily.streak === 5 && daily.locked, JSON.stringify(daily));
+  check('a daily played yesterday grows the streak', daily.streak === 5, JSON.stringify(daily));
+  /* on any date: a daily on a course not reached yet counts only for itself, one on an always open extra course is recorded */
+  const rec = await page.evaluate(`(() => {
+    const day = want => { for (let i = 0; i < 400; i++) { const d = new Date(2027, 0, 1 + i), ds = dayStr(d), k = dailyKey(ds); if (want(k) && !progress.holes[k]) return [ds, k]; } };
+    const play1 = ([ds, k]) => { goHole(k, { daily: ds }); skipIntro(); ${sinkHere}; return { k, done: play.phase === 'done', daily: progress.daily.d === ds, kept: !!progress.holes[k] }; };
+    return { locked: play1(day(k => !isExtra(k.split('-')[0]) && !holeUnlocked(progress, k))), extra: play1(day(k => isExtra(k.split('-')[0]))) };
+  })()`);
+  check('a daily on a locked course is not recorded, one on an extra course is', rec.locked.done && rec.locked.daily && !rec.locked.kept && rec.extra.done && rec.extra.daily && rec.extra.kept, JSON.stringify(rec));
 
   /* shot codes */
   const code = await page.evaluate(() => {

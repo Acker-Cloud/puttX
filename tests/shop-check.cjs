@@ -74,7 +74,7 @@ const S = ctx.api;
   check('gold: whole prices, never cheaper down the list, a few cheap, two or three truly hard', G.every((it, i) => Number.isInteger(it.price) && it.price > 0 && (!i || it.price >= G[i - 1].price))
     && G.filter(it => it.price <= 10).length >= 3 && G.filter(it => it.price >= 50).length >= 2 && G.filter(it => it.price >= 50).length <= 3);
   /* docs/GOLD_BALLS.md: what the courses held when the prices were set (scripts/gold-max.cjs) */
-  const HELD = 557, all = G.reduce((a, it) => a + it.price, 0);
+  const HELD = 554, all = G.reduce((a, it) => a + it.price, 0);
   check('gold: the whole market costs less than nine tenths of the gold balls there are', all <= HELD * 0.9 && all >= HELD * 0.5, all + ' of ' + HELD);
   check('gold: the market putter has the starter\'s feel exactly', G.filter(it => it.kind === 'putter').every(it => JSON.stringify(S.feelOf(it.id)) === JSON.stringify(S.FEEL_BASE)));
   const it0 = G[0], p = { lost: Object.assign(lost(c1), { '1-99': 1, '777-1': 1, zz: 1, '1-2': 'x' }), gold: { [it0.id]: it0.price } };

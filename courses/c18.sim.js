@@ -158,7 +158,7 @@
       inner: [[[-1.8, 2.2], [0.9, 2.2]], [[-0.9, 4.4], [1.8, 4.4]], [[-1.8, 6.6], [0.9, 6.6]]],
       posts: [ALIEN(0.2, 5.6), ALIEN(-0.5, 3.3), ALIEN(0.3, 7.8)],
       tubes: [{ a: [-1.35, 1.6], b: [-1.3, 5.2], dir: 90, keep: 0.6, add: 0.2 }],
-      movers: [LOCK(1.18, 2.2, 0.45, 2.2, 0.45, 90, 2.8), LOCK(-1.18, 4.4, -0.45, 4.4, 0.45, 90, 3.3, 2), LOCK(1.18, 6.6, 0.45, 6.6, 0.45, 90, 2.6, 1),
+      movers: [LOCK(1.2, 2.2, 0.45, 2.2, 0.34, 90, 2.8), LOCK(-1.2, 4.4, -0.45, 4.4, 0.34, 90, 3.3, 2), LOCK(1.2, 6.6, 0.45, 6.6, 0.34, 90, 2.6, 1),
         ROCK(-1.35, 0.55, -1.35, 1.05, 2, 0, 0.15)] },
     /* 18. the reservoir: leap the water off the ramp onto the island, turn, and leap again to the far shore
        where the cup is; or take the two footbridges and spend the strokes. Lips hold what lands */

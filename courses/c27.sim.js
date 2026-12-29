@@ -32,7 +32,7 @@ registerWorld(27, { holes: [
     movers: [{ kind: 'spin', x: 0, z: 3.7, len: 0.6, w: -3, phase: 0.6, look: 'clockhand' }] },
   /* 4: the dragon's mouth: across the court, up the tongue, between the teeth and down its throat, out by the
      curl of the tail where the cup is; miss the tongue and it is the long way round the head */
-  { par: 2, sol: [[316,0.875,0],[8,0.625,0]], tee: [1.0, 0.5], cup: [-0.75, 7.0], aim0: -18, shape: rect(-1.8, 0, 1.8, 8),
+  { par: 3, sol: [[316,0.875,0],[8,0.625,0]], tee: [1.0, 0.5], cup: [-0.75, 7.0], aim0: -18, shape: rect(-1.8, 0, 1.8, 8),
     ramps: [{ x0: -0.3, z0: 2.6, x1: 0.3, z1: 3.4, axis: 'z', h0: 0, h1: 0.24 }, { x0: -0.3, z0: 3.4, x1: 0.3, z1: 4.2, axis: 'z', h0: 0.24, h1: 0.1 }],
     tiers: [{ poly: rect(-0.9, 3.4, 0.9, 4.8), h: 0.24 }, { poly: rect(-0.3, 4.2, 0.3, 4.75), h: 0.1 }],
     inner: [[[-0.3, 3.4], [-0.9, 3.4], [-0.9, 4.8], [0.9, 4.8], [0.9, 3.4], [0.3, 3.4]], [[-0.3, 2.65], [-0.3, 4.8]], [[0.3, 2.65], [0.3, 4.8]],
@@ -128,7 +128,7 @@ registerWorld(27, { holes: [
       { a: [-0.6, 4.6], b: [0.7, 5.65], dir: 0, keep: 0, add: 1.25 }] },
   /* 15: the cannon battery: three guns on the rampart, each with its own charge. The near gun drops the ball
      short in the bailey, the far gun overshoots, and the middle one, behind the portcullis, lands it by the gate */
-  { par: 2, crazy: true, sol: [[0,1,0],[16,0.8125,0]], tee: [0, 0.5], cup: [1.2, 8.5], aim0: 0,
+  { par: 3, crazy: true, sol: [[0,1,0],[16,0.8125,0]], tee: [0, 0.5], cup: [1.2, 8.5], aim0: 0,
     floors: [rect(-1.5, 0, 1.5, 4.2), rect(-1.8, 4.35, 1.8, 9.4)],
     walls: [[[-1.5, 4.2], [-1.5, 3.3], [-1.5, 2.6], [-1.5, 0], [1.5, 0], [1.5, 2.6], [1.5, 3.3], [1.5, 4.2]], [[-1.5, 2.6], [1.5, 2.6]],
       [[-0.5, 2.6], [-0.5, 3.3], [-0.5, 4.2]], [[0.5, 2.6], [0.5, 3.3], [0.5, 4.2]], [[-1.8, 4.35], [-1.8, 9.4], [1.8, 9.4], [1.8, 4.35]],

@@ -70,10 +70,10 @@ registerWorld(13, { holes: [
     tubes: [{ a: [0, 3.4], b: [1.25, 3.68], dir: 90, keep: 0, add: 2.0 }, { a: [3.95, 0.85], b: [0.95, -0.6], dir: 10, keep: 0, add: 1.4 }],
     drains: [{ x: 2.0, z: 0.7, r: 1.0, depth: 0.3 }] },
   /* 10: the swinging stones: time a putt down the causeway between the pools while three stones swing across it in a wave, or creep round the muddy ledge */
-  { par: 3, sol: [[4,0.56,0],[66,0.92,0]], tee: [-0.4, 0.5], cup: [-0.5, 6.6], aim0: 6,
+  { par: 3, sol: [[176,0.96,0],[68,0.76,0]], tee: [-0.4, 0.5], cup: [-0.5, 6.6], aim0: 6,
     shape: [[-1.2, 0], [1.8, 0], [1.8, 7.4], [-1.2, 7.4]],
-    zones: [J13_WATER(rect(-1.2, 1.7, -0.34, 4.9)), J13_WATER(rect(0.34, 1.7, 0.95, 4.9)), J13_MUD(rect(0.95, 3.0, 1.8, 3.3))],
-    movers: [{ kind: 'slide', ax: -0.8, az: 2.3, bx: 0.8, bz: 2.3, r: 0.14, period: 2.8, phase: 0, look: 'swing' }, { kind: 'slide', ax: -0.8, az: 3.3, bx: 0.8, bz: 3.3, r: 0.13, period: 2.8, phase: 1.2, look: 'swing' }, { kind: 'slide', ax: -0.8, az: 4.3, bx: 0.8, bz: 4.3, r: 0.14, period: 2.8, phase: 2.4, look: 'swing' }], posts: [J13_IDOL(-0.2, 5.8)] },
+    zones: [J13_WATER(rect(-1.2, 1.7, -0.3, 4.9)), J13_WATER(rect(0.3, 1.7, 0.95, 4.9)), J13_MUD(rect(0.95, 3.0, 1.8, 3.3))],
+    movers: [{ kind: 'slide', ax: -0.8, az: 2.3, bx: 0.8, bz: 2.3, r: 0.14, period: 2.8, phase: 0, look: 'swing' }, { kind: 'slide', ax: -0.8, az: 3.3, bx: 0.8, bz: 3.3, r: 0.17, period: 2.8, phase: 1.2, look: 'swing' }, { kind: 'slide', ax: -0.8, az: 4.3, bx: 0.8, bz: 4.3, r: 0.14, period: 2.8, phase: 2.4, look: 'swing' }], posts: [J13_IDOL(-0.2, 5.8)] },
   /* 11: the long climb, a long green: a broad lawn rising away and leaning left, a big ridge, a swale, a mound guarding the back tier */
   { par: 3, sol: [[12,0.96,0]], tee: [0, 0.5], cup: [1.0, 12.4], shape: rect(-2, 0, 2, 13.6),
     tiers: [{ poly: rect(-2, 0, 2, 9), h: 0, sz: 0.012, sx: -0.006 }, { poly: rect(-2, 9, 2, 13.6), h: 0.108, sx: -0.006 }],
