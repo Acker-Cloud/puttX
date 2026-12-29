@@ -182,6 +182,8 @@ final class HolePlay {
     var bird: String?
     /// coins the finish paid (finish, under par, ace, first clear, goals, the daily hole)
     var coinsWon = 0
+    /// all three goals met for the first time paid a mulligan
+    var tokenWon = false
 
     @ObservationIgnored private var run: PuttRun?
     @ObservationIgnored private var from = Vec2(0, 0)
