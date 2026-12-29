@@ -2415,9 +2415,14 @@ function goHole(key, opts) {
   /* with no intro flight (reduced motion) the banner still steps aside after a moment */
   clearTimeout(holeBanner._t); if (!play.intro) holeBanner._t = setTimeout(() => holeBanner.classList.remove('show'), 1600);
 }
+/* the drawing's inks: SIGN for the old tee sign, PAPER on a scorecard, BRASS on a brass row, DARK on smoke */
+const SIGN = { felt: '#74c465', wall: '#fffdf7', water: '#6fc0df', sand: '#e9cf9a', ice: '#cfeaf5', mud: '#8a6a4a', fast: '#5f8fc4', flag: '#ef7d6d', cup: '#2f241a', tee: '#fffdf7' };
+const PAPER = { felt: '#5E8F63', wall: '#34443A', water: '#7FA9BE', sand: '#D9B878', ice: '#BFD6DF', mud: '#8A6A4A', fast: '#8FB78E', flag: '#A5333F', cup: '#17231C', tee: '#FBF8E0' };
+const BRASS = Object.assign({}, PAPER, { felt: '#2F6B4E', wall: '#0E2A1F' });
+const DARK = { felt: '#2F6B4E', wall: '#E6CC8C', water: '#5F93AD', sand: '#B8934B', ice: '#A9C7D2', mud: '#6E5427', fast: '#4E8A68', flag: '#F29086', cup: '#081D15', tee: '#FBF8E0' };
 /* the tee sign's picture of the hole: its outline seen from the tee (the line of play points up), the
    walls, water and sand, the tee and the flag. Like the layout drawing on a real course's tee sign. */
-function holeMapSvg(h, aimDeg) {
+function holeMapSvg(h, aimDeg, pal = SIGN) {
   const a = aimDeg * Math.PI / 180, fx = Math.sin(a), fz = Math.cos(a), rx = -Math.cos(a), rz = Math.sin(a);
   const P = ([x, z]) => [x * rx + z * rz, -(x * fx + z * fz)];
   const pts = h.floors.flat().map(P), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
@@ -2425,12 +2430,11 @@ function holeMapSvg(h, aimDeg) {
   const ox = 48 - (x0 + x1) / 2 * k, oy = 48 - (y0 + y1) / 2 * k;
   const S = p => { const [x, y] = P(p); return `${(x * k + ox).toFixed(1)},${(y * k + oy).toFixed(1)}`; };
   const poly = (ring, fill, stroke = 'none', sw = 0) => `<polygon points="${ring.map(S).join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
-  const zf = { water: '#6fc0df', sand: '#e9cf9a', ice: '#cfeaf5', mud: '#8a6a4a', fast: '#5f8fc4' };
   const [tx, ty] = S(h.tee).split(','), [cx, cy] = S(h.cup).split(',');
-  return '<svg viewBox="0 0 96 96" aria-hidden="true">' + h.floors.map(f => poly(f, '#74c465', '#fffdf7', 3)).join('') +
-    h.zones.filter(z => zf[z.surf]).map(z => poly(z.poly, zf[z.surf])).join('') +
-    h.walls.map(w => `<polyline points="${w.map(S).join(' ')}" fill="none" stroke="#fffdf7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`).join('') +
-    `<circle cx="${tx}" cy="${ty}" r="4.5" fill="#fffdf7" stroke="#2f241a" stroke-width="1.5"/><path d="M${cx} ${cy} V${+cy - 14}" stroke="#fffdf7" stroke-width="2"/><path d="M${cx} ${+cy - 14} L${+cx + 9} ${+cy - 10.5} L${cx} ${+cy - 7} Z" fill="#ef7d6d"/><circle cx="${cx}" cy="${cy}" r="3" fill="#2f241a"/></svg>`;
+  return '<svg viewBox="0 0 96 96" aria-hidden="true">' + h.floors.map(f => poly(f, pal.felt, pal.wall, 3)).join('') +
+    h.zones.filter(z => pal[z.surf]).map(z => poly(z.poly, pal[z.surf])).join('') +
+    h.walls.map(w => `<polyline points="${w.map(S).join(' ')}" fill="none" stroke="${pal.wall}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`).join('') +
+    `<circle cx="${tx}" cy="${ty}" r="4.5" fill="${pal.tee}" stroke="${pal.cup}" stroke-width="1.5"/><path d="M${cx} ${cy} V${+cy - 14}" stroke="${pal.wall}" stroke-width="2"/><path d="M${cx} ${+cy - 14} L${+cx + 9} ${+cy - 10.5} L${cx} ${+cy - 7} Z" fill="${pal.flag}"/><circle cx="${cx}" cy="${cy}" r="3" fill="${pal.cup}"/></svg>`;
 }
 function skipIntro() { if (play.intro) { play.intro = null; holeBanner.classList.remove('show'); } }
 function beginPutt(angle, power, clean = true) {
@@ -3341,6 +3345,31 @@ function initExtras() {
 }
 
 /* ============ 7. SCENES ============ */
+/* ---- the Clubhouse kit: small string helpers for the drawn parts (styles: section 0 of the stylesheet) ---- */
+/* a glyph from the sprite, s stage px across */
+const I = (n, s = 36) => `<svg class="ic" style="width:${s}px;height:${s}px" aria-hidden="true"><use href="#g-${n}"/></svg>`;
+const star = (s, on = true) => `<svg class="star st ${on ? 'on' : 'off'}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.2 3 6.5 7.1.8-5.3 4.8 1.5 7L12 17.7l-6.3 3.6 1.5-7L1.9 9.5 9 8.7Z"/></svg>`;
+const coin = (s = 36) => `<svg class="coin" width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="13.5" fill="#5E4620"/><circle cx="16" cy="15.5" r="13.5" fill="url(#gStar)" stroke="#8A6A30"/><circle cx="16" cy="15.5" r="10" fill="none" stroke="#FFF3CF" stroke-opacity=".75" stroke-width="1.4"/><path d="M13.5 22V9" stroke="#5E4620" stroke-width="2" stroke-linecap="round"/><path d="m13.5 9 7.5 2.7-7.5 2.8Z" fill="#5E4620"/></svg>`;
+const gold = (s = 36) => `<svg class="gold" width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="url(#gGold)" stroke="#7E6029"/><g fill="#7E5A1C" fill-opacity=".5"><circle cx="12" cy="11" r="1.5"/><circle cx="18" cy="10" r="1.5"/><circle cx="22.5" cy="14.5" r="1.4"/><circle cx="15" cy="16" r="1.5"/><circle cx="20.5" cy="20" r="1.5"/><circle cx="9.5" cy="17" r="1.4"/><circle cx="13.5" cy="22" r="1.5"/></g></svg>`;
+const tok = (s = 36) => `<svg class="tok" width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="#24573F" stroke="#D4B46C" stroke-width="1.5"/><circle cx="16" cy="16" r="10.5" fill="none" stroke="#D4B46C" stroke-dasharray="2 2.5"/><path d="M11.5 10.5V14H15M12 14a5.5 5.5 0 1 1-1 4" fill="none" stroke="#FBF8EF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+/* the hole's number over its par; cls 'inv' on brass */
+const hc = (n, par, w = 78, h = 100, fs = 40, cls = '') => `<span class="hc ${cls}" style="width:${w}px;height:${h}px;font-size:${fs}px"><b>${n}</b><i style="font-size:${Math.max(20, Math.round(fs * 0.62))}px">${I('flag', 18)}${par}</i></span>`;
+/* what each world dyes its menus: [hi, mid, lo]; 0 is the club's green, which the extras share */
+const ROOM = { 0: ['#24573F', '#133628', '#081D15'], 1: ['#66501C', '#3B2E12', '#1A1408'], 2: ['#7A3F22', '#472313', '#1F0F08'], 3: ['#2C6336', '#183A20', '#0A1C0F'], 4: ['#2F617C', '#193A4C', '#0A1B25'],
+  5: ['#1F6470', '#113B43', '#071D22'], 6: ['#74302A', '#421B18', '#1C0B0A'], 7: ['#51407E', '#2E244B', '#141022'], 8: ['#343C86', '#1C2150', '#0B0D24'], 9: ['#84375E', '#4C1F36', '#220D18'], 10: ['#35579B', '#1E335F', '#0C162B'] };
+const roomOf = c => !c || isExtra(c) ? 0 : worldOf(c);
+/* a dye for one element (give it class dye), and for the whole stage */
+const dye = w => (ROOM[w] || ROOM[0]).map((c, i) => `--room-${['hi', 'mid', 'lo'][i]}:${c};`).join('');
+function setRoom(w) { (ROOM[w] || ROOM[0]).forEach((c, i) => stage.style.setProperty('--room-' + ['hi', 'mid', 'lo'][i], c)); }
+/* a world's emblem on its dye; or any glyph or numeral on the club's green */
+const medal = (w, s, inner = I('w' + w, Math.round(s * 0.56))) => `<span class="medal dye" style="width:${s}px;height:${s}px;${dye(w)}">${inner}</span>`;
+/* a score against par, the way a scoreboard writes it: a true minus, a plus, and plus-or-minus nothing */
+const rel = d => d < 0 ? '\u2212' + -d : d ? '+' + d : '\u00b10';
+const num = n => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f');   /* 1 240: thousands part with a thin space */
+/* the marks a golfer draws: a circle under par, two for two under, a box over, two for two over; a hole in one is a brass disc */
+const markClass = (score, par) => { const d = score - par; return score === 1 ? 'a' : d <= -2 ? 'e' : d === -1 ? 'b' : d === 1 ? 'o' : d >= 2 ? 'd' : ''; };
+const mark = (score, par, s = 40) => { const c = markClass(score, par); return `<span class="mk${c ? ' ' + c : ''}" style="width:${s}px;height:${s}px;font-size:${Math.max(20, Math.round(s * 0.62))}px">${score}</span>`; };
+
 const STAR_SVG = '<svg class="star" viewBox="0 0 64 64"><path d="M32 4 L40 23 L60 24 L44 37 L50 58 L32 46 L14 58 L20 37 L4 24 L24 23 Z"/></svg>';
 const BONUS_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3 L40 22 L61 24 L45 38 L50 59 L32 48 L14 59 L19 38 L3 24 L24 22 Z" fill="#ff3df2" stroke="#2ef2ff" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="34" r="9" fill="#fffdf7"/></svg>';
 /* the classic: a straight carpet lane between silver rails, the cup and its flag */

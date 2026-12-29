@@ -10,9 +10,11 @@ const { check, done, open } = require('./lib.cjs');
   const links = await page.evaluate(async () => {
     const m = document.querySelector('link[rel=manifest]'), a = document.querySelector('link[rel=apple-touch-icon]');
     const ok = async l => !!l && (await fetch(l.href)).ok;
-    return { manifest: await ok(m), icon: await ok(a) };
+    const f = document.querySelector('link[rel=icon]'), man = m && await (await fetch(m.href)).json();
+    return { manifest: await ok(m), icon: await ok(a), favicon: await ok(f) && /favicon/.test(f.href), theme: [document.querySelector('meta[name=theme-color]').content, man.theme_color, man.background_color].join() };
   });
   check('manifest and apple-touch-icon resolve', links.manifest && links.icon, JSON.stringify(links));
+  check('the tab wears the favicon, and page and manifest open in club green', links.favicon && links.theme === '#0E2A1F,#0E2A1F,#0E2A1F', JSON.stringify(links));
   const budget = await page.evaluate(() => {
     let maxTris = 0, worst = '';
     for (const w of allCourses()) for (const h of WORLDS[w].holes) {

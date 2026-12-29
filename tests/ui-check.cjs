@@ -129,6 +129,36 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   await tap(page, 'soundBtn');
   check('speaker toggle mutes and persists', await page.evaluate(() => JSON.parse(localStorage.getItem('puttx.v2')).sound === false && soundBtn.classList.contains('off')));
 
+  /* the Clubhouse kit: scores against par in golf's own signs, the marks a golfer draws, every glyph in the sprite */
+  const kit = await page.evaluate(() => {
+    const box = document.createElement('div'); stage.append(box);
+    const cls = (s, p) => { box.innerHTML = mark(s, p); return box.firstChild.className + ':' + box.textContent; };
+    const out = { rel: [-3, 0, 2].map(rel).join(), marks: [[3, 3], [2, 3], [3, 5], [4, 3], [6, 3], [1, 2], [1, 5]].map(([s, p]) => cls(s, p)).join(), num: num(1240) + '|' + num(27) };
+    const uses = [...new Set([...document.documentElement.innerHTML.matchAll(/href="#(g-[\w]+)"/g)].map(m => m[1]))];
+    out.missing = uses.filter(id => !document.getElementById(id));
+    out.emblems = playable().concat(BONUS, CLASSIC).filter(w => !document.getElementById('g-w' + w));
+    out.empty = [...sprite.querySelectorAll('symbol')].filter(s => !s.children.length || s.getAttribute('viewBox') !== '0 0 32 32').map(s => s.id);
+    box.innerHTML = I('home', 40); const g = box.firstChild; out.glyph = Math.round(g.getBoundingClientRect().width / stageScale) + '/' + g.getAttribute('aria-hidden');
+    box.innerHTML = medal(4, 64); out.medal = Math.round(box.firstChild.getBoundingClientRect().width / stageScale) + box.firstChild.style.getPropertyValue('--room-hi');
+    box.innerHTML = hc(8, 3); out.hc = [...box.firstChild.children].map(c => c.textContent.trim()).join('/');
+    const h = holeAt(playable()[0] + '-1'), plain = holeMapSvg(h, 0), paper = holeMapSvg(h, 0, PAPER), dark = holeMapSvg(h, 0, DARK), brass = holeMapSvg(h, 0, BRASS);
+    out.maps = paper.includes(PAPER.felt) && dark.includes(DARK.felt) && !paper.includes(DARK.felt) && [paper, dark, brass].every(s => s.includes('r="4.5" fill="#FBF8E0"')) && new Set([plain, paper, dark, brass]).size === 4;
+    box.innerHTML = [star(30), star(30, false), coin(30), gold(30), tok(30)].join(''); out.drawn = [...box.children].every(e => Math.round(e.getBoundingClientRect().width / stageScale) === 30);
+    const was = stage.style.getPropertyValue('--room-hi');
+    out.rooms = [2, 12, 22, CLASSIC, BONUS, 0].map(c => { setRoom(roomOf(c)); return stage.style.getPropertyValue('--room-hi'); }).join();
+    setRoom(0); if (!was) for (const k of ['hi', 'mid', 'lo']) stage.style.removeProperty('--room-' + k);
+    box.remove();
+    return out;
+  });
+  check('scores against par read \u00b10, +2 and a true minus', kit.rel === '\u22123,\u00b10,+2', kit.rel);
+  check('score marks: plain, circle, double circle, box, double box, and a brass disc for any ace', kit.marks === 'mk:3,mk b:2,mk e:3,mk o:4,mk d:6,mk a:1,mk a:1', kit.marks);
+  check('thousands part with a thin space', kit.num === '1\u202f240|27', kit.num);
+  check('every glyph used is in the sprite, with an emblem for every world', kit.missing.length === 0 && kit.emblems.length === 0 && kit.empty.length === 0, JSON.stringify(kit));
+  check('glyph, medal and hole column draw at their size, in the world\'s own dye', kit.glyph === '40/true' && kit.medal === '64#2F617C' && kit.hc === '8/3', JSON.stringify(kit));
+  check('hole drawings take a palette, with an ivory tee in each', kit.maps);
+  check('star, coin, gold ball and token draw at the size asked', kit.drawn);
+  check('a world dyes its three courses; the extras and the club stay green', kit.rooms === '#7A3F22,#7A3F22,#7A3F22,#24573F,#24573F,#24573F', kit.rooms);
+
   /* arriving at the last hole without the earlier records (?hole=, or a gapped save) must not dead-end */
   const lastKey = await page.evaluate(() => { const hs = WORLDS[playable()[0]].holes; return hs[hs.length - 1].key; });
   await fresh(page, '?hole=' + lastKey);
