@@ -4,6 +4,7 @@ import PuttXCore
 @main
 struct PuttXApp: App {
     @State private var app = AppModel()
+    @Environment(\.scenePhase) private var phase
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -12,6 +13,8 @@ struct PuttXApp: App {
                 .persistentSystemOverlays(.hidden)
                 .preferredColorScheme(.light)
         }
+        // a holed ball counts even if the app never comes back from the background
+        .onChange(of: phase) { if phase == .background { app.play?.finishNow() } }
     }
 }
 
@@ -29,7 +32,7 @@ struct RootView: View {
                 case .map(let c): MapView(course: c)
                 case .hole: if let p = app.play { HoleView(play: p).id(p.hole.key + "\(ObjectIdentifier(p).hashValue)") }
                 case .card(let c): CardView(course: c)
-                case .shop: ShopView()
+                case .shop: ShopView(app)
                 }
                 if app.optionsOpen { SettingsPanel { withAnimation(Club.ease(Club.state)) { app.optionsOpen = false } }.transition(.opacity).zIndex(1) }
             }

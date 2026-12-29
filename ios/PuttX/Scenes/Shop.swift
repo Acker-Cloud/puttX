@@ -1,4 +1,5 @@
-// The pro shop (src/shop.js renderShop): three tabs (putters, balls, mulligan packs), a page of cards
+// The pro shop (src/shop.js renderShop): four tabs (putters, balls, mulligan packs, and the gold market,
+// whose pieces are in GoldMarketView.swift), a page of cards
 // at a time (arrows, dots, or a swipe), and a paper panel where the picked item turns in a little 3D
 // studio over its stats: a putter's three forgiveness bars against the one you carry, a ball's
 // colours. One big button buys (coins, a lock when short) or equips. Wordless. Boxes from ClubLayout.shop.
@@ -10,22 +11,24 @@ import PuttXCore
 struct ShopView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.stage) private var st
-    enum Tab: Hashable { case putter, ball, mull }
+    enum Tab: Hashable { case putter, ball, mull, gold }
     @State private var tab: Tab = .putter
     @State private var sel: [Tab: String] = [:]
     @State private var page: [Tab: Int] = [:]
     @State private var nudge = 0
     @State private var shake = 0
+    @State private var market: GoldMarket
+    init(_ app: AppModel) { _market = State(initialValue: GoldMarket(app)) }
     private let shop = Shop.shared
-    private var tabs: [Tab] { [.putter, .ball, .mull] }
-    private var box: ClubLayout.Shop { ClubLayout(st).shop(tabs: tabs.count) }
-    private func cols(_ t: Tab) -> Int { box.cols(t == .putter ? "putter" : t == .ball ? "ball" : "mull") }
+    private var tabs: [Tab] { [.putter, .ball, .mull, .gold] }
+    private var box: ClubLayout.Shop { ClubLayout(st).shop(tabs: tabs.count, gold: tab == .gold, feat: market.guarded) }
+    private func cols(_ t: Tab) -> Int { box.cols(t == .putter ? "putter" : t == .ball ? "ball" : t == .gold ? "gold" : "mull") }
     private func perOf(_ t: Tab) -> Int { t == .mull ? 3 : cols(t) * 2 }
     private var per: Int { perOf(tab) }
-    private var ids: [String] { tab == .putter ? shop.putters.map(\.id) : tab == .ball ? shop.balls.map(\.id) : shop.packs.map(\.id) }
+    private var ids: [String] { tab == .putter ? shop.putters.map(\.id) : tab == .ball ? shop.balls.map(\.id) : tab == .gold ? market.items.map(\.id) : shop.packs.map(\.id) }
     private var pages: Int { max(1, (ids.count + per - 1) / per) }
     private var current: String {
-        sel[tab] ?? (tab == .mull ? "m10" : app.progress.coinGear(tab == .putter ? "putter" : "ball", shop: shop))
+        tab == .gold ? market.picked : sel[tab] ?? (tab == .mull ? "m10" : app.progress.coinGear(tab == .putter ? "putter" : "ball", shop: shop))
     }
 
     var body: some View {
@@ -36,16 +39,20 @@ struct ShopView: View {
             Segment(count: tabs.count, on: tabs.firstIndex(of: tab) ?? 0, dark: true) { i, on in
                 Button { pick(tabs[i]) } label: { tabIcon(tabs[i]).frame(maxWidth: .infinity, maxHeight: .infinity) }
                     .buttonStyle(SegmentPress())
-                    .tag(["shopTabPutters", "shopTabBalls", "shopTabMull"][i], ["putters", "balls", "mulligans"][i])
+                    .tag(["shopTabPutters", "shopTabBalls", "shopTabMull", "shopTabGold"][i], ["putters", "balls", "mulligans", "gold ball market"][i])
                     .accessibilityAddTraits(on ? .isSelected : [])
             }
             .at(box.tabs, st)
-            wallet.fixedSize(horizontal: true, vertical: false).frame(maxWidth: .infinity, alignment: .trailing).at(box.wallet, st)
+            Group { if tab == .gold { GoldWallet(market: market).modifier(Shake(n: shake)) } else { wallet } }.fixedSize(horizontal: true, vertical: false).frame(maxWidth: .infinity, alignment: .trailing).at(box.wallet, st)
             stage
             grid.frame(maxHeight: .infinity, alignment: .top).at(box.grid, st)
             if pages > 1 { pager }
         }
-        .onAppear { for (t, k) in [(Tab.putter, "putter"), (.ball, "ball")] { let id = app.progress.coinGear(k, shop: shop); sel[t] = id; page[t] = pageOf(t, id) } }
+        .onAppear {
+            market.open(app.marketShot)
+            if app.marketShot != nil { pick(.gold) }
+            for (t, k) in [(Tab.putter, "putter"), (.ball, "ball")] { let id = app.progress.coinGear(k, shop: shop); sel[t] = id; page[t] = pageOf(t, id) }
+        }
     }
 
     // MARK: pieces
@@ -63,6 +70,7 @@ struct ShopView: View {
         case .putter: Ic(.putter, 40)
         case .ball: Ic(.ballg, 40)
         case .mull: Ic(.rew, 40)
+        case .gold: Money(.gold, 40)
         }
     }
 
@@ -73,6 +81,7 @@ struct ShopView: View {
             Color.clear.paperSheet(st).at(box.panel, st)
             Group {
                 if tab == .mull, let pk = shop.packs.first(where: { $0.id == current }) { PackArt(n: pk.n, token: min(84, box.view.height * 0.42), ink: Club.brass200) }
+                else if tab == .gold && market.item.kind != "putter" { GoldPreview(id: current, ball: market.ball, held: app.marketHeld).id(current + market.ball) }
                 else { ShopPreview(id: current, ball: app.progress.coinGear("ball", shop: shop)).id(current + app.progress.coinGear("ball", shop: shop)) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity).background(Club.green800)
@@ -120,9 +129,12 @@ struct ShopView: View {
                 Money(.token, 44); Text("\(min(9999, now + pk.n))").foregroundStyle(Club.green600)
             }
             .font(Club.font(40, .bold, st)).foregroundStyle(Club.ink900).lineLimit(1).minimumScaleFactor(0.6)
-        }
+        } else if tab == .gold { GoldStats(market: market) }
     }
-    private var action: some View {
+    @ViewBuilder private var action: some View {
+        if tab == .gold { GoldAction(market: market, shake: shake, size: box.action.size) { switch $0 { case .bought: bought(); case .short: poor(); case .worn, .takenOff: break } } } else { coinAction }
+    }
+    private var coinAction: some View {
         let id = current, own = app.progress.owned.contains(id)
         let eq = app.progress.equipped.values.contains(id)
         let price = tab == .mull ? shop.packs.first { $0.id == id }?.price ?? 0 : shop.price(id) ?? 0
@@ -147,7 +159,9 @@ struct ShopView: View {
         let cols = Array(repeating: GridItem(.flexible(), spacing: st.s(10)), count: cols(tab))
         let pg = min(page[tab] ?? 0, pages - 1), slice = Array(ids.dropFirst(pg * per).prefix(per))
         return LazyVGrid(columns: cols, spacing: st.s(box.gap)) {
-            ForEach(Array(slice.enumerated()), id: \.element) { j, id in card(id).popIn(Double(j) * 0.025) }
+            ForEach(Array(slice.enumerated()), id: \.element) { j, id in
+                Group { if tab == .gold, let g = shop.gold(id) { GoldCard(market: market, item: g, height: box.card(rows: 2)) } else { card(id) } }.popIn(Double(j) * 0.025)
+            }
         }
         .id(String(describing: tab) + "\(pg)")
         .contentShape(Rectangle())
@@ -208,7 +222,8 @@ struct ShopView: View {
     private func pick(_ t: Tab) {
         guard t != tab else { return }
         tab = t
-        if t != .mull { let id = app.progress.coinGear(t == .putter ? "putter" : "ball", shop: shop); sel[t] = id; page[t] = pageOf(t, id) }
+        if t == .gold { page[t] = (market.items.firstIndex { $0.id == market.picked } ?? 0) / perOf(t) }
+        else if t != .mull { let id = app.progress.coinGear(t == .putter ? "putter" : "ball", shop: shop); sel[t] = id; page[t] = pageOf(t, id) }
     }
     private func turn(_ d: Int) {
         let to = (((page[tab] ?? 0) + d) % pages + pages) % pages
@@ -322,7 +337,7 @@ struct ShopPreview: UIViewRepresentable {
             let rim = DirectionalLight(); rim.light.intensity = 700; rim.light.color = UIColor(red: 0.81, green: 0.93, blue: 1, alpha: 1)
             rim.look(at: .zero, from: [-2, 1, -1.5], relativeTo: nil); anchor.addChild(rim)
             v.scene.addAnchor(anchor)
-            let isPutter = Shop.shared.putter(id) != nil, R = Float(Sim.BALL_R)
+            let isPutter = Shop.shared.putter(id) != nil || Shop.shared.gold(id)?.kind == "putter", R = Float(Sim.BALL_R)
             if isPutter, let p = Gear.putter(id) {
                 model.addChild(p)
                 let b = ModelEntity(mesh: Gear.sphere(radius: R), materials: [Gear.ballMaterial(ball) ?? SimpleMaterial()])

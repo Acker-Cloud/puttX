@@ -99,8 +99,18 @@ import Testing
                 }
             }
         }
+        // the market's panel: a taller picture over the six slot discs, and room for a feat's meter when one guards the item
+        for s in Layouts.screens {
+            for feat in [false, true] {
+                let l = ClubLayout(StageMetrics.fit(s)).shop(tabs: 4, gold: true, feat: feat)
+                check("market", s, [l.view, l.stats, l.action], targets: false, in: l.panel)
+                #expect(l.view.maxY <= l.stats.minY && l.stats.maxY <= l.action.minY, "\(s)")
+                #expect(l.view.height >= 120 && l.stats.height >= (feat ? 104 : 48), "\(s) \(l.view.height)")
+            }
+        }
         // the design's own numbers, on its own stage
-        let l = ClubLayout(StageMetrics(size: StageMetrics.design, scale: 1)).shop(tabs: 4)
+        let design = ClubLayout(StageMetrics(size: StageMetrics.design, scale: 1)), l = design.shop(tabs: 4)
+        #expect(design.shop(tabs: 4, gold: true).view.height == 316 && design.shop(tabs: 4, gold: true, feat: true).view.height == 262)
         #expect(l.panel == CGRect(x: 24, y: 136, width: 372, height: 540) && l.tabs == CGRect(x: 124, y: 20, width: 404, height: 100))
         #expect(l.view == CGRect(x: 34, y: 146, width: 352, height: 238) && l.action == CGRect(x: 42, y: 572, width: 336, height: 92))
         #expect(l.grid.minX == 416 && l.grid.width == 760 && l.cols("putter") == 5 && l.cols("ball") == 6 && l.card(rows: 2) == 214 && l.card(rows: 1) == 440)

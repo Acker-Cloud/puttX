@@ -85,6 +85,27 @@ function c01Hut(x0, z0, x1, z1) {
   for (let i = 1; i < ribs; i++) g.add(c01Box(w + 0.02, 0.16, 0.03, C01.redDown, cx, 0.25, cz - d / 2 + i * d / ribs));
   return g;
 }
+/* wrecking ball: the iron ball is the collision disc; the shackle and the short chain hang above it */
+function c01Wreck(m) {
+  const g = new THREE.Group(), iron = mat('#4b4a52', { roughness: 0.45, metalness: 0.4 });
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(m.r, 24, 16), iron); ball.position.y = m.r; ball.castShadow = true;
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.075, 0.05, 14), mat(C01.red, { roughness: 0.5 })); cap.position.y = m.r * 2 + 0.01;
+  g.add(ball, cap);
+  for (let i = 0; i < 6; i++) {
+    const link = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.009, 6, 12), iron); link.scale.y = 1.5;
+    link.position.y = m.r * 2 + 0.07 + i * 0.062; link.rotation.y = i % 2 ? Math.PI / 2 : 0; link.castShadow = true; g.add(link);
+  }
+  return g;
+}
+/* the middle of a round girder ring (a roundabout): a spoil heap with a cone on top, inside the girders */
+function c01Island(ringPts, y) {
+  const g = new THREE.Group(), n = ringPts.length - 1, cx = ringPts.slice(0, n).reduce((a, p) => a + p[0], 0) / n, cz = ringPts.slice(0, n).reduce((a, p) => a + p[1], 0) / n;
+  const r = Math.min(...ringPts.map(p => Math.hypot(p[0] - cx, p[1] - cz))) - 0.06;
+  const heap = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat('#8a6236', { roughness: 1, flatShading: true }));
+  heap.scale.y = 0.42 / r * 0.5; heap.position.y = 0.08; heap.castShadow = true;
+  const cone = c01Cone(); cone.position.y = heap.position.y + 0.2;
+  delete cone.userData.c01r; g.add(heap, cone); g.position.set(cx, y, cz); return g;
+}
 /* scenery tidy: scatterProps only spaces prop centres from the course, so drop any prop whose footprint
    would touch a wall, a floor edge or another prop. Every prop carries its footprint radius in userData.c01r */
 function c01Tidy(group, h) {
@@ -109,9 +130,10 @@ WORLD_LOOK[1] = {
   jingle: [523, 659, 784, 659, 1047],
   prop: r => { const k = r(); return k < 0.4 ? c01Cone() : k < 0.65 ? c01Girders(r) : k < 0.85 ? c01Barrels() : c01Digger(r); },
   post: (p, look) => p.look === 'girder' ? c01Column(p) : p.look === 'cone' ? c01Peg(p) : defaultPost(p, look),
-  mover: (m, look) => m.look === 'crane' ? c01Crane(m) : m.look === 'boom' ? c01Boom(m) : defaultMover(m, look),
+  mover: (m, look) => m.look === 'crane' ? c01Crane(m) : m.look === 'boom' ? c01Boom(m) : m.look === 'wreck' ? c01Wreck(m) : defaultMover(m, look),
   decor: (group, h) => {
     for (const w of h.inner) {
+      if (w.length > 9 && w[0][0] === w[w.length - 1][0] && w[0][1] === w[w.length - 1][1]) { group.add(c01Island(w, groundH(h, w[0][0], w[0][1]))); continue; }
       if (w.length !== 5 || w[0][0] !== w[4][0] || w[0][1] !== w[4][1]) continue;
       const xs = w.map(p => p[0]), zs = w.map(p => p[1]);
       group.add(c01Hut(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)));

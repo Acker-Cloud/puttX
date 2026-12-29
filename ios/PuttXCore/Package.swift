@@ -10,6 +10,6 @@ let package = Package(
     products: [.library(name: "PuttXCore", targets: ["PuttXCore"])],
     targets: [
         .target(name: "PuttXCore", resources: [.copy("Resources/holes.json"), .copy("Resources/shop.json")]),
-        .testTarget(name: "PuttXCoreTests", dependencies: ["PuttXCore"], resources: [.copy("Resources/golden.json"), .copy("Resources/play.json"), .copy("Resources/terrain.json"), .copy("Resources/extras.json"), .copy("Resources/shopgold.json")]),
+        .testTarget(name: "PuttXCoreTests", dependencies: ["PuttXCore"], resources: [.copy("Resources/golden.json"), .copy("Resources/play.json"), .copy("Resources/terrain.json"), .copy("Resources/extras.json"), .copy("Resources/shopgold.json"), .copy("Resources/goldfx.json")]),
     ]
 )

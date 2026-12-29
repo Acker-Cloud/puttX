@@ -24,12 +24,12 @@ registerWorld(27, { holes: [
     bumps: [{ x: -0.6, z: 2.8, r: 1.3, h: -0.09 }, { x: 0.9, z: 1.8, r: 0.9, h: 0.06 }, { x: -0.3, z: 9.0, r: 1.5, h: 0.13 }] },
   /* 3: the clock tower: time the great hand and go straight through the dial from six to twelve, or run
      round the outside of the hours; then up through the door to the belfry and the cup */
-  { par: 3, sol: [[30,0.7,0],[27,0.6,0]], tee: [0, 0.5], cup: [0.75, 7.1], aim0: 0,
+  { par: 3, sol: [[2,0.68,0],[4,0.72,0]], tee: [0, 0.5], cup: [0.75, 7.1], aim0: 0,
     shape: [[-0.6, 0], [0.6, 0]].concat(C7_ARC(0, 3.7, 1.9, 161.6, 12.2, 14), [[0.4, 6.2], [1.2, 6.2], [1.2, 7.8], [-1.0, 7.8], [-1.0, 6.2], [-0.4, 6.2]], C7_ARC(0, 3.7, 1.9, -12.2, -161.6, 14)),
     ramps: [{ x0: -0.52, z0: 5.6, x1: 0.52, z1: 6.2, axis: 'z', h0: 0, h1: 0.15 }],
     tiers: [{ poly: rect(-1.12, 6.2, 1.32, 7.92), h: 0.15 }],
     posts: [1, 2, 3, 4, 5, 7, 8, 9, 10, 11].map(k => ({ x: 1.3 * dsin(k * Math.PI / 6), z: 3.7 + 1.3 * dcos(k * Math.PI / 6), r: 0.07, top: 0.2, look: 'hour' })),
-    movers: [{ kind: 'spin', x: 0, z: 3.7, len: 0.82, w: -2.8, phase: 0.6, look: 'clockhand' }] },
+    movers: [{ kind: 'spin', x: 0, z: 3.7, len: 0.6, w: -3, phase: 0.6, look: 'clockhand' }] },
   /* 4: the dragon's mouth: across the court, up the tongue, between the teeth and down its throat, out by the
      curl of the tail where the cup is; miss the tongue and it is the long way round the head */
   { par: 2, sol: [[316,0.875,0],[8,0.625,0]], tee: [1.0, 0.5], cup: [-0.75, 7.0], aim0: -18, shape: rect(-1.8, 0, 1.8, 8),

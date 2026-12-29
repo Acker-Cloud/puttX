@@ -159,11 +159,12 @@ public struct ClubLayout: Sendable {
         /// how tall a card is: two rows over the pager, or one tall pack
         public func card(rows: Int) -> CGFloat { rows == 1 ? min(440, grid.height) : min(230, ((prev.minY - grid.minY - gap * 2) / 2).rounded(.down)) }
     }
-    public func shop(tabs n: Int) -> Shop {
+    /// gold: the market's panel, its picture taller over one row of discs; `feat`: with a feat's meter under them
+    public func shop(tabs n: Int, gold: Bool = false, feat: Bool = false) -> Shop {
         let y = short ? bar + 16 : bar + 24, h = H - y - (short ? 12 : 24), pw: CGFloat = W >= 1100 ? 372 : 330
-        let ah: CGFloat = short ? T : 92, foot: CGFloat = 12, sh: CGFloat = short ? 112 : 150
+        let ah: CGFloat = short ? T : 92, foot: CGFloat = 12, sh: CGFloat = gold ? (feat ? (short ? 104 : 144) : (short ? 48 : 82)) : short ? 112 : 150
         let action = box(m + 18, y + h - foot - ah, pw - 36, ah)
-        let vh = short ? action.minY - 8 - sh - 8 - (y + 10) : min(330, h - 302)
+        let vh = short ? action.minY - 8 - sh - 8 - (y + 10) : min(330, h - 302) + (gold ? (feat ? 24 : 78) : 0)
         let view = box(m + 10, y + 10, pw - 20, vh)
         let left = action.minY - view.maxY, stats = box(m + 24, view.maxY + (left - sh) / 2, pw - 48, sh)
         let gx = m + pw + (W >= 1100 ? 20 : 12), gw = W - m - gx

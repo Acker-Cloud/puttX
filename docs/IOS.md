@@ -25,8 +25,12 @@ fails while the exported JSON is stale; the `ios` workflow runs the parity tests
 
 The app takes launch arguments for testing: `-route title|profiles|worlds|world:N|map:N|hole:N-M|card:N|shop`,
 `-demo` (a profile with every course played), `-mid` (one part way through world 2), `-players N`, `-hand L`,
-`-neon` and `-options` (the options sheet open). The routes `done:N-M`, `pass:N-M`, `board:N-M`, `partycard:N` and
-`tiecard:N` open the end-of-hole and party screens directly. `ios/scripts/shots.sh` screenshots every scene on an
+`-neon` and `-options` (the options sheet open). A profile any of these makes up is never saved, here or in iCloud.
+The routes `done:N-M`, `pass:N-M`, `board:N-M`, `partycard:N` and `tiecard:N` open the end-of-hole and party screens
+directly. `-route market:g7` opens the shop on a gold item, and `market:g7@2.8` holds its preview 2.8 seconds in.
+`-gold g1,g7` wears those items for a run, `-gold all` owns them all and wears none; with `-route done:1-1` (the hole
+plays its own ace) that shows an effect on the course, and `-held 1.2` stops it 1.2 seconds in. `ios/scripts/shots.sh`
+screenshots every scene on an
 iPad and an iPhone simulator; CI uploads them as the `shots` artifact.
 
 What else export-ios writes for the app: `ios/PuttX/Resources/looks.json` (each course's palette, as
@@ -76,7 +80,11 @@ Notes:
   Coins merge as the most earned minus the most spent. Gold balls found merge as a union, and so do the gold
   market's receipts (item id -> gold balls paid), so no purchase is lost, refunded or paid for twice.
   What is worn does not merge: each device keeps its own (local wins), unlike ownership and spending.
-- The gold market (docs/GOLD_BALLS.md) is in PuttXCore only: stock, save field, repair, feats, buying, merge. Its
-  shop screen and its effects in play are not on iOS yet.
+- The gold market (docs/GOLD_BALLS.md): the rules (`Shop`, `Progress`, `Gold`) and every effect's motion (`GoldFX`) are
+  in PuttXCore, checked against the web's numbers in `goldfx.json`. The app only draws them: `Render/Gold*.swift`
+  (sprites, ribbon, shows, flags, crown), `Audio/GoldSounds.swift`, and the shop's tab, whose logic
+  (`Model/GoldMarket.swift`) is apart from its looks (`Scenes/GoldMarketView.swift`, `Scenes/GoldPreview.swift`).
+  After changing an effect on the web run `node scripts/export-gear.cjs --gold && node scripts/pack-scene.cjs`, which
+  rewrites the meshes, the cards and `goldfx.json`, and match it in `GoldFX.swift`.
 - Renderer is RealityKit, not SceneKit (deprecated in 2025).
 - Minimum iOS 18.

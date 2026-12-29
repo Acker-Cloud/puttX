@@ -1,15 +1,29 @@
 /* course 22, the canyon masterpiece: the world 2 desert at its most intricate. Stacked terraces, chained
-   mine shafts, switchback ramps, gates guarding the drops, twin dust devils, three-river floods and island
+   mine shafts, switchback ramps, a slot canyon, an oasis, twin dust devils, three-river floods and island
    hops, and a mine railway finale that rides itself into the cup.
    Each hole's `sol` is printed by `PUTTX_ONLY=22 node scripts/solve.cjs --hole 22-K`. */
 const C22_CACTUS = (x, z, r = 0.09) => ({ x, z, r, top: 0.34, look: 'cactus' });
 const C22_ROCK = (x, z, r = 0.14) => ({ x, z, r, top: 0.2, look: 'rock' });
 const C22_WEED = (ax, az, bx, bz, period, phase = 0, r = 0.15) => ({ kind: 'slide', ax, az, bx, bz, r, period, phase, look: 'weed' });
 const C22_BUMPER = (x, z, r = 0.16) => ({ x, z, r, e: 1.5, top: 0.24, look: 'bumper' });
-const C22_GATE = (ax, az, bx, bz, len, ang, period, phase = 0) => ({ kind: 'gate', ax, az, bx, bz, len, ang, period, phase });
 const C22_DEVIL = (cx, cz, s, k) => [
   { push: [k, 0], poly: [[cx - s, cz + s], [cx + s, cz + s], [cx, cz]] }, { push: [0, -k], poly: [[cx + s, cz + s], [cx + s, cz - s], [cx, cz]] },
   { push: [-k, 0], poly: [[cx + s, cz - s], [cx - s, cz - s], [cx, cz]] }, { push: [0, k], poly: [[cx - s, cz - s], [cx - s, cz + s], [cx, cz]] }];
+/* points along a circle from bearing a0 to a1 (degrees, 0 is +z and 90 is +x) */
+const c22Arc = (cx, cz, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [Math.round((cx + dsin(a) * r) * 1000) / 1000, Math.round((cz + dcos(a) * r) * 1000) / 1000]; });
+/* the oasis moat of hole 2, from bearing a0 to a1 round the island */
+const c22Moat = (a0, a1) => ({ surf: 'water', poly: [...c22Arc(0, 4.4, 1.25, a0, a1, 8), ...c22Arc(0, 4.4, 0.6, a1, a0, 8)] });
+/* a lane w wide along a centre line, with mitred corners: its closed outline (hole 15) */
+function c22Lane(pts, w) {
+  const u = pts.slice(1).map((p, i) => { const dx = p[0] - pts[i][0], dz = p[1] - pts[i][1], n = Math.sqrt(dx * dx + dz * dz); return [dx / n, dz / n]; });
+  const side = s => pts.map((p, i) => {
+    const a = u[Math.max(0, i - 1)], b = u[Math.min(u.length - 1, i)], nx = -(a[1] + b[1]), nz = a[0] + b[0], k = s * w / 2 / (nz * b[0] - nx * b[1]);
+    return [Math.round((p[0] + nx * k) * 1000) / 1000, Math.round((p[1] + nz * k) * 1000) / 1000];
+  });
+  return [...side(-1), ...side(1).reverse()];
+}
+/* the rattler's coil (hole 17): a rail that winds in 0.68 m a turn, from bearing a0 to a1 */
+const c22Coil = (a0, a1) => Array.from({ length: (a1 - a0) / 10 + 1 }, (_, i) => { const d = a0 + i * 10; return c22Arc(0, 5.2, 2.25 - 0.68 * (d - 270) / 360, d, d, 1)[0]; });
 registerWorld(22, { holes: [
   /* 1. the narrow ramp straight up, or the wide one on the right; the cup hides behind a rock spur */
   { par: 2, sol: [[23.75,0.99,0]], tee: [0, 0.5], cup: [0.5, 5.4], shape: rect(-1, 0, 1, 6),
@@ -17,15 +31,14 @@ registerWorld(22, { holes: [
     ramps: [{ x0: -0.3, z0: 2.4, x1: 0.3, z1: 3.4, axis: 'z', h0: 0, h1: 0.25 }, { x0: -1.1, z0: 2.4, x1: -0.6, z1: 3.4, axis: 'z', h0: 0, h1: 0.25 }],
     tiers: [{ poly: rect(-1.1, 3.4, 1.1, 6.1), h: 0.25 }],
     posts: [C22_CACTUS(-0.45, 4.5), C22_ROCK(0.6, 1.5)] },
-  /* 2. up onto the mesa, through the sliding gate, down to the leaning green */
-  { par: 3, sol: [[0,0.94,0]], tee: [0, 0.5], cup: [-0.6, 7.6], shape: rect(-1.5, 0, 1.5, 8.5),
-    inner: [[[-1.5, 5], [-0.5, 5]], [[0.3, 5], [1.5, 5]]],
-    ramps: [{ x0: -1.6, z0: 1.4, x1: 1.6, z1: 2.4, axis: 'z', h0: 0, h1: 0.35 }],
-    tiers: [{ poly: rect(-1.6, 2.4, 1.6, 5), h: 0.35 }, { poly: rect(-1.6, 5, 1.6, 8.6), h: 0.05, sx: 0.03 }],
-    bumps: [{ x: 0.6, z: 6.3, r: 0.4, h: 0.15 }],
-    zones: [{ surf: 'sand', poly: rect(0.6, 7.6, 1.5, 8.5) }],
-    movers: [C22_GATE(-0.65, 5, 0.45, 5, 0.3, 90, 2.6)],
-    posts: [C22_CACTUS(0.2, 7.5), C22_CACTUS(-0.7, 3.4)] },
+  /* 2. the oasis: the cup is on an island. A narrow causeway crosses the moat on the left and a broad one at the back; the
+     cactus and the water shut the front, so work round the shore first. Miss the island and it is a wet ball */
+  { par: 3, sol: [[330,0.88,0],[88,0.56,0]], tee: [0, 0.5], cup: [0, 4.4], aim0: 25,
+    shape: [[-0.6, 0], [0.6, 0], [0.6, 2.1], [1.4, 2.6], [2.1, 3.5], [2.1, 5.3], [1.4, 6.3], [0.6, 6.8], [-0.6, 6.8], [-1.4, 6.3], [-2.1, 5.3], [-2.1, 3.5], [-1.4, 2.6], [-0.6, 2.1]],
+    tiers: [{ poly: c22Arc(0, 4.4, 1.25, 0, 345, 23), h: 0 }],
+    zones: [c22Moat(-150, -20), c22Moat(20, 80), c22Moat(100, 210),
+      { surf: 'sand', poly: [[-1.4, 2.6], [-2.1, 3.5], [-2.1, 3.9], [-1.3, 3.9], [-1.1, 3.1]] }],
+    posts: [C22_CACTUS(0, 2.75, 0.11)] },
   /* 3. over the dunes, then left up the long ramp to the shelf green */
   { par: 3, sol: [[28,0.8,0],[42,0.84,0],[42,0.96,0]], tee: [0, 0.5], cup: [2.6, 6.6], aim0: 20,
     shape: [[-0.7, 0], [0.7, 0], [0.7, 4.2], [3.2, 4.2], [3.2, 7.4], [-0.7, 7.4]],
@@ -129,14 +142,13 @@ registerWorld(22, { holes: [
     tiers: [{ poly: rect(-1.6, 4.6, 1.6, 8.7), h: 0.3 }],
     zones: [{ surf: 'sand', poly: rect(-1.5, 3.4, -0.3, 4.6) }, { surf: 'sand', poly: rect(0.3, 3.4, 0.95, 4.6) }, { surf: 'sand', poly: rect(0.7, 7.9, 1.5, 8.6) }],
     posts: [{ x: -0.62, z: 4.95, r: 0.17, top: 0.55 }, { x: 0.62, z: 4.95, r: 0.17, top: 0.55 }, C22_CACTUS(-1.1, 2.2), C22_CACTUS(1.1, 2.6), C22_ROCK(0.75, 6.6, 0.14)] },
-  /* 15. four terraces: drop right, through the gate on the left, drop right again, round the spur */
-  { par: 4, crazy: true, sol: [[316,0.8,1],[8,0.76,0]], tee: [0, 0.5], cup: [0.5, 9.2],
-    shape: [[-1.4, 0], [1.4, 0], [1.4, 6.2], [1.4, 10], [-1.4, 10], [-1.4, 6.2]],
-    inner: [[[-0.6, 2.6], [1.4, 2.6]], [[-1.4, 5], [0.45, 5]], [[1.0, 5], [1.4, 5]], [[-0.5, 7.4], [1.4, 7.4]], [[1.4, 8.4], [0.2, 8.4]]],
-    tiers: [{ poly: rect(-1.5, -0.1, 1.5, 2.6), h: 0.45 }, { poly: rect(-1.5, 2.6, 1.5, 5), h: 0.3 }, { poly: rect(-1.5, 5, 1.5, 7.4), h: 0.15 }],
-    zones: [{ surf: 'sand', poly: rect(-1.4, 9.3, -0.6, 10) }],
-    movers: [C22_WEED(-1.0, 3.8, 1.0, 3.8, 2.4), C22_GATE(0.35, 5, 0.95, 5, 0.25, 90, 2.2), C22_WEED(1.0, 6.3, -1.0, 6.3, 2.6, 1.1)],
-    posts: [C22_CACTUS(0.5, 1.6), C22_CACTUS(-0.9, 8.6), C22_CACTUS(-0.1, 9.6)] },
+  /* 15. lightning canyon (4 parts). A slot canyon zigzags down four steps: bank a firm putt off the elbow or lay up at each bend.
+     A tumbleweed rolls across the long leg, and a flash flood cuts the last one, with a ford on the left */
+  { par: 5, sol: [[328,0.96,0],[282,1,0.5],[40,0.4,0]], crazy: true, tee: [0, 0.5], cup: [0.95, 9.5], aim0: 0, shape: c22Lane([[0, 0], [0, 2], [1.4, 3.4], [-0.9, 5.7], [1, 7.6], [1, 10.1]], 0.84),
+    tiers: [{ poly: rect(-3, -0.1, 3, 3.4), h: 0.36 }, { poly: rect(-3, 3.4, 3, 5.7), h: 0.24 }, { poly: rect(-3, 5.7, 3, 7.6), h: 0.12 }],
+    zones: [{ surf: 'sand', poly: [[1.05, 3.4], [2.1, 3.4], [2.1, 4], [1.6, 4]] }, { surf: 'water', poly: rect(0.5, 8.2, 1.02, 8.65) }, { surf: 'fast', poly: rect(1.02, 8.1, 1.42, 8.75) }],
+    movers: [C22_WEED(0.12, 4.42, 0.38, 4.68, 2.2, 0, 0.13)],
+    posts: [C22_CACTUS(0.05, 6.65)] },
   /* 16. long green: the dogleg. Up the long lane and round the corner to the left, a ridge on the corner and the
      whole green leaning back toward the tee; the lag has to turn the corner off the far wall or die at it */
   { par: 3, sol: [[336,1,0],[16,0.7,0],[18,0.6,0]], tee: [0.2, 0.5], cup: [4.9, 9.0], aim0: 0,
@@ -145,19 +157,15 @@ registerWorld(22, { holes: [
     bumps: [{ x: 0.2, z: 9.0, r: 1.2, h: 0.12 }, { x: 0.2, z: 4.0, r: 1.3, h: -0.07 }, { x: 3.2, z: 9.6, r: 1.0, h: 0.07 }],
     zones: [{ surf: 'sand', poly: rect(5.2, 9.8, 6.0, 10.5) }],
     posts: [C22_CACTUS(-0.6, 6.0), C22_CACTUS(2.4, 7.9)] },
-  /* 17. the grand chain: high deck, the shaft or the ramp to the mid mesa, the second shaft or the gated drop
-     to the dunes, the plank over the flood, up to the summit green */
-  { par: 5, crazy: true, sol: [[172,0.84,0],[306,0.96,0],[4,0.6,0]], tee: [0, 0.5], cup: [-0.6, 12.3],
-    shape: [[-0.8, 0], [0.8, 0], [0.8, 3.5], [2, 3.5], [2, 13], [-2, 13], [-2, 3.5], [-0.8, 3.5]],
-    inner: [[[-2, 6.3], [0.1, 6.3]], [[0.9, 6.3], [2, 6.3]]],
-    ramps: [{ x0: -0.9, z0: 2.5, x1: 0.9, z1: 3.5, axis: 'z', h0: 0.45, h1: 0.25 }, { x0: -2.1, z0: 10.2, x1: 0.2, z1: 11, axis: 'z', h0: 0.05, h1: 0.3 }],
-    tiers: [{ poly: rect(-0.9, -0.1, 0.9, 2.5), h: 0.45 }, { poly: rect(-2.1, 3.5, 2.1, 6.3), h: 0.25 }, { poly: rect(-2.1, 6.3, 2.1, 10.2), h: 0.05 },
-      { poly: rect(-2.1, 11, 2.1, 13.1), h: 0.3 }],
-    bumps: [{ x: 0.9, z: 7.4, r: 0.4, h: 0.18 }],
-    tubes: [{ a: [-0.4, 1.8], b: [-1.4, 4.4], dir: 0, keep: 0.5, add: 0.3 }, { a: [-1.5, 5.7], b: [-1.4, 7.2], dir: 10, keep: 0.5, add: 0.35 }],
-    zones: [{ surf: 'water', poly: rect(-2, 8.6, 1.2, 9.3) }, { surf: 'fast', poly: rect(1.2, 8.5, 2, 9.4) }, { surf: 'sand', poly: rect(0.8, 11, 2, 11.6) }],
-    movers: [C22_WEED(-1.0, 4.9, 1.4, 4.9, 2.8), C22_GATE(0.35, 6.3, 1.25, 6.3, 0.3, 90, 2.8)],
-    posts: [C22_CACTUS(0.2, 12.0), C22_CACTUS(1.3, 12.5), C22_ROCK(-0.9, 7.9, 0.13)] },
+  /* 17. the coiled rattler: hug the outside rail and a firm putt rides the coil round and round to the cup at its heart.
+     Or lay up on the pad, charge the kicker and jump the snake */
+  { par: 3, sol: [[356,1,0],[210,1,0],[0,0.24,0]], crazy: true, tee: [-1.91, 0.5], cup: [0, 5.2], aim0: 0,
+    floors: [[...c22Coil(270, 630)], rect(-2.25, 0, 0.6, 3.6), rect(-2.25, 3.5, -1.57, 5.25)],
+    walls: [[[0.6, 3.36], [0.6, 0], [-2.25, 0], ...c22Coil(270, 990)], [[-1.57, 1.5], [-1.57, 5.2]]],
+    ramps: [{ x0: -0.35, z0: 1.7, x1: 0.35, z1: 2.8, axis: 'z', h0: 0, h1: 0.28 }],
+    zones: [{ surf: 'fast', poly: rect(-0.35, 1.7, 0.35, 2.8) }],
+    bumps: [{ x: 0, z: 5.2, r: 0.55, h: -0.06 }],
+    posts: [C22_ROCK(-0.42, 5.55, 0.12)] },
   /* 18. the canyon express: off the summit deck down the fast chute, two corner boards, down the rail into the
      first shaft, along the ice flume into the second shaft, spat into the first coin-funnel drain that spins
      it down into a third shaft at its heart, which fires it into the second drain to spiral round into the cup.

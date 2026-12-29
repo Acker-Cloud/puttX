@@ -36,6 +36,9 @@ final class AppModel {
     @ObservationIgnored private let store = UserDefaults.standard
     @ObservationIgnored private let cloud = CloudSave()
     @ObservationIgnored let controllers = Controllers()
+    /// a made-up profile (`-demo`, `-mid`, `-neon`, `-gold`, `-players`, `-hand`): it lives for this run only, and neither the device's saves nor
+    /// iCloud's ever see it
+    @ObservationIgnored private var madeUp = false
     private static func key(_ n: Int) -> String { "puttx.save.\(n)" }
 
     init() {
@@ -56,6 +59,7 @@ final class AppModel {
 
     /// merges a slot's iCloud copy into the local one and writes the union both ways
     func pullCloud(_ n: Int) {
+        if madeUp { return }
         guard let remote = cloud.read(n) else { if let local = load(n) { cloud.write(n, local) }; return }
         let merged = (load(n) ?? remote).merged(with: remote)
         if let d = try? JSONEncoder().encode(merged) { store.set(d, forKey: AppModel.key(n)) }
@@ -65,23 +69,26 @@ final class AppModel {
 
     // MARK: saves
     func load(_ n: Int) -> PlayerProgress? {
+        if madeUp, n == slot { return progress }
         guard let d = store.data(forKey: AppModel.key(n)) else { return nil }
         var p = try? JSONDecoder().decode(PlayerProgress.self, from: d)
         p?.repairGear(Shop.shared)
         return p
     }
     func save() {
+        if madeUp { return }
         if let d = try? JSONEncoder().encode(progress) { store.set(d, forKey: AppModel.key(slot)) }
         cloud.write(slot, progress)
     }
     func slotUsed(_ n: Int) -> Bool { load(n)?.started ?? false }
     func useSlot(_ n: Int) {
-        slot = n; store.set(n, forKey: "puttx.slot")
+        slot = n; if !madeUp { store.set(n, forKey: "puttx.slot") }
         progress = load(n) ?? PlayerProgress(catalog: catalog)
         save()
         applySound()
     }
     func erase(_ n: Int) {
+        if madeUp { return }
         store.removeObject(forKey: AppModel.key(n))
         cloud.erase(n)
         if n == slot { progress = PlayerProgress(catalog: catalog) }
@@ -109,7 +116,8 @@ final class AppModel {
             // the extras: its lost ball, if not found yet, pays a token and 15 coins when rolled over
             p.lostGot = progress.lost[key] != nil
             p.setGhost(progress.ghosts[key])
-            p.gear = (progress.coinGear("putter", shop: .shared), progress.coinGear("ball", shop: .shared))
+            p.gear = (progress.wornGear("putter", shop: .shared), progress.wornGear("ball", shop: .shared))
+            p.worn = GoldWorn(progress, shop: .shared, party: party != nil)
             p.night = progress.neon; p.beatOn = progress.sound
             p.practice = practice && party == nil
             if p.practice { p.lostGot = true }
@@ -225,7 +233,7 @@ final class AppModel {
     }
     @ObservationIgnored private var lastCourse = 1
     /// gold balls found
-    var goldBalls: Int { progress.lost.count }
+    var goldBalls: Int { progress.goldLeft(.shared, catalog: catalog) }
     func finished(course c: Int) -> Bool { catalog.holes(course: c).allSatisfy { progress.holes[$0.key] != nil } }
     func next(after key: String) -> Route {
         if let n = catalog.nextKey(key) { return .hole(n) }
@@ -269,6 +277,19 @@ final class AppModel {
         for k in 0..<min(n, size) where party?.board == nil { party?.passing = nil; party?.finish(key, score: max(1, (play?.hole.par ?? 3) + [-1, 1, 0, 2][k])) }
     }
 
+    /// `-route market:g7`: the shop open on that gold item, unbought; `market:g7@2.8` holds its preview 2.8 s in
+    @ObservationIgnored private(set) var marketShot: String?
+    @ObservationIgnored private(set) var marketHeld: Double?
+    /// `-gold g1,g7`: found enough gold balls, done the feats, and wears these; `-gold all` owns everything
+    /// and wears nothing. Like `-demo`, for this run only
+    private func wearGold(_ list: String) {
+        for c in catalog.allCourses { for h in catalog.holes(course: c) { progress.lost[h.key] = 1 } }
+        for g in Shop.shared.gold where list == "all" || list.split(separator: ",").contains(Substring(g.id)) {
+            progress.gold[g.id] = g.price
+            if list != "all" { progress.equip(g.id, shop: .shared) }
+        }
+    }
+
     /// `-route map:5` / `-route hole:5-3` / `-route done:5-3` (the solver plays it in) / `-route card:1`, and `-demo` for a profile with every course
     /// played: how CI takes a screenshot of every scene (the web's ?hole= and ?map)
     private func applyLaunchArguments() {
@@ -276,6 +297,7 @@ final class AppModel {
         if let i = args.firstIndex(of: "-render"), i + 1 < args.count, let r = Renderer(rawValue: args[i + 1]) { renderer = r }
         // `-neon`: the night remix, for its screenshot
         let neonShot = args.contains("-neon")
+        madeUp = neonShot || !Set(args).isDisjoint(with: ["-demo", "-mid", "-gold", "-players", "-hand"])
         if args.contains("-demo") {
             var p = PlayerProgress(catalog: catalog)
             for c in catalog.allCourses where c != 30 {
@@ -284,7 +306,6 @@ final class AppModel {
             p.coins = 240
             p.neon = neonShot
             progress = p
-            save()
         } else if args.contains("-mid") {
             // part of the way: world 1 and course 2 done, seven holes of course 12, some lost balls, coins and a streak
             var p = PlayerProgress(catalog: catalog)
@@ -300,8 +321,8 @@ final class AppModel {
             p.daily = DailyRecord(d: Daily.yesterday(), best: 3, streak: 11)
             p.neon = neonShot
             progress = p
-            save()
         } else if neonShot { progress.neon = true }
+        if let i = args.firstIndex(of: "-gold"), i + 1 < args.count { wearGold(args[i + 1]) }
         // `-players 3`: how many play; `-hand L`: which hand putts
         if let i = args.firstIndex(of: "-players"), i + 1 < args.count { setPlayers(Int(args[i + 1]) ?? 1) }
         if let i = args.firstIndex(of: "-hand"), i + 1 < args.count { setHand(args[i + 1]) }
@@ -318,6 +339,8 @@ final class AppModel {
         case "hole": go(.hole(arg.isEmpty ? "1-1" : arg))
         case "card": go(.card(Int(arg) ?? 1))
         case "done": go(.hole(arg.isEmpty ? "1-1" : arg)); play?.autoSol = true
+            // `-held 1.2`: stopped that long into its celebration
+            if let h = args.firstIndex(of: "-held"), h + 1 < args.count { play?.heldAt = Double(args[h + 1]) }
         case "soak": soak = true; go(.hole(arg.isEmpty ? "1-1" : arg))
         case "shop": go(.shop)
         // pass and play, mid-round: `pass:12-7` (the third player is up), `board:12-7` (all in), `partycard:12`, `tiecard:12`
@@ -329,6 +352,10 @@ final class AppModel {
                 for k in 0..<p.n { p.scores[h.key, default: [:]][k] = max(1, h.par + (parts[0] == "tiecard" ? [0, 0, 1, 1][k] : [[0, 1, -1, 1][(i + k) % 4], [0, 0, 1, -1][(i + 1) % 4], [1, 0, 1, 0, -1][i % 5], [1, 1, 0, 1, 2][i % 5]][k])) }
             }
             party = p; go(.card(c))
+        case "market":
+            let at = arg.split(separator: "@").map(String.init)
+            marketShot = at.first ?? "g1"; marketHeld = at.count > 1 ? Double(at[1]) : nil
+            go(.shop)
         default: break
         }
     }
