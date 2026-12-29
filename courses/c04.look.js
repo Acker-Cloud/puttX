@@ -34,47 +34,6 @@ function c4Drift(r) {
   }
   return g;
 }
-function c4Snowball(m) {
-  const g = new THREE.Group();
-  const s = new THREE.Mesh(new THREE.IcosahedronGeometry(m.r, 2), mat(C4_SNOW, { roughness: 0.85, flatShading: true })); s.castShadow = true; g.add(s);
-  for (let i = 0; i < 5; i++) {
-    const a = i * 1.3, lump = new THREE.Mesh(new THREE.IcosahedronGeometry(m.r * 0.32, 0), mat('#eef6fa', { roughness: 0.9, flatShading: true }));
-    lump.position.set(Math.sin(a) * m.r * 0.85, Math.cos(i * 2.1) * m.r * 0.5, Math.cos(a) * m.r * 0.85); g.add(lump);
-  }
-  return g;
-}
-/* the lift bar: a red padded bar with a yellow seat cushion on top and rounded end caps, along local z */
-function c4Lift(m) {
-  const g = new THREE.Group(), red = mat('#ef7d6d', { roughness: 0.5 });
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(WALL_HALF * 2, 0.16, m.len * 2), red); bar.position.y = 0.08; bar.castShadow = true;
-  const seat = new THREE.Mesh(new THREE.BoxGeometry(WALL_HALF * 2 + 0.02, 0.04, m.len * 2 - 0.06), mat('#ffd66e', { roughness: 0.6 })); seat.position.y = 0.18; seat.castShadow = true;
-  g.add(bar, seat);
-  for (const sz of [-1, 1]) {
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(WALL_HALF, WALL_HALF, 0.16, 14), red); cap.position.set(0, 0.08, sz * m.len); g.add(cap);
-  }
-  return g;
-}
-/* the snowflake: a red padded bar through a pole at ball height (what the ball meets: one bar per blade,
-   half-length m.len, along local z), and a big six-armed ice crystal turning with it up on top of the pole */
-function c4Flake(m) {
-  const g = new THREE.Group(), red = mat('#ef7d6d', { roughness: 0.5 }), ice = mat('#dff3fb', { roughness: 0.25 });
-  for (let i = 0; i < (m.blades || 1); i++) {
-    const arm = new THREE.Group(); arm.rotation.y = i * Math.PI / (m.blades || 1);
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(WALL_HALF * 2, 0.16, m.len * 2), red); bar.position.y = 0.08; bar.castShadow = true;
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(WALL_HALF * 2 + 0.02, 0.04, m.len * 2 - 0.06), mat('#ffd66e', { roughness: 0.6 })); seat.position.y = 0.18;
-    arm.add(bar, seat); g.add(arm);
-  }
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.62, 12), mat('#8fa9b8', { roughness: 0.4 })); pole.position.y = 0.31; pole.castShadow = true; g.add(pole);
-  for (let i = 0; i < 3; i++) {
-    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.56), ice); spoke.position.y = 0.64; spoke.rotation.y = i * Math.PI / 3; spoke.castShadow = true; g.add(spoke);
-    for (const s of [-1, 1]) for (const k of [-1, 1]) {
-      const twig = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.11), ice); twig.position.set(Math.sin(i * Math.PI / 3) * 0.19 * s, 0.64, Math.cos(i * Math.PI / 3) * 0.19 * s);
-      twig.rotation.y = i * Math.PI / 3 + k * 0.9; twig.translateZ(0.045 * s); g.add(twig);
-    }
-  }
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 6), ice); cap.position.y = 0.64; g.add(cap);
-  return g;
-}
 /* scatterProps only keeps props 0.5 m off the walls and never checks them against each other, so
    tidy them: drop any prop whose footprint reaches within reach of a wall or floor edge (tall ones
    need more room so their crowns never hang over the course), any that overlaps a kept prop, and
@@ -158,7 +117,6 @@ WORLD_LOOK[4] = {
   ice: '#4a94b5', water: '#24507e', fast: '#5a9470', skirt: '#d5e6ef', jingle: [659, 784, 988, 1175, 1319],
   prop: r => { const k = r(), o = k < 0.6 ? c4Pine(r) : k < 0.8 ? c4Drift(r) : c4Snowman({ r: 0.14 + r() * 0.03 }); o.userData.prop = true; return o; },
   post: (p, look) => p.look === 'snowman' ? c4Snowman(p) : defaultPost(p, look),
-  mover: (m, look) => m.look === 'snowball' ? c4Snowball(m) : m.look === 'lift' ? c4Lift(m) : m.look === 'flake' ? c4Flake(m) : defaultMover(m, look),
   decor(group, h) {
     c4Tidy(group, h, lookOf(4).prop); c4Rims(group, h);
     if (h.key === '4-5') c4Lines(group, h, -1.33, 1.33, [[6.35, 0.03, C4_SNOW], [6.8, 0.018, '#b9d3e2'], [7.2, 0.018, '#b9d3e2'], [7.6, 0.018, '#b9d3e2'], [8.0, 0.018, '#b9d3e2']]);
@@ -187,3 +145,93 @@ WORLD_LOOK[4] = {
     a.needsUpdate = true;
   },
 };
+
+/* ---- what moves on the mountain (see MOVER_LOOKS in game.js) ---- */
+{
+  const snow = () => mat('#f4f8fb', { roughness: 0.92 }), steel = () => metalOf('#c5ccd4', 0.26), dark = () => satinOf('#5c646e'), ink = () => mat('#1f2530', { roughness: 0.7 }), glass = () => paintOf('#1f3b4d', 0.05), red = () => paintOf('#d3302c', 0.3), wood = (c = '#e8d2b4') => texturedOf(GEAR_TEX.wood(), c, 0.6), orange = () => paintOf('#ff9a1f', 0.35), lamp = (c = '#fff2c4') => litOf(c, 1.4),
+    ice = (c = '#a9dff2', o) => new THREE.MeshPhysicalMaterial(Object.assign({ color: c, roughness: 0.08, transparent: true, opacity: 0.62, clearcoat: 1, emissive: new THREE.Color('#1c6a92'), emissiveIntensity: 0.25 }, o));
+  /* a drift or a hem of snow lying along z */
+  const drift = (k, x, y, z0, z1, w, t, s = 1) => { const n = lumpNoise(s), c = Math.max(3, Math.round((z1 - z0) / 0.05)), m = snow(); for (let i = 0; i < c; i++) k.add(m, lumpGeo(3, (a, b, d) => 1 - 0.3 * n(a * 2 + i * 3, b * 2, d * 2)), [x, y, z0 + (i + 0.5) * (z1 - z0) / c], undefined, [w * (0.85 + 0.2 * n(i, 1, 2)), t * (0.8 + 0.5 * n(i * 2, 0, 1)), (z1 - z0) / c * 0.8]); };
+  Object.assign(MOVER_LOOKS, {
+    /* a snowball that has rolled a long way: lumps, a twig, two pebbles and somebody's mitten in it */
+    snowball(m) {
+      const g = new THREE.Group(), k = moverKit(), R = m.r, n = lumpNoise(12);
+      k.lump(snow(), 18, (x, y, z) => R * (1 - 0.13 * n(x * 2.4, y * 2.4, z * 2.4) - 0.04 * n(x * 8, y * 8, z * 8)) * 1.03, [0, 0, 0]);
+      const t = mat('#6d4c30', { roughness: 0.95 }); k.wire(t, [[-R * 0.5, R * 0.62, R * 0.3], [-R * 0.62, R * 0.72, R * 0.2], [-R * 0.5, R * 0.86, R * 0.05]], R * 0.04, 10, 6); k.strut(t, [-R * 0.6, R * 0.7, R * 0.2], [-R * 0.72, R * 0.66, 0], R * 0.03, R * 0.015, 5);
+      for (const [x, y, z, w] of [[0.55, -0.5, 0.58, 0.13], [-0.3, -0.6, -0.7, 0.16], [0.7, 0.4, -0.5, 0.1]]) k.rock(mat('#59616b', { roughness: 0.9, flatShading: true }), R * w, 7 + w * 100, [x * R, y * R, z * R], undefined, 2);
+      const w = paintOf('#d3302c', 0.6); k.ball(w, R * 0.2, [R * 0.2, R * 0.86, R * 0.2], [0.8, 0.45, 1.1], 14); k.ball(w, R * 0.09, [R * 0.4, R * 0.8, R * 0.22], [1.2, 0.8, 0.9], 10); k.ringed(snow(), R * 0.12, R * 0.05, [R * 0.2, R * 0.84, 0], undefined, [1, 0.7, 1]);
+      moverRoll(g, moverPart(g, k, [0, R, 0]), R); return g;
+    },
+    /* a gondola coming through the station: the long cabin, skis in the rack, its hanger up to the cable */
+    gondola(m) {
+      const k = moverKit(), L = m.len, r = red(), w = paintOf('#f6f3ec', 0.3), gl = glass(), s = steel(), H = 0.3;
+      k.box(r, 0.1, H * 0.36, L * 2 - 0.004, 0.03, [0, H * 0.2, 0]); k.box(w, 0.1, 0.018, L * 2 - 0.02, 0.008, [0, H * 0.39, 0]); k.box(gl, 0.088, H * 0.4, L * 2 - 0.05, 0.02, [0, H * 0.6, 0]); k.box(r, 0.112, 0.034, L * 2 - 0.01, 0.016, [0, H * 0.84, 0]);
+      const n = Math.max(2, Math.round(L / 0.11)); for (let i = 0; i <= n; i++) k.box(r, 0.096, H * 0.44, 0.016, 0.005, [0, H * 0.6, -L + 0.03 + i * (L * 2 - 0.06) / n]); for (const x of [-1, 1]) { k.box(ink(), 0.004, H * 0.2, 0.005, 0.001, [x * 0.051, H * 0.2, 0]); for (let i = 0; i < 3; i++) { const z = L * 0.5 + i * 0.026; k.box([orange(), w, paintOf('#2f78c8', 0.3)][i], 0.007, 0.25, 0.013, 0.003, [x * 0.056, 0.155, z]); k.strut([orange(), w, paintOf('#2f78c8', 0.3)][i], [x * 0.056, 0.28, z], [x * 0.068, 0.3, z], 0.005, 0.004, 6); } k.box(s, 0.012, 0.012, 0.09, 0.003, [x * 0.062, 0.1, L * 0.5 + 0.026]); }
+      drift(k, 0, H * 0.905, -L + 0.03, L - 0.03, 0.05, 0.013, 3); k.strut(s, [0, H * 0.88, 0], [0, H * 1.5, 0], 0.009, 0.009, 10); k.strut(s, [0, H * 1.02, 0], [0, H * 0.88, L * 0.4], 0.006, 0.006, 8); k.strut(s, [0, H * 1.02, 0], [0, H * 0.88, -L * 0.4], 0.006, 0.006, 8); k.box(ink(), 0.028, 0.036, 0.09, 0.008, [0, H * 1.54, 0]); for (const z of [-1, 1]) k.rod(s, 0.014, 0.014, 0.024, [0, H * 1.6, z * 0.026], 'x', 16);
+      return k.done();
+    },
+    /* blocks sawn from the lake, one with a fish still in it */
+    iceblock(m) {
+      const k = moverKit(), L = m.len, n = Math.max(2, Math.round(L * 2 / 0.2)), d = L * 2 / n, q = rng32(9), fish = paintOf('#ff8a2a', 0.3), sc = paintOf('#ffd9a0', 0.3);
+      for (let i = 0; i < n; i++) { const z = -L + (i + 0.5) * d; k.box(ice(), 0.098, 0.185 + q() * 0.02, d - 0.008, 0.014, [0, 0.096, z], [0, (q() - 0.5) * 0.03, 0]); k.box(ice('#ffffff', { opacity: 0.5 }), 0.012, 0.12, 0.004, 0.001, [0.02, 0.1, z + d * 0.2], [0.5, 0, 0.3]); k.box(ice('#ffffff', { opacity: 0.5 }), 0.03, 0.07, 0.003, 0.001, [-0.01, 0.08, z - d * 0.25], [-0.4, 0.4, 0]); }
+      const z = -L + d * (0.5 + Math.floor(n / 2)); k.ball(fish, 0.033, [0, 0.1, z], [0.45, 0.72, 1.5]); k.add(fish, new THREE.ConeGeometry(0.026, 0.04, 4), [0, 0.1, z - 0.062], [Q90, 0, 0], [0.3, 1, 1]); for (const s of [-1, 1]) { k.ball(paintOf('#fff', 0.1), 0.008, [s * 0.012, 0.108, z + 0.034], undefined, 8); k.ball(ink(), 0.005, [s * 0.017, 0.108, z + 0.036], undefined, 7); } k.ball(sc, 0.026, [0, 0.092, z + 0.004], [0.46, 0.5, 1.4]);
+      drift(k, 0, 0.2, -L + 0.02, L - 0.02, 0.046, 0.016, 5); return k.done();
+    },
+    /* a piste basher: rubber tracks, a glazed cab, the blade down in front and the tiller behind */
+    groomer(m) {
+      const g = new THREE.Group(), k = moverKit(), r = m.r, rd = red(), i = ink(), s = steel(), hub = dark();
+      for (const x of [-1, 1]) { const w = r * 0.4, tr = []; for (let a = 0; a <= 28; a++) { const u = a / 28 * Math.PI * 2, c = Math.cos(u), n = Math.sin(u); tr.push([(c > 0 ? 0.6 : -0.6) * r + c * r * 0.27, r * 0.28 + n * r * 0.27]); } k.flank(i, tr, x * r * 0.76 - w / 2, x * r * 0.76 + w / 2, 0.004); for (let a = 0; a < 22; a++) { const u = a / 22, per = 1.2 * 2 + Math.PI * 0.54; let d = u * per, z, y, t; if (d < 1.2) { z = -0.6 + d; y = 0.56; t = 0; } else if (d < 1.2 + Math.PI * 0.27) { const e = (d - 1.2) / 0.27; z = 0.6 + Math.sin(e) * 0.28; y = 0.28 + Math.cos(e) * 0.28; t = e; } else if (d < 2.4 + Math.PI * 0.27) { z = 0.6 - (d - 1.2 - Math.PI * 0.27); y = 0.005; t = 0; } else { const e = (d - 2.4 - Math.PI * 0.27) / 0.27; z = -0.6 - Math.sin(e) * 0.28; y = 0.28 - Math.cos(e) * 0.28; t = e; } k.box(s, w * 1.04, r * 0.035, r * 0.07, 0.002, [x * r * 0.76, y * r + 0.002, z * r], [t, 0, 0]); } for (const z of [-0.6, -0.2, 0.2, 0.6]) k.rod(hub, r * 0.17, r * 0.17, w * 1.06, [x * r * 0.76, r * 0.26, z * r], 'x', 18); }
+      k.box(rd, r * 1.16, r * 0.42, r * 1.36, 0.016, [0, r * 0.62, -r * 0.06]); k.box(rd, r * 1.08, r * 0.24, r * 0.5, 0.014, [0, r * 0.9, -r * 0.5]); k.box(glass(), r * 0.96, r * 0.52, r * 0.62, 0.02, [0, r * 1.12, r * 0.18]); k.box(rd, r * 1.04, r * 0.1, r * 0.74, 0.012, [0, r * 1.42, r * 0.16]); for (const x of [-1, 1]) { for (const z of [-0.13, 0.48]) k.box(rd, r * 0.07, r * 0.54, r * 0.07, 0.003, [x * r * 0.47, r * 1.12, z * r]); k.ball(lamp(), r * 0.075, [x * r * 0.34, r * 1.5, r * 0.46], undefined, 12); k.limb(hub, [x * r * 0.32, r * 0.5, r * 0.6], [x * r * 0.4, r * 0.32, r * 1.0], r * 0.05); }
+      k.flank(orange(), [[r * 0.98, 0.004], [r * 1.04, r * 0.24], [r * 0.98, r * 0.5], [r * 1.05, r * 0.5], [r * 1.12, r * 0.24], [r * 1.06, 0.004]], -r * 0.98, r * 0.98, 0.002); k.box(i, r * 1.7, r * 0.14, r * 0.16, 0.005, [0, r * 0.1, -r * 1.02]); k.ball(litOf('#ff9a1f', 1.5), r * 0.07, [0, r * 1.52, -r * 0.05], undefined, 12); drift(k, 0, r * 0.06, r * 1.02, r * 1.2, r * 0.8, r * 0.13, 6);
+      g.add(k.done()); g.userData.turn = true; return g;
+    },
+    /* a penguin with somewhere to be: it stands, then waddles across */
+    penguin(m) {
+      const g = new THREE.Group(), k = moverKit(), r = m.r, b = paintOf('#1d2432', 0.42), w = paintOf('#fbfaf5', 0.5), o = orange(), sc = paintOf('#d3302c', 0.7);
+      k.lump(b, 12, (x, yy, z) => r * (1 - 0.18 * Math.max(0, yy)), [0, r * 1.06, 0], undefined, [0.94, 1.12, 0.92]); k.lump(w, 12, (x, yy, z) => r * (1 - 0.18 * Math.max(0, yy)), [0, r * 1.0, r * 0.13], undefined, [0.79, 1.0, 0.86]); k.ball(b, r * 0.6, [0, r * 2.22, r * 0.02], [1, 0.96, 0.98]); for (const s of [-1, 1]) k.ball(w, r * 0.3, [s * r * 0.2, r * 2.22, r * 0.34], [0.92, 1.1, 0.8]); moverEyes(k, r * 0.085, r * 2.32, r * 0.58, r * 0.2);
+      k.add(o, new THREE.ConeGeometry(r * 0.17, r * 0.42, 14), [0, r * 2.1, r * 0.74], [Q90, 0, 0], [1.2, 1, 0.7]); k.ringed(sc, r * 0.54, r * 0.13, [0, r * 1.78, r * 0.02], [Q90, 0, 0], [1, 1, 0.9]); k.box(sc, r * 0.24, r * 0.6, r * 0.09, 0.006, [r * 0.34, r * 1.44, r * 0.72], [-0.2, 0, 0.14]); for (let i = 0; i < 4; i++) k.box(w, r * 0.03, r * 0.1, r * 0.07, 0.002, [r * (0.23 + i * 0.06) + r * 0.05, r * 1.1, r * 0.8], [0, 0, 0.14]); k.add(b, new THREE.ConeGeometry(r * 0.2, r * 0.34, 8), [0, r * 0.3, -r * 0.9], [-2.0, 0, 0], [1, 1, 0.4]);
+      const body = moverPart(g, k); body.userData.ch = { rz: [0, 0, 0.13, 2.1 / r, 0] }; body.userData.by = 1;
+      for (const s of [-1, 1]) { const f = moverKit(); for (let i = -1; i <= 1; i++) f.ball(o, r * 0.13, [i * r * 0.15, 0, r * 0.12 - Math.abs(i) * r * 0.05], [0.8, 0.45, 1.7], 10); const q = moverPart(g, f, [s * r * 0.4, r * 0.075, r * 0.3]); q.userData.ch = { pz: [r * 0.3, 0, r * 0.24, 2.1 / r, s > 0 ? 0 : Math.PI] }; q.userData.by = 1; const a = moverKit(); a.ball(b, r * 0.5, [s * r * 0.06, -r * 0.42, 0], [0.24, 1, 0.56]); const fl = moverPart(body, a, [s * r * 0.86, r * 1.5, 0]); fl.userData.ch = { rz: [s * 0.32, 0, 0.16, 2.1 / r, 0] }; fl.userData.by = 1; }
+      g.userData.turn = true; return g;
+    },
+    /* a sledge on two curled runners, loaded with parcels */
+    sled(m) {
+      const k = moverKit(), r = m.r, w = wood(), s = steel(), box = (c, rb, x, y, z, a, b, d, t) => { k.box(c, a * r, b * r, d * r, 0.006, [x * r, y * r, z * r], [0, t, 0]); k.turn(0); k.box(rb, a * r * 1.012, b * r * 1.012, r * 0.1, 0.002, [x * r, y * r, z * r], [0, t, 0]); k.box(rb, r * 0.1, b * r * 1.014, d * r * 1.012, 0.002, [x * r, y * r, z * r], [0, t, 0]); for (const e of [-1, 1]) k.add(rb, new THREE.TorusGeometry(r * 0.1, r * 0.035, 7, 16), [x * r + e * r * 0.09, (y + b / 2 + 0.06) * r, z * r], [0.4, t, e * 0.9], [1.3, 0.8, 1]); };
+      for (const x of [-1, 1]) { k.wire(s, [[x * r * 0.62, r * 0.05, -r * 1.0], [x * r * 0.62, r * 0.045, 0], [x * r * 0.62, r * 0.05, r * 0.7], [x * r * 0.62, r * 0.24, r * 1.02], [x * r * 0.62, r * 0.52, r * 0.98], [x * r * 0.62, r * 0.56, r * 0.78]], r * 0.05, 40, 8); for (const z of [-0.72, 0, 0.62]) k.strut(w, [x * r * 0.62, r * 0.06, z * r], [x * r * 0.56, r * 0.4, z * r], r * 0.05, r * 0.05, 8); }
+      for (let i = -2; i <= 2; i++) k.box(w, r * 0.27, r * 0.08, r * 1.86, 0.004, [i * r * 0.3, r * 0.42, -r * 0.04]); for (const z of [-0.72, 0, 0.62]) k.box(w, r * 1.46, r * 0.07, r * 0.13, 0.003, [0, r * 0.35, z * r]); k.wire(red(), [[-r * 0.62, r * 0.54, r * 0.86], [-r * 0.3, r * 0.6, r * 1.1], [r * 0.3, r * 0.6, r * 1.1], [r * 0.62, r * 0.54, r * 0.86]], r * 0.03, 20, 6);
+      const c = (h, q = 0.45) => paintOf(h, q); box(c('#c92f3a'), c('#ffd66e', 0.25), -0.22, 0.82, -0.36, 0.92, 0.72, 0.82, 0.06); box(c('#2f7fc4'), c('#f6f3ec', 0.25), 0.36, 0.7, 0.42, 0.62, 0.48, 0.56, -0.2); box(c('#3f9a55'), c('#e8424a', 0.25), -0.34, 0.68, 0.46, 0.5, 0.44, 0.5, 0.3); box(c('#f0b23a'), c('#7a3fb0', 0.25), -0.12, 1.4, -0.36, 0.56, 0.44, 0.54, 0.5);
+      const t = k.done(); t.children.forEach(o => { o.castShadow = true; }); return t;
+    },
+    /* a ring seal, up through its breathing hole with a fish */
+    seal(m) {
+      const g = new THREE.Group(), k = moverKit(), r = m.r, c = paintOf('#6f7f8e', 0.2), l = paintOf('#c9d3da', 0.3), i = paintOf('#12151a', 0.1), f = paintOf('#5fb4d8', 0.2);
+      k.lump(c, 12, (x, y, z) => r * (1 - 0.2 * Math.max(0, y)), [0, r * 0.72, 0], undefined, [0.99, 1.5, 0.99]); k.ball(l, r * 0.78, [0, r * 0.8, r * 0.2], [0.86, 1.4, 0.92]); k.ball(c, r * 0.72, [0, r * 2.12, r * 0.12], [1, 0.92, 1.02]); for (const s of [-1, 1]) { k.ball(l, r * 0.3, [s * r * 0.17, r * 1.92, r * 0.72], [1, 0.82, 0.8]); k.ball(i, r * 0.15, [s * r * 0.33, r * 2.28, r * 0.68], [1, 1.15, 0.7]); k.ball(l, r * 0.035, [s * r * 0.36, r * 2.34, r * 0.79], undefined, 7); for (let q = -1; q <= 1; q++) k.strut(l, [s * r * 0.3, r * (1.92 + q * 0.05), r * 0.9], [s * r * 0.74, r * (1.95 + q * 0.14), r * 0.98], r * 0.012, r * 0.005, 4); k.ball(c, r * 0.42, [s * r * 0.82, r * 0.72, r * 0.36], [0.34, 0.95, 0.6]); }
+      k.ball(i, r * 0.12, [0, r * 2.06, r * 0.98], [1.25, 0.8, 0.7]); k.ball(f, r * 0.2, [0, r * 1.7, r * 0.92], [1.9, 0.8, 0.5]); k.add(f, new THREE.ConeGeometry(r * 0.16, r * 0.26, 4), [r * 0.48, r * 1.7, r * 0.92], [0, 0, Q90], [1, 1, 0.3]); k.ball(i, r * 0.03, [-r * 0.24, r * 1.74, r * 1.0], undefined, 7); for (const [a, y] of [[0.8, 1.2], [2.4, 1.5], [3.5, 1.1], [4.6, 1.6], [5.4, 0.9]]) k.ball(paintOf('#4e5c69', 0.25), r * 0.12, [Math.sin(a) * r * 0.86, y * r, Math.cos(a) * r * 0.86], undefined, 8);
+      moverRise(g, moverPart(g, k), r * 3.1, 0.8); const h = moverKit(); h.add(mat('#123a56', { roughness: 0.1 }), new THREE.CircleGeometry(r * 1.03, 34), [0, 0.003, 0], [-Q90, 0, 0]); for (let q = 0; q < 14; q++) { const a = q * Math.PI / 7; h.box(ice('#e8f6fc', { opacity: 0.9 }), r * 0.3, r * 0.1, r * 0.46, 0.003, [Math.sin(a) * r * 1.13, r * 0.03, Math.cos(a) * r * 1.13], [0.12 * Math.cos(a * 3), a + Q90, 0.1 * Math.sin(a * 5)]); } g.add(h.done()); return g;
+    },
+    /* a slalom gate let loose: two poles and the race banner between them, swung round its hinge */
+    slalom(m) {
+      const k = moverKit(), L = m.len, r = red(), b = paintOf('#1f63b8', 0.45), w = paintOf('#f6f3ec', 0.45), i = ink();
+      k.rod(dark(), 0.075, 0.06, 0.03, [0, 0.015, 0], 'y', 26); for (const [z, h] of [[0, 0.5], [L - 0.022, 0.42]]) { for (let q = 0; q < 6; q++) k.rod(q % 2 ? w : r, 0.021, 0.021, h / 6, [0, h * (q + 0.5) / 6, z], 'y', 18); k.ball(r, 0.023, [0, h, z], undefined, 14); }
+      k.box(r, 0.036, 0.2, L - 0.05, 0.01, [0, 0.13, L / 2 - 0.01]); k.box(w, 0.04, 0.05, L - 0.06, 0.004, [0, 0.13, L / 2 - 0.01]); const n = Math.max(3, Math.round(L / 0.1)); for (let q = 0; q < n; q++) k.box(b, 0.043, 0.036, 0.026, 0.002, [0, 0.13, 0.05 + (q + 0.5) * (L - 0.1) / n], [0.6, 0, 0]);
+      for (const y of [0.018, 0.23]) k.rod(i, 0.0115, 0.0115, L, [0, y, L / 2], 'z', 10); for (const z of [0.03, L - 0.05]) for (const y of [0.03, 0.22]) k.ringed(i, 0.025, 0.006, [0, y, z < L / 2 ? 0 : L - 0.022], [Q90, 0, 0]); k.box(i, 0.09, 0.03, 0.1, 0.01, [0, 0.03, L - 0.05]); drift(k, 0, 0.012, -0.05, 0.05, 0.09, 0.02, 2);
+      return k.done();
+    },
+    /* the yeti: out of the drift, arms up */
+    yeti(m) {
+      const g = new THREE.Group(), k = moverKit(), r = m.r, f = mat('#eef4f8', { roughness: 1 }), sh = mat('#c5d6e2', { roughness: 1 }), b = paintOf('#6aa7c9', 0.5), i = paintOf('#141820', 0.1), h = paintOf('#e9dcc0', 0.35), n = lumpNoise(2);
+      k.lump(f, 22, (x, y, z) => r * (1 - 0.13 * n(x * 5, y * 3.2, z * 5) - 0.12 * Math.max(0, y)), [0, r * 0.95, 0], undefined, [1.04, 1.42, 1.0]);
+      const q = rng32(5); for (let t = 0; t < 70; t++) { const a = q() * 6.3, y = q() * 2.1, w = Math.sqrt(Math.max(0.05, 1 - ((y - 0.9) / 1.45) ** 2)) * r * 0.92; k.add(t % 3 ? f : sh, new THREE.ConeGeometry(r * 0.1, r * 0.36, 5), [Math.sin(a) * w, y * r + r * 0.1, Math.cos(a) * w], [2.5 * Math.cos(a), 0, -2.5 * Math.sin(a)], [1, 1, 0.6]); }
+      k.ball(b, r * 0.56, [0, r * 1.72, r * 0.5], [1.1, 0.86, 0.7]); moverEyes(k, r * 0.13, r * 1.86, r * 0.84, r * 0.2); k.box(sh, r * 0.68, r * 0.13, r * 0.18, 0.006, [0, r * 2.05, r * 0.82], [0.2, 0, 0]); k.ball(b, r * 0.09, [0, r * 1.72, r * 0.92], [1.3, 0.8, 0.8], 10); k.box(i, r * 0.5, r * 0.2, r * 0.05, 0.006, [0, r * 1.5, r * 0.84], [0.15, 0, 0]); for (const s of [-1, 1]) { k.cone(h, r * 0.055, r * 0.16, [s * r * 0.17, r * 1.5, r * 0.9], undefined, 8); k.cone(h, r * 0.12, r * 0.4, [s * r * 0.5, r * 2.42, r * 0.06], [0, 0, -s * 0.5], 12); }
+      for (const s of [-1, 1]) { k.limb(f, [s * r * 0.72, r * 1.3, 0], [s * r * 1.0, r * 2.1, r * 0.2], r * 0.28); k.ball(b, r * 0.27, [s * r * 1.04, r * 2.36, r * 0.28], [1, 1.1, 0.7]); for (let c = -1; c <= 1; c++) { k.limb(b, [s * r * 1.04 + c * r * 0.13, r * 2.5, r * 0.3], [s * r * 1.04 + c * r * 0.2, r * 2.76, r * 0.36], r * 0.075); k.cone(h, r * 0.04, r * 0.12, [s * r * 1.04 + c * r * 0.215, r * 2.88, r * 0.38], undefined, 6); } }
+      moverRise(g, moverPart(g, k), r * 3.2, 0.75); const d = moverKit(); for (let a = 0; a < 16; a++) d.add(snow(), lumpGeo(2, (x, y, z) => 1 - 0.3 * n(x * 2 + a, y * 2, z * 2)), [Math.sin(a * Math.PI / 8) * r * 1.1, 0.004, Math.cos(a * Math.PI / 8) * r * 1.1], undefined, [r * 0.26, r * 0.12, r * 0.26]); d.add(mat('#9fb6c8', { roughness: 1 }), new THREE.CircleGeometry(r * 1.03, 30), [0, 0.003, 0], [-Q90, 0, 0]); g.add(d.done()); return g;
+    },
+    /* a snow crystal turned loose: frosted arms with their side branches, a steel spindle through the middle */
+    flake(m) {
+      const k = moverKit(), L = m.len, n = m.blades || 1, c = ice('#bfe8f7', { opacity: 0.86 }), w = paintOf('#f3fbff', 0.15), s = steel();
+      for (let q = 0; q < n; q++) { k.turn(q * Math.PI / n); k.box(c, 0.072, 0.09, L * 2 - 0.01, 0.018, [0, 0.082, 0]); k.box(w, 0.03, 0.105, L * 2 - 0.03, 0.01, [0, 0.082, 0]); for (const e of [-1, 1]) { k.box(c, 0.1, 0.11, 0.05, 0.02, [0, 0.082, e * (L - 0.028)]); k.add(w, new THREE.OctahedronGeometry(0.03, 0), [0, 0.156, e * (L - 0.028)]); for (const [u, l] of [[0.42, 0.1], [0.66, 0.075]]) for (const x of [-1, 1]) k.strut(c, [0, 0.15, e * u * L], [x * l, 0.2, e * (u * L + l * 0.7)], 0.016, 0.007, 6); } }
+      k.turn(0); for (let q = 0; q < 6; q++) { const a = q * Math.PI / 3; k.add(w, new THREE.OctahedronGeometry(0.034, 0), [Math.sin(a) * 0.08, 0.26, Math.cos(a) * 0.08], [0, a, 0], [0.7, 0.7, 1.8]); } k.rod(s, 0.062, 0.05, 0.19, [0, 0.095, 0], 'y', 26); k.rod(s, 0.02, 0.02, 0.12, [0, 0.24, 0], 'y', 14); k.add(c, new THREE.OctahedronGeometry(0.05, 0), [0, 0.32, 0], undefined, [1, 1.5, 1]);
+      return k.done();
+    },
+  });
+}
