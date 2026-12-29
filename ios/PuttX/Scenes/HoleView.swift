@@ -16,7 +16,7 @@ struct HoleView: View {
             let lefty = app.progress.hand == "L"
             // the course fits the room the controls leave: the top bar above, the pad's column on the
             // player's side, the aim buttons below
-            let pad = st.s(ClubLayout(st).m + 120 + 22), view = TopView(hole: play.hole, size: geo.size, top: st.s(130), bottom: st.s(124),
+            let pad = st.s(ClubLayout(st).m + 143), view = TopView(hole: play.hole, size: geo.size, top: st.s(130), bottom: st.s(124),
                                                          left: lefty ? pad : st.s(24), right: lefty ? st.s(24) : pad)
             ZStack(alignment: .topLeading) {
                 Color(hex: play.look.ground ?? play.look.skirt).ignoresSafeArea()
@@ -31,7 +31,7 @@ struct HoleView: View {
                     GeometryReader { full in
                         let shift = st.s(120)
                         ZStack(alignment: .topLeading) {
-                            CourseView(play: play, renderer: app.renderer == .hand ? .hand : .exported)
+                            CourseView(play: play, renderer: app.renderer == .hand ? .hand : .exported, covered: play.phase == .done && app.party == nil)
                                 .frame(width: full.size.width + shift, height: full.size.height)
                                 .offset(x: lefty ? 0 : -shift)
                             // the row that introduces the hole says how far it is, so the tag waits
@@ -80,32 +80,28 @@ struct HoleView: View {
                 // under the dock, which has its own way home
                 if play.phase != .done && !boarding {
                     ClubButton(glyph: .home, id: "homeBtn", label: "map", live: true) { app.go(.map(Catalog.course(of: play.hole.key))) }.at(box.home, st)
-                    HStack(spacing: st.s(club.g)) {
-                        HudBug(play: play)
-                        // the mulligan: the last putt back, for a token
-                        if play.canTakeBack && aimUp && (play.practice || app.progress.mulligans > 0) {
-                            MulliganButton(tokens: play.practice ? nil : app.progress.mulligans) {
-                                if play.practice { play.takeBack() } else if app.progress.spendMulligan() { play.takeBack(); app.save() }
-                            }
-                            .frame(width: st.s(box.mulligan.width)).transition(.opacity)
+                    HudBug(play: play, box: box)
+                    // the mulligan: the last putt back, for a token
+                    if play.canTakeBack && aimUp && (play.practice || app.progress.mulligans > 0) {
+                        MulliganButton(tokens: play.practice ? nil : app.progress.mulligans) {
+                            if play.practice { play.takeBack() } else if app.progress.spendMulligan() { play.takeBack(); app.save() }
                         }
+                        .at(box.mulligan, st).transition(.opacity)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading).at(box.bug.union(box.mulligan), st)
                     Group {
-                        if let party = app.party { PartyChip(party: party) }
+                        if let party = app.party { PartyChip(party: party, now: club.party(party.n).now, order: club.party(party.n).order) }
                         else if play.practice || play.daily != nil {
-                            ModeChip(practice: play.practice, streak: play.daily != nil ? app.dailyToday.streak : nil)
+                            let streak = play.daily != nil ? app.dailyToday.streak : nil
+                            ModeChip(practice: play.practice, streak: streak).at(club.mode(streak: streak != nil), st)
                         }
                     }
-                    .fixedSize().padding(.trailing, st.s(club.m)).padding(.top, st.s(club.top))
-                    .frame(width: geo.size.width, height: geo.size.height, alignment: .topTrailing)
                     .allowsHitTesting(false)
                 }
-                if play.lostPop { LostPop().position(x: geo.size.width / 2, y: st.s(club.bar + 12 + 38)).allowsHitTesting(false) }
+                if play.lostPop { LostPop().position(x: geo.size.width / 2, y: st.s(club.bar + club.far + 44)).allowsHitTesting(false) }
                 // the lower third, while the hole introduces itself
                 if play.banner {
                     let live = play.intro == nil
-                    HoleIntro(hole: play.hole, brief: live && club.short).at(live ? club.introBeside(lefty: lefty) : club.intro, st)
+                    HoleIntro(hole: play.hole, brief: live && club.short).at(live ? club.introBeside(lefty: lefty, tools: play.canGuide ? 3 : 2) : club.intro, st)
                         .transition(play.reduceMotion ? .opacity : .rise(st))
                         .onTapGesture { withAnimation(Club.ease(Club.state)) { play.skipIntro() } }
                 }
@@ -113,7 +109,7 @@ struct HoleView: View {
                 if play.phase == .replay {
                     Color.clear.contentShape(Rectangle()).onTapGesture { play.endReplay() }
                         .accessibilityAddTraits(.isButton).accessibilityLabel("skip replay")
-                    ReplayTag().position(x: geo.size.width / 2, y: st.s(ClubLayout(st).bar + 12 + 38)).allowsHitTesting(false)
+                    ReplayTag().position(x: geo.size.width / 2, y: st.s(club.bar + club.far + 44)).allowsHitTesting(false)
                 }
                 // a worn hole in one: any tap goes straight to the card
                 if play.canSkipGold {
@@ -130,6 +126,8 @@ struct HoleView: View {
                 guard let play else { return }
                 play.record = app.finished(play, score: score)
             }
+            // the finish is decoded while the hole is played
+            CastStore.shared.warm(course: Catalog.course(of: play.hole.key), px: st.s(ClubLayout(st).home.stand.unit) * UITraitCollection.current.displayScale)
             play.start()
             app.controllers.onBack = { app.go(.map(Catalog.course(of: play.hole.key))) }
             app.controllers.attach(play)
@@ -365,8 +363,12 @@ struct SwingPad: View {
     }
 }
 
-/// one of `n` equal parts of a box, from the top
-private extension CGRect { func divided(into n: Int, _ i: Int) -> CGRect { CGRect(x: minX, y: minY + height / CGFloat(n) * CGFloat(i), width: width, height: height / CGFloat(n)) } }
+/// one of `n` equal parts of a box, along its long side
+private extension CGRect {
+    func divided(into n: Int, _ i: Int) -> CGRect {
+        width > height ? CGRect(x: minX + width / CGFloat(n) * CGFloat(i), y: minY, width: width / CGFloat(n), height: height) : CGRect(x: minX, y: minY + height / CGFloat(n) * CGFloat(i), width: width, height: height / CGFloat(n))
+    }
+}
 
 /// an aim arrow: a tap nudges a quarter degree; held, it keeps turning, faster the longer it is held
 struct AimButton: View {

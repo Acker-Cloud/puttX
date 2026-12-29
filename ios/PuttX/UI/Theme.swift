@@ -18,18 +18,22 @@ enum Club {
     /// the one colour, by what it says. `accent`: the main action, and what is chosen or current. `earned`: stars, under
     /// par, progress. Each has the ink that is read on it. Nothing else names a colour for either
     static let accent = Color(hex: "#FFC83D"), onAccent = ink, earned = Color(hex: "#FFC83D"), onEarned = ink
-    /// a world's own colour, 1 to 10, for three things only: the wordmark's X, the outline round what is selected, and
-    /// the under par chip. The screen's comes down as `worldTint`; the extra courses have none and take the accent
-    static let tints = [Color](repeating: accent, count: 10), onTint = ink
+    /// a world's own colour (and the two extra courses'), for three things only: the wordmark's X, the outline round what is
+    /// selected, and the under par chip. WORLD_TINT in src/cast.js. The screen's comes down as `worldTint`
+    static let tints: [Int: Color] = [1: "#FFC21F", 2: "#5FD6E8", 3: "#8EDB5A", 4: "#7FD8FF", 5: "#FFB347", 6: "#FF8A2B", 7: "#C79BFF", 8: "#A8F25A", 9: "#FF7FB0", 10: "#FFD75E", 98: "#FF8272", 99: "#FF5FA2"].mapValues { Color(hex: $0) }
+    static let onTint = ink
     /// quiet text, "of" totals, and what is only there (never for something you must read)
-    static let quiet = Color.white.opacity(0.62), of = Color.white.opacity(0.55), faint = Color.white.opacity(0.38)
+    static let quiet = Color.white.opacity(0.62), faint = Color.white.opacity(0.38), unearned = Color.white.opacity(0.34)
     static let hair = Color.white.opacity(0.2)
     /// a surface over a blurred room, and the shop's stage and cards, lit like a product photo
     static let cell = ink.opacity(0.44), stage = Color(hex: "#1B1D22"), card = Color(hex: "#23262C")
     /// players 1 to 4
     static let players = Party.balls.map(Color.init(hex:))
     // radii, stage px: the pictures' 22, 18, 14, 30 at 1.375 stage px a point
-    static let rBar: CGFloat = 30, rCard: CGFloat = 25, rCell: CGFloat = 19, rSheet: CGFloat = 41
+    static let rBar: CGFloat = 30.25, rCard: CGFloat = 24.75, rCell: CGFloat = 19.25, rSheet: CGFloat = 41.25
+    // one size a row (geometry.md 6), stage px: icons at 28 points, the figures beside them on a bar or a plate at 36, and
+    // on the plain top row at 40, where the capitals stand as high as the icon
+    static let icon: CGFloat = 38.5, fig: CGFloat = 49.5, line: CGFloat = 55, of: CGFloat = 33
     /// 9 degrees: every slanted edge
     static let slant: CGFloat = 0.158
 
@@ -60,7 +64,44 @@ extension EnvironmentValues {
     /// how much smaller figures and glyphs are drawn where a row would not fit (see `Snug`)
     var figScale: CGFloat { get { self[FigScaleKey.self] } set { self[FigScaleKey.self] = newValue } }
 }
-/// a number. Its box is as high as its capitals, so it centres and stands on a line by eye, not by the font's own spacing
+/// what is really drawn, so that things are placed by their ink and not by their boxes (geometry.md 4)
+@MainActor enum Ink {
+    private static var figures: [String: (left: CGFloat, width: CGFloat)] = [:], icons: [String: CGRect] = [:]
+    /// a figure's ink in ems: how far in it starts, and how wide it is
+    static func figure(_ s: String, even: Bool) -> (left: CGFloat, width: CGFloat) {
+        let key = even ? s + "=" : s
+        if let k = figures[key] { return k }
+        var f = UIFont(name: Figures.name, size: 1000) ?? .systemFont(ofSize: 1000, weight: .heavy)
+        if even { f = UIFont(descriptor: f.fontDescriptor.addingAttributes([.featureSettings: [[UIFontDescriptor.FeatureKey.type: kNumberSpacingType, .selector: kMonospacedNumbersSelector]]]), size: 1000) }
+        let r = CTLineGetBoundsWithOptions(CTLineCreateWithAttributedString(NSAttributedString(string: s, attributes: [.font: f, .kern: -5])), .useGlyphPathBounds)
+        let k = r.isNull || r.isInfinite ? (0, 0) : (left: r.minX / 1000, width: r.width / 1000)
+        figures[key] = k
+        return k
+    }
+    /// an icon's ink on its square, 0 to 1
+    static func icon(_ name: String) -> CGRect {
+        if let r = icons[name] { return r }
+        let n = 120
+        var px = [UInt8](repeating: 0, count: n * n * 4), r = CGRect(x: 0, y: 0, width: 1, height: 1)
+        if let img = UIImage(named: name), let c = CGContext(data: &px, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+            c.translateBy(x: 0, y: CGFloat(n)); c.scaleBy(x: 1, y: -1)
+            UIGraphicsPushContext(c); img.draw(in: CGRect(x: 0, y: 0, width: n, height: n)); UIGraphicsPopContext()
+            var x0 = n, x1 = -1, y0 = n, y1 = -1
+            for y in 0..<n { for x in 0..<n where px[(y * n + x) * 4 + 3] > 90 { x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y) } }
+            if x1 >= x0 { r = CGRect(x: CGFloat(x0) / CGFloat(n), y: CGFloat(y0) / CGFloat(n), width: CGFloat(x1 + 1 - x0) / CGFloat(n), height: CGFloat(y1 + 1 - y0) / CGFloat(n)) }
+        }
+        icons[name] = r
+        return r
+    }
+}
+extension View {
+    /// a drawing on a square `side` points wide, in a box that is only its ink
+    func trimmed(_ ink: CGRect, _ side: CGFloat) -> some View {
+        frame(width: side, height: side).offset(x: -ink.minX * side, y: -ink.minY * side).frame(width: ink.width * side, height: ink.height * side, alignment: .topLeading)
+    }
+}
+/// a number. Its box is its ink: as high as its capitals and as wide as what is drawn, so it centres and stands on a line by
+/// eye, not by the font's own spacing
 struct Fig: View {
     @Environment(\.stage) private var st
     @Environment(\.figScale) private var k
@@ -70,9 +111,9 @@ struct Fig: View {
     init(_ text: String, _ size: CGFloat, even: Bool = false) { self.text = text; self.size = size; self.even = even }
     init(_ n: Int, _ size: CGFloat, even: Bool = false) { self.init(ScoreText.number(n), size, even: even) }
     var body: some View {
-        let s = st.s(size * k), font = Font.custom(Figures.name, fixedSize: s)
+        let s = st.s(size * k), font = Font.custom(Figures.name, fixedSize: s), ink = Ink.figure(text, even: even)
         // ascent 1000, descent 200, capitals 700 of 1000: the capitals' middle is .05 under the line's
-        Text(text).font(even ? font.monospacedDigit() : font).tracking(-0.005 * s).lineLimit(1).fixedSize().offset(y: -0.05 * s).frame(height: 0.7 * s)
+        Text(text).font(even ? font.monospacedDigit() : font).tracking(-0.005 * s).lineLimit(1).fixedSize().offset(x: -ink.left * s, y: -0.05 * s).frame(width: ink.width * s, height: 0.7 * s, alignment: .leading)
     }
 }
 /// draws a row at full size, or smaller where that would run out of its box: nothing is ever cut to dots

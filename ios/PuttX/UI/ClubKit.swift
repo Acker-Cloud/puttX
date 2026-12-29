@@ -17,11 +17,10 @@ struct Ic: View {
     @Environment(\.stage) private var st
     @Environment(\.figScale) private var k
     let g: ClubGlyph
-    var size: CGFloat = 38
-    init(_ g: ClubGlyph, _ size: CGFloat = 38) { self.g = g; self.size = size }
-    var body: some View {
-        Image("g-" + g.rawValue).resizable().renderingMode(.template).scaledToFit().frame(width: st.s(size * k), height: st.s(size * k)).accessibilityHidden(true)
-    }
+    /// the 24 grid it is drawn on; its box is only its ink
+    var size: CGFloat
+    init(_ g: ClubGlyph, _ size: CGFloat = Club.icon) { self.g = g; self.size = size }
+    var body: some View { Image("g-" + g.rawValue).resizable().renderingMode(.template).trimmed(Ink.icon("g-" + g.rawValue), st.s(size * k)).accessibilityHidden(true) }
 }
 
 
@@ -29,15 +28,13 @@ struct Ic: View {
 extension View {
     /// every control carries the web's id
     func tag(_ id: String, _ label: String) -> some View { accessibilityLabel(label).accessibilityIdentifier(id) }
-    /// a plate of glass as wide as what is on it, against one side of its box
-    func pill(_ r: CGRect, _ st: StageMetrics, _ side: Alignment = .leading, live: Bool = false, pad: CGFloat = 27) -> some View {
-        padding(.horizontal, st.s(pad)).frame(height: st.s(r.height)).glass(st, live: live).frame(width: st.s(r.width), alignment: side).at(r, st)
-    }
+    /// in the middle of a plate of glass of its own. The plate's width is the largest value's, so it never moves
+    func plate(_ r: CGRect, _ st: StageMetrics, live: Bool = false) -> some View { frame(maxWidth: .infinity, maxHeight: .infinity).glass(st, live: live).at(r, st) }
 }
 /// a square glyph button
 struct ClubButton: View {
     let glyph: ClubGlyph, id: String, label: String
-    var size: CGFloat = 38
+    var size: CGFloat = Club.icon
     var live = false
     let action: () -> Void
     var body: some View { Button(action: action) { Ic(glyph, size) }.buttonStyle(ClubButtonStyle(live: live)).tag(id, label) }
@@ -56,8 +53,8 @@ struct Plate<Content: View>: View {
             ForEach(1..<max(1, boxes.count), id: \.self) { i in
                 let a = boxes[i - 1], b = boxes[i]
                 // side by side, or one over the other
-                if b.minY >= a.maxY - 1 { Rectangle().fill(Club.hair).frame(width: st.s(44), height: st.s(2)).position(st.pt(b.midX, b.minY)) }
-                else { Hair(length: b.height - 50).position(st.pt(b.minX, b.midY)) }
+                if b.minY >= a.maxY - 1 { Rectangle().fill(Club.hair).frame(width: st.s(44), height: 1.5).position(st.pt(b.midX, b.minY)) }
+                else { Hair(length: b.height - 44).position(st.pt(b.minX, b.midY)) }
             }
             .allowsHitTesting(false)
         }
@@ -70,9 +67,15 @@ struct PlateButton: View {
     var on = false
     let action: () -> Void
     var body: some View {
-        Button(action: action) { Ic(glyph).foregroundStyle(on ? Club.onAccent : .white).frame(maxWidth: .infinity, maxHeight: .infinity).background { if on { RoundedRectangle(cornerRadius: st.s(Club.rBar - 7), style: .continuous).fill(Club.accent).padding(st.s(7)) } } }
+        Button(action: action) { Ic(glyph).foregroundStyle(on ? Club.onAccent : .white).frame(maxWidth: .infinity, maxHeight: .infinity).background { if on { InnerPlate() } } }
             .buttonStyle(ClubButtonStyle(kind: .clear, glow: false)).tag(id, label).accessibilityAddTraits(on ? .isSelected : [])
     }
+}
+/// what is lit on a plate of glass: 4 in from its edge, its corners inside the plate's
+struct InnerPlate: View {
+    @Environment(\.stage) private var st
+    var color = Club.accent
+    var body: some View { RoundedRectangle(cornerRadius: st.s(Club.rBar) - 4, style: .continuous).fill(color).padding(4) }
 }
 /// a slanted hairline between two parts of a plate
 struct Hair: View {
@@ -99,12 +102,12 @@ struct GlassBar<Segments: View, End: View>: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color.clear.glass(st, live: live).at(bar.frame, st)
-            segments
-            ForEach(1..<max(1, bar.segs.count), id: \.self) { i in Hair(length: bar.frame.height - 50).position(st.pt(bar.segs[i].minX, bar.frame.midY)) }.allowsHitTesting(false)
+            segments.environment(\.figScale, bar.k)
+            ForEach(1..<max(1, bar.segs.count), id: \.self) { i in Hair(length: bar.frame.height - 49.5).position(st.pt(bar.segs[i].minX, bar.frame.midY)) }.allowsHitTesting(false)
             Button(action: action) {
-                // centred in what the cut leaves, and never over it
-                Snug { HStack(spacing: st.s(20)) { end } }.padding(.horizontal, st.s(26)).frame(maxWidth: .infinity, maxHeight: .infinity).foregroundStyle(Club.onAccent)
-                    .background(BarEnd(radius: st.s(Club.rBar), leading: leading).fill(Club.accent))
+                // the box starts at the middle of the cut, so what is centred in it is centred on the end's middle width
+                Snug { HStack(spacing: 16) { end } }.padding(.horizontal, 12).frame(maxWidth: .infinity, maxHeight: .infinity).foregroundStyle(Club.onAccent)
+                    .background(BarEnd(radius: st.s(Club.rBar), leading: leading).fill(Club.accent).padding(leading ? .trailing : .leading, -st.s(bar.go.height) * Club.slant / 2))
             }
             .buttonStyle(ClubButtonStyle(kind: .clear, glow: false)).tag(id, label).at(bar.go, st)
         }
@@ -114,11 +117,12 @@ struct GlassBar<Segments: View, End: View>: View {
 struct BarButton<Content: View>: View {
     @Environment(\.stage) private var st
     let id: String, label: String
-    var gap: CGFloat = 15
+    /// points: 8 between an icon and its figure, 16 between two pairs
+    var gap: CGFloat = 8
     let action: () -> Void
     @ViewBuilder let content: Content
     var body: some View {
-        Button(action: action) { Snug { HStack(spacing: st.s(gap)) { content } }.padding(.horizontal, st.s(12)).frame(maxWidth: .infinity, maxHeight: .infinity) }
+        Button(action: action) { Snug { HStack(spacing: gap) { content } }.padding(.horizontal, 4).frame(maxWidth: .infinity, maxHeight: .infinity) }
             .foregroundStyle(.white).buttonStyle(ClubButtonStyle(kind: .clear)).tag(id, label)
     }
 }
@@ -129,13 +133,16 @@ struct PlayMark: View {
     @Environment(\.stage) private var st
     @Environment(\.figScale) private var k
     let size: CGFloat
-    init(_ size: CGFloat = 41) { self.size = size }
+    /// alone in its box, it stands with its centroid in the middle, not its edges
+    var alone = false
+    init(_ size: CGFloat = Club.icon, alone: Bool = false) { self.size = size; self.alone = alone }
+    private static let ink = CGRect(x: 6.0 / 24, y: 3.5 / 24, width: 14.5 / 24, height: 17.0 / 24)
     var body: some View {
         GeometryReader { g in
             let u = g.size.width / 24, p = Path { $0.addLines([CGPoint(x: 7 * u, y: 4.5 * u), CGPoint(x: 7 * u, y: 19.5 * u), CGPoint(x: 19.5 * u, y: 12 * u)]); $0.closeSubpath() }
             p.fill(.foreground); p.stroke(.foreground, style: StrokeStyle(lineWidth: 2 * u, lineJoin: .round))
         }
-        .frame(width: st.s(size * k), height: st.s(size * k)).accessibilityHidden(true)
+        .trimmed(PlayMark.ink, st.s(size * k)).offset(x: alone ? st.s(size * k) * (13.25 - 11.17) / 24 : 0).accessibilityHidden(true)
     }
 }
 /// done, worn, in use: heavier than the sprite's tick, as the pictures draw it
@@ -146,7 +153,7 @@ struct CheckMark: View {
     init(_ size: CGFloat) { self.size = size }
     var body: some View {
         GeometryReader { g in let u = g.size.width / 32; Path { $0.addLines([CGPoint(x: 6 * u, y: 17 * u), CGPoint(x: 12.5 * u, y: 23.5 * u), CGPoint(x: 26 * u, y: 9 * u)]) }.stroke(style: StrokeStyle(lineWidth: 3.4 * u, lineCap: .round, lineJoin: .round)) }
-            .frame(width: st.s(size * k), height: st.s(size * k)).accessibilityHidden(true)
+            .trimmed(CGRect(x: 4.3 / 32, y: 7.3 / 32, width: 23.4 / 32, height: 17.9 / 32), st.s(size * k)).accessibilityHidden(true)
     }
 }
 struct StarShape: Shape {
@@ -165,49 +172,43 @@ struct Star: View {
     let size: CGFloat
     var ink = Club.earned
     init(_ size: CGFloat, _ ink: Color = Club.earned) { self.size = size; self.ink = ink }
-    var body: some View { StarShape().fill(ink).frame(width: st.s(size * k), height: st.s(size * k)).accessibilityHidden(true) }
+    var body: some View { StarShape().fill(ink).trimmed(CGRect(x: 1.8 / 24, y: 1.8 / 24, width: 20.4 / 24, height: 19.6 / 24), st.s(size * k)).accessibilityHidden(true) }
 }
 /// a count of stars, and of how many
 struct StarCount: View {
-    @Environment(\.stage) private var st
     let n: Int
     var of: Int?
-    var size: CGFloat = 50
-    var body: some View {
-        HStack(spacing: st.s(size * 0.24)) { Star(size * 0.68); Fig(n, size); if let of { Of(of, size * 0.64) } }
-    }
+    var body: some View { HStack(spacing: 8) { Star(Club.icon); Fig(n, Club.fig); if let of { Of(of) } } }
 }
 /// what a count is out of: smaller and quieter, no slash
 struct Of: View {
     let n: Int, size: CGFloat
-    init(_ n: Int, _ size: CGFloat) { self.n = n; self.size = size }
-    var body: some View { Fig(n, size).opacity(0.55) }
+    init(_ n: Int, _ size: CGFloat = Club.of) { self.n = n; self.size = size }
+    var body: some View { Fig(n, size).opacity(0.6) }
 }
 /// a course's emblem and its number in the world
 struct CourseMark: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.stage) private var st
     let c: Int
-    var size: CGFloat = 52
-    var body: some View { HStack(spacing: st.s(size * 0.26)) { Ic(ClubGlyph.emblem(course: c), size * 0.74); if !app.catalog.isExtra(c) { Fig(app.catalog.badge(c), size) } } }
+    var icon: CGFloat = Club.icon, size: CGFloat = Club.fig
+    var body: some View { HStack(spacing: 8) { Ic(ClubGlyph.emblem(course: c), icon); if !app.catalog.isExtra(c) { Fig(app.catalog.badge(c), size) } } }
 }
 /// a hole's par, with its flag
 struct ParMark: View {
-    @Environment(\.stage) private var st
     let par: Int, size: CGFloat
+    /// the flag is as high as the figure's capitals; small ones stand closer
     init(_ par: Int, _ size: CGFloat) { self.par = par; self.size = size }
-    var body: some View { HStack(spacing: st.s(size * 0.2)) { Ic(.flag, size * 0.72); Fig(par, size) } }
+    var body: some View { HStack(spacing: size < 40 ? 4 : 8) { Ic(.flag, size * 0.7); Fig(par, size) } }
 }
 
-/// a number on a slanted chip in the world's colour: under par, and the feats
+/// a number on a slanted chip: under par, and the feats
 struct Chip: View {
-    @Environment(\.worldTint) private var tint
     @Environment(\.stage) private var st
     @Environment(\.figScale) private var k
     let text: String, size: CGFloat
     init(_ text: String, _ size: CGFloat) { self.text = text; self.size = size }
     var body: some View {
-        Fig(text, size).foregroundStyle(Club.onTint).padding(.horizontal, st.s(size * 0.3 * k)).padding(.vertical, st.s(size * 0.23 * k)).background(Slant().fill(tint))
+        Fig(text, size).foregroundStyle(Club.onEarned).padding(.horizontal, st.s(size * 0.3 * k)).padding(.vertical, st.s(size * 0.23 * k)).background(Slant().fill(Club.earned))
     }
 }
 /// strokes against par: a filled chip under it, a slanted outline over it, nothing at par, where the strokes say it all
@@ -225,17 +226,16 @@ struct Against: View {
 }
 /// a score on a card, in a square `size` wide: marked against its par
 struct ScoreCell: View {
-    @Environment(\.worldTint) private var tint
     @Environment(\.stage) private var st
     let score: Int, par: Int, size: CGFloat, numeral: CGFloat
     var body: some View {
         let m = ScoreMark(score: score, par: par)
-        Fig(score, score > 9 ? numeral * 0.84 : numeral).foregroundStyle(m == .under || m == .ace ? Club.onTint : .white)
+        Fig(score, score > 9 ? numeral * 0.84 : numeral).foregroundStyle(m == .under || m == .ace ? Club.onEarned : .white)
             .frame(width: st.s(size), height: st.s(size))
             .background {
                 switch m {
                 case .par: EmptyView()
-                case .under, .ace: Slant().fill(tint)
+                case .under, .ace: Slant().fill(Club.earned)
                 case .over: Slant(round: st.s(size * 0.13)).stroke(.white.opacity(0.42), lineWidth: max(1.2, st.s(size * 0.045)))
                 }
             }
@@ -251,10 +251,9 @@ struct Feat: View {
 }
 /// a feat and how many times it has been done; faint until the first
 struct FeatCount: View {
-    @Environment(\.stage) private var st
     let kind: String, n: Int, size: CGFloat
     var body: some View {
-        HStack(spacing: st.s(size * 0.34)) { Feat(kind: kind, size: size * 0.78).opacity(n > 0 ? 1 : 0.45); Fig(n, size).opacity(n > 0 ? 1 : 0.5) }
+        HStack(spacing: 8) { Feat(kind: kind, size: size * 0.78).opacity(n > 0 ? 1 : 0.45); Fig(n, size).opacity(n > 0 ? 1 : 0.5) }
             .accessibilityElement(children: .ignore).accessibilityLabel("\(Feat.name(kind)), \(n)")
     }
 }
@@ -268,7 +267,7 @@ struct Ticks: View {
     init(_ done: [Bool], height: CGFloat = 10, ink: Color = Club.earned) { self.done = done; self.height = height; self.ink = ink }
     init(_ n: Int, of: Int, height: CGFloat = 10) { self.init((0..<max(of, 1)).map { $0 < n }, height: height) }
     var body: some View {
-        HStack(spacing: st.s(done.count > 9 ? 4 : 5)) { ForEach(done.indices, id: \.self) { i in TickShape().fill(done[i] ? ink : .white.opacity(0.24)) } }.frame(height: st.s(height)).accessibilityHidden(true)
+        HStack(spacing: 4) { ForEach(done.indices, id: \.self) { i in TickShape().fill(done[i] ? ink : .white.opacity(0.24)) } }.frame(height: st.s(height)).accessibilityHidden(true)
     }
     private struct TickShape: Shape { func path(in r: CGRect) -> Path { let c = r.height * 0.25; return Path { $0.addLines([CGPoint(x: r.minX + c, y: r.minY), CGPoint(x: r.maxX, y: r.minY), CGPoint(x: r.maxX - c, y: r.maxY), CGPoint(x: r.minX, y: r.maxY)]); $0.closeSubpath() } } }
 }
@@ -279,9 +278,10 @@ struct Money: View {
     @Environment(\.stage) private var st
     @Environment(\.figScale) private var scale
     let kind: Kind
-    var size: CGFloat = 33
-    init(_ kind: Kind, _ size: CGFloat = 33) { self.kind = kind; self.size = size }
-    var body: some View { Canvas { ctx, s in draw(ctx, s.width / 32) }.frame(width: st.s(size * scale), height: st.s(size * scale)).accessibilityHidden(true) }
+    /// across the coin itself
+    var size: CGFloat
+    init(_ kind: Kind, _ size: CGFloat = Club.icon) { self.kind = kind; self.size = size }
+    var body: some View { Canvas { ctx, s in var c = ctx; c.translateBy(x: -s.width / 30, y: -s.width / 30); draw(c, s.width / 30) }.frame(width: st.s(size * scale), height: st.s(size * scale)).accessibilityHidden(true) }
     func draw(_ ctx: GraphicsContext, _ k: CGFloat) {
         func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * k, y: y * k) }
         func disc(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) -> Path { Path(ellipseIn: CGRect(x: (x - r) * k, y: (y - r) * k, width: 2 * r * k, height: 2 * r * k)) }
@@ -303,12 +303,10 @@ struct Money: View {
 }
 /// a currency and an amount
 struct Amount: View {
-    @Environment(\.stage) private var st
-    let kind: Money.Kind, text: String
-    var size: CGFloat = 41
-    init(_ kind: Money.Kind, _ n: Int, _ size: CGFloat = 41) { self.kind = kind; text = ScoreText.number(n); self.size = size }
-    init(won kind: Money.Kind, _ n: Int, _ size: CGFloat = 47) { self.kind = kind; text = "+\(ScoreText.number(n))"; self.size = size }
-    var body: some View { HStack(spacing: st.s(size * 0.28)) { Money(kind, size * 0.78); Rolling(text, size) } }
+    let kind: Money.Kind, text: String, size: CGFloat
+    init(_ kind: Money.Kind, _ n: Int, _ size: CGFloat = Club.fig) { self.kind = kind; text = ScoreText.number(n); self.size = size }
+    init(won kind: Money.Kind, _ n: Int, _ size: CGFloat = Club.fig) { self.kind = kind; text = "+\(ScoreText.number(n))"; self.size = size }
+    var body: some View { HStack(spacing: 8) { Money(kind, size * Club.icon / Club.fig); Rolling(text, size) } }
 }
 
 /// a player's ball: their flat colour, lit and shaded within, numbered from 30 stage px up
@@ -346,11 +344,11 @@ struct Segment<Cell: View>: View {
     @ViewBuilder let cell: (Int, Bool) -> Cell
     var body: some View {
         GeometryReader { g in
-            let pad = st.s(7), w = (g.size.width - pad * 2) / CGFloat(count), h = g.size.height - 2 * pad
+            let pad: CGFloat = 4, w = (g.size.width - pad * 2) / CGFloat(count), h = g.size.height - 2 * pad
             ZStack(alignment: .topLeading) {
                 if !bare { RoundedRectangle(cornerRadius: st.s(Club.rCard), style: .continuous).fill(.black.opacity(0.35)) }
                 if (0..<count).contains(on) {
-                    RoundedRectangle(cornerRadius: st.s(bare ? Club.rBar - 7 : Club.rCell), style: .continuous).fill(Club.accent).frame(width: w, height: h)
+                    RoundedRectangle(cornerRadius: st.s(bare ? Club.rBar : Club.rCard) - pad, style: .continuous).fill(Club.accent).frame(width: w, height: h)
                         .offset(x: pad + CGFloat(on) * w, y: pad).animation(Club.ease(Club.state, still), value: on)
                 }
                 HStack(spacing: 0) {
@@ -373,7 +371,7 @@ struct Rolling: View {
     let text: String, size: CGFloat
     init(_ text: String, _ size: CGFloat) { self.text = text; self.size = size }
     var body: some View {
-        ZStack { Fig(text, size, even: true).id(text).transition(still ? .identity : .asymmetric(insertion: .offset(y: st.s(10)).combined(with: .opacity), removal: .offset(y: -st.s(10)).combined(with: .opacity))) }
+        ZStack { Fig(text, size).id(text).transition(still ? .identity : .asymmetric(insertion: .offset(y: st.s(10)).combined(with: .opacity), removal: .offset(y: -st.s(10)).combined(with: .opacity))) }
             .animation(Club.ease(Club.state, still), value: text)
     }
 }
@@ -392,16 +390,31 @@ struct HoleMap: View {
     let hole: Hole
     let size: CGFloat
     var ink = HoleInk.glass
-    init(_ hole: Hole, _ size: CGFloat, _ ink: HoleInk = .glass) { self.hole = hole; self.size = size; self.ink = ink }
-    var body: some View { Canvas { ctx, s in draw(ctx, s) }.frame(width: st.s(size * scale), height: st.s(size * scale)).accessibilityHidden(true) }
-    private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
+    /// in a row with other things its box is only as wide as what is drawn
+    var snug = false
+    init(_ hole: Hole, _ size: CGFloat, _ ink: HoleInk = .glass, snug: Bool = false) { self.hole = hole; self.size = size; self.ink = ink; self.snug = snug }
+    var body: some View {
+        let side = st.s(size * scale), x = snug ? across(side) : 0...side
+        Canvas { ctx, s in draw(ctx, s) }.frame(width: side, height: side).offset(x: -x.lowerBound).frame(width: x.upperBound - x.lowerBound, alignment: .leading).accessibilityHidden(true)
+    }
+    /// stage to a square `side` wide: the tee at its foot, the cup up, the floors filling it
+    private func plan(_ side: CGFloat) -> (to: (Vec2) -> CGPoint, x: ClosedRange<CGFloat>)? {
         let a = (hole.data.aim0 ?? atan2(hole.cup.x - hole.tee.x, hole.cup.z - hole.tee.z) * 180 / .pi) * .pi / 180
         let fx = sin(a), fz = cos(a), rx = -cos(a), rz = sin(a)
         func P(_ p: Vec2) -> CGPoint { CGPoint(x: p.x * rx + p.z * rz, y: -(p.x * fx + p.z * fz)) }
         let pts = hole.data.floors.flatMap { $0.pts.map(P) }
-        guard let x0 = pts.map(\.x).min(), let x1 = pts.map(\.x).max(), let y0 = pts.map(\.y).min(), let y1 = pts.map(\.y).max() else { return }
-        let k = size.width * 0.875 / max(x1 - x0, y1 - y0, 0.5), ox = size.width / 2 - (x0 + x1) / 2 * k, oy = size.height / 2 - (y0 + y1) / 2 * k
-        func S(_ p: Vec2) -> CGPoint { let q = P(p); return CGPoint(x: q.x * k + ox, y: q.y * k + oy) }
+        guard let x0 = pts.map(\.x).min(), let x1 = pts.map(\.x).max(), let y0 = pts.map(\.y).min(), let y1 = pts.map(\.y).max() else { return nil }
+        let k = side * 0.875 / max(x1 - x0, y1 - y0, 0.5), ox = side / 2 - (x0 + x1) / 2 * k, oy = side / 2 - (y0 + y1) / 2 * k
+        return ({ let q = P($0); return CGPoint(x: q.x * k + ox, y: q.y * k + oy) }, (x0 * k + ox)...(x1 * k + ox))
+    }
+    /// how far across the drawing goes, its lines and its flag with it
+    private func across(_ side: CGFloat) -> ClosedRange<CGFloat> {
+        guard let p = plan(side) else { return 0...side }
+        let s = side / 96
+        return (p.x.lowerBound - 2 * s)...max(p.x.upperBound + 2 * s, p.to(hole.cup).x + 9 * s)
+    }
+    private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
+        guard let S = plan(size.width)?.to else { return }
         func poly(_ ring: [Vec2]) -> Path { Path { $0.addLines(ring.map(S)); $0.closeSubpath() } }
         let s = size.width / 96, line = { (w: CGFloat) in StrokeStyle(lineWidth: w * s, lineCap: .round, lineJoin: .round) }
         for f in hole.data.floors { ctx.fill(poly(f.pts), with: .color(ink.felt)); ctx.stroke(poly(f.pts), with: .color(ink.wall), style: line(4)) }

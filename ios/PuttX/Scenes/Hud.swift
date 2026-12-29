@@ -4,19 +4,17 @@
 import SwiftUI
 import PuttXCore
 
-/// the hole and par, then the strokes, the one accent figure in play
+/// the hole and par, then the strokes, the one accent figure in play. The plate is as wide as its largest values
 struct HudBug: View {
     @Environment(\.stage) private var st
-    let play: HolePlay
+    let play: HolePlay, box: ClubLayout.Hud
     var body: some View {
         let n = Catalog.number(of: play.hole.key), par = play.hole.par, strokes = min(play.round.strokes, Scoring.cap(play.hole))
-        HStack(spacing: st.s(20)) {
-            HStack(spacing: st.s(20)) { Fig(n, 63); ParMark(par, 38).opacity(0.8) }.accessibilityElement(children: .ignore).accessibilityLabel("hole \(n), par \(par)")
-            Hair(length: 44)
-            HStack(spacing: st.s(12)) { Ic(.putter, 35); Rolling("\(strokes)", 55).foregroundStyle(Club.accent) }
-                .accessibilityElement(children: .ignore).tag("hudStrokes", "\(play.round.strokes) strokes")
+        Plate(boxes: [box.hole, box.strokes], live: true) {
+            HStack(spacing: 16) { Fig(n, 63.25); ParMark(par, 38.5).opacity(0.8) }.at(box.hole, st).accessibilityElement(children: .ignore).accessibilityLabel("hole \(n), par \(par)")
+            HStack(spacing: 8) { Ic(.putter); Rolling("\(strokes)", Club.line).foregroundStyle(Club.accent) }.at(box.strokes, st).accessibilityElement(children: .ignore).tag("hudStrokes", "\(play.round.strokes) strokes")
         }
-        .foregroundStyle(.white).fixedSize().padding(.horizontal, st.s(27)).frame(maxHeight: .infinity).glass(st, live: true)
+        .foregroundStyle(.white)
     }
 }
 
@@ -25,8 +23,8 @@ struct ModeChip: View {
     @Environment(\.stage) private var st
     let practice: Bool, streak: Int?
     var body: some View {
-        HStack(spacing: st.s(14)) { Ic(practice ? .target : .cal); if let streak { Fig(streak, 44) } }
-            .foregroundStyle(.white).padding(.horizontal, st.s(26)).frame(height: st.s(88)).glass(st, live: true)
+        HStack(spacing: 8) { Ic(practice ? .target : .cal); if let streak { Fig(streak, Club.fig) } }
+            .foregroundStyle(.white).frame(maxWidth: .infinity, maxHeight: .infinity).glass(st, live: true)
             .accessibilityElement(children: .ignore).tag("hudMode", practice ? "practice" : "hole of the day" + (streak.map { ", \($0) in a row" } ?? ""))
     }
 }
@@ -34,16 +32,17 @@ struct ModeChip: View {
 /// whose turn it is, large, and the order they putt in with that ball ringed
 struct PartyChip: View {
     @Environment(\.stage) private var st
-    let party: Party
+    let party: Party, now: CGRect, order: CGRect
     var body: some View {
-        HStack(spacing: st.s(14)) {
-            PartyBall(p: party.player, size: 54)
-            Hair(length: 44)
-            ForEach(party.order, id: \.self) { p in
-                PartyBall(p: p, size: 28).padding(st.s(5)).overlay { if p == party.player { Circle().strokeBorder(Club.accent, lineWidth: st.s(3)) } }
+        Plate(boxes: [now, order], live: true) {
+            PartyBall(p: party.player, size: 55).at(now, st)
+            HStack(spacing: 8) {
+                ForEach(party.order, id: \.self) { p in
+                    PartyBall(p: p, size: 27.5).overlay { if p == party.player { Circle().strokeBorder(Club.accent, lineWidth: 2).padding(-4) } }
+                }
             }
+            .at(order, st)
         }
-        .padding(.horizontal, st.s(18)).frame(height: st.s(88)).glass(st, live: true)
         .accessibilityElement(children: .ignore).tag("partyChip", "player \(party.player + 1) of \(party.n)")
     }
 }
@@ -57,12 +56,12 @@ struct PinTag: View {
     /// how far the cup is from the tag's middle when the tag cannot stand over it, stage px: a small point says where
     var caret: CGFloat = 0
     var body: some View {
-        HStack(spacing: st.s(15)) {
+        HStack(spacing: 8) {
             Fig(String(format: "%.1f", metres), 35)
             if abs(riseCm) >= 2 { Hair(length: 28); Rise(cm: riseCm, size: 35) }
         }
         .foregroundStyle(.white).fixedSize()
-        .padding(.horizontal, st.s(20)).frame(height: st.s(52)).glass(st, radius: Club.rCell, live: true)
+        .padding(.horizontal, 16).frame(height: st.s(55)).glass(st, radius: Club.rCell, live: true)
         .overlay(alignment: under ? .top : .bottom) {
             if caret != 0 {
                 Path { $0.addLines([.zero, CGPoint(x: st.s(20), y: 0), CGPoint(x: st.s(10), y: st.s(10))]); $0.closeSubpath() }
@@ -78,7 +77,7 @@ struct PinTag: View {
 struct Rise: View {
     @Environment(\.stage) private var st
     let cm: Int, size: CGFloat
-    var body: some View { HStack(spacing: st.s(5)) { Ic(.up, size * 0.76).rotationEffect(.degrees(cm < 0 ? 180 : 0)); Fig(abs(cm), size) }.foregroundStyle(Club.accent).fixedSize() }
+    var body: some View { HStack(spacing: 4) { Ic(.up, size * 0.76).rotationEffect(.degrees(cm < 0 ? 180 : 0)); Fig(abs(cm), size) }.foregroundStyle(Club.accent).fixedSize() }
 }
 
 /// the distance tag over the cup. The 3D view moves it every frame the camera turns, so it reads the
@@ -110,7 +109,7 @@ struct ShotPanel: View {
     let stroke: Stroke, width: CGFloat
     var body: some View {
         let k = max(-1, min(1, -stroke.turn / 6)), t = abs(stroke.turn), power = Int((stroke.power * 100).rounded())
-        HStack(spacing: st.s(22)) {
+        HStack(spacing: 16) {
             Canvas { ctx, size in
                 let s = size.width / 220
                 ctx.fill(Path(roundedRect: CGRect(x: 8 * s, y: 18 * s, width: 204 * s, height: 8 * s), cornerRadius: 4 * s), with: .color(.white.opacity(0.24)))
@@ -119,11 +118,12 @@ struct ShotPanel: View {
                 let c = Path(ellipseIn: CGRect(x: (110 + k * 92 - 10) * s, y: 12 * s, width: 20 * s, height: 20 * s))
                 ctx.fill(c, with: .color(t < 0.75 ? Club.earned : .white)); ctx.stroke(c, with: .color(Club.ink), lineWidth: 3 * s)
             }
-            .frame(width: st.s(width - 170), height: st.s((width - 170) / 5))
+            .frame(width: st.s(width) - 32 - 32 - 5 - st.s(82), height: (st.s(width) - 69 - st.s(82)) / 5)
             Hair(length: 44)
-            Fig(power, 55).foregroundStyle(.white)
+            // as wide as the most there can be, so the line under it stands still
+            Fig(power, Club.line).foregroundStyle(.white).frame(width: st.s(82))
         }
-        .frame(width: st.s(width), height: st.s(84)).glass(st, live: true)
+        .frame(width: st.s(width), height: st.s(88)).glass(st, live: true)
         .accessibilityElement(children: .ignore).tag("shotPanel", "power \(power)")
     }
 }
@@ -139,19 +139,19 @@ struct HoleIntro: View {
         let n = Catalog.number(of: hole.key)
         let far = hypot(hole.cup.x - hole.tee.x, hole.cup.z - hole.tee.z), rise = Int(((hole.groundH(hole.cup.x, hole.cup.z) - hole.groundH(hole.tee.x, hole.tee.z)) * 100).rounded())
         Snug {
-            HStack(spacing: st.s(28)) {
-                HStack(alignment: .bottom, spacing: st.s(20)) { Fig(n, 120); ParMark(hole.par, 47).padding(.bottom, st.s(3)) }
-                Hair(length: 66)
-                HoleMap(hole, 104)
+            HStack(spacing: 16) {
+                HStack(alignment: .bottom, spacing: 16) { Fig(n, 115); ParMark(hole.par, Club.fig) }
+                Hair(length: 60.5)
+                HoleMap(hole, 104, snug: true)
                 if !brief {
-                    Hair(length: 66)
-                    HStack(spacing: st.s(22)) { Fig(String(format: "%.1f", far), 52); if abs(rise) >= 2 { Rise(cm: rise, size: 44) } }
+                    Hair(length: 60.5)
+                    HStack(spacing: 16) { Fig(String(format: "%.1f", far), Club.fig); if abs(rise) >= 2 { Rise(cm: rise, size: Club.fig) } }
                 }
-                Hair(length: 66)
-                CourseMark(c: Catalog.course(of: hole.key), size: 52)
+                Hair(length: 60.5)
+                CourseMark(c: Catalog.course(of: hole.key))
             }
         }
-        .foregroundStyle(.white).padding(.horizontal, st.s(30)).frame(maxWidth: .infinity, maxHeight: .infinity).glass(st, live: true)
+        .foregroundStyle(.white).padding(.horizontal, 16).frame(maxWidth: .infinity, maxHeight: .infinity).glass(st, live: true)
         .accessibilityElement(children: .ignore).tag("holeBanner", "hole \(n), par \(hole.par)")
     }
 }

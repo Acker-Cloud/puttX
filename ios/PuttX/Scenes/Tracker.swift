@@ -16,13 +16,13 @@ struct TrackerPanel: View {
             SheetShade(close: close)
             ZStack(alignment: .topLeading) {
                 Color.clear.glass(st, radius: Club.rSheet).at(box.sheet, st)
-                Ic(.trophy, 50).foregroundStyle(.white).position(st.pt(box.grid.minX + 28, box.close.midY))
-                ForEach(Array(TrackerPanel.kinds.enumerated()), id: \.element) { i, k in Snug { FeatCount(kind: k, n: t[k] ?? 0, size: 55) }.foregroundStyle(.white).at(box.totals[i], st) }
-                Button(action: close) { CheckMark(44) }.buttonStyle(ClubButtonStyle(kind: .accent, radius: Club.rCard)).tag("trackClose", "close").at(box.close, st)
+                Ic(.trophy, 44).foregroundStyle(.white).at(box.cup, st)
+                ForEach(Array(TrackerPanel.kinds.enumerated()), id: \.element) { i, k in Snug { FeatCount(kind: k, n: t[k] ?? 0, size: Club.fig) }.foregroundStyle(.white).at(box.totals[i], st) }
+                Button(action: close) { CheckMark(47) }.buttonStyle(ClubButtonStyle(kind: .accent, radius: Club.rCard)).tag("trackClose", "close").at(box.close, st)
                 // a phone shows three rows, so a world with few crazy holes gets wider cells
                 let list = cells, most = max(6, Int(box.grid.width / 112)), across = min(most, max(6, (list.count + 2) / 3))
                 ScrollView {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: st.s(12)), count: across), spacing: st.s(12)) { ForEach(list, id: \.hole.key) { cell($0) } }.padding(1)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: across), spacing: 8) { ForEach(list, id: \.hole.key) { cell($0) } }.padding(1)
                 }
                 .scrollIndicators(.hidden).at(box.grid, st)
             }
@@ -41,14 +41,14 @@ struct TrackerPanel: View {
     private func cell(_ c: Cell) -> some View {
         let n = Catalog.number(of: c.hole.key)
         return HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: st.s(12)) {
+            VStack(alignment: .leading, spacing: 8) {
                 Fig(n, 36)
                 Ticks(c.course, of: 3, height: 7).frame(width: st.s(38))
             }
             Spacer(minLength: 0)
             if let b = c.best { ScoreCell(score: b, par: c.hole.par, size: 48, numeral: 40) } else { ParMark(c.hole.par, 27).opacity(0.62) }
         }
-        .foregroundStyle(.white).padding(.leading, st.s(18)).padding(.trailing, st.s(14)).frame(height: st.s(98)).glass(st, radius: Club.rCell, cell: true)
+        .foregroundStyle(.white).padding(.horizontal, 12).frame(height: st.s(99)).glass(st, radius: Club.rCell, cell: true)
         .accessibilityElement(children: .ignore).accessibilityLabel("course \(c.course) hole \(n), " + (c.best.map { "best \($0)" } ?? "par \(c.hole.par)"))
     }
 }

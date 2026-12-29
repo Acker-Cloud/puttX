@@ -10,7 +10,7 @@ struct MulliganButton: View {
     let tokens: Int?
     let action: () -> Void
     var body: some View {
-        Button(action: action) { VStack(spacing: st.s(8)) { Ic(.rew, tokens == nil ? 40 : 34); if let tokens { Snug { Fig(tokens, 30) } } } }
+        Button(action: action) { VStack(spacing: 4) { Ic(.rew, tokens == nil ? Club.icon : 33); if let tokens { Snug { Fig(tokens, 30) } } } }
             .buttonStyle(ClubButtonStyle(live: true)).tag("mulliganBtn", "take the last putt back" + (tokens.map { ", \($0) left" } ?? ""))
     }
 }
@@ -19,12 +19,12 @@ struct MulliganButton: View {
 struct HudPill<Content: View>: View {
     @Environment(\.stage) private var st
     @ViewBuilder let content: Content
-    var body: some View { HStack(spacing: st.s(14)) { content }.foregroundStyle(.white).padding(.horizontal, st.s(26)).frame(height: st.s(76)).glass(st, radius: 26, live: true).fixedSize() }
+    var body: some View { HStack(spacing: 8) { content }.foregroundStyle(.white).padding(.horizontal, 16).frame(height: st.s(88)).glass(st, live: true).fixedSize() }
 }
 /// the gold lost ball, just found: it and what it pays
 struct LostPop: View {
-    var body: some View { HudPill { Money(.gold, 44); Fig("+1", 47) }.popIn().accessibilityElement(children: .ignore).tag("lostPop", "lost ball found") }
+    var body: some View { HudPill { Money(.gold); Fig("+1", Club.fig) }.popIn().accessibilityElement(children: .ignore).tag("lostPop", "lost ball found") }
 }
 struct ReplayTag: View {
-    var body: some View { HudPill { Ic(.rew, 40); PlayMark(38) }.accessibilityElement(children: .ignore).tag("replayTag", "replay") }
+    var body: some View { HudPill { Ic(.rew); PlayMark() }.accessibilityElement(children: .ignore).tag("replayTag", "replay") }
 }

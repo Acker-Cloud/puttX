@@ -14,12 +14,12 @@ struct GoldCard: View {
                 Color.clear.overlay(alignment: item.kind == "putter" ? .bottom : item.kind == "flag" || item.kind == "ace" ? .top : .center) { Image("shop-" + item.id).resizable().scaledToFill() }
                     .padding(.bottom, item.kind == "putter" ? st.s(34) : 0).saturation(o.locked ? 0.25 : 1).colorMultiply(Color(white: o.locked ? 0.5 : 1))
             } foot: {
-                if o.owned { CheckMark(34).foregroundStyle(o.worn ? Club.accent : .white) }
-                else if o.locked, let f = o.feat { FeatGlyph(feat: f, size: 27); Fig(f.n, 33); Of(f.of, 24) }
-                else { Money(.gold, 27); Fig(o.price, 38) }
+                if o.owned { CheckMark(33).foregroundStyle(o.worn ? Club.accent : .white) }
+                else if o.locked, let f = o.feat { FeatGlyph(feat: f, size: 27.5); Fig(f.n, 35.5); Of(f.of, 24) }
+                else { Money(.gold, 25); Fig(o.price, 35.5) }
             }
-            .overlay(alignment: .topLeading) { Ic(GoldSlot.glyph(item.kind), 28).foregroundStyle(.white).padding(st.s(13)).shadow(color: .black.opacity(0.6), radius: st.s(5)) }
-            .overlay(alignment: .topTrailing) { if o.locked { Ic(.lock, 28).foregroundStyle(.white).padding(st.s(13)) } }
+            .overlay(alignment: .topLeading) { Ic(GoldSlot.glyph(item.kind), 27.5).foregroundStyle(.white).padding(8).shadow(color: .black.opacity(0.6), radius: st.s(5)) }
+            .overlay(alignment: .topTrailing) { if o.locked { Ic(.lock, 27.5).foregroundStyle(.white).padding(8) } }
         }
         .buttonStyle(CardPress()).tag(item.id, market.label(item)).accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -31,25 +31,25 @@ struct GoldStats: View {
     let market: GoldMarket
     var body: some View {
         let o = market.offer(market.item)
-        VStack(spacing: st.s(22)) {
+        VStack(spacing: market.guarded ? 8 : 0) {
             HStack(spacing: 0) {
                 ForEach(Array(GoldSlot.all.enumerated()), id: \.element) { i, k in
                     if i > 0 { Spacer(minLength: 0) }
-                    Ic(GoldSlot.glyph(k), 38).foregroundStyle(k == market.item.kind ? Club.accent : Club.faint)
+                    Ic(GoldSlot.glyph(k)).foregroundStyle(k == market.item.kind ? Club.accent : Club.faint)
                 }
             }
             .accessibilityElement(children: .ignore).accessibilityLabel(GoldMarket.spoken[market.item.kind] ?? market.item.kind)
             if market.guarded, let f = o.feat {
                 let steps = min(f.of, 18)
-                HStack(spacing: st.s(16)) {
-                    FeatGlyph(feat: f, size: 34)
+                HStack(spacing: 8) {
+                    FeatGlyph(feat: f, size: 33)
                     Ticks(steps * f.n / max(f.of, 1), of: steps)
-                    Fig(f.n, 38); Of(f.of, 27)
+                    Fig(f.n, 38.5); Of(f.of, 27.5)
                 }
                 .accessibilityElement(children: .ignore).accessibilityLabel("done \(f.n) of \(f.of)")
             }
         }
-        .padding(.horizontal, st.s(4))
+        .padding(.horizontal, 4)
     }
 }
 
@@ -78,7 +78,7 @@ private struct FeatGlyph: View {
         switch feat.kind {
         case "ace": Ic(.target, size)
         case "goals": Ic(.trophy, size)
-        default: HStack(spacing: st.s(4)) { Money(.gold, size * 0.85); Ic(feat.kind == "course" ? .flag : feat.course.map { .emblem(course: $0) } ?? .flag, size) }
+        default: HStack(spacing: 4) { Money(.gold, size * 0.85); Ic(feat.kind == "course" ? .flag : feat.course.map { .emblem(course: $0) } ?? .flag, size) }
         }
     }
 }

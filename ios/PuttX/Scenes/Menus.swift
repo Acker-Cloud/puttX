@@ -35,21 +35,20 @@ struct ProfilesView: View {
             if used { app.go(.worlds) } else { app.go(.hole(app.catalog.allCourses[0].description + "-1")) }
         } label: { if let p, used { usedCard(n, p) } else { emptyCard(n) } }
             .buttonStyle(ClubButtonStyle(kind: .clear, glow: false))
-            .ringed(used && n == app.slot, st)
+            .ringed(used && n == app.slot, st).environment(\.worldTint, app.tint(course: p.map(course) ?? 1))
             .tag("pcard\(n)", used ? "profile \(n)" : "new profile \(n)").at(used ? card : card.union(box.plates[n - 1]), st).popIn(Double(n - 1) * 0.07)
         if let p, used {
             let next = p.nextHole(catalog: app.catalog), many = p.players > 1 && next != nil, plate = box.plates[n - 1], bin = box.bin(n - 1), play = box.play(n - 1, party: many)
             Color.clear.glass(st).at(next == nil ? bin : plate, st)
             Button { tapBin(n) } label: {
-                Ic(.bin, 40).foregroundStyle(armed == n ? Club.onAccent : .white).frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background { if armed == n { RoundedRectangle(cornerRadius: st.s(Club.rBar - 7), style: .continuous).fill(.white).padding(st.s(7)) } }
+                Ic(.bin).foregroundStyle(armed == n ? Club.onAccent : .white).frame(maxWidth: .infinity, maxHeight: .infinity).background { if armed == n { InnerPlate(color: .white) } }
             }
             .buttonStyle(ClubButtonStyle(kind: .clear, glow: false)).tag("bin\(n)", armed == n ? "tap again to erase profile \(n)" : "erase profile \(n)")
             .modifier(Shake(n: armed == n ? shakes : 0)).at(bin, st)
             if let next {
                 // says how many are playing, and opens that profile's options to change it
                 if many {
-                    BarButton(id: "who\(n)", label: "\(p.players) players, profile \(n)", gap: 9, action: { app.useSlot(n); app.showOptions() }) { Ic(.users, 32); Fig(p.players, 38) }.at(box.players(n - 1), st)
+                    BarButton(id: "who\(n)", label: "\(p.players) players, profile \(n)", action: { app.useSlot(n); app.showOptions() }) { Ic(.users); Fig(p.players, Club.fig) }.at(box.players(n - 1), st)
                     Hair(length: 44).position(st.pt(bin.maxX, bin.midY)).allowsHitTesting(false)
                 }
                 // a profile set to two or more carries on by teeing that course off as a party
@@ -57,8 +56,8 @@ struct ProfilesView: View {
                     app.useSlot(n)
                     if app.isParty { app.startParty(app.progress.players, course: Catalog.course(of: next)) } else { app.go(.hole(next)) }
                 } label: {
-                    Snug { HStack(spacing: st.s(18)) { Fig(many ? 1 : Catalog.number(of: next), 60); PlayMark(38) } }
-                        .padding(.horizontal, st.s(16)).frame(maxWidth: .infinity, maxHeight: .infinity).foregroundStyle(Club.onAccent).background(BarEnd(radius: st.s(Club.rBar)).fill(Club.accent))
+                    Snug { HStack(spacing: many ? 8 : 16) { Fig(many ? 1 : Catalog.number(of: next), Club.line); PlayMark() } }
+                        .padding(.horizontal, 8).frame(maxWidth: .infinity, maxHeight: .infinity).foregroundStyle(Club.onAccent).background(BarEnd(radius: st.s(Club.rBar)).fill(Club.accent).padding(.leading, -st.s(play.height) * Club.slant / 2))
                 }
                 .buttonStyle(ClubButtonStyle(kind: .clear, glow: false))
                 .tag("cont\(n)", "carry on with profile \(n)" + (many ? ", \(p.players) players" : "")).at(play, st)
@@ -66,22 +65,23 @@ struct ProfilesView: View {
         }
     }
 
+    private func course(_ p: PlayerProgress) -> Int { p.nextHole(catalog: app.catalog).map { Catalog.course(of: $0) } ?? p.worlds.filter { !app.catalog.isExtra($0) }.max() ?? 1 }
     private func usedCard(_ n: Int, _ p: PlayerProgress) -> some View {
         // the picture is of the course it would carry on with, or the last it cleared
-        let c = p.nextHole(catalog: app.catalog).map { Catalog.course(of: $0) } ?? p.worlds.filter { !app.catalog.isExtra($0) }.max() ?? 1
+        let c = course(p)
         return Still(course: c)
-            .overlay(alignment: .topLeading) { HStack(spacing: st.s(12)) { Ic(.user, 40); Fig(n, 52) }.padding(st.s(20)).shadow(color: .black.opacity(0.4), radius: st.s(8)) }
+            .overlay(alignment: .topLeading) { HStack(spacing: 8) { Ic(.user); Fig(n, Club.fig) }.padding(16).shadow(color: .black.opacity(0.4), radius: st.s(8)) }
             .overlay(alignment: .bottom) {
                 Snug {
-                    HStack(spacing: st.s(26)) { StarCount(n: p.holes.values.reduce(0) { $0 + $1.stars }, size: 47); Amount(.coin, p.coins, 44) }
+                    HStack(spacing: 16) { StarCount(n: p.holes.values.reduce(0) { $0 + $1.stars }); Amount(.coin, p.coins) }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, st.s(20)).padding(.bottom, st.s(22))
+                .frame(maxWidth: .infinity, alignment: .leading).padding(16)
             }
-            .foregroundStyle(.white).pictureCard(st)
+            .foregroundStyle(.white).pictureCard(st).environment(\.worldTint, app.tint(course: c))
     }
     private func emptyCard(_ n: Int) -> some View {
         Color.clear.glass(st, radius: Club.rCard, cell: true).overlay { Ic(.plus, 88) }
-            .overlay(alignment: .topLeading) { HStack(spacing: st.s(12)) { Ic(.user, 40); Fig(n, 52) }.opacity(0.62).padding(st.s(20)) }.foregroundStyle(.white)
+            .overlay(alignment: .topLeading) { HStack(spacing: 8) { Ic(.user); Fig(n, Club.fig) }.opacity(0.62).padding(16) }.foregroundStyle(.white)
     }
 
     /// erasing takes two taps: the first arms the bin for three seconds
@@ -108,31 +108,42 @@ struct WorldsView: View {
         ZStack(alignment: .topLeading) {
             RoomBackground(course: Catalog.course(of: app.carryOn))
             ClubButton(glyph: .home, id: "worldsHome", label: "title") { app.go(.title) }.at(box.home, st)
-            StarCount(n: stars, of: of).foregroundStyle(.white).pill(box.stars, st).accessibilityElement(children: .ignore).tag("worldsStars", "\(stars) of \(of) stars")
+            StarCount(n: stars, of: of).foregroundStyle(.white).plate(box.stars, st).accessibilityElement(children: .ignore).tag("worldsStars", "\(stars) of \(of) stars")
             if !extras.isEmpty {
                 Plate(boxes: extras.map(\.3)) {
                     ForEach(extras, id: \.0) { c, id, label, r in
-                        BarButton(id: id, label: "\(label), \(app.progress.stars(course: c, catalog: app.catalog)) stars", gap: 12, action: { app.go(.map(c)) }) { Ic(ClubGlyph.emblem(course: c), 37); Fig(app.catalog.holes(course: c).count, 41) }.at(r, st)
+                        BarButton(id: id, label: "\(label), \(app.progress.stars(course: c, catalog: app.catalog)) stars", action: { app.go(.map(c)) }) { Ic(ClubGlyph.emblem(course: c)); Fig(app.catalog.holes(course: c).count, Club.fig) }.at(r, st)
                     }
                 }
             }
             ClubButton(glyph: .bag, id: "shopBtn", label: "pro shop") { app.go(.shop) }.at(box.shop, st)
-            ForEach(Array(order.enumerated()), id: \.element) { i, w in card(w, box.cards[i], now: w == now).popIn(Double(i) * 0.03) }
+            ForEach(Array(order.enumerated()), id: \.element) { i, w in tile(w, i, box, now: w == now).popIn(Double(i) * 0.03) }
         }
     }
+    private func stars(_ w: Int) -> Int { app.catalog.courses(ofWorld: w).reduce(0) { $0 + app.progress.stars(course: $1, catalog: app.catalog) } }
 
-    private func card(_ w: Int, _ r: CGRect, now: Bool) -> some View {
-        let open = app.open(course: w), stars = app.catalog.courses(ofWorld: w).reduce(0) { $0 + app.progress.stars(course: $1, catalog: app.catalog) }, p: CGFloat = 18
+    private func tile(_ w: Int, _ i: Int, _ box: ClubLayout.Worlds, now: Bool) -> some View {
+        let open = app.open(course: w), r = box.cards[i]
         return Button { if open { app.go(.world(w)) } } label: {
-            Still(course: w, locked: !open)
-                .overlay(alignment: .bottomLeading) { Fig(w, 72).padding([.leading, .bottom], st.s(p)).opacity(open ? 1 : 0.62) }
-                .overlay(alignment: .bottomTrailing) {
-                    Group { if open { HStack(spacing: st.s(7)) { Star(24); Fig(stars, 33) } } else { Ic(.lock, 31).opacity(0.72) } }.padding([.trailing, .bottom], st.s(p))
-                }
-                .foregroundStyle(.white).pictureCard(st, on: now).environment(\.worldTint, app.tint(course: w))
+            Still(course: w, locked: !open).overlay { CastStage(actors: cast(w, i, box, now: now), running: !app.optionsOpen) }.overlay { count(w, open: open) }
+                .pictureCard(st, on: now).environment(\.worldTint, app.tint(course: w))
         }
         .buttonStyle(ClubButtonStyle(kind: .clear, locked: !open, glow: false))
-        .tag("wcard\(w)", "world \(w)" + (open ? ", \(stars) stars" : ", locked")).at(r, st)
+        .tag("wcard\(w)", "world \(w)" + (open ? ", \(stars(w)) stars" : ", locked")).at(r, st)
+    }
+    /// the world's number and its character, in the tile's own points
+    private func cast(_ w: Int, _ i: Int, _ box: ClubLayout.Worlds, now: Bool) -> [CastActor] {
+        let q = box.stand(box.cards[i], wide: CastStore.shared.info?.number(w, w)?.wide ?? 1), open = app.open(course: w), d = Double(i) * 0.04, foot = st.s(q.ground)
+        return [CastActor(id: "number", world: w, kind: .number(w), x: st.s(q.number), ground: foot, unit: st.s(q.unit), act: .statue(delay: d), grey: !open),
+                CastActor(id: "buddy", world: w, kind: .buddy, x: st.s(q.buddy), ground: foot + 2, unit: st.s(q.unit * 0.85), act: open ? .stand(delay: d + 0.12, seed: Double(i) * 1.3, hops: now ? 26 : 0) : .statue(delay: d + 0.12), grey: !open)]
+    }
+    /// its stars, or a lock
+    private func count(_ w: Int, open: Bool) -> some View {
+        Group {
+            if open { HStack(spacing: 4) { Star(22); Fig(stars(w), Club.of) }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing) }
+            else { Ic(.lock, 27.5).opacity(0.8).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing) }
+        }
+        .foregroundStyle(.white).padding(12)
     }
 }
 
@@ -150,41 +161,48 @@ struct WorldView: View {
         ZStack(alignment: .topLeading) {
             RoomBackground(course: world)
             ClubButton(glyph: .back, id: "worldBack", label: "worlds") { app.go(.worlds) }.at(box.back, st)
-            HStack(spacing: st.s(20)) {
-                HStack(spacing: st.s(14)) { Ic(ClubGlyph.emblem(course: world), 40); Fig(world, 55) }.accessibilityElement(children: .ignore).tag("worldBadge", "world \(world)")
-                Hair(length: 44)
-                StarCount(n: stars, of: of).accessibilityElement(children: .ignore).tag("worldStars", "\(stars) of \(of) stars")
+            Plate(boxes: [box.mark, box.stars]) {
+                HStack(spacing: 8) { Ic(ClubGlyph.emblem(course: world)); Fig(world, Club.fig) }.at(box.mark, st).accessibilityElement(children: .ignore).tag("worldBadge", "world \(world)")
+                StarCount(n: stars, of: of).at(box.stars, st).accessibilityElement(children: .ignore).tag("worldStars", "\(stars) of \(of) stars")
             }
-            .foregroundStyle(.white).pill(box.badge, st)
+            .foregroundStyle(.white)
             Plate(boxes: [box.night, box.trophy]) {
                 PlateButton(glyph: .moon, id: "neonBtn", label: "neon night", on: app.progress.neon) { app.toggleNeon(); Haptics.select() }.at(box.night, st)
                 PlateButton(glyph: .trophy, id: "trophyBtn", label: "tracker") { withAnimation(Club.ease(Club.state)) { tracking = true } }.at(box.trophy, st)
             }
-            ForEach(Array(cs.enumerated()), id: \.element) { k, c in card(c, k, box.cards[k], now: k == now).popIn(Double(k) * 0.08) }
+            ForEach(Array(cs.enumerated()), id: \.element) { k, c in card(c, k, box, now: k == now).popIn(Double(k) * 0.08) }
             if tracking { TrackerPanel(world: world) { withAnimation(Club.ease(Club.state)) { tracking = false } }.transition(.opacity) }
         }
     }
 
-    private func card(_ c: Int, _ k: Int, _ r: CGRect, now: Bool) -> some View {
-        let open = app.open(course: c), hs = app.catalog.holes(course: c), stars = app.progress.stars(course: c, catalog: app.catalog), p: CGFloat = now ? 28 : 24, corner = CGSize(width: 184, height: 116)
+    private func card(_ c: Int, _ k: Int, _ box: ClubLayout.World, now: Bool) -> some View {
+        let open = app.open(course: c), stars = app.progress.stars(course: c, catalog: app.catalog), of = app.catalog.holes(course: c).count * 3
         return Button { if open { app.go(.map(c)) } } label: {
-            Still(course: c, locked: !open)
-                .overlay(alignment: .bottom) {
-                    VStack(alignment: .leading, spacing: st.s(26)) {
-                        HStack(alignment: .bottom, spacing: st.s(28)) {
-                            Fig(k + 1, now ? 187 : 143).opacity(open ? 1 : 0.62)
-                            if !now { Spacer(minLength: 0) }
-                            if open { HStack(spacing: st.s(10)) { Star(now ? 32 : 29); Fig(stars, now ? 47 : 41) }.padding(.bottom, st.s(3)) } else { Ic(.lock, 36).opacity(0.72) }
-                        }
-                        Ticks(hs.map { app.progress.holes[$0.key] != nil })
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, st.s(p)).padding(.trailing, st.s(now ? corner.width + 14 : p)).padding(.bottom, st.s(30))
-                }
-                .overlay(alignment: .bottomTrailing) { if now { PlayMark(52).foregroundStyle(Club.onAccent).frame(width: st.s(corner.width), height: st.s(corner.height)).background(CornerCut().fill(Club.accent)) } }
-                .foregroundStyle(.white).pictureCard(st, on: now)
+            Still(course: c, locked: !open).overlay { CastStage(actors: cast(c, k, box, now: now), running: !app.optionsOpen && !tracking) }.overlay { foot(stars, open: open, corner: now ? box.corner : nil) }
+                .pictureCard(st, on: now)
         }
         .buttonStyle(ClubButtonStyle(kind: .clear, locked: !open, glow: false))
-        .tag("cnode\(k + 1)", "course \(k + 1)" + (open ? ", \(stars) of \(hs.count * 3) stars" : ", locked")).at(r, st)
+        .tag("cnode\(k + 1)", "course \(k + 1)" + (open ? ", \(stars) of \(of) stars" : ", locked")).at(box.cards[k], st)
+    }
+    /// the course's number, and in the chosen card the world's character beside it
+    private func cast(_ c: Int, _ k: Int, _ box: ClubLayout.World, now: Bool) -> [CastActor] {
+        let q = box.stand(box.cards[k], now: now), foot = st.s(q.ground)
+        let number = CastActor(id: "number", world: world, kind: .number(k + 1), x: st.s(q.number), ground: foot, unit: st.s(q.unit), act: .statue(delay: Double(k) * 0.08), grey: !app.open(course: c))
+        return now ? [number, CastActor(id: "buddy", world: world, kind: .buddy, x: st.s(q.buddy), ground: foot + 2, unit: st.s(q.unit * 0.82), act: .leap(delay: 0.45, seed: 1))] : [number]
+    }
+    /// its stars or a lock, and the play plate in the chosen one's corner
+    private func foot(_ stars: Int, open: Bool, corner: CGSize?) -> some View {
+        ZStack {
+            if open {
+                HStack(spacing: 8) { Star(33); Fig(stars, 44) }
+                    .frame(height: st.s(corner?.height ?? 99)).padding(.leading, 16).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            } else { Ic(.lock, 33).opacity(0.8).padding(16).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing) }
+            if let corner {
+                PlayMark(55, alone: true).foregroundStyle(Club.onAccent).offset(x: st.s(corner.height) * Club.slant / 4).frame(width: st.s(corner.width), height: st.s(corner.height)).background(CornerCut().fill(Club.accent))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            }
+        }
+        .foregroundStyle(.white)
     }
     /// the card's own corner rounds the rest
     private struct CornerCut: Shape { func path(in r: CGRect) -> Path { Path { $0.addLines([CGPoint(x: r.minX + r.height * Club.slant, y: r.minY), CGPoint(x: r.maxX, y: r.minY), CGPoint(x: r.maxX, y: r.maxY), CGPoint(x: r.minX, y: r.maxY)]); $0.closeSubpath() } } }
@@ -208,14 +226,14 @@ struct SettingsPanel: View {
             SheetShade(close: close)
             ZStack(alignment: .topLeading) {
                 Color.clear.glass(st, radius: Club.rSheet).at(box.panel, st)
-                Ic(.gear, 47).foregroundStyle(.white).position(st.pt(box.players.minX + 24, box.close.midY))
-                Button(action: close) { CheckMark(44) }.buttonStyle(ClubButtonStyle(kind: .accent, radius: Club.rCard)).tag("setClose", "close").at(box.close, st)
+                Ic(.gear, 44).foregroundStyle(.white).frame(height: st.s(box.close.height)).position(x: st.s(box.players.minX) + 8 + st.s(22), y: st.s(box.close.midY))
+                Button(action: close) { CheckMark(47) }.buttonStyle(ClubButtonStyle(kind: .accent, radius: Club.rCard)).tag("setClose", "close").at(box.close, st)
                 // who is playing comes first
                 Segment(count: 4, on: p.players - 1) { i, on in
                     Button { app.setPlayers(i + 1); Haptics.select() } label: {
-                        VStack(spacing: st.s(22)) {
+                        VStack(spacing: 16) {
                             Fig(i + 1, 72).foregroundStyle(on ? Club.onAccent : .white)
-                            HStack(spacing: st.s(7)) { ForEach(0...i, id: \.self) { PartyBall(p: $0, size: 20, numeral: false).overlay(Circle().strokeBorder(Club.ink.opacity(on ? 0.35 : 0), lineWidth: 1)) } }
+                            HStack(spacing: 4) { ForEach(0...i, id: \.self) { PartyBall(p: $0, size: 20, numeral: false).overlay(Circle().strokeBorder(Club.ink.opacity(on ? 0.35 : 0), lineWidth: 1)) } }
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
@@ -226,7 +244,7 @@ struct SettingsPanel: View {
                 duo(.snd, .mute, second: !p.sound, id: "soundBtn", label: p.sound ? "sound on" : "sound off", box.sound) { app.toggleSound() }
                 duo(.sun, .moon, second: p.neon, id: "neonSet", label: p.neon ? "neon night on" : "neon night off", box.night) { app.toggleNeon() }
                 Segment(count: 2, on: p.hand == "L" ? 0 : 1) { i, on in
-                    Button { app.setHand(i == 0 ? "L" : "R"); Haptics.select() } label: { Ic(i == 0 ? .padL : .padR, 44).frame(maxWidth: .infinity, maxHeight: .infinity) }
+                    Button { app.setHand(i == 0 ? "L" : "R"); Haptics.select() } label: { Ic(i == 0 ? .padL : .padR).frame(maxWidth: .infinity, maxHeight: .infinity) }
                         .buttonStyle(SegmentPress()).tag(i == 0 ? "handL" : "handR", i == 0 ? "left handed" : "right handed").accessibilityAddTraits(on ? .isSelected : [])
                 }
                 .at(box.hand, st)
@@ -236,7 +254,7 @@ struct SettingsPanel: View {
         .accessibilityAddTraits(.isModal)
     }
     private func duo(_ a: ClubGlyph, _ b: ClubGlyph, second: Bool, id: String, label: String, _ r: CGRect, _ action: @escaping () -> Void) -> some View {
-        Button { action(); Haptics.select() } label: { Segment(count: 2, on: second ? 1 : 0) { i, _ in Ic(i == 0 ? a : b, 44).frame(maxWidth: .infinity, maxHeight: .infinity) } }
+        Button { action(); Haptics.select() } label: { Segment(count: 2, on: second ? 1 : 0) { i, _ in Ic(i == 0 ? a : b).frame(maxWidth: .infinity, maxHeight: .infinity) } }
             .buttonStyle(SegmentPress()).tag(id, label).at(r, st)
     }
 }

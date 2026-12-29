@@ -1,5 +1,6 @@
 // The pro shop (docs/design/glass/8-shop.jpg): four tabs (putters, balls, mulligan packs, and the gold market,
-// whose pieces are in GoldMarketView.swift), a page of dark cards at a time (a swipe turns it), and at the left
+// whose pieces are in GoldMarketView.swift), pages of dark cards of one size, as many as the catalog needs (they scroll
+// sideways, a page at a time; the ticks under them say which), and at the left
 // the picked item turning in a little 3D studio over its stats: a putter's three forgiveness bars against the one
 // you carry, a ball's colours. One big button buys (coins, a lock when short) or equips. Boxes from ClubLayout.shop.
 import SwiftUI
@@ -22,7 +23,7 @@ struct ShopView: View {
     private var tabs: [Tab] { [.putter, .ball, .mull, .gold] }
     private var box: ClubLayout.Shop { ClubLayout(st).shop(tabs: tabs.count) }
     private func cols(_ t: Tab) -> Int { box.cols(t == .putter ? "putter" : t == .ball ? "ball" : t == .gold ? "gold" : "mull") }
-    private func perOf(_ t: Tab) -> Int { t == .mull ? 3 : cols(t) * 2 }
+    private func perOf(_ t: Tab) -> Int { t == .mull ? 3 : cols(t) * box.rows }
     private var per: Int { perOf(tab) }
     private var ids: [String] { tab == .putter ? shop.putters.map(\.id) : tab == .ball ? shop.balls.map(\.id) : tab == .gold ? market.items.map(\.id) : shop.packs.map(\.id) }
     private var pages: Int { max(1, (ids.count + per - 1) / per) }
@@ -44,9 +45,11 @@ struct ShopView: View {
             .glass(st).at(box.tabs, st)
             wallet
             stage
-            grid.frame(maxHeight: .infinity, alignment: .top).at(box.grid, st)
+            grid
             if pages > 1 { pager }
         }
+        // the shop belongs to no world: what is picked is ringed in the accent
+        .environment(\.worldTint, Club.accent)
         .onAppear {
             market.open(app.marketShot)
             if app.marketShot != nil { pick(.gold) }
@@ -58,21 +61,21 @@ struct ShopView: View {
     /// coins, and beside them what the tab adds to: mulligans, or the gold balls there are to spend
     private var wallet: some View {
         Snug {
-            HStack(spacing: st.s(22)) {
+            HStack(spacing: 16) {
                 Amount(.coin, app.progress.coins)
                 if tab == .mull { Amount(.token, app.progress.mulligans) } else { Amount(.gold, market.left) }
             }
         }
-        .foregroundStyle(.white).pill(box.wallet, st, .trailing, pad: 22).modifier(Shake(n: shake))
+        .environment(\.figScale, box.k).foregroundStyle(.white).plate(box.wallet, st).modifier(Shake(n: shake))
         .accessibilityElement(children: .ignore)
         .tag(tab == .gold ? "goldWallet" : "shopWallet", tab == .gold ? "\(market.left) gold balls to spend, \(market.found) found, \(market.coins) coins" : tab == .mull ? "\(app.progress.coins) coins, \(app.progress.mulligans) mulligans" : "\(app.progress.coins) coins, \(market.left) gold balls")
     }
     @ViewBuilder private func tabIcon(_ t: Tab, on: Bool) -> some View {
         switch t {
-        case .putter: Ic(.putter, 39)
-        case .ball: Ic(.ballg, 39)
-        case .mull: Ic(.rew, 39)
-        case .gold: Money(.gold, 34).rimmed(on)
+        case .putter: Ic(.putter)
+        case .ball: Ic(.ballg)
+        case .mull: Ic(.rew)
+        case .gold: Money(.gold, 33).rimmed(on)
         }
     }
 
@@ -95,21 +98,21 @@ struct ShopView: View {
     }
     @ViewBuilder private var stats: some View {
         if tab == .putter, let it = shop.putter(current), let eq = shop.putter(app.progress.coinGear("putter", shop: shop)) {
-            VStack(spacing: st.s(box.stats.height < 130 ? 12 : 24)) {
+            VStack(spacing: box.stats.height < 130 ? 4 : 16) {
                 ForEach(0..<3, id: \.self) { k in
                     let lv = it.f[k] + 1, was = eq.f[k] + 1
-                    HStack(spacing: st.s(18)) { Ic([.spot, .metro, .line][k], 28); ForgiveBar(level: lv, was: was) }
+                    HStack(spacing: 16) { Ic([.spot, .metro, .line][k], 27.5).frame(width: st.s(27.5)); ForgiveBar(level: lv, was: was) }
                         .accessibilityElement(children: .ignore).accessibilityLabel("forgiveness \(lv) of 5" + (lv == was ? "" : ", yours has \(was)"))
                 }
             }
         } else if tab == .ball, let b = shop.ball(current) {
             let sw = b.pat == "rainbow" || b.pat == "holo" ? ["#ef7d6d", "#ffd66e", "#74c465", "#6fc0df"] : [b.base, b.band, b.mark]
-            HStack(spacing: st.s(18)) { ForEach(sw.indices, id: \.self) { i in Circle().fill(Color(hex: sw[i])).overlay(Circle().strokeBorder(.white.opacity(0.4), lineWidth: 1.5)).frame(width: st.s(60), height: st.s(60)) } }
+            HStack(spacing: 16) { ForEach(sw.indices, id: \.self) { i in Circle().fill(Color(hex: sw[i])).overlay(Circle().strokeBorder(.white.opacity(0.4), lineWidth: 1.5)).frame(width: st.s(55), height: st.s(55)) } }
                 .accessibilityElement(children: .ignore).accessibilityLabel("colours")
         } else if tab == .mull, let pk = shop.packs.first(where: { $0.id == current }) {
             let now = app.progress.mulligans
             Snug {
-                HStack(spacing: st.s(24)) { Amount(.token, now, 55); Ic(.fwd, 33).foregroundStyle(Club.quiet); HStack(spacing: st.s(15)) { Money(.token, 43); Fig(min(9999, now + pk.n), 55).foregroundStyle(Club.earned) } }
+                HStack(spacing: 16) { Amount(.token, now); Ic(.fwd, 33).foregroundStyle(Club.quiet); HStack(spacing: 8) { Money(.token); Fig(min(9999, now + pk.n), Club.fig).foregroundStyle(Club.earned) } }
             }
         } else if tab == .gold { GoldStats(market: market) }
     }
@@ -126,46 +129,58 @@ struct ShopView: View {
             .tag("shopAction", tab == .mull ? "buy for \(price)" : eq ? "equipped" : own ? "equip" : "buy for \(price)")
     }
 
+    /// the cards, a page wide of the grid each. The strip runs 8 past the grid on every side, so a ring is never cut
     private var grid: some View {
-        let cols = Array(repeating: GridItem(.flexible(), spacing: st.s(box.gap)), count: cols(tab))
-        let pg = min(page[tab] ?? 0, pages - 1), slice = Array(ids.dropFirst(pg * per).prefix(per))
-        return LazyVGrid(columns: cols, spacing: st.s(box.gap)) {
-            ForEach(Array(slice.enumerated()), id: \.element) { j, id in
-                Group { if tab == .gold, let g = shop.gold(id) { GoldCard(market: market, item: g, height: box.card(rows: 2)) } else { card(id) } }.popIn(Double(j) * 0.025)
+        let box = box, per = per, cols = cols(tab), ids = ids, out: CGFloat = 8, w = st.s(box.grid.width), gap = st.s(box.gap)
+        let one = (w - gap * CGFloat(cols - 1)) / CGFloat(cols)
+        return ScrollView(.horizontal) {
+            LazyHStack(alignment: .top, spacing: 0) {
+                ForEach(0..<pages, id: \.self) { pg in
+                    let slice = Array(ids.dropFirst(pg * per).prefix(per))
+                    VStack(alignment: .leading, spacing: gap) {
+                        ForEach(Array(stride(from: 0, to: slice.count, by: cols)), id: \.self) { from in
+                            HStack(spacing: gap) {
+                                ForEach(slice[from..<min(slice.count, from + cols)], id: \.self) { id in
+                                    Group { if tab == .gold, let g = shop.gold(id) { GoldCard(market: market, item: g, height: box.card(rows: box.rows)) } else { card(id) } }.frame(width: one)
+                                }
+                            }
+                        }
+                    }
+                    .padding(out).frame(width: w + 2 * out, alignment: .topLeading)
+                }
             }
+            .scrollTargetLayout()
         }
-        .id(String(describing: tab) + "\(pg)")
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .contentShape(Rectangle())
-        .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { g in
-            guard tab != .mull, abs(g.translation.width) > st.s(60), abs(g.translation.width) > abs(g.translation.height) * 1.5 else { return }
-            turn(g.translation.width < 0 ? 1 : -1)
-        })
+        .scrollTargetBehavior(.paging).scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
+        .scrollPosition(id: Binding { page[tab] ?? 0 } set: { to in if let to, to != page[tab] { page[tab] = to; SFX.tick() } })
+        .id(tab)
+        // and no further: a page beyond the edge would show under the screen's side
+        .frame(width: w + 2 * out, height: st.s(box.grid.height) + 2 * out).clipped()
+        .position(x: st.s(box.grid.midX), y: st.s(box.grid.midY))
     }
     @ViewBuilder private func card(_ id: String) -> some View {
         let selected = id == current, box = box
         if tab == .mull, let pk = shop.packs.first(where: { $0.id == id }) {
             let h = box.card(rows: 1), w = (box.grid.width - 2 * box.gap) / 3
             Button { sel[.mull] = id; Haptics.select() } label: {
-                ShopCard(height: h, selected: selected) { PackArt(n: pk.n, token: min(110, h * 0.3, (w - 32) / 2.68)).padding(.bottom, st.s(50)) } foot: { Money(.coin, 33); Fig(pk.price, 47) }
+                ShopCard(height: h, selected: selected) { PackArt(n: pk.n, token: min(110, h * 0.3, (w - 32) / 2.68)).padding(.bottom, st.s(44)) } foot: { Money(.coin, 33); Fig(pk.price, 44) }
             }
             .buttonStyle(CardPress()).tag(id, "\(pk.n) mulligans, costs \(pk.price)").accessibilityAddTraits(selected ? .isSelected : [])
         } else {
             let own = app.progress.owned.contains(id), eq = app.progress.equipped.values.contains(id), price = shop.price(id) ?? 0
             Button { tap(id); Haptics.select() } label: {
-                ShopCard(height: box.card(rows: 2), selected: selected) { ShopPicture(id: id) } foot: {
-                    if own { CheckMark(34).foregroundStyle(eq ? Club.accent : .white) } else { Money(.coin, 25); Fig(price, 35) }
+                ShopCard(height: box.card(rows: box.rows), selected: selected) { ShopPicture(id: id) } foot: {
+                    if own { CheckMark(33).foregroundStyle(eq ? Club.accent : .white) } else { Money(.coin, 25); Fig(price, 35.5) }
                 }
             }
             .buttonStyle(CardPress())
             .tag(id, (tab == .putter ? "putter " : "ball ") + (eq ? "equipped" : own ? "owned" : "costs \(price)")).accessibilityAddTraits(selected ? .isSelected : [])
         }
     }
-    /// which page this is: ticks under the cards. A swipe over the cards turns it, and so does VoiceOver's up and down
+    /// which page this is: ticks under the cards, never a target. VoiceOver turns the page with its up and down
     private var pager: some View {
         let at = page[tab] ?? 0
-        return Ticks((0..<pages).map { $0 == at }).frame(width: st.s(CGFloat(pages) * 52)).frame(maxWidth: .infinity, maxHeight: .infinity)
-            .at(CGRect(x: box.grid.minX, y: box.grid.maxY - 18, width: box.grid.width, height: 18), st)
+        return Ticks((0..<pages).map { $0 == at }).frame(width: CGFloat(pages) * 36).frame(maxWidth: .infinity, maxHeight: .infinity).at(box.ticks, st)
             .accessibilityElement(children: .ignore).tag("shopDots", "page \(at + 1) of \(pages)")
             .accessibilityAdjustableAction { d in turn(d == .increment ? 1 : -1) }
     }
@@ -182,8 +197,8 @@ struct ShopView: View {
         else if t != .mull { let id = app.progress.coinGear(t == .putter ? "putter" : "ball", shop: shop); sel[t] = id; page[t] = pageOf(t, id) }
     }
     private func turn(_ d: Int) {
-        let to = (((page[tab] ?? 0) + d) % pages + pages) % pages
-        if to != page[tab] { withAnimation(.easeOut(duration: 0.2)) { page[tab] = to }; SFX.tick() }
+        let to = min(max((page[tab] ?? 0) + d, 0), pages - 1)
+        if to != page[tab] ?? 0 { withAnimation(.easeOut(duration: 0.2)) { page[tab] = to }; SFX.tick() }
     }
     private func tap(_ id: String) {
         sel[tab] = id
@@ -226,13 +241,13 @@ private struct ForgiveBar: View {
     @Environment(\.stage) private var st
     let level: Int, was: Int
     var body: some View {
-        HStack(spacing: st.s(6)) {
+        HStack(spacing: 4) {
             ForEach(1...5, id: \.self) { n in
                 let on = n <= level
                 Slant(round: st.s(1)).fill(on ? Club.earned : .white.opacity(0.24)).overlay { if !on && n <= was { Slant(round: st.s(1)).stroke(.white, lineWidth: 1.5) } }
             }
         }
-        .frame(height: st.s(12))
+        .frame(height: st.s(11))
     }
 }
 /// what the big button says: a price (and a lock when it is out of reach), or a tick, in the accent on the one in use
@@ -240,9 +255,9 @@ struct ShopFace: View {
     @Environment(\.stage) private var st
     let own: Bool, worn: Bool, poor: Bool, money: Money.Kind, price: Int
     var body: some View {
-        HStack(spacing: st.s(18)) {
-            if own { CheckMark(50).foregroundStyle(worn ? Club.accent : .white) }
-            else { Money(money, 37).rimmed(!poor); Fig(price, 60); if poor { Ic(.lock, 34) } }
+        HStack(spacing: 8) {
+            if own { CheckMark(47).foregroundStyle(worn ? Club.accent : .white) }
+            else { Money(money).rimmed(!poor); Fig(price, Club.line); if poor { Ic(.lock).padding(.leading, 8) } }
         }
     }
 }
@@ -255,7 +270,7 @@ struct ShopCard<Picture: View, Foot: View>: View {
     var body: some View {
         Club.card.overlay { picture }.clipped()
             .overlay(alignment: .bottom) { LinearGradient(colors: [Club.ink.opacity(0), Club.ink.opacity(0.82)], startPoint: .top, endPoint: .bottom).frame(height: st.s(82)) }
-            .overlay(alignment: .bottomLeading) { Snug { HStack(spacing: st.s(8)) { foot } }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, st.s(13)).padding(.bottom, st.s(15)) }
+            .overlay(alignment: .bottomLeading) { Snug { HStack(spacing: 4) { foot } }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 8).padding(.bottom, 12) }
             .foregroundStyle(.white).frame(height: st.s(height)).pictureCard(st, on: selected)
     }
 }
