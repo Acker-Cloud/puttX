@@ -2335,8 +2335,10 @@ function setHand(h) {
   if (putter) putter.scale.x = (progress.hand === 'L' ? -1 : 1) * PUTTER_SCALE;
   document.getElementById('hole').classList.toggle('lefty', progress.hand === 'L');
   handR.classList.toggle('on', progress.hand !== 'L'); handL.classList.toggle('on', progress.hand === 'L');
-  if (camera) camera.setViewOffset(1200, 700, progress.hand === 'L' ? -60 : 60, 0, 1200, 700);
+  handView();
 }
+/* the course sits a little to the side, clear of the swing pad */
+function handView() { if (camera) camera.setViewOffset(1200, 700, progress.hand === 'L' ? -60 : 60, 0, 1200, 700); }
 function setOverview(on) { play.overview = on; viewBtn.classList.toggle('on', on); }
 /* the putter meets the ball */
 function strike(st) {
@@ -2387,6 +2389,7 @@ function drawShot(st) {
 /* where a hole is played from the tee: its own first line, or straight at the cup */
 const teeAim = h => h.aim0 !== undefined ? h.aim0 : Math.atan2(h.cup[0] - h.tee[0], h.cup[1] - h.tee[1]) * 180 / Math.PI;
 function startHole(key, opts = {}) {
+  handView();
   const h = holeAt(key);
   if (!h) return false;
   Object.assign(play, { key, hole: h, round: newRound(h), ball: newBall(h, h.tee[0], h.tee[1]), phase: 'aim', time: 0, from: null, t0: 0, swing: null, aimDrag: null, fx: {}, lastOutcome: null, lastShot: null,
@@ -3529,7 +3532,7 @@ function showTitle() {
   if (currentScene === 'hole') leaveHole();
   startHole(carryOn());   /* always built afresh: the last visit may have left a celebration running or another profile's flag */
   play.phase = 'title';
-  camera.setViewOffset(1200, 700, -230, 0, 1200, 700);   /* the subject sits right of the rows; startHole's setHand puts its own back */
+  camera.setViewOffset(1200, 700, -230, 0, 1200, 700);   /* the subject sits right of the rows; the next startHole puts the player's view back */
   showScene('title'); snapCamera(); homeDrawn = false;
   renderHome(); renderDaily();
 }

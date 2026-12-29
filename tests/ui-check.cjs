@@ -31,6 +31,9 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   check('home: no numeral under 20 stage px', (await smallText('title')).length === 0, (await smallText('title')).join());
   const leads = await page.evaluate(ids => ids.slice(1).map(i => { showTitle(); document.getElementById(i).click(); const r = i + ':' + (settings.classList.contains('show') ? 'settings' : currentScene); settings.classList.remove('show'); return r; }), HOME);
   check('home: the rows lead to the worlds, the options, the shop, the profiles and the daily', leads.join() === 'homeCourses:worlds,homePlayers:settings,homeShop:shop,homeProfile:profiles,homeSet:settings,dailyBtn:hole', leads.join());
+  /* home looks at its hole from the side; every hole opened from it sits where the hand wants it */
+  const seat = await page.evaluate(() => { const was = progress.hand, out = {}; for (const hand of ['R', 'L']) { setHand(hand); showTitle(); const home = camera.view.offsetX; goHole(playable()[0] + '-1'); out[hand] = [home, camera.view.offsetX].join(); } setHand(was); showTitle(); return out; });
+  check('a hole opened from home is framed for the hand, not where home stood', seat.R === '-230,60' && seat.L === '-230,-60', JSON.stringify(seat));
   /* with a save, play goes straight on: the next hole for one, the course from its first tee for a party */
   const on = await page.evaluate(() => { const keep = JSON.stringify(progress), f = playable()[0], out = {};
     for (const n of [1, 2, 3]) recordHole(progress, f + '-' + n, 2, 2); saveProgress(); showTitle();
