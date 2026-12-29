@@ -2098,15 +2098,18 @@ function renderFrame(dt) {
    warm low sun and a real depth of field. Each step draws the hole once from another point of the lens and
    adds it up, so the picture comes into focus as the steps go by. The menus' windows, home and the iOS
    stills (scripts/export-stills.cjs) are all this one shot. */
-/* course: [hole, turned by eighths of a half turn off the line from tee to cup] */
-const HERO_AT = { 1: ['1-3', -1], 2: ['2-1', -1], 3: ['3-5', 0], 4: ['4-10', -1], 5: ['5-15', 2], 6: ['6-2', 1], 7: ['7-1', 1], 8: ['8-7', 2], 9: ['9-8', 1], 10: ['10-8', 0],
-  11: ['11-2', 0], 12: ['12-7', 0], 13: ['13-17', 0], 14: ['14-7', 1], 15: ['15-5', 1], 16: ['16-12', 1], 17: ['17-6', 1], 18: ['18-12', 0], 19: ['19-13', 2], 20: ['20-1', 1],
-  21: ['21-12', 0], 22: ['22-7', 0], 23: ['23-15', -1], 24: ['24-16', 0], 25: ['25-11', 1], 26: ['26-4', 1], 27: ['27-1', -1], 28: ['28-2', 1], 29: ['29-17', -2], 30: ['30-13', 1],
-  98: ['98-14', -1], 99: ['99-7', 0] };
+/* course: [hole, turned by eighths of a half turn off the line from tee to cup]. Each has a metre of level turf
+   and nothing near on both sides of the flag, where the number and the character stand */
+const HERO_AT = { 1: ['1-3', -1], 2: ['2-15', 0], 3: ['3-4', 2], 4: ['4-4', 2], 5: ['5-1', 2], 6: ['6-15', 1], 7: ['7-9', 2], 8: ['8-2', 0], 9: ['9-10', 0], 10: ['10-8', 1],
+  11: ['11-2', 0], 12: ['12-15', 2], 13: ['13-3', 1], 14: ['14-16', 2], 15: ['15-10', 2], 16: ['16-12', 1], 17: ['17-8', 1], 18: ['18-12', 0], 19: ['19-15', -1], 20: ['20-12', 0],
+  21: ['21-5', -2], 22: ['22-4', 0], 23: ['23-11', -2], 24: ['24-16', 2], 25: ['25-9', 2], 26: ['26-3', 1], 27: ['27-2', 2], 28: ['28-3', -1], 29: ['29-4', -4], 30: ['30-5', 1],
+  98: ['98-6', 0], 99: ['99-2', -1] };
 /* wide: half the picture's width at one metre. shadow: the sun's map, for a print */
 function heroStart(c, w, h, { n = 24, wide = 0.461, lens = 0.024, shadow = 0, samples = 4 } = {}) {
   const [key, turn] = HERO_AT[c], hole = holeAt(key), look = lookOf(c), [cx, cz] = hole.cup, cy = groundH(hole, cx, cz);
   play.hole = hole; buildHoleScene(hole);
+  /* a sign with this hole's number would argue with the number standing in front of it */
+  holeGroup.traverse(o => { if (o.userData.c98sign) o.visible = false; });
   const a = Math.atan2(cx - hole.tee[0], cz - hole.tee[1]) + turn * Math.PI / 8, fx = Math.sin(a), fz = Math.cos(a);
   /* the ball lies short of the cup and right of it; a plain flag flies to the left */
   const bx = cx - fx * 0.6 - fz * 0.3, bz = cz - fz * 0.6 + fx * 0.3, by = groundH(hole, bx, bz);
@@ -2173,6 +2176,9 @@ function heroStart(c, w, h, { n = 24, wide = 0.461, lens = 0.024, shadow = 0, sa
 /* ---- 5b. course looks ---- */
 /* Each courses/cNN.look.js sets WORLD_LOOK[n] here (scripts/build.cjs inlines them). */
 /* @@COURSES_LOOK@@ */
+
+/* ---- 5c. the cast: the 3D numbers and the characters ---- */
+/* @@CAST@@ */
 
 /* ============ 6. PLAY ============ */
 /* The stroke, DS style, on the swing pad: touch, pull down (backswing), push back up through the
@@ -3506,9 +3512,8 @@ const num = n => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
 const markClass = (score, par) => { const d = score - par; return score === 1 ? 'a' : d <= -2 ? 'e' : d === -1 ? 'b' : d === 1 ? 'o' : d >= 2 ? 'd' : ''; };
 const mark = (score, par, s = 40) => { const c = markClass(score, par); return `<span class="mk${c ? ' ' + c : ''}" style="width:${s}px;height:${s}px;font-size:${Math.max(22.9, s / 1.4).toFixed(1)}px">${score}</span>`; };
 
-/* one tint a world, for the few places --world colours; a world without one wears the accent */
-const WORLD_TINT = {};
-function tintWorld(c) { const t = isExtra(c) ? '' : WORLD_TINT[worldOf(c)]; if (t) stage.style.setProperty('--world', t); else stage.style.removeProperty('--world'); }
+/* the stage wears the tint of the world it stands in */
+function tintWorld(c) { stage.style.setProperty('--world', WORLD_TINT[castOf(c)] || ''); }
 /* the course the map, the scorecard and the menus' room belong to */
 let mapWorld = 1;
 /* ---- 7a. windows: a photograph of a real hole of each course, for the menus ----

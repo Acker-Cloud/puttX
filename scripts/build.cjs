@@ -7,6 +7,7 @@
      src/game.js           the game script, with anchors:
                              @@COURSES_SIM@@   <- every courses/cNN.sim.js  (inside the sim region)
                              @@COURSES_LOOK@@  <- every courses/cNN.look.js (render section)
+                             @@CAST@@          <- src/cast.js (the 3D numbers and the characters)
                              @@SHOP@@          <- src/shop.js (the pro shop, before boot)
    Usage: node scripts/build.cjs [--out path] [--only 3,7]
    --only keeps just those course numbers (preview builds while other courses are mid-edit).
@@ -31,11 +32,12 @@ function parseOnly(s) { return s ? String(s).split(',').map(Number).filter(Boole
 function gameSource(only = parseOnly(process.env.PUTTX_ONLY)) {
   const g = fs.readFileSync(path.join(ROOT, 'src', 'game.js'), 'utf8');
   if (!g.includes('/* @@COURSES_SIM@@ */') || !g.includes('/* @@COURSES_LOOK@@ */')) throw new Error('build: course anchors missing from src/game.js');
-  const shop = fs.readFileSync(path.join(ROOT, 'src', 'shop.js'), 'utf8').trim();
+  const shop = fs.readFileSync(path.join(ROOT, 'src', 'shop.js'), 'utf8').trim(), cast = fs.readFileSync(path.join(ROOT, 'src', 'cast.js'), 'utf8').trim();
   const sims = courseFiles('sim', only), looks = courseFiles('look', only);
   /* the build fingerprint: changes exactly when anything the game runs changes */
-  const id = require('crypto').createHash('sha1').update(g + shop + sims.concat(looks).map(c => c.src).join('')).digest('hex').slice(0, 12);
+  const id = require('crypto').createHash('sha1').update(g + shop + cast + sims.concat(looks).map(c => c.src).join('')).digest('hex').slice(0, 12);
   return g.replace("'@@BUILD_ID@@'", () => `'${id}'`).replace('/* @@COURSES_SIM@@ */', () => join(sims)).replace('/* @@COURSES_LOOK@@ */', () => join(looks))
+    .replace('/* @@CAST@@ */', () => '/* ---- src/cast.js ---- */\n' + cast + '\n/* ---- end of src/cast.js ---- */')
     .replace('/* @@SHOP@@ */', () => '/* ---- src/shop.js ---- */\n' + shop + '\n/* ---- end of src/shop.js ---- */');
 }
 function simSource(only) {
