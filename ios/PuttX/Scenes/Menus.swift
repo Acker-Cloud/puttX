@@ -141,9 +141,9 @@ struct WorldsView: View {
                     Text("\(app.catalog.holes(course: c).count)").font(Club.font(32, .bold, st))
                     HStack(spacing: st.s(4)) { Star(18); Text("\(app.progress.stars(course: c, catalog: app.catalog))").font(Club.font(20, .medium, st)) }.foregroundStyle(Club.ivory200)
                 }
-                Spacer(minLength: 0)
+                .fixedSize()   // two digits of stars never shorten to dots on a phone
             }
-            .padding(.horizontal, st.s(r.width < 145 ? 10 : 16))
+            .padding(.horizontal, st.s(r.width < 145 ? 10 : 16)).frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(ClubButtonStyle(size: r.size)).tag(id, label).at(r, st).opacity(has ? 1 : 0).allowsHitTesting(has).accessibilityHidden(!has)
     }
