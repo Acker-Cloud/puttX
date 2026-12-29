@@ -17,7 +17,10 @@ enum Club {
     static let ink = Color(hex: "#0D0E10")
     /// the one colour, by what it says. `accent`: the main action, and what is chosen or current. `earned`: stars, under
     /// par, progress. Each has the ink that is read on it. Nothing else names a colour for either
-    static let accent = Color(hex: "#D4FF3A"), onAccent = ink, earned = Color(hex: "#D4FF3A"), onEarned = ink
+    static let accent = Color(hex: "#FFC83D"), onAccent = ink, earned = Color(hex: "#FFC83D"), onEarned = ink
+    /// a world's own colour, 1 to 10, for three things only: the wordmark's X, the outline round what is selected, and
+    /// the under par chip. The screen's comes down as `worldTint`; the extra courses have none and take the accent
+    static let tints = [Color](repeating: accent, count: 10), onTint = ink
     /// quiet text, "of" totals, and what is only there (never for something you must read)
     static let quiet = Color.white.opacity(0.62), of = Color.white.opacity(0.55), faint = Color.white.opacity(0.38)
     static let hair = Color.white.opacity(0.2)
@@ -47,6 +50,10 @@ enum Figures {
         return UIFont(name: name, size: 20) != nil
     }()
     static func check() { NSLog("FIGURES \(loaded ? UIFont(name: name, size: 20)!.fontName : "MISSING")"); assert(loaded, "\(name) is not in the bundle") }
+}
+private struct WorldTintKey: EnvironmentKey { static let defaultValue = Club.accent }
+extension EnvironmentValues {
+    var worldTint: Color { get { self[WorldTintKey.self] } set { self[WorldTintKey.self] = newValue } }
 }
 private struct FigScaleKey: EnvironmentKey { static let defaultValue: CGFloat = 1 }
 extension EnvironmentValues {
@@ -109,10 +116,17 @@ extension View {
     func glass(_ st: StageMetrics, radius: CGFloat = Club.rBar, live: Bool = false, cell: Bool = false) -> some View {
         background(GlassPane(shape: RoundedRectangle(cornerRadius: st.s(radius), style: .continuous), live: live, cell: cell))
     }
-    /// chosen or current: a 3 pt ring in the accent
+    /// chosen or current: a 3 pt ring in the world's colour
     @ViewBuilder func ringed(_ on: Bool, _ st: StageMetrics, radius: CGFloat = Club.rCard) -> some View {
-        if on { overlay(RoundedRectangle(cornerRadius: st.s(radius + 4), style: .continuous).strokeBorder(Club.accent, lineWidth: st.s(4)).padding(-st.s(4)).allowsHitTesting(false)) } else { self }
+        if on { overlay(TintRing(radius: st.s(radius + 4), width: st.s(4)).padding(-st.s(4)).allowsHitTesting(false)) } else { self }
     }
+    /// gold and players' balls on the accent: a dark rim, so they do not melt into it
+    func rimmed(_ on: Bool = true) -> some View { overlay { if on { Circle().strokeBorder(Club.onAccent.opacity(0.7), lineWidth: 1.5) } } }
+}
+private struct TintRing: View {
+    @Environment(\.worldTint) private var tint
+    let radius: CGFloat, width: CGFloat
+    var body: some View { RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(tint, lineWidth: width) }
 }
 
 // MARK: slanted shapes

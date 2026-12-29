@@ -232,7 +232,9 @@ final class AppModel {
     }
     @ObservationIgnored private var lastCourse = 1
     /// the course whose picture stands behind a sheet: the one on screen, else the one you would carry on with
-    var here: Int { switch route { case .map(let c), .card(let c): c; case .world(let w): w; default: Catalog.course(of: carryOn) } }
+    var here: Int { switch route { case .map(let c), .card(let c): c; case .hole(let k): Catalog.course(of: k); case .world(let w): w; default: Catalog.course(of: carryOn) } }
+    /// the colour of the world a course is in
+    func tint(course c: Int) -> Color { catalog.isExtra(c) ? Club.accent : Club.tints[catalog.world(of: c) - 1] }
     /// gold balls found
     var goldBalls: Int { progress.goldLeft(.shared, catalog: catalog) }
     func finished(course c: Int) -> Bool { catalog.holes(course: c).allSatisfy { progress.holes[$0.key] != nil } }

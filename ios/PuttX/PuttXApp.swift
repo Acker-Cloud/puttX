@@ -38,6 +38,7 @@ struct RootView: View {
                 if app.optionsOpen { SettingsPanel { withAnimation(Club.ease(Club.state)) { app.optionsOpen = false } }.transition(.opacity).zIndex(1) }
             }
             .transition(.opacity)
+            .environment(\.worldTint, app.tint(course: app.here))
         }
         .background(Club.ink.ignoresSafeArea())
     }

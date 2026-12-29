@@ -88,7 +88,7 @@ struct CardView: View {
                 }
                 .foregroundStyle(.white).padding(.horizontal, st.s(20)).at(segs[0], st).accessibilityHidden(true)
                 BarButton(id: "cardMap", label: "map", action: { app.endParty(); app.go(.map(party.course)) }) { Ic(.map, 38) }.at(segs[1], st)
-            } end: { Ic(.retry, 44); PartyBalls(n: party.n, size: 44) }
+            } end: { Ic(.retry, 44); PartyBalls(n: party.n, size: 44, rim: true) }
         }
     }
 }

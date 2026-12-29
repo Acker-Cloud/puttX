@@ -36,7 +36,7 @@ struct ShopView: View {
             ShopRoom()
             ClubButton(glyph: app.shopFrom == .title ? .home : .back, id: "shopBack", label: "back") { app.go(app.shopFrom) }.at(box.back, st)
             Segment(count: tabs.count, on: tabs.firstIndex(of: tab) ?? 0, bare: true) { i, on in
-                Button { pick(tabs[i]) } label: { tabIcon(tabs[i]).frame(maxWidth: .infinity, maxHeight: .infinity) }
+                Button { pick(tabs[i]) } label: { tabIcon(tabs[i], on: on).frame(maxWidth: .infinity, maxHeight: .infinity) }
                     .buttonStyle(SegmentPress())
                     .tag(["shopTabPutters", "shopTabBalls", "shopTabMull", "shopTabGold"][i], ["putters", "balls", "mulligans", "gold ball market"][i])
                     .accessibilityAddTraits(on ? .isSelected : [])
@@ -67,12 +67,12 @@ struct ShopView: View {
         .accessibilityElement(children: .ignore)
         .tag(tab == .gold ? "goldWallet" : "shopWallet", tab == .gold ? "\(market.left) gold balls to spend, \(market.found) found, \(market.coins) coins" : tab == .mull ? "\(app.progress.coins) coins, \(app.progress.mulligans) mulligans" : "\(app.progress.coins) coins, \(market.left) gold balls")
     }
-    @ViewBuilder private func tabIcon(_ t: Tab) -> some View {
+    @ViewBuilder private func tabIcon(_ t: Tab, on: Bool) -> some View {
         switch t {
         case .putter: Ic(.putter, 39)
         case .ball: Ic(.ballg, 39)
         case .mull: Ic(.rew, 39)
-        case .gold: Money(.gold, 34)
+        case .gold: Money(.gold, 34).rimmed(on)
         }
     }
 
@@ -242,7 +242,7 @@ struct ShopFace: View {
     var body: some View {
         HStack(spacing: st.s(18)) {
             if own { CheckMark(50).foregroundStyle(worn ? Club.accent : .white) }
-            else { Money(money, 37); Fig(price, 60); if poor { Ic(.lock, 34) } }
+            else { Money(money, 37).rimmed(!poor); Fig(price, 60); if poor { Ic(.lock, 34) } }
         }
     }
 }
@@ -263,7 +263,14 @@ struct ShopCard<Picture: View, Foot: View>: View {
 private struct ShopPicture: View {
     @Environment(\.stage) private var st
     let id: String
-    var body: some View { Color.clear.overlay(alignment: .bottom) { Image("shop-" + id).resizable().scaledToFill() }.padding(.bottom, st.s(34)) }
+    var body: some View {
+        GeometryReader { g in
+            // it fills a phone's card; in an iPad's tall one it stops at 1.3 cards wide, so the whole head shows. A
+            // putter hangs from the top, where its shaft leaves the picture
+            let img = UIImage(named: "shop-" + id) ?? UIImage(), a = img.size.width / max(img.size.height, 1), room = g.size.height - st.s(34), h = min(room, g.size.width * 1.3 / max(a, 0.1))
+            Image(uiImage: img).resizable().frame(width: h * a, height: h).position(x: g.size.width / 2, y: Shop.shared.putter(id) != nil ? h / 2 : room / 2)
+        }
+    }
 }
 /// a card goes down a little under the finger
 struct CardPress: ButtonStyle {

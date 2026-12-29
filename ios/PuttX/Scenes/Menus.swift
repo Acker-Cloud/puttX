@@ -129,7 +129,7 @@ struct WorldsView: View {
                 .overlay(alignment: .bottomTrailing) {
                     Group { if open { HStack(spacing: st.s(7)) { Star(24); Fig(stars, 33) } } else { Ic(.lock, 31).opacity(0.72) } }.padding([.trailing, .bottom], st.s(p))
                 }
-                .foregroundStyle(.white).pictureCard(st, on: now)
+                .foregroundStyle(.white).pictureCard(st, on: now).environment(\.worldTint, app.tint(course: w))
         }
         .buttonStyle(ClubButtonStyle(kind: .clear, locked: !open, glow: false))
         .tag("wcard\(w)", "world \(w)" + (open ? ", \(stars) stars" : ", locked")).at(r, st)

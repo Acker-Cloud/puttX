@@ -35,7 +35,7 @@ struct TitleView: View {
                 BarButton(id: "homeShop", label: "pro shop, \(app.progress.coins) coins, \(app.goldBalls) gold balls", gap: 20, action: { app.go(.shop) }) { Amount(.coin, app.progress.coins); Amount(.gold, app.goldBalls) }.at(box.bar.segs[3], st)
             } end: {
                 PlayMark(58)
-                if many { PartyBalls(n: app.progress.players, size: 40) }
+                if many { PartyBalls(n: app.progress.players, size: 40, rim: true) }
             }
         }
     }
@@ -59,9 +59,10 @@ private struct HomePicture: View {
 
 /// the one place with letters on screen
 private struct Wordmark: View {
+    @Environment(\.worldTint) private var tint
     @Environment(\.stage) private var st
     var body: some View {
-        HStack(spacing: 0) { Fig("PUTT", 63).foregroundStyle(.white); Fig("X", 63).foregroundStyle(Club.accent) }
+        HStack(spacing: 0) { Fig("PUTT", 63).foregroundStyle(.white); Fig("X", 63).foregroundStyle(tint) }
             .frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .ignore).tag("metalLogo", "PuttX")
     }
 }

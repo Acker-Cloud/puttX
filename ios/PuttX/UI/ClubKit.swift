@@ -199,14 +199,15 @@ struct ParMark: View {
     var body: some View { HStack(spacing: st.s(size * 0.2)) { Ic(.flag, size * 0.72); Fig(par, size) } }
 }
 
-/// a number on a filled slanted chip: under par, and the feats
+/// a number on a slanted chip in the world's colour: under par, and the feats
 struct Chip: View {
+    @Environment(\.worldTint) private var tint
     @Environment(\.stage) private var st
     @Environment(\.figScale) private var k
     let text: String, size: CGFloat
     init(_ text: String, _ size: CGFloat) { self.text = text; self.size = size }
     var body: some View {
-        Fig(text, size).foregroundStyle(Club.onEarned).padding(.horizontal, st.s(size * 0.3 * k)).padding(.vertical, st.s(size * 0.23 * k)).background(Slant().fill(Club.earned))
+        Fig(text, size).foregroundStyle(Club.onTint).padding(.horizontal, st.s(size * 0.3 * k)).padding(.vertical, st.s(size * 0.23 * k)).background(Slant().fill(tint))
     }
 }
 /// strokes against par: a filled chip under it, a slanted outline over it, nothing at par, where the strokes say it all
@@ -224,16 +225,17 @@ struct Against: View {
 }
 /// a score on a card, in a square `size` wide: marked against its par
 struct ScoreCell: View {
+    @Environment(\.worldTint) private var tint
     @Environment(\.stage) private var st
     let score: Int, par: Int, size: CGFloat, numeral: CGFloat
     var body: some View {
         let m = ScoreMark(score: score, par: par)
-        Fig(score, score > 9 ? numeral * 0.84 : numeral).foregroundStyle(m == .under || m == .ace ? Club.onEarned : .white)
+        Fig(score, score > 9 ? numeral * 0.84 : numeral).foregroundStyle(m == .under || m == .ace ? Club.onTint : .white)
             .frame(width: st.s(size), height: st.s(size))
             .background {
                 switch m {
                 case .par: EmptyView()
-                case .under, .ace: Slant().fill(Club.earned)
+                case .under, .ace: Slant().fill(tint)
                 case .over: Slant(round: st.s(size * 0.13)).stroke(.white.opacity(0.42), lineWidth: max(1.2, st.s(size * 0.045)))
                 }
             }
@@ -329,7 +331,9 @@ struct PartyBall: View {
 struct PartyBalls: View {
     @Environment(\.stage) private var st
     let n: Int, size: CGFloat
-    var body: some View { HStack(spacing: -st.s(size * 0.2)) { ForEach(0..<n, id: \.self) { PartyBall(p: $0, size: size, numeral: false) } } }
+    /// on the accent
+    var rim = false
+    var body: some View { HStack(spacing: -st.s(size * 0.2)) { ForEach(0..<n, id: \.self) { PartyBall(p: $0, size: size, numeral: false).rimmed(rim) } } }
 }
 
 /// a switch: a dark track, the chosen side an accent plate that slides
@@ -378,8 +382,8 @@ struct Rolling: View {
 /// the inks a hole is drawn in: on glass, and on the accent
 struct HoleInk {
     let felt, wall, water, sand, ice, mud, fast, flag, cup: Color
-    static let glass = HoleInk(felt: .white.opacity(0.16), wall: .white.opacity(0.92), water: Color(hex: "#5FB4E6"), sand: Color(hex: "#E8B65A"), ice: Color(hex: "#BFE4F2"), mud: Color(hex: "#A9794A"), fast: Club.accent.opacity(0.55), flag: Club.accent, cup: .white)
-    static let accent = HoleInk(felt: Club.onAccent.opacity(0.14), wall: Club.onAccent, water: Color(hex: "#2E7FB0"), sand: Color(hex: "#A87A1C"), ice: Color(hex: "#6CA6BC"), mud: Color(hex: "#7A5230"), fast: Club.onAccent.opacity(0.3), flag: Club.onAccent, cup: Club.onAccent)
+    static let glass = HoleInk(felt: .white.opacity(0.16), wall: .white.opacity(0.92), water: Color(hex: "#5FB4E6"), sand: Color(hex: "#E8B65A"), ice: Color(hex: "#BFE4F2"), mud: Color(hex: "#A9794A"), fast: .white.opacity(0.42), flag: Club.accent, cup: .white)
+    static let accent = HoleInk(felt: Club.onAccent.opacity(0.14), wall: Club.onAccent, water: Color(hex: "#1F6A98"), sand: Color(hex: "#8A5A0C"), ice: Color(hex: "#6CA6BC"), mud: Color(hex: "#7A5230"), fast: Club.onAccent.opacity(0.3), flag: Club.onAccent, cup: Club.onAccent)
 }
 /// a hole's real layout seen from its tee, the line of play pointing up (src/game.js holeMapSvg)
 struct HoleMap: View {
