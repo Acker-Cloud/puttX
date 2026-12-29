@@ -151,11 +151,11 @@ final class PlayProps {
     }
     /// the equipped gear from the pro shop: its putter (head and all) and its ball's skin
     func wear(putter id: String, ball bid: String, tint: String? = nil) {
-        if let p = Gear.putter(id) {
+        if let p = Gear.putter(id) ?? Gear.putter("p1") {
             for c in Array(putter.children) { c.removeFromParent() }
             for c in Array(p.children) { putter.addChild(c) }
         }
-        if var m = Gear.ballMaterial(bid) {
+        if var m = Gear.ballMaterial(bid) ?? Gear.ballMaterial("b1") {
             if let t = tint, var p = m as? PhysicallyBasedMaterial { p.baseColor.tint = UIColor(Color(hex: t)); m = p }
             ball.model?.materials = [m]
         }

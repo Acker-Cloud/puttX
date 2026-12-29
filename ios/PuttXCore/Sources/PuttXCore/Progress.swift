@@ -60,7 +60,8 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
         tally = ((try? c.decodeIfPresent([String: Int].self, forKey: .tally)) ?? [:]).filter { ["birdie", "eagle", "alb", "ace"].contains($0.key) && $0.value >= 0 }
         mulligansSpent = max(0, (try? c.decodeIfPresent(Int.self, forKey: .mulligansSpent)) ?? 0)
         owned = try c.decodeIfPresent([String].self, forKey: .owned) ?? []
-        equipped = try c.decodeIfPresent([String: String].self, forKey: .equipped) ?? [:]
+        // entry by entry: one bad value costs that item (repairGear puts the starter back), never the save
+        equipped = ((try? c.decodeIfPresent([String: Worn].self, forKey: .equipped)) ?? [:]).compactMapValues(\.id)
         // one bad receipt must not take the others with it: read as 0, repairGear sets the list price
         gold = ((try? c.decodeIfPresent([String: Receipt].self, forKey: .gold)) ?? [:]).mapValues(\.paid)
         lost = (try? c.decodeIfPresent([String: Int].self, forKey: .lost)) ?? [:]
@@ -81,6 +82,11 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
     private struct Receipt: Decodable {
         let paid: Int
         init(from d: Decoder) throws { paid = (try? d.singleValueContainer().decode(Int.self)) ?? 0 }
+    }
+
+    private struct Worn: Decodable {
+        let id: String?
+        init(from d: Decoder) throws { id = try? d.singleValueContainer().decode(String.self) }
     }
 
     /// two saves of the same profile, merged with nothing lost: bests only go down, stars only go up,

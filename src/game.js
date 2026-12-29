@@ -2243,6 +2243,7 @@ const stageXY = e => { const r = stage.getBoundingClientRect(); return [(e.clien
 const evT = e => (e.timeStamp || performance.now()) / 1000;
 function onViewDown(e) {
   if (play.phase === 'replay') { endReplay(); return; }
+  if (goldSkip()) return;
   if (play.intro) { skipIntro(); return; }
   if (play.phase !== 'aim' || play.aimDrag || play.swing) return;
   const [x, y] = stageXY(e);
@@ -2252,6 +2253,7 @@ function onPadDown(e) {
   e.preventDefault();
   if (play.intro) skipIntro();
   if (play.phase === 'replay') { endReplay(); return; }
+  if (goldSkip()) return;
   if (play.phase !== 'aim' || play.swing || play.aimDrag || b0()) return;
   if (play.overview) setOverview(false);
   const [x, y] = stageXY(e);
@@ -3631,7 +3633,7 @@ function showTitle() {
      before the title's own hole replaces play, so a ball already in the cup keeps its result */
   if (currentScene === 'hole') leaveHole();
   const list = playable(), w = list[titleCourse % list.length], hs = WORLDS[w].holes, key = hs[hs.length - 1].key;
-  if (!play.hole || play.key !== key) startHole(key);
+  startHole(key);   /* always built afresh: the last visit may have left a celebration running or another profile's flag */
   play.phase = 'title';
   showScene('title');
   renderTitleStrip(w); renderDaily();

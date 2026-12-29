@@ -105,7 +105,7 @@ final class AppModel {
             // the extras: its lost ball, if not found yet, pays a token and 15 coins when rolled over
             p.lostGot = progress.lost[key] != nil
             p.setGhost(progress.ghosts[key])
-            p.gear = (progress.equipped["putter"] ?? "p1", progress.equipped["ball"] ?? "b1")
+            p.gear = (progress.coinGear("putter", shop: .shared), progress.coinGear("ball", shop: .shared))
             p.night = progress.neon; p.beatOn = progress.sound
             p.practice = practice && party == nil
             if p.practice { p.lostGot = true }

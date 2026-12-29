@@ -93,10 +93,29 @@ const S = ctx.api;
   const last = G[G.length - 1], r = S.shopRepair({ owned: [it0.id, last.id, 'p2'], gold: { [it0.id]: -5, [G[1].id]: 1e9, [G[2].id]: 1, [G[3].id]: 'free', nope: 4, __proto__: { x: 1 } }, equipped: { trail: last.id, [it0.kind]: it0.id, hat: 'g1', putter: last.id } });
   check('repair (pure): receipts keep known ids at 1..price, gold ids never ride in owned, only owned items are worn', JSON.stringify(r.gold) === JSON.stringify({ [it0.id]: it0.price, [G[1].id]: G[1].price, [G[2].id]: 1, [G[3].id]: G[3].price })
     && r.owned.join() === 'p1,b1,p2' && JSON.stringify(r.equipped) === JSON.stringify({ putter: 'p1', ball: 'b1', [it0.kind]: it0.id }), JSON.stringify(r));
+  /* a newer build's item: this one cannot show it, but it must not erase it, refund it or wear it */
+  const nu = S.shopRepair({ lost: lost(c1), gold: { g900: 7, g901: 0, g902: 2.5, g903: 'x', g904: 1e300, x5: 3, [it0.id]: it0.price }, equipped: { trail: 'g900', putter: 'g900' } });
+  check('repair (pure): a receipt from a newer build is kept and still counts as spent', nu.gold.g900 === 7 && Object.keys(nu.gold).sort().join() === ['g1', 'g900', 'g904'].sort().join() && Number.isInteger(nu.gold.g904) && nu.gold.g904 <= 9999
+    && S.goldSpent({ gold: { g900: 7, [it0.id]: it0.price } }) === 7 + it0.price && S.goldLeft({ lost: lost(c1), gold: { g900: 7 } }) === c1.length - 7 && JSON.stringify(nu.equipped) === '{"putter":"p1","ball":"b1"}', JSON.stringify(nu));
   check('repair (pure): junk receipts reset to none', [null, 5, 'x', [1, 2], undefined].every(g => JSON.stringify(S.shopRepair({ gold: g }).gold) === '{}'));
 }
 
 /* ---- browser ---- */
+/* aces a short hole with a gold celebration worn and taps while it plays: once on the course, once on the pad */
+const SKIP = () => {
+  registerWorld(97, { holes: [{ par: 3, tee: [0, 0.5], cup: [0, 3.5], shape: rect(-0.6, 0, 0.6, 4) }] });
+  const base = JSON.stringify(progress), draw = renderer.render, out = []; renderer.render = () => {};
+  for (const el of [view, swingPad]) {
+    progress.gold = { g17: 75 }; progress.equipped = { putter: 'p1', ball: 'b1' }; shopEquip('g17'); progress.worlds.push(97); delete progress.holes['97-1'];
+    startHole('97-1'); loopPaused = true; play.ball = newBall(play.hole, 0, 2.2); beginPutt(0, 0.24);
+    let n = 0; while (n++ < 400 && !(play.phase === 'sunk' && goldFx && goldFx.shows.some(s => s.up))) { advance(1 / 60); renderFrame(1 / 60); }
+    const before = play.phase; el.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 300, clientY: 300, bubbles: true, cancelable: true }));
+    const r = { before, phase: play.phase, card: holeDone.classList.contains('show'), alive: goldAlive(), best: (progress.holes['97-1'] || {}).best, depth: play.ball.y - groundH(play.hole, ...play.hole.cup), swing: !!play.swing };
+    for (let i = 0; i < 30; i++) { advance(1 / 60); renderFrame(1 / 60); }
+    r.ok = before === 'sunk' && r.phase === 'done' && r.card && r.alive === 0 && r.best === 1 && r.depth < -0.05 && !r.swing && play.phase === 'done' && goldAlive() === 0; out.push(r);
+  }
+  progress = JSON.parse(base); saveProgress(); applyGear(); renderer.render = draw; loopPaused = false; return out;
+};
 const shopKeys = page => page.evaluate(() => ({ coins: progress.coins, owned: progress.owned.join(), eq: progress.equipped.putter + '/' + progress.equipped.ball,
   saved: JSON.parse(localStorage.getItem(SAVE_KEY)) }));
 const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
@@ -371,37 +390,69 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
   /* every item, worn, in play: something of its own is on screen, the putt and the result are the same to the bit */
   const gplay = await page.evaluate(() => {
     /* every frame is stepped, one in eight is drawn: software GL is slow */
-    const draw = renderer.render; let nth = 0; renderer.render = (...a) => { if (nth++ % 8 === 0) draw.apply(renderer, a); };
+    const draw = renderer.render; let nth = 0; let peak = [0, 0];
+    /* what the gold costs: the same frame drawn with it and without it, the dearest frame of the run (the worn flag's whole stick counts) */
+    renderer.render = (...a) => {
+      if (nth++ % 8) return;
+      const info = renderer.info.render; draw.apply(renderer, a);
+      const parts = [flagGroup.children.some(o => /^gold/.test(o.name)) && flagGroup, goldCrown, ...(goldFx ? [goldFx.glow.mesh, goldFx.plain.mesh, goldFx.rib.mesh, ...goldFx.shows.map(s => s.g)] : [])].filter(o => o && o.visible);
+      if (!parts.length) return;
+      const c = info.calls, t = info.triangles; parts.forEach(o => { o.visible = false; }); draw.apply(renderer, a); parts.forEach(o => { o.visible = true; });
+      peak = [Math.max(peak[0], c - info.calls), Math.max(peak[1], t - info.triangles)];
+    };
     registerWorld(97, { holes: [{ par: 3, tee: [0, 0.5], cup: [0, 3.5], shape: rect(-0.6, 0, 0.6, 4) }] });
     const run = () => {
       startHole('97-1'); loopPaused = true;
-      const h = play.hole, path = [], flag = flagGroup.children.map(o => o.name).join(); let alive = 0, crown = false, tris = 0, calls = 0, club = false;
+      const h = play.hole, path = [], flag = flagGroup.children.map(o => o.name).join(); let alive = 0, crown = false, club = false; peak = [0, 0];
       poseputter(0, 0, 0); renderFrame(1 / 60); club = putter.visible && putter.getObjectByName('head').userData.style === 'royal';
       play.ball = newBall(h, 0, 2.2); beginPutt(0, 0.24);
-      for (let i = 0; i < 600 && play.phase !== 'done'; i++) { if (play.phase === 'replay') endReplay(); advance(1 / 60); renderFrame(1 / 60); path.push(play.phase === 'roll' ? [play.ball.x, play.ball.z] : 0); alive = Math.max(alive, goldAlive()); crown = crown || goldCrownOn(); tris = Math.max(tris, renderer.info.render.triangles); calls = Math.max(calls, renderer.info.render.calls); }
-      return { path: JSON.stringify(path.filter(Boolean)), score: play.round.score, par: h.par, phase: play.phase, power: JSON.stringify(play.log), alive, crown, flag, club, tris, calls, cup: JSON.stringify([h.cup, h.segs, h.par]) };
+      for (let i = 0; i < 600 && play.phase !== 'done'; i++) { if (play.phase === 'replay') endReplay(); advance(1 / 60); renderFrame(1 / 60); path.push(play.phase === 'roll' ? [play.ball.x, play.ball.z] : 0); alive = Math.max(alive, goldAlive()); crown = crown || goldCrownOn(); }
+      return { path: JSON.stringify(path.filter(Boolean)), score: play.round.score, par: h.par, phase: play.phase, power: JSON.stringify(play.log), alive, crown, flag, club, calls: peak[0], tris: peak[1], cup: JSON.stringify([h.cup, h.segs, h.par]) };
     };
     const base = JSON.stringify(progress), plain = JSON.parse(base); plain.equipped = { putter: 'p1', ball: 'b1' }; progress = plain; applyGear();
-    const ref = run(), out = { ref: { score: ref.score, phase: ref.phase, alive: ref.alive }, bad: [], tris: 0, calls: 0 };
+    const ref = run(), out = { ref: { score: ref.score, phase: ref.phase, alive: ref.alive }, bad: [], tris: 0, calls: 0, each: {} };
     const wear = ids => { progress.gold = Object.fromEntries(ids.map(id => [id, 1])); progress.equipped = { putter: 'p1', ball: 'b1' }; ids.forEach(id => shopEquip(id)); };
     const same = r => r.path === ref.path && r.score === ref.score && r.power === ref.power && r.cup === ref.cup && r.phase === 'done';
     for (const it of GOLD) {
-      wear([it.id]); const r = run();
+      wear([it.id]); const r = run(); out.each[it.id] = [r.calls, r.tris];
       const seen = it.kind === 'flag' ? r.flag !== ref.flag : it.kind === 'ball' ? r.crown : it.kind === 'putter' ? r.club : r.alive > 5;
       if (!same(r) || !seen) out.bad.push([it.id, same(r), seen, r.alive]);
     }
-    for (const pick of [0, 1]) {
-      const by = {}; for (const it of GOLD) if (!by[it.kind] || pick) by[it.kind] = it.id;
-      wear(Object.values(by)); const r = run(); out.tris = Math.max(out.tris, r.tris - ref.tris); out.calls = Math.max(out.calls, r.calls - ref.calls);
+    for (const pick of [0, 1, 2]) {   /* the first of each kind, the last, the one with the most draw calls */
+      const by = {}; for (const it of GOLD) if (!by[it.kind] || pick === 1 || pick === 2 && out.each[it.id][0] > out.each[by[it.kind]][0]) by[it.kind] = it.id;
+      wear(Object.values(by)); const r = run(); out.tris = Math.max(out.tris, r.tris); out.calls = Math.max(out.calls, r.calls);
       if (!same(r) || JSON.stringify(FEEL) !== JSON.stringify(FEEL_BASE)) out.bad.push('all ' + pick);
       const h = holeAt(playable()[0] + '-1'); out['sim' + pick] = JSON.stringify(simulatePutt(h, h.tee, 3, 0.4));
     }
     progress = JSON.parse(base); applyGear(); loopPaused = false; renderer.render = draw;
-    const h = holeAt(playable()[0] + '-1'); out.sim = JSON.stringify(simulatePutt(h, h.tee, 3, 0.4)) === out.sim0 && out.sim0 === out.sim1; delete out.sim0; delete out.sim1;
+    const h = holeAt(playable()[0] + '-1'); out.sim = JSON.stringify(simulatePutt(h, h.tee, 3, 0.4)) === out.sim0 && out.sim0 === out.sim1; delete out.sim0; delete out.sim1; delete out.sim2;
     return out;
   });
   check('every gold item shows in play and changes no putt, score, aim or cup', gplay.ref.score === 1 && gplay.ref.phase === 'done' && gplay.ref.alive === 0 && gplay.bad.length === 0 && gplay.sim, JSON.stringify(gplay));
-  check('everything worn at once stays light: under 40k more triangles, under 90 more draw calls', gplay.tris < 40000 && gplay.calls < 90, JSON.stringify([gplay.tris, gplay.calls]));
+  check('everything worn at once stays light at its dearest frame: under 40k more triangles, under 90 more draw calls', gplay.tris > 1000 && gplay.tris < 40000 && gplay.calls > 10 && gplay.calls < 90, JSON.stringify([gplay.tris, gplay.calls, gplay.each]));
+  const skips = await page.evaluate(SKIP);
+  check('a tap skips a gold hole in one straight to the done card, on the course or the pad', skips.length === 2 && skips.every(r => r.ok), JSON.stringify(skips));
+  /* the title's hole is rebuilt each time: no celebration left running, and the flag of whoever plays now */
+  const title = await page.evaluate(() => {
+    const base = JSON.stringify(progress), names = () => flagGroup.children.map(o => o.name).join(), out = {};
+    progress.equipped = { putter: 'p1', ball: 'b1' }; showTitle(); out.plain = names();
+    progress.gold = { g3: 8 }; shopEquip('g3'); goldShow(goldGet(), GOLD_ACES.volcano, cupTop(), false); goldRigStep(goldFx, 0.1); out.ran = goldAlive() > 0;
+    showTitle(); out.worn = names(); out.alive = goldAlive(); out.phase = play.phase;
+    progress.equipped = { putter: 'p1', ball: 'b1' }; showTitle(); out.back = names(); progress = JSON.parse(base); applyGear(); return out;
+  });
+  check('the title keeps no celebration and no other profile\'s flag', title.ran && title.alive === 0 && title.worn !== title.plain && title.back === title.plain && title.phase === 'title', JSON.stringify(title));
+  /* gold gear worn: the coin tabs still have a card picked out and a live picture of it */
+  const tabs = await page.evaluate(async () => {
+    const base = JSON.stringify(progress), out = [];
+    progress.gold = { g15: 34, g16: 38 }; shopEquip('g15'); shopEquip('g16'); showMap(playable()[0]); shopBtn.click();
+    for (const [t, first] of [['putter', 'p1'], ['ball', 'b1']]) {
+      shopSetTab(t); const sel = [...shopGrid.querySelectorAll('.card.sel')].map(c => c.dataset.id).join(), seen = new Set(), t0 = performance.now();
+      while (seen.size < 2 && performance.now() - t0 < 6000) { await new Promise(r => requestAnimationFrame(r)); seen.add(shopView.toDataURL().slice(-4000)); }
+      const act = shopAction.getAttribute('aria-label'); shopTap(first); out.push([sel === first, seen.size > 1, act === 'equip', progress.equipped[t] === first]);
+    }
+    progress = JSON.parse(base); applyGear(); saveProgress(); return out;
+  });
+  check('with gold gear worn, the putter and ball tabs pick out the starter, moving, ready to wear', tabs.flat().every(Boolean), JSON.stringify(tabs));
   const goff = await page.evaluate(() => { const a = GOLD[0]; shopUi.tab = 'gold'; showScene('shop'); renderShop(); shopTap(a.id); shopAction.click(); const off = progress.equipped[a.kind] === undefined && owns(a.id); shopTap(a.id); return { off, on: progress.equipped[a.kind] === a.id }; });
   check('a worn effect can be taken off and put back on for free', goff.off && goff.on, JSON.stringify(goff));
   await page.reload(); await page.waitForFunction(() => window.booted === true);
@@ -410,8 +461,8 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
     await page.evaluate(j => { const p = JSON.parse(localStorage.getItem(SAVE_KEY)); localStorage.setItem(SAVE_KEY, JSON.stringify(Object.assign(p, j))); }, junk);
     await page.reload(); await page.waitForFunction(() => window.booted === true);
     const rep = await page.evaluate(() => { showMap(playable()[0]); shopBtn.click(); shopTabGold.click(); startHole(playable()[0] + '-1'); renderFrame(0.016);
-      return { left: goldLeft(progress), gold: progress.gold, eq: progress.equipped, ok: Object.keys(progress.gold).every(id => SHOP_ITEMS[id].gold && progress.gold[id] >= 1) && Object.values(progress.equipped).every(owns) && progress.owned.every(id => /^[pb]\d+$/.test(id)), saved: JSON.stringify(JSON.parse(localStorage.getItem(SAVE_KEY)).gold) === JSON.stringify(progress.gold) }; });
-    check('corrupt gold save repairs (' + name + ')', rep.ok && rep.left >= 0 && rep.saved, JSON.stringify(rep));
+      return { left: goldLeft(progress), gold: progress.gold, eq: progress.equipped, ok: Object.keys(progress.gold).every(id => (SHOP_ITEMS[id] ? SHOP_ITEMS[id].gold : id === 'g99') && progress.gold[id] >= 1) && Object.values(progress.equipped).every(owns) && progress.owned.every(id => /^[pb]\d+$/.test(id)), saved: JSON.stringify(JSON.parse(localStorage.getItem(SAVE_KEY)).gold) === JSON.stringify(progress.gold) }; });
+    check('corrupt gold save repairs (' + name + ')', rep.ok && rep.left >= 0 && rep.saved && (!junk.gold.g99 || rep.gold.g99 === junk.gold.g99), JSON.stringify(rep));
   }
   await page.evaluate(() => { showMap(playable()[0]); });
 
@@ -462,6 +513,8 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
     }
     return bad;
   });
+  const rskip = await rm.page.evaluate(SKIP);
+  check('reduced motion: a tap skips the still celebration too', rskip.length === 2 && rskip.every(r => r.ok), JSON.stringify(rskip));
   check('reduced motion: every gold item has a calm version that holds still', calm.length === 0, JSON.stringify(calm));
   check('reduced motion: no console errors', realErrors(rm.errors).length === 0, realErrors(rm.errors).join(' | '));
   await rm.browser.close();

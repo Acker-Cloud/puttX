@@ -9,19 +9,19 @@ token and 15 coins) and filled a counter and a goal. The collected total itself 
   (hole key -> 1). `progress.coins` is a separate currency that the pro shop already spends.
 - The spot is where one of 180 trial tee putts (36 directions, 5 powers) really comes to rest, the one
   furthest from the tee-to-cup line, clear of walls, posts, tubes, movers, slopes, the tee and the cup
-  (src/game.js:2974, src/game.js:2977). So it is always reachable. A hole where no trial putt stops anywhere fair has none.
+  (src/game.js:2976, src/game.js:2979). So it is always reachable. A hole where no trial putt stops anywhere fair has none.
 
 ## Every way one is earned
 
-There is one way: roll over it. `stepLost` (src/game.js:3000) checks a rolling ball, not in the air or a tube,
-passing within 0.1 m, and saves on the spot (src/game.js:3006).
+There is one way: roll over it. `stepLost` (src/game.js:3002) checks a rolling ball, not in the air or a tube,
+passing within 0.1 m, and saves on the spot (src/game.js:3008).
 
 | Mode | Counts? |
 |---|---|
 | Course play and replays of a hole | yes, once |
 | Daily hole and a friend's shared putt | yes, once, even on a hole not reached yet |
-| Practice | no, the search is off (src/game.js:2995) |
-| Pass and play | no, turned off as the party is dressed (src/game.js:2899) |
+| Practice | no, the search is off (src/game.js:2997) |
+| Pass and play | no, turned off as the party is dressed (src/game.js:2901) |
 | Ace replay, ghost | no, only the phases `roll` and `drift` count |
 
 A mulligan taken after the pick-up does not give it back.
@@ -32,7 +32,7 @@ paid again. The ceiling is one a hole for each profile.
 ## Where they are stored
 
 - Whitelisted in `SAVE_FIELDS` (src/game.js:797), written by `saveProgress` (src/game.js:849), one save for each profile.
-- `repairExtras` (src/game.js:2944) keeps only well-formed hole keys whose value is exactly 1.
+- `repairExtras` (src/game.js:2946) keeps only well-formed hole keys whose value is exactly 1.
 - They survive a reload. They do not survive erasing the profile, which removes the whole save (src/game.js:852).
 - iOS: `PlayerProgress.lost`, found through `findLost`, merged across devices as a union.
 
@@ -40,9 +40,9 @@ paid again. The ceiling is one a hole for each profile.
 
 | Reader | Use |
 |---|---|
-| src/game.js:3006 | pays 1 mulligan token and 15 coins, once |
-| src/game.js:3038 | goal 3 of a hole: 10 coins the first time, and part of the all-three token. A hole with no gold ball gets the goal for free |
-| src/game.js:3832 | the N/18 counter on the map |
+| src/game.js:3008 | pays 1 mulligan token and 15 coins, once |
+| src/game.js:3040 | goal 3 of a hole: 10 coins the first time, and part of the all-three token. A hole with no gold ball gets the goal for free |
+| src/game.js:3834 | the N/18 counter on the map |
 | `ios/PuttX/Scenes/Menus.swift`, `ios/PuttX/Model/AppModel.swift` | the same counter and pick-up on iOS |
 | src/shop.js (new) | the gold market below |
 
@@ -101,11 +101,13 @@ The whole market costs 492 of 557 (88%): everything can be owned with 65 gold ba
 
 - Feats come from fields the save already has: `holes[k].best === 1`, `obj[k] === 7`, and `lost[k]` or goal bit 4.
   A hole with no gold ball counts as swept once it has been finished, so a sweep is always possible.
-- The stock and its sums are in src/shop.js:113, the effects from src/shop.js:1002.
+- The stock and its sums are in src/shop.js:113, the effects from src/shop.js:1006.
 - Looks only: no item touches the sim, the aim, the power, par or a hole, and the crown putter has the starter's feel.
-  The one thing that changes is pacing: the cup is held in view until a worn celebration ends, at most about 2.5 seconds longer than a plain ace.
-- Repair (src/shop.js:175): unknown receipts are dropped, a paid amount outside 1 to the list price is set back in range, and
-  something worn but not owned comes off. Effects slots (`trail`, `sink`, `ace`, `flag`) are absent from `equipped` when empty.
+  The one thing that changes is pacing: the cup is held in view until a worn celebration ends, at most about 2.5 seconds longer than a plain ace. A tap
+  skips it straight to the done card.
+- Repair (src/shop.js:177): a paid amount outside 1 to the list price is set back in range, and something worn but not owned comes off.
+  A receipt for an item this build does not know (a newer build's purchase) is kept and still counts as spent, so an older
+  build can never erase or refund it. Effects slots (`trail`, `sink`, `ace`, `flag`) are absent from `equipped` when empty.
 - Reduced motion: a trail is a still ribbon that fades, a sink or an ace is one still picture, flags do not wave or burn.
 
 ## iOS
@@ -113,6 +115,7 @@ The whole market costs 492 of 557 (88%): everything can be owned with 65 gold ba
 `shop.json` carries the gold stock, and `PuttXCore` mirrors the save field, repair, sums, feats, buying and merge, checked
 against golden values from the web code. Two devices merge as the union of receipts, at the higher amount paid. No item is
 lost or paid for twice. Two devices that spent the same gold balls both keep their items, and the debt shows as 0 left
-until more are found. A receipt from a newer version is kept, not dropped.
+until more are found. What is worn stays each device's own.
 
-**The iOS market screen and the effects in play are not built.** A gold item cannot be bought or seen on iOS yet.
+**The iOS market screen and the effects in play are not built.** A gold item cannot be bought or seen on iOS yet:
+if a merged save says a gold putter or ball is worn, the app draws the starter.

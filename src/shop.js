@@ -8,7 +8,7 @@
    sells packs of these tokens, the game spends them), progress.gold (receipts of the gold market:
    item id -> gold balls paid). Coins only ever go down by buying. progress.equipped also holds the worn
    gold effects (trail, sink, ace, flag), each absent when nothing is worn there.
-     goldTick(dt), goldSink(), goldAce(), goldFlag(...), goldView(), goldClear()   the gold effects in play
+     goldTick(dt), goldSink(), goldAce(), goldSkip(), goldFlag(...), goldView(), goldClear()   the gold effects in play
    Putters set FEEL from FEEL_BASE (how a pad gesture becomes angle and power), never the
    physics, so every hole proof still holds. Balls are looks only. */
 
@@ -136,7 +136,9 @@ const goldKeyed = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
 const goldHas = (o, k) => Object.prototype.hasOwnProperty.call(goldKeyed(o), k);
 /* pure: gold balls found, spent, and left. Two devices' saves merged can owe more than was found: 0 left, never less */
 const goldFound = p => Object.entries(goldKeyed(p.lost)).filter(([k, v]) => v === 1 && !!holeAt(k)).length;
-const goldSpent = p => GOLD.reduce((a, g) => a + (goldHas(p.gold, g.id) ? p.gold[g.id] : 0), 0);
+/* an id this build does not know is a newer build's purchase: kept and still spent, never worn */
+const GOLD_MAX = 9999, isGoldId = id => goldKeyed(SHOP_ITEMS[id]).gold || !SHOP_ITEMS[id] && /^g\d+$/.test(id);
+const goldSpent = p => Object.entries(goldKeyed(p.gold)).reduce((a, [id, n]) => a + (isGoldId(id) && Number.isInteger(n) && n > 0 ? Math.min(GOLD_MAX, n) : 0), 0);
 const goldLeft = p => Math.max(0, goldFound(p) - goldSpent(p));
 /* pure: how far along a feat is: n of `of`, and for a course or world the best one's number (c) */
 function goldFeat(p, feat) {
@@ -172,11 +174,12 @@ function shopRepair(p) {
   p.coins = clamp(c, 0, COIN_MAX);
   const owned = Array.isArray(p.owned) ? p.owned.filter(id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(SHOP_ITEMS, id) && !SHOP_ITEMS[id].gold) : [];
   p.owned = [...new Set([STARTER.putter, STARTER.ball].concat(owned))];
-  /* receipts: known items only, at 1 to the list price; anything odd was bought at the list price */
+  /* receipts: 1 to the list price, anything odd was bought at the list price; a newer build's item keeps what it says */
   const gold = {};
   for (const g of GOLD) if (goldHas(p.gold, g.id)) { const n = p.gold[g.id]; gold[g.id] = Number.isInteger(n) && n >= 1 ? Math.min(n, g.price) : g.price; }
+  for (const [id, n] of Object.entries(goldKeyed(p.gold))) if (!goldHas(gold, id) && isGoldId(id) && Number.isInteger(n) && n >= 1) gold[id] = Math.min(GOLD_MAX, n);
   p.gold = gold;
-  const eq = p.equipped && typeof p.equipped === 'object' ? p.equipped : {}, ok = (id, kind) => (p.owned.includes(id) || typeof id === 'string' && goldHas(gold, id)) && SHOP_ITEMS[id].kind === kind;
+  const eq = p.equipped && typeof p.equipped === 'object' ? p.equipped : {}, ok = (id, kind) => (p.owned.includes(id) || typeof id === 'string' && !!SHOP_ITEMS[id] && goldHas(gold, id)) && SHOP_ITEMS[id].kind === kind;
   p.equipped = { putter: ok(eq.putter, 'putter') ? eq.putter : STARTER.putter, ball: ok(eq.ball, 'ball') ? eq.ball : STARTER.ball };
   for (const k of GOLD_SLOTS) if (ok(eq[k], k)) p.equipped[k] = eq[k];
   const holes = p.holes && typeof p.holes === 'object' ? Object.keys(p.holes) : [];
@@ -830,12 +833,13 @@ const PER_PAGE = { putter: 10, ball: 12, mull: 3, gold: 8 };
 const shopList = kind => kind === 'putter' ? PUTTERS : kind === 'ball' ? BALLS : kind === 'gold' ? GOLD : PACKS;
 const shopUi = { tab: 'putter', sel: { putter: null, ball: null, mull: 'm10', gold: 'g1' }, page: { putter: 0, ball: 0, mull: 0, gold: 0 }, spin: 0, raf: 0, last: 0, swipe: null, swiped: 0 };
 const shopPages = (kind = shopUi.tab) => Math.ceil(shopList(kind).length / PER_PAGE[kind]);
+/* the card a coin tab opens on: the worn one, or the starter while gold gear is worn (its card is in the market) */
+const tabGear = kind => { const id = progress.equipped[kind]; return SHOP_ITEMS[id].gold ? STARTER[kind] : id; };
 const pageOf = (kind, id) => Math.max(0, Math.floor(shopList(kind).findIndex(it => it.id === id) / PER_PAGE[kind]));
 function openShop() {
   sfx('tap');
   play.swing = null; play.aimDrag = null; hideAim();
-  shopUi.sel.putter = progress.equipped.putter; shopUi.sel.ball = progress.equipped.ball;
-  for (const k of ['putter', 'ball']) shopUi.page[k] = pageOf(k, progress.equipped[k]);
+  for (const k of ['putter', 'ball']) { shopUi.sel[k] = tabGear(k); shopUi.page[k] = pageOf(k, tabGear(k)); }
   showScene('shop');
   renderShop();
 }
@@ -843,7 +847,7 @@ function shopSetTab(kind) {
   if (!PER_PAGE[kind]) return;
   if (shopUi.tab !== kind) sfx('tap');
   shopUi.tab = kind;
-  if (kind === 'putter' || kind === 'ball') { shopUi.sel[kind] = progress.equipped[kind]; shopUi.page[kind] = pageOf(kind, progress.equipped[kind]); }
+  if (kind === 'putter' || kind === 'ball') { shopUi.sel[kind] = tabGear(kind); shopUi.page[kind] = pageOf(kind, tabGear(kind)); }
   renderShop();
 }
 /* turns the page (wraps around at the ends); returns the new page */
@@ -902,7 +906,7 @@ function renderShop() {
   shopRepair(progress);
   const kind = shopUi.tab, list = shopList(kind), per = PER_PAGE[kind], pages = shopPages(kind);
   shopUi.page[kind] = clamp(shopUi.page[kind] | 0, 0, pages - 1);
-  const pg = shopUi.page[kind], sel = shopUi.sel[kind] || progress.equipped[kind];
+  const pg = shopUi.page[kind], sel = shopUi.sel[kind] || tabGear(kind);
   for (const [el, k] of [[shopTabPutters, 'putter'], [shopTabBalls, 'ball'], [shopTabMull, 'mull'], [shopTabGold, 'gold']]) { el.classList.toggle('on', kind === k); el.setAttribute('aria-pressed', String(kind === k)); }
   shopGrid.className = kind;
   shop.classList.toggle('gold', kind === 'gold');
@@ -974,7 +978,7 @@ function shopWake() {
 }
 function drawShopView() {
   if (shopUi.tab === 'mull') return;
-  const id = shopUi.sel[shopUi.tab] || progress.equipped[shopUi.tab];
+  const id = shopUi.sel[shopUi.tab] || tabGear(shopUi.tab);
   if (SHOP_ITEMS[id].gold && SHOP_ITEMS[id].kind !== 'putter') { goldPreview(id); return; }
   studioShot(shopView, id, VIEW_W, VIEW_H, shopUi.spin, true, '#30343d');
 }
@@ -1086,7 +1090,7 @@ const ease = k => { const u = clamp(k, 0, 1); return u * u * (3 - 2 * u); };
 /* overshoots a little, then settles */
 const spring = k => k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);
 const pickOf = (r, a) => a[Math.floor(r.rnd() * a.length)];
-const glowFlat = (c, a, o) => new THREE.MeshBasicMaterial(Object.assign({ color: c, transparent: true, opacity: a, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }, o));
+const glowFlat = (c, a, o) => new THREE.MeshBasicMaterial(Object.assign({ color: c, transparent: true, opacity: a, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true }, o));
 
 /* ---- trails: rib = the ribbon's width, life and bands [colour, alpha] edge to edge; every `gap` metres emit() ---- */
 const GOLD_TRAILS = {
@@ -1208,12 +1212,11 @@ const GOLD_SINKS = {
   /* the green cracks round the cup and heals in gold, the way broken pottery is mended */
   kintsugi: { dur: 2.1, hero: 0.8, still: (r, at) => stillRing(r, at, 0, { cell: 'spark', c0: '#ffe9a8', s0: 0.05 }, 9, 0.27),
     make(r, g, at) {
-      const R = rng32(17), N = 11, seams = [], tips = [], m = new THREE.MeshBasicMaterial({ color: '#ffd873', transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
+      const R = rng32(17), N = 11, pos = [], quads = [], tips = [], m = new THREE.MeshBasicMaterial({ color: '#ffd873', transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
       const seam = (pts, w0, w1, t0, len) => {
-        const pos = [], idx = [];
-        pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = (w0 + (w1 - w0) * i / (pts.length - 1)) * (0.8 + R() * 0.4), nx = (b[1] - a[1]) / d * w, nz = -(b[0] - a[0]) / d * w; pos.push(p[0] + nx, 0.01, p[1] + nz, p[0] - nx, 0.01, p[1] - nz); if (i) { const j = i * 2; idx.push(j - 2, j - 1, j, j - 1, j + 1, j); } });
-        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
-        const o = new THREE.Mesh(geo, m); o.frustumCulled = false; o.renderOrder = 4; g.add(o); seams.push({ geo, n: pts.length - 1, t0, len });
+        /* every seam in one mesh, its pieces in the order they open */
+        const v = pos.length / 3;
+        pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = (w0 + (w1 - w0) * i / (pts.length - 1)) * (0.8 + R() * 0.4), nx = (b[1] - a[1]) / d * w, nz = -(b[0] - a[0]) / d * w; pos.push(p[0] + nx, 0.01, p[1] + nz, p[0] - nx, 0.01, p[1] - nz); if (i) { const j = v + i * 2; quads.push({ t0, len, k: (i - 1) / (pts.length - 1), idx: [j - 2, j - 1, j, j - 1, j + 1, j] }); } });
       };
       for (let i = 0; i < N; i++) {
         let a = i / N * TAU + (R() - 0.5) * 0.3, d = CUP_R; const far = 0.24 + R() * 0.16, pts = [[Math.cos(a) * d, Math.sin(a) * d]];
@@ -1223,12 +1226,17 @@ const GOLD_SINKS = {
         for (let j = 0; j < 4; j++) { x += Math.cos(b) * 0.024; z += Math.sin(b) * 0.024; b += (R() - 0.5) * 0.8; q.push([x, z]); }
         seam(q, 0.0036, 0.001, 0.22, 0.4);
       }
+      /* ease(u) passes k at one moment only: find it once, then opening is a count */
+      for (const q of quads) { let u = 0; while (u < 1 && ease(u) <= q.k) u += 0.01; q.at = q.t0 + u * q.len; }
+      quads.sort((a, b) => a.at - b.at);
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(quads.flatMap(q => q.idx));
+      const net = new THREE.Mesh(geo, m); net.frustumCulled = false; net.renderOrder = 4; g.add(net);
       const rim = new THREE.Mesh(new THREE.RingGeometry(CUP_R - 0.001, CUP_R + 0.008, 56), m); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.008; rim.renderOrder = 4; g.add(rim);
       const halo = new THREE.Mesh(new THREE.RingGeometry(CUP_R, 0.42, 48, 1), glowFlat('#ff9d1e', 0, { polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5, map: canvasTex(128, 128, x => { const q = x.createRadialGradient(64, 64, 10, 64, 64, 64); q.addColorStop(0, '#fff'); q.addColorStop(1, '#000'); x.fillStyle = q; x.fillRect(0, 0, 128, 128); }) })); halo.rotation.x = -Math.PI / 2; halo.position.y = 0.007; halo.renderOrder = 3; g.add(halo);
       let next = 0.02;
       return t => {
         const out = 1 - ease((t - 1.5) / 0.55);
-        for (const s of seams) s.geo.setDrawRange(0, Math.ceil(s.n * ease((t - s.t0) / s.len)) * 6);
+        geo.setDrawRange(0, quads.filter(q => q.at <= t).length * 6);
         m.opacity = out; m.color.setRGB(1, 0.42 + 0.5 * Math.exp(-t * 3.5), 0.05 + 0.75 * Math.exp(-t * 3.5)); halo.material.opacity = 0.26 * ease(t / 0.3) * (1 - 0.6 * ease((t - 0.5) / 0.8)) * out;
         while (t > next && next < 1.3) { next += 0.022; const p = pickOf(r, tips), e = p[Math.min(p.length - 1, Math.floor(ease(next / 0.55) * (p.length - 1) * (next < 0.55 ? 1 : r.rnd())))]; goldBit(r, 0, { cell: r.rnd() < 0.3 ? 'spark' : 'glow', x: at.x + e[0], y: at.y + 0.01, z: at.z + e[1], vy: 0.1 + r.rnd() * 0.14, vx: (r.rnd() - 0.5) * 0.05, vz: (r.rnd() - 0.5) * 0.05, life: 0.7 + r.rnd() * 0.5, s0: 0.026, s1: 0.004, c0: '#fff1c0', c1: '#ff9d1e' }); }
       };
@@ -1554,6 +1562,15 @@ function goldAce() {
   if (!it) return false;
   const spec = GOLD_ACES[it.style]; play.fx.goldAce = true; play.fx.goldHold = Math.max(0, 0.3 + spec.dur - 1.45);
   goldShow(goldGet(), spec, cupTop(), reducedMotion(), 0.3); goldSound(it);
+  return true;
+}
+/* a tap while it plays: straight to the done card, the ball at rest in the cup, no replay */
+function goldSkip() {
+  if (play.phase !== 'sunk' || !play.fx.goldAce) return false;
+  const b = play.ball, h = play.hole, [x, z] = restInCup(h, play.fx.sinkFrom || h.tee);
+  b.x = x; b.z = z; b.y = groundH(h, h.cup[0], h.cup[1]) - (CUP_SINK - 0.004); b.vx = b.vz = 0;
+  play.fx.sink = null; play.fx.wantReplay = false; if (play.fx.swallow) play.fx.ballHidden = true;
+  goldClear(); finishHole();
   return true;
 }
 /* how far the cup camera steps back, and how much higher it looks */

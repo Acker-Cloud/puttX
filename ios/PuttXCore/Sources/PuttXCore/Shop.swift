@@ -77,8 +77,11 @@ extension PlayerProgress {
         for id in [sp, sb] + owned where shop.price(id) != nil && seen.insert(id).inserted { list.append(id) }
         owned = list
         // gold receipts: 1 to the list price, anything odd was bought at the list price. An id this version
-        // does not know is a newer version's purchase: kept as it is, so an iCloud merge cannot lose it
-        for g in shop.gold { if let n = gold[g.id] { gold[g.id] = n >= 1 ? Swift.min(n, g.price) : g.price } }
+        // does not know is a newer build's purchase: kept, and still spent, so no older build erases or refunds it
+        gold = gold.reduce(into: [:]) { out, r in
+            if let g = shop.gold(r.key) { out[r.key] = r.value >= 1 ? Swift.min(r.value, g.price) : g.price }
+            else if PlayerProgress.isGoldId(r.key) && r.value >= 1 { out[r.key] = Swift.min(r.value, PlayerProgress.goldMax) }
+        }
         for (slot, id) in equipped where !["putter", "ball"].contains(slot) && !(gold[id] != nil && shop.gold(id)?.kind == slot) { equipped[slot] = nil }
         func worn(_ slot: String) -> Bool { equipped[slot].map { gold[$0] != nil && shop.gold($0)?.kind == slot } ?? false }
         if !worn("putter") && !(equipped["putter"].map { owned.contains($0) && shop.putter($0) != nil } ?? false) { equipped["putter"] = sp }
@@ -113,10 +116,21 @@ extension PlayerProgress {
         return true
     }
 
+    /// the putter or ball this app can draw: the worn one, or the starter while a gold one is worn
+    public func coinGear(_ slot: String, shop: Shop) -> String {
+        if let id = equipped[slot], slot == "putter" ? shop.putter(id) != nil : shop.ball(id) != nil { return id }
+        return shop.starter[slot] ?? (slot == "putter" ? "p1" : "b1")
+    }
+
     // MARK: the gold market (src/shop.js): `lost` is what was found and never goes down, `gold` holds a
     // receipt for each item bought, and what is left to spend is the difference
     public func goldFound(_ c: Catalog) -> Int { lost.filter { $0.value == 1 && c.hole($0.key) != nil }.count }
-    public func goldSpent(_ shop: Shop) -> Int { shop.gold.reduce(0) { $0 + (gold[$1.id] ?? 0) } }
+    public func goldSpent(_ shop: Shop) -> Int {
+        gold.reduce(0) { $0 + (shop.gold($1.key) != nil || PlayerProgress.isGoldId($1.key) ? Swift.max(0, Swift.min(PlayerProgress.goldMax, $1.value)) : 0) }
+    }
+    /// a gold item's id, known to this build or not: g and a number
+    static func isGoldId(_ id: String) -> Bool { id.utf8.count > 1 && id.utf8.first == 103 && id.utf8.dropFirst().allSatisfy { (48...57).contains($0) } }
+    static let goldMax = 9999
     /// two devices that both spent the same gold balls can owe more than was found: 0 left, never less
     public func goldLeft(_ shop: Shop, catalog c: Catalog) -> Int { Swift.max(0, goldFound(c) - goldSpent(shop)) }
     /// how far along a feat is; for a course or a world, the best one's count
