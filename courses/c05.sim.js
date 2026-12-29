@@ -37,10 +37,16 @@ registerWorld(5, (() => {
       shape: [[-1.8, 0], [-0.6, 0], [-0.6, 4.4], [0.6, 4.4], [0.6, 0], [1.8, 0], [1.8, 6], [-1.8, 6]],
       tubes: [{ a: [1.45, 3.4], b: [-1.2, 5.2], dir: 180 }], bumps: [{ x: 0, z: 5.3, r: 0.5, h: 0.2 }, { x: -1.0, z: 3.4, r: 0.4, h: 0.15 }],
       zones: [sand(rect(0.6, 2.9, 1.1, 3.9)), sand(rect(-1.8, 1.7, -1.05, 2.3)), sand(rect(-1.35, 2.3, -0.6, 2.9))], posts: [BARREL(-1.15, 1.65)] },
-    /* 6 the ship's wheel guards the cup */
-    { par: 3, sol: [[328,0.8,0],[18,0.88,0]], tee: [0, 0.5], cup: [0.6, 5.6], shape: rect(-1.2, 0, 1.2, 6.5),
-      movers: [WHEEL(0, 3.3, 0.55, 1.5)], posts: [BARREL(-0.55, 5.8)], inner: [[[1.2, 5.15], [0, 5.15], [0, 6.0]]],
-      zones: [sand(rect(-1.2, 4.3, -0.2, 5.3)), sand(rect(0.9, 1.4, 1.2, 2.4))], bumps: [{ x: -0.7, z: 1.8, r: 0.5, h: 0.2 }] },
+    /* 6 skee-ball: roll it up the ramp and over the lip onto the scoring board; short drops far from the flag, the sides drop behind the wall, and the top pocket between the pegs drops you beside the cup */
+    { par: 3, sol: [[0,0.84,0],[54,0.76,0]], tee: [0, 1.25], cup: [-2.95, 0.98], aim0: 0,
+      floors: [rect(-0.6, 0.75, 0.6, 3), rect(-1.2, 2.95, 1.2, 6.2), rect(-3.4, 0.5, -1.5, 5.6)],
+      walls: [[[-0.6, 3], [-0.6, 0.75], [0.6, 0.75], [0.6, 3], [1.2, 3], [1.2, 4.2], [1.2, 5.2], [1.2, 6.2], [-1.2, 6.2], [-1.2, 5.2], [-1.2, 4.2], [-1.2, 3], [-0.6, 3]], ring(rect(-3.4, 0.5, -1.5, 5.6))],
+      inner: [[[-3.4, 2.5], [-2.15, 2.5]]],
+      ramps: [{ x0: -0.6, z0: 2.1, x1: 0.6, z1: 3.0, axis: 'z', h0: 0, h1: 0.24 }],
+      tiers: [{ poly: rect(-1.3, 3.5, 1.3, 6.3), h: -0.385, sz: 0.11 }],
+      zones: [sand(rect(-3.4, 4.0, -2.5, 4.8))],
+      posts: [PEG(-0.24, 5.45), PEG(0.24, 5.45), BARREL(-2.42, 1.42)],
+      tubes: [{ a: [0, 4.4], b: [-3.0, 5.2], dir: 90, keep: 0, add: 0.6 }, { a: [-0.7, 5.0], b: [-3.0, 3.5], dir: 90, keep: 0, add: 0.7 }, { a: [0.7, 5.0], b: [-3.0, 3.0], dir: 90, keep: 0, add: 0.7 }, { a: [0, 5.8], b: [-1.85, 2.2], dir: 180, keep: 0, add: 0.55 }] },
     /* 7 beach, gangplank, deck with a cannon, then off the stern down to the lagoon green */
     { par: 4, sol: [[26.5,0.99,2]], tee: [0, 0.5], cup: [-0.7, 8.4], aim0: 18, shape: [[-1.4, 0], [1.4, 0], [1.4, 3.4], [1.4, 6], [1.4, 9.2], [-1.4, 9.2], [-1.4, 6], [-1.4, 3.4]],
       tiers: [{ poly: rect(-1.4, 3.4, 1.4, 6), h: 0.35 }], ramps: [{ x0: 0.7, z0: 2.2, x1: 1.4, z1: 3.4, axis: 'z', h0: 0, h1: 0.35 }],
@@ -71,11 +77,11 @@ registerWorld(5, (() => {
       tubes: [{ a: [1.55, 5.05], b: [-1.5, 6.3], dir: 90 }],
       zones: [sand(rect(1.2, 3.3, 2, 4.3)), lagoon(rect(-2, 3.6, -1.3, 4.6)), sand(rect(0, 6.8, 0.45, 8.4))],
       posts: [BARREL(1.2, 6.6)] },
-    /* 12 walk the plank or jump the lagoon off the gangplank */
-    { par: 4, sol: [[18,1,0],[69,0.55,0]], tee: [0, 0.5], cup: [-0.6, 8.6], shape: [[-1.4, 0], [1.4, 0], [1.4, 4.8], [1.4, 9.4], [-1.4, 9.4], [-1.4, 4.8]],
-      ramps: [{ x0: -0.4, z0: 2.4, x1: 0.4, z1: 3.6, axis: 'z', h0: 0, h1: 0.25 }],
-      zones: [lagoon(rect(-1.4, 3.6, 1.0, 4.8)), sand(rect(-1.4, 4.8, 1.0, 6.4))],
-      bumps: [{ x: 0.4, z: 7.0, r: 0.5, h: 0.25 }], posts: [BARREL(-0.1, 7.8), ANCHOR(1.15, 6.6)] },
+    /* 12 the kraken: over the lagoon gap into its arena, where five curling arms guard the mouth; ride a channel in along an arm or pick your way round to the next one */
+    { par: 3, crazy: true, kraken: true, sol: [[8,0.96,0]], tee: [0, 0.5], cup: [0, 6.6], aim0: 0,
+      shape: [[-0.9, 0], [0.9, 0], [0.9, 3.4], ...arc(0, 6.6, 2.2, 154, -154, 30), [-0.9, 3.4]],
+      inner: [0, 72, 144, 216, 288].map(a0 => Array.from({ length: 9 }, (_, i) => { const u = i / 8, r = 0.45 + 1.25 * u, a = (a0 + 20 + 120 * u) * Math.PI / 180; return [dsin(a) * r, 6.6 + dcos(a) * r]; })),
+      zones: [lagoon(rect(-0.9, 2.0, 0.08, 3.0)), lagoon(rect(0.56, 2.0, 0.9, 3.0))] },
     /* 13 crow's nest: two gangplanks to the top deck, where the wheel turns */
     { par: 4, crazy: true, sol: [[38,0.8,0],[192,0.97,0]], tee: [0, 0.6], cup: [-0.8, 7.35], aim0: 25,
       shape: [[-1.6, 0], [1.6, 0], [1.6, 3], [1.6, 5.6], [1.6, 8], [0, 8], [-1.6, 8], [-1.6, 5.6], [-1.6, 4.4], [-1.6, 3]],

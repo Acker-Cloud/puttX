@@ -6,6 +6,14 @@ const V16_LAVA = poly => ({ surf: 'water', poly });
 const V16_MUD = poly => ({ surf: 'mud', poly });
 const V16_COL = (x, z, r = 0.12) => ({ x, z, r, top: 0.3, look: 'basalt' });
 const V16_ROCK = (ax, az, bx, bz, period, phase = 0, r = 0.18) => ({ kind: 'slide', ax, az, bx, bz, r, period, phase, look: 'boulder' });
+/* points on a circle, from angle a0 to a1 in degrees (0 is +z, 90 is +x) */
+const V16_ARC = (cx, cz, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + dsin(a) * r, cz + dcos(a) * r]; });
+/* basalt honeycomb: hexagonal cells 1.5 m across the flats. HV is the corner of cell c at angle a, EDGE the full wall on the
+   side facing each angle, DOOR that wall with a gap w wide in its middle */
+const V16_HV = (c, a, r = 0.866) => [c[0] + dsin(a * Math.PI / 180) * r, c[1] + dcos(a * Math.PI / 180) * r];
+const V16_HEX = (x, z, r = 0.9) => [30, 90, 150, 210, 270, 330].map(a => V16_HV([x, z], a, r));
+const V16_EDGE = (c, ...as) => as.map(a => [V16_HV(c, a - 30), V16_HV(c, a + 30)]);
+const V16_DOOR = (c, a, w) => { const [p, q] = V16_EDGE(c, a)[0], k = 0.5 - w / 1.732, m = (u, v, t) => [u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t]; return [[p, m(p, q, k)], [m(q, p, k), q]]; };
 registerWorld(16, { holes: [
   /* 1: long green: the dusk apron, an 8 m lag across the fall line over a low ridge */
   { par: 2, sol: [[-3.25,0.91,0]], tee: [0, 0.5], cup: [0.5, 7.9], shape: rect(-1.5, 0, 1.5, 8.9),
@@ -17,12 +25,13 @@ registerWorld(16, { holes: [
     tiers: [{ poly: rect(-1.3, -0.1, 1.3, 2.6), h: 0.3 }],
     bumps: [...V16_CRATER(-0.5, 6.6, 0.85)],
     zones: [V16_LAVA(rect(-1.2, 4.3, 0.45, 4.9)), V16_MUD(rect(0.45, 5.2, 1.2, 5.7)), V16_LAVA(rect(0.5, 7.2, 1.2, 7.6))] },
-  /* 3: crater feeder: the tube behind the wall, or round through the gap (3 parts) */
-  { par: 3, sol: [[346,1,0]], tee: [0, 0.5], cup: [-0.7, 6.6], aim0: 0, shape: rect(-1.4, 0, 1.4, 7.6),
-    inner: [[[-0.6, 3.8], [1.4, 3.8]]],
-    bumps: [...V16_CRATER(0.6, 2.3, 0.8), ...V16_CRATER(-0.7, 6.6, 0.85)],
-    tubes: [{ a: [0.6, 2.3], b: [0.9, 4.4], dir: 330 }],
-    zones: [V16_LAVA(rect(-1.4, 2.2, -0.9, 3.3)), V16_MUD(rect(0.3, 5.3, 1.4, 5.9)), V16_LAVA(rect(0.5, 7.2, 1.4, 7.6))] },
+  /* 3: the basalt honeycomb: drop from cell to cell round the outside, or turn into the side cell and thread the door past the column (3 parts) */
+  { par: 3, sol: [[154,1,0]], tee: [-1.3, 1.5], cup: [0.27, 3.85], aim0: 0,
+    floors: [V16_HEX(-1.3, 1.75), V16_HEX(0, 2.5), V16_HEX(-1.3, 3.25), V16_HEX(-1.3, 4.75), V16_HEX(0, 5.5), V16_HEX(0, 4)],
+    walls: [...V16_EDGE([-1.3, 1.75], 120, 180, 240, 300), ...V16_EDGE([0, 2.5], 60, 120, 180), ...V16_EDGE([-1.3, 3.25], 240, 300, 60), ...V16_EDGE([-1.3, 4.75], 240, 300, 0), ...V16_EDGE([0, 5.5], 300, 0, 60, 120), ...V16_EDGE([0, 4], 60, 120),
+      ...V16_DOOR([-1.3, 1.75], 60, 0.5), ...V16_DOOR([-1.3, 1.75], 0, 0.44), ...V16_EDGE([0, 2.5], 300), ...V16_DOOR([0, 2.5], 0, 0.36), ...V16_DOOR([-1.3, 4.75], 120, 0.46)],
+    tiers: [{ poly: V16_HEX(-1.3, 1.75, 0.866), h: 0.3 }, { poly: V16_HEX(0, 2.5, 0.866), h: 0.3 }, { poly: V16_HEX(-1.3, 3.25, 0.866), h: 0.22 }, { poly: V16_HEX(-1.3, 4.75, 0.866), h: 0.14 }, { poly: V16_HEX(0, 5.5, 0.866), h: 0.08 }],
+    zones: [V16_LAVA(V16_HEX(0, 5.8, 0.38))], posts: [V16_COL(0.0, 3.1)] },
   /* 4: up the ramp to the crater shelf (3 parts) */
   { par: 3, sol: [[2,0.92,0]], tee: [0, 0.5], cup: [0.3, 6.6], shape: rect(-1.2, 0, 1.2, 7.8),
     ramps: [{ x0: -0.5, z0: 3, x1: 0.5, z1: 4.2, axis: 'z', h0: 0, h1: 0.3 }],
@@ -43,14 +52,13 @@ registerWorld(16, { holes: [
     bumps: [{ x: 0, z: 5.2, r: 0.5, h: 0.25 }, ...V16_CRATER(-2.8, 5.2, 0.8)],
     movers: [V16_ROCK(-1.6, 4.58, -1.6, 5.62, 2.4)],
     zones: [V16_LAVA(rect(-2.3, 5.65, -1.9, 6))] },
-  /* 7: basalt columns on the tilted shelf, or the crater tube past them (3 parts) */
-  { par: 3, sol: [[-2.25,0.92,0]], tee: [0, 0.5], cup: [0.5, 7], aim0: 0, shape: rect(-1.4, 0, 1.4, 8),
-    tiers: [{ poly: rect(-1.5, -0.1, 1.5, 8.1), h: 0.1, sx: -0.04, sz: 0.01 }],
-    bumps: [...V16_CRATER(-0.8, 1.9, 0.75)],
-    tubes: [{ a: [-0.8, 1.9], b: [-0.9, 5.5], dir: 30 }],
-    posts: [V16_COL(-0.3, 2.8), V16_COL(0.3, 2.8), V16_COL(0.9, 2.8), V16_COL(0, 3.8), V16_COL(0.6, 3.8), V16_COL(-0.6, 3.8),
-      V16_COL(-0.3, 4.8), V16_COL(0.3, 4.8), V16_COL(0.9, 4.8), V16_COL(0.15, 6.3), V16_COL(0.85, 6.3)],
-    zones: [V16_LAVA(rect(-1.4, 7.4, 0, 8)), V16_MUD(rect(-1.4, 6, -0.6, 6.7))] },
+  /* 7: eruption pinball: fire it up the plunger lane, round the dome and down through the steam vents to the apron; the lava drain waits in the middle (crazy, 4 parts) */
+  { par: 2, crazy: true, sol: [[0,0.96,0]], tee: [-1.65, 0.5], cup: [0.6, 1.1], aim0: 0,
+    shape: [[-1.95, 0], [-1.35, 0], [1.35, 0], [1.35, 1.5], [1.35, 2.5], [1.35, 3.5], [1.35, 4.6], ...V16_ARC(-0.3, 4.6, 1.65, 90, -90, 20), [-1.95, 3.5], [-1.95, 2.5], [-1.95, 1.5]],
+    inner: [[[-1.35, 0], [-1.35, 1.5], [-1.35, 2.2], [-1.35, 2.9], [-1.35, 3.6], [-1.35, 4.4]], [[1.35, 2.6], [0.75, 2.1]], [[-1.35, 2.6], [-0.75, 2.1]]],
+    tiers: [{ poly: rect(-1.35, 1.5, 1.45, 6.4), h: -0.225, sz: 0.15 }, { poly: rect(-2.05, 1.5, -1.35, 6.4), h: -0.225, sz: 0.15 }],
+    posts: [{ x: -0.5, z: 4.6, r: 0.16, e: 1.25, top: 0.3, look: 'vent' }, { x: 0.5, z: 4.6, r: 0.16, e: 1.25, top: 0.3, look: 'vent' }, { x: 0, z: 3.8, r: 0.16, e: 1.25, top: 0.3, look: 'vent' }, V16_COL(0, 2.0), V16_COL(-0.7, 3.3, .08), V16_COL(0.7, 3.3, .08)],
+    zones: [V16_LAVA(rect(-0.3, 0, 0.3, 0.4))] },
   /* 8: lava falls: three decks stepping down, a boulder on the middle one (crazy, 3 parts) */
   { par: 4, crazy: true, sol: [[8,0.88,0.5]], tee: [0, 0.5], cup: [0.6, 8.4], shape: rect(-1.2, 0, 1.2, 9.2),
     inner: [[[-1.2, 2.8], [0.1, 2.8]], [[0.7, 2.8], [1.2, 2.8]], [[-0.6, 5.8], [1.2, 5.8]]],

@@ -11,6 +11,15 @@ function v6Basalt(p) {
   cap.position.y = top + 0.015;
   g.add(col, cap); return g;
 }
+/* a steam vent: a bumper with a basalt drum of true radius, a glowing throat and a hot rim up top */
+function v6Vent(p) {
+  const g = new THREE.Group(), top = p.top || 0.3;
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(p.r, p.r, top, 20), mat('#4b4650', { roughness: 0.85 })); drum.position.y = top / 2; drum.castShadow = true;
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 1.02, p.r * 1.02, 0.05, 20), mat('#ffd66e', { roughness: 0.6 })); band.position.y = top * 0.72;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(p.r * 0.8, p.r * 0.2, 8, 20), mat('#6c6672', { roughness: 0.8 })); rim.rotation.x = Math.PI / 2; rim.position.y = top;
+  const throat = new THREE.Mesh(new THREE.CircleGeometry(p.r * 0.72, 18), new THREE.MeshBasicMaterial({ color: 0xff7a2e, toneMapped: false })); throat.rotation.x = -Math.PI / 2; throat.position.y = top + 0.004;
+  g.add(drum, band, rim, throat); return g;
+}
 function v6Rock(r, s, color) {
   const geo = new THREE.DodecahedronGeometry(s, 0), a = geo.attributes.position;
   for (let i = 0; i < a.count; i++) { const k = 0.8 + r() * 0.35; a.setXYZ(i, a.getX(i) * k, a.getY(i) * k * 0.8, a.getZ(i) * k); }
@@ -49,7 +58,7 @@ WORLD_LOOK[6] = {
   flag: '#ffd66e', icon: VOLCANO_SVG,
   jingle: [392, 494, 587, 740, 988],
   prop: v6Prop,
-  post: p => p.look === 'basalt' ? v6Basalt(p) : defaultPost(p, lookOf(6)),
+  post: p => p.look === 'basalt' ? v6Basalt(p) : p.look === 'vent' ? v6Vent(p) : defaultPost(p, lookOf(6)),
   mover: m => m.look === 'boulder' ? v6Boulder(m) : defaultMover(m, lookOf(6)),
   decor(group, h) {
     const B = holeBounds(h), far = B.z1 + 22;

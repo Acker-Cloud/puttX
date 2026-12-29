@@ -29,13 +29,14 @@ registerWorld(25, (() => {
       inner: [[[-1.0, 3.2], [1.6, 3.2]], [[-1.6, 5.6], [-0.2, 5.6]]],
       tubes: [{ a: [1.0, 2.2], b: [1.0, 4.0], dir: 330 }], movers: [CANNON(-1.0, 4.6, 0.4, 4.6, 2.6)],
       zones: [lagoon(rect(0.4, 7.0, 1.6, 8.4))], bumps: [{ x: 0.2, z: 6.6, r: 0.45, h: 0.14 }], posts: [BARREL(-0.3, 1.8)] },
-    /* 4 switchback: two gangplanks, a cannon between them, barrels round the cup */
-    { par: 3, sol: [[142,0.92,0.5],[163.75,0.99,0]], tee: [-0.6, 0.5], cup: [0.8, 7.8], aim0: 30, shape: rect(-1.6, 0, 1.6, 8.8),
-      ramps: [{ x0: 0.9, z0: 1.6, x1: 1.6, z1: 2.8, axis: 'z', h0: 0, h1: 0.2 }, { x0: -1.6, z0: 4.4, x1: -0.9, z1: 5.6, axis: 'z', h0: 0.2, h1: 0.4 }],
-      tiers: [{ poly: rect(-1.7, 2.8, 1.7, 8.9), h: 0.2 }, { poly: rect(-1.7, 5.6, 1.7, 8.9), h: 0.4 }],
-      inner: [[[-1.6, 2.8], [0.9, 2.8]], [[-0.9, 5.6], [1.6, 5.6]]],
-      movers: [CANNON(-0.6, 4.0, 0.9, 4.0, 2.4)], posts: [BARREL(0.2, 7.4), BARREL(1.2, 7.0), ANCHOR(-1.2, 7.8)],
-      zones: [sand(rect(-1.6, 1.2, -0.4, 2.0))] },
+    /* 4 the spiral keep: four legs round the outside, up a plank on each, to the courtyard on top; or storm the breach, straight up the steep ramp on the far side */
+    { par: 3, sol: [[350,0.96,0],[174,0.64,0]], tee: [0, 0.5], cup: [3.1, 1.6], aim0: 0,
+      shape: [[-0.45, 0], [0.45, 0], [1.6, 0], [2.8, 0], [4.55, 0], [4.55, 4.6], [4.05, 5.1], [0.05, 5.1], [-0.45, 4.6]],
+      inner: [[[0.45, 0], [0.45, 4.2], [2.34, 4.2]], [[2.86, 4.2], [3.65, 4.2], [3.65, 0.9], [1.35, 0.9], [1.35, 3.0]], [[4.05, 0], [4.55, 0.5]], [[0.45, 0.5], [0.95, 0]]],
+      ramps: [{ x0: 0.45, z0: 4.2, x1: 1.65, z1: 5.1, axis: 'x', h0: 0, h1: 0.11 }, { x0: 3.65, z0: 2.6, x1: 4.55, z1: 3.8, axis: 'z', h0: 0.22, h1: 0.11 }, { x0: 1.6, z0: 0, x1: 2.8, z1: 0.9, axis: 'x', h0: 0.33, h1: 0.22 },
+        { x0: 0.45, z0: 1.2, x1: 1.35, z1: 2.4, axis: 'z', h0: 0.33, h1: 0.44 }, { x0: 2.34, z0: 2.9, x1: 2.86, z1: 4.2, axis: 'z', h0: 0.44, h1: 0.11 }],
+      tiers: [{ poly: rect(1.65, 4.2, 4.6, 5.2), h: 0.11 }, { poly: rect(3.65, 3.8, 4.6, 5.2), h: 0.11 }, { poly: rect(2.8, -0.1, 4.6, 2.6), h: 0.22 }, { poly: rect(0.45, -0.1, 1.6, 1.2), h: 0.33 }, { poly: rect(0.45, 2.4, 1.35, 4.2), h: 0.44 }, { poly: rect(1.35, 0.9, 3.65, 4.2), h: 0.44 }],
+      posts: [BARREL(2.75, 2.1)] },
     /* 5 the rum barrel run: up the gangplank, the tide carries it round the hairpin on the deck and along the
        plank, off the end into the rum whirlpool, down the cave at its eye and out into the treasure whirlpool, round and round into the cup */
     { par: 3, auto: true, sol: [[0, 0.92, 0]], tee: [0, 0.5], cup: [-4.5, 4.5], aim0: 0,
@@ -53,15 +54,13 @@ registerWorld(25, (() => {
       inner: [[[-1.4, 3.4], [-0.5, 3.4]], [[0.5, 3.4], [1.4, 3.4]]],
       movers: [BRIDGE(-0.25, 3.15, 0.25, 3.15, 0.25, 90, 2.8), CANNON(-0.9, 5.2, 0.9, 5.2, 2.6)],
       zones: [lagoon(rect(-1.4, 6.4, -0.3, 7.2)), sand(rect(0.5, 3.8, 1.4, 4.4))], posts: [BARREL(-0.7, 1.6), BARREL(0.7, 1.6)], bumps: [{ x: 0.0, z: 6.6, r: 0.4, h: 0.12 }] },
-    /* 7 three islands: two rail-less planks with a drawbridge on the second, or the cave */
-    { par: 4, sol: [[0,0.76,0],[350,0.08,0],[50,1,0]], tee: [0, 0.5], cup: [-0.6, 9.6], aim0: 0,
-      floors: [rect(-1.2, 0, 1.2, 2.6), rect(-0.3, 2.5, 0.3, 4.5), rect(-1.4, 4.4, 1.4, 6.8), rect(-1.2, 6.7, -0.6, 8.3), rect(-1.4, 8.2, 1.2, 10.4)],
-      walls: [[[-0.3, 2.6], [-1.2, 2.6], [-1.2, 0], [1.2, 0], [1.2, 2.6], [0.3, 2.6]],
-        [[-0.3, 4.4], [-1.4, 4.4], [-1.4, 6.8], [-1.2, 6.8]], [[-0.6, 6.8], [1.4, 6.8], [1.4, 4.4], [0.3, 4.4]],
-        [[-1.2, 8.2], [-1.4, 8.2], [-1.4, 10.4], [1.2, 10.4], [1.2, 8.2], [-0.6, 8.2]]],
-      movers: [BRIDGE(-0.9, 6.3, -0.2, 6.3, 0.2, 90, 3.0)],
-      tubes: [{ a: [1.0, 5.6], b: [0.8, 9.0], dir: 270 }],
-      bumps: [{ x: -0.2, z: 5.4, r: 0.45, h: 0.15 }], zones: [sand(rect(0.2, 9.6, 1.2, 10.4))], posts: [BARREL(0.6, 1.4)] },
+    /* 7 the anchor: down the shank, glance off the crown and ride the fluke round to the cup on its tip; the wrong fluke has a cave back to the stock */
+    { par: 3, sol: [[2,1,0],[106,1,0]], tee: [0, 0.6], cup: [2.05, 4.75], aim0: 0,
+      shape: [...arc(0, 0.8, 0.82, 329.2, 30.8, 18), [0.42, 2.3], [1.4, 2.3], [1.4, 3.0], [0.42, 3.0], ...arc(0, 5.6, 1.6, 15.2, 90, 8), [1.6, 4.2], [2.5, 4.2], ...arc(0, 5.6, 2.5, 90, 13, 9), [0, 7.65],
+        ...arc(0, 5.6, 2.5, -13, -90, 9), [-2.5, 4.2], [-1.6, 4.2], ...arc(0, 5.6, 1.6, -90, -15.2, 8), [-0.42, 3.0], [-1.4, 3.0], [-1.4, 2.3], [-0.42, 2.3]],
+      tiers: [{ poly: rect(1.5, 4.1, 2.6, 5.1), h: 0.16 }], ramps: [{ x0: 1.5, z0: 5.1, x1: 2.6, z1: 5.7, axis: 'z', h0: 0.16, h1: 0 }],
+      posts: [BARREL(1.36, 6.9), BARREL(2.1, 5.45)],
+      tubes: [{ a: [-2.05, 4.6], b: [1.1, 2.65], dir: 270, keep: 0, add: 1.0 }] },
     /* 8 the fort: two gangplanks to the battlements, then the cave or the guarded drop to the cellar green */
     { par: 4, sol: [[46,1,0],[62,0.76,0]], tee: [-0.6, 0.5], cup: [-0.8, 9.4], aim0: 30, shape: rect(-1.6, 0, 1.6, 10.2),
       ramps: [{ x0: 0.9, z0: 1.8, x1: 1.6, z1: 3, axis: 'z', h0: 0, h1: 0.2 }, { x0: -1.6, z0: 4.4, x1: -0.9, z1: 5.6, axis: 'z', h0: 0.2, h1: 0.4 }],
