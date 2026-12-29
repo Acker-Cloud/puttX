@@ -14,6 +14,7 @@ function showScene(id) {
   if (updateReady && id !== 'hole' && id !== 'card' && !party.on) { location.reload(); return; }   /* an update waiting: take it between holes, never mid-putt, never over a scorecard or a party */
   if (currentScene === 'hole' && id !== 'hole') leaveHole();
   if (id !== 'title') homeLeave();
+  castClear();
   currentScene = id;
   for (const s of document.querySelectorAll('.scene')) s.classList.toggle('active', s.id === id);
   paintRoom();
@@ -918,6 +919,8 @@ const SFX = {
   lip: () => { tone(1100, 0.03, { type: 'triangle', vol: 0.06 }); noise(0.02, { vol: 0.05, freq: 2600, q: 3 }); },
   land: v => noise(0.08, { vol: Math.min(0.4, 0.12 + v * 0.08), freq: 400 }),
   /* a locked thing: a dull clank of a plate that will not move */
+  /* one of the cast hops */
+  hop: () => { tone(300, 0.1, { type: 'triangle', vol: 0.14, slide: 320 }); tone(520, 0.08, { vol: 0.07, slide: 240, delay: 0.07 }); },
   boink: () => { tone(140, 0.12, { type: 'triangle', vol: 0.22, slide: -30 }); noise(0.05, { vol: 0.12, freq: 700, q: 1.4 }); },
   splash: () => { noise(0.35, { vol: 0.35, freq: 900, q: 0.7 }); noise(0.2, { vol: 0.2, freq: 2600, q: 1, delay: 0.05 }); },
   tube: () => noise(0.3, { vol: 0.12, freq: 260, q: 0.8, type: 'lowpass' }),
@@ -2839,9 +2842,63 @@ function leaveHole() {
 }
 /* the face of a next button: the hole that follows and its number; after the last one, where the button leads instead */
 const nextFace = (k, end) => k ? layout(holeAt(k), 72, LIT) + `<span class="n">${k.split('-')[1]}</span>` + I('play') : I(play.daily || play.friend ? end : 'card') + I('play');
+/* After the hole the scene gives way to its course's picture: the one home has when it is of this course, or a new
+   one, taken a few looks a frame while the hole's last frame stands. Then the strokes, made of the world, and its
+   character: three leap under par, one waves at par, one slumps over it. */
+let doneState = 'off', doneFade = 0, doneFresh = null;
+function doneFrame(dt) {
+  const c = Number(play.key.split('-')[0]);
+  if (doneState === 'new') {
+    if (homeKey === homeOf(c)) { homeView.style.opacity = 0; homeView.classList.add('on'); doneState = 'in'; doneFade = 0; }
+    else {
+      renderFrame(0); homeView.width = view.width; homeView.height = view.height; homeView.getContext('2d').drawImage(view, 0, 0); homeKey = ''; homeRest = false;
+      homeView.classList.add('on'); homeShoot(c); doneState = 'take';
+    }
+  } else if (doneState === 'take') {
+    let more = homeSlow < 3; for (let i = 0; more && i < 4; i++) more = homeShot.step();
+    homeN++;
+    if (more) return;
+    homeShot.draw(); doneFresh = document.createElement('canvas'); doneFresh.width = view.width; doneFresh.height = view.height; doneFresh.getContext('2d').drawImage(view, 0, 0); homeEnd();
+    doneState = 'out'; doneFade = 0;
+  }
+  if (doneState === 'in' || doneState === 'out') {
+    doneFade = reducedMotion() ? 1 : Math.min(1, doneFade + dt / 0.45); homeView.style.opacity = doneState === 'in' ? doneFade : 1 - doneFade;
+    if (doneState === 'in') renderFrame(dt);
+    if (!cast.length) doneStand(c);
+    if (doneFade === 1) { if (doneFresh) { homeView.getContext('2d').drawImage(doneFresh, 0, 0); homeKey = homeOf(c); doneFresh = null; } homeView.style.opacity = ''; doneState = 'on'; }
+  }
+  castFrame(dt); paperFrame(dt);
+}
+function doneStand(c) {
+  const w = castOf(c), d = play.round.score - play.hole.par, x = 600 + BIG.side, y = BIG.y, u = BIG.u, who = 'the character of world ' + w;
+  stand(doneCast, { w, text: String(play.round.score), x: 600 - BIG.side, y, u, wait: 0.1, label: play.round.score + ' strokes' });
+  if (d < 0) {
+    for (const [i, s] of [-1, 1].entries()) stand(doneCast, { w, mood: 'yay', x: x + s * 178, y: y - 13, u: u * 0.58, wait: 0.5 + i * 0.12, high: 0.2, beat: 0.6 + i * 0.02 });
+    stand(doneCast, { w, mood: 'yay', x, y: y + 2, u: u * 0.89, wait: 0.35, high: 0.2, beat: 0.68, tap: true, label: who }); paperThrow();
+  } else stand(doneCast, { w, mood: d ? 'aww' : 'idle', x, y, u, wait: 0.35, tap: true, label: who }).seed = 0;
+}
+/* confetti, once, from both sides of the flag: it flies, falls, lies on the grass a while and is gone. Drawn under every control */
+let paper = null;
+const PAPER = ['#FF5D73', '#4FD1A5', '#FFFFFF', '#FF8A3D', '#B58CFF', ACCENT];
+function paperThrow() {
+  if (reducedMotion()) return;
+  const r = Math.random; paper = { t: 0, bits: Array.from({ length: 120 }, (_, i) => ({ side: i % 2 ? 1 : -1, wait: 0.35 + r() * 0.5, vx: 75 + r() * 414, vy: 414 + r() * 414, w: 9 + r() * 7, h: 12 + r() * 9, spin: 3 + r() * 9, turn: r() * 6, lie: BIG.y - 6 + r() * 60, c: PAPER[i % 6] })) };
+}
+function paperFrame(dt) {
+  const x = doneFx.getContext('2d'); if (!paper) return;
+  const t = paper.t += dt; x.clearRect(0, 0, 1200, 700);
+  if (t > 4.6) { paper = null; return; }
+  for (const b of paper.bits) {
+    const q = t - b.wait; if (q < 0) continue;
+    const at = q => 414 - b.vy * (1 - Math.exp(-1.7 * q)) / 1.7 + 38 * q + 70 * q * q, down = q > 0.6 && at(q) > b.lie; if (down && !b.q) b.q = q;
+    const s = b.q || q; x.save(); x.globalAlpha = clamp((4.6 - t) / 0.7, 0, 1); x.fillStyle = b.c;
+    x.translate(600 + b.side * (150 + b.vx * (1 - Math.exp(-1.5 * s))) + 18 * Math.sin(s * 4 + b.turn), b.q ? b.lie : at(q)); x.rotate(b.turn + s * b.spin * 0.3); x.scale(1, b.q ? 0.4 : Math.cos(s * b.spin + b.turn)); x.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); x.restore();
+  }
+}
 function finishHole(quiet = false) {
   play.phase = 'done'; play.fx.home = clearView();
   const { key, round, hole } = play;
+  castClear(); paper = null; doneFx.getContext('2d').clearRect(0, 0, 1200, 700); homeEnd(); homeView.classList.remove('on'); doneFresh = null; doneState = 'new';
   if (party.on) { updateMulligan(); partyFinish(round.score); return; }
   /* practice keeps nothing; a daily or friend's hole you have not reached yet counts only for itself */
   const counts = !play.practice && holeUnlocked(progress, key), prev = progress.holes[key], tokens = progress.mulligans;
@@ -2870,7 +2927,6 @@ function finishHole(quiet = false) {
   const c = Number(key.split('-')[0]);
   doneWorld.innerHTML = emblem(c) + (isExtra(c) ? '' : courseNum(c)); doneHoleN.textContent = key.split('-')[1]; donePar.textContent = hole.par;
   const d = round.score - hole.par;
-  doneStrokes.textContent = round.score; doneStrokes.className = 'mk ' + markClass(round.score, hole.par);
   doneDiff.textContent = rel(d); doneDiff.className = d < 0 ? 'under' : d > 0 ? 'over' : '';
   doneCoins.classList.toggle('show', won > 0); doneTok.classList.toggle('show', progress.mulligans > tokens); doneNext.innerHTML = nextFace(play.daily || play.friend ? null : nextKey(key), 'map');
   holeDone.classList.add('show');
@@ -2880,7 +2936,7 @@ function finishHole(quiet = false) {
 let fxT = 0, fxN = 0;
 function watchFrames(ms) {
   if (homeShot && homeN > 1) homeSlow = ms > 100 ? homeSlow + 1 : 0;   /* the first look also builds the hole and its shaders */
-  if (currentScene !== 'hole' || ms > 250) { fxT = fxN = 0; return; }
+  if (currentScene !== 'hole' || play.phase === 'done' || ms > 250) { fxT = fxN = 0; return; }
   fxT += ms; fxN++;
   if (fxT >= 2000) { if (fxN < 100) stage.classList.add('lowfx'); fxT = fxN = 0; }
 }
@@ -2891,7 +2947,7 @@ function stepFrame(now) {
   lastNow = now;
   if (!loopPaused) advance(dt);
   /* home is a photograph, and a menu's room covers the whole stage: no live hole behind either */
-  if (currentScene === 'title') homeFrame(dt); else if (!backdropOn) renderFrame(dt);
+  if (currentScene === 'title') { homeFrame(dt); if (!stage.classList.contains('unlit')) castFrame(dt); } else if (backdropOn) castFrame(dt); else if (play.phase === 'done' && !party.on) doneFrame(dt); else renderFrame(dt);
   return dt;
 }
 function frame(now) { stepFrame(now); requestAnimationFrame(frame); }
@@ -3555,8 +3611,8 @@ const readStill = c => openStills().then(db => db && new Promise(ok => {
   const pic = document.createElement('canvas'); pic.width = STILL_W; pic.height = STILL_H; pic.getContext('2d').drawImage(img, 0, 0); return pic;
 }).catch(() => null);
 const saveStill = (c, pic) => pic.toBlob(blob => openStills().then(db => { if (db && blob) db.transaction('stills', 'readwrite').objectStore('stills').put(blob, BUILD_ID + ':' + c); }).catch(() => {}), 'image/jpeg', 0.8);
-/* a card's picture, w by h stage px of course c: the emblem, and the photograph's place */
-const win = (c, w, h) => `<span class="pane">${emblem(c, 84)}<canvas class="still" data-c="${c}" width="${Math.min(STILL_W, Math.round(STILL_H * w / h))}" height="${STILL_H}"></canvas></span>`;
+/* a card's picture, w by h stage px of course c: the photograph's place, over the emblem unless someone will stand there */
+const win = (c, w, h, bare) => `<span class="pane">${bare ? '' : emblem(c, 84)}<canvas class="still" data-c="${c}" width="${Math.min(STILL_W, Math.round(STILL_H * w / h))}" height="${STILL_H}"></canvas></span>`;
 function hangStill(cv, fresh) {
   const pic = courseStill(Number(cv.dataset.c));
   if (!pic) return;
@@ -3584,6 +3640,93 @@ async function nextStill() {
   stillWant.shift(); stills.set(c, pic);
   document.querySelectorAll(`.scene.active .still[data-c="${c}"]`).forEach(cv => hangStill(cv, true));
   paintRoom(); pumpStills(600);
+}
+/* ---- 7a2. the cast on the screens ----
+   Numbers made of a world's stuff and its character stand on the course's picture, on the ground under its flag.
+   src/cast.js takes them in its own studio, one a frame, only those the screen that is up asks for, and they are
+   kept. From then on nothing is drawn in 3D: a pose is another picture, and all that moves is the layer. */
+const castPics = new Map(), CAST_KEEP = 64e6;   /* bytes; what is not on the screen goes first */
+let cast = [], castLooks = 8, castSlow = 0, castRest = 0;
+/* over a picture w wide that sees `wide` to a side at a metre: how tall a number stands, and how far under the picture's middle the ground is */
+const castTall = (w, wide) => 0.62 / (6 * wide) * w, castGround = (w, wide) => 0.27 / (6 * wide) * w;
+const BIG = { u: Math.round(castTall(1200, 0.461)), y: Math.round(350 + castGround(1200, 0.461)), side: 311 };   /* on a whole screen */
+const castEase = x => 1 - Math.pow(1 - clamp(x, 0, 1), 3), castSpring = x => x <= 0 ? 0 : 1 - Math.exp(-7.5 * x) * Math.cos(13 * x);
+/* breathing, a blink now and then, three quick waves now and then */
+function castIdle(t) {
+  const b = Math.sin(t * 2.6), c = t % 3.4, w = t % 5.2;
+  return { mood: c > 2.9 && c < 3.03 ? 'blink' : w > 1.7 && w < 2.7 && (w - 1.7) % 0.4 < 0.2 ? 'wave' : 'idle', sy: 1 + 0.014 * b, sx: 1 - 0.008 * b };
+}
+/* one hop, p from 0 to 1: crouch, leap and stretch, land and squash */
+function castHop(p, high) {
+  if (p < 0.16) return { mood: 'hop', sy: 1 - 0.13 * p / 0.16, sx: 1 + 0.09 * p / 0.16 };
+  if (p < 0.8) { const q = (p - 0.16) / 0.64, s = Math.abs(1 - 2 * q); return { mood: q < 0.75 ? 'yay' : 'hop', up: high * 4 * q * (1 - q), sy: 1 + 0.09 * s, sx: 1 - 0.05 * s }; }
+  const q = castEase((p - 0.8) / 0.2); return { mood: 'hop', sy: 0.88 + 0.12 * q, sx: 1.08 - 0.08 * q };
+}
+/* what someone needs before coming on, and what can follow */
+const CAST_NEEDS = { idle: [['idle', 'idle.'], ['blink', 'wave', 'hop', 'yay', 'yay.']], yay: [['yay', 'yay.', 'hop'], []], aww: [['idle', 'idle.', 'aww', 'aww.'], ['hop', 'yay', 'yay.']] };
+/* on it comes: a number (text) or the character of world w, its middle at x, its feet at y, a number there u tall */
+function stand(host, o) {
+  const a = Object.assign({ mood: 'idle', wait: 0, t: 0, up: false, hop: -9, high: 0.15, seed: cast.length * 1.37, still: false }, o), calm = a.still || reducedMotion();
+  const el = a.el = document.createElement(a.tap ? 'button' : 'span'), tall = a.text ? a.u : a.u * 0.97, wide = a.text ? tall * 0.5 * a.text.length : a.u * 0.9;
+  a.unit = Math.min(480, Math.ceil(a.u * renderer.getPixelRatio() / 40) * 40);
+  a.needs = (a.text ? [['n' + a.text], []] : calm ? [[a.mood, a.mood + '.'], []] : CAST_NEEDS[a.mood]).map(l => l.map(k => [a.w, k, a.unit].join('|')));
+  el.className = 'act'; el.style.cssText = `left:${a.x - wide / 2}px;top:${a.y - tall}px;width:${wide}px;height:${tall}px`; el.innerHTML = a.text ? '<canvas></canvas>' : '<canvas></canvas><canvas></canvas>'; a.tall = tall; a.wide = wide;
+  if (a.label) { el.setAttribute('aria-label', a.label); if (!a.tap) el.setAttribute('role', 'img'); } else el.setAttribute('aria-hidden', 'true');
+  if (a.tap) el.onclick = () => { sfx('hop'); if (a.t - a.hop > 0.7) a.hop = a.t; };
+  for (const k of a.needs.flat()) if (castPics.has(k)) { const p = castPics.get(k); castPics.delete(k); castPics.set(k, p); }
+  host.append(el); cast.push(a); return a;
+}
+function castClear() { for (const a of cast) a.el.remove(); cast = []; }
+const castDue = lap => { for (const a of cast) for (const k of a.needs[lap]) if (!castPics.has(k)) return k; return null; };
+/* one picture; a device that takes long over them gets fewer looks at each, a rest between, and at last no blinks or waves */
+function castTake(dt) {
+  if ((castRest -= dt) > 0) return;
+  const id = castDue(0) || castSlow < 4 && castDue(1); if (!id) return;
+  const [w, k, unit] = id.split('|'), t = performance.now();
+  const p = castArt(Object.assign({ w: Number(w), unit: Number(unit), n: castLooks }, k[0] === 'n' ? { text: k.slice(1) } : k.endsWith('.') ? { mood: k.slice(0, -1), part: 'shadow' } : { mood: k }));
+  castPics.set(id, p); const ms = performance.now() - t; castRest = ms > 40 ? ms / 1000 : 0; castSlow = ms > 90 ? castSlow + 1 : 0;
+  if (castSlow > 1) castLooks = Math.max(2, castLooks >> 1);
+  const on = new Set(cast.flatMap(a => a.needs.flat())); let sum = 0; for (const q of castPics.values()) sum += q.canvas.width * q.canvas.height * 4;
+  for (const [q, v] of castPics) if (sum > CAST_KEEP && !on.has(q)) { castPics.delete(q); sum -= v.canvas.width * v.canvas.height * 4; }
+}
+function castPose(a) {
+  const t = a.t - a.wait;
+  if (a.still || reducedMotion()) return { mood: a.mood };
+  if (a.text) return { s: castSpring(t * 1.15) };
+  const h = a.t - a.hop, high = a.high * a.u;
+  if (h < 0.7) return castHop(h / 0.7, high * 1.4);
+  if (a.mood === 'yay') return Object.assign(castHop(Math.max(0, t) / a.beat % 1, t < 3 ? high : high * 0.55), { s: castEase(t / 0.2), rot: 4 * Math.sin(t * 4.6 + a.seed) });
+  if (a.mood === 'aww' && t >= 0.55) return { mood: 'aww', sy: 1.05 - 0.05 * castSpring((t - 0.55) * 1.2) + 0.008 * Math.sin(t * 1.8), rot: 2.5 * Math.sin(t * 1.5) };
+  if (t < 0.75) return Object.assign(castHop(clamp(0.1 + t / 0.75 * 0.9, 0, 0.999), high), { s: castEase(t / 0.22) });
+  return a.mood === 'aww' ? {} : castIdle(t + a.seed);
+}
+/* a layer: the picture k, its ground on the feet, moved and stretched from there */
+function castLayer(a, cv, k, move, fade) {
+  const p = castPics.get(k); if (!p) return;
+  if (cv.dataset.k !== k) {
+    const q = a.u / p.unit, l = p.left * q, g = (p.canvas.height - p.foot) * q; cv.dataset.k = k; cv.width = p.canvas.width; cv.height = p.canvas.height; cv.getContext('2d').drawImage(p.canvas, 0, 0);
+    cv.style.cssText += `;left:${a.wide / 2 - l}px;top:${a.tall - g}px;width:${cv.width * q}px;height:${cv.height * q}px;transform-origin:${l}px ${g}px`;
+    if (a.text && Math.abs(a.wide - p.wide * q) > 0.5) { a.wide = p.wide * q; a.el.style.left = a.x - a.wide / 2 + 'px'; a.el.style.width = a.wide + 'px'; cv.style.left = a.wide / 2 - l + 'px'; }
+  }
+  if (cv.style.transform !== move) cv.style.transform = move;
+  if (cv.style.opacity !== fade) cv.style.opacity = fade;
+}
+function castShow(a) {
+  const { mood = 'idle', s = 1, sx = 1, sy = 1, up = 0, rot = 0 } = castPose(a), has = k => castPics.has([a.w, k, a.unit].join('|')), id = k => [a.w, k, a.unit].join('|'), [one, two] = a.el.children, r = v => Math.round(v * 1e4) / 1e4;
+  if (a.text) { castLayer(a, one, a.needs[0][0], `scale(${r(s)})`, s > 0 ? '1' : '0'); return; }
+  const pose = has(mood) ? mood : has('idle') ? 'idle' : a.mood, thrown = pose === 'aww' ? 'aww.' : pose === 'yay' || pose === 'hop' ? 'yay.' : 'idle.', q = 1 - Math.min(0.45, up / (0.6 * a.u));
+  castLayer(a, one, id(has(thrown) ? thrown : a.mood + '.'), `scale(${r(q * s)}, ${r(s)})`, s > 0 ? String(r(q * q)) : '0');
+  castLayer(a, two, id(pose), `translateY(${r(-up)}px) rotate(${r(rot)}deg) scale(${r(sx * s)}, ${r(sy * s)})`, s > 0 ? '1' : '0');
+}
+/* a frame of it: everyone comes on once their first pictures are there; under the options they hold still */
+function castFrame(dt) {
+  if (!cast.length) return;
+  castTake(dt);
+  if (settings.classList.contains('show')) return;
+  for (const a of cast) {
+    if (!a.up && !(a.up = a.needs[0].every(k => castPics.has(k)))) continue;
+    a.t += dt; if (!a.still || a.t <= 1.5 || !a.el.firstChild.dataset.k) castShow(a);
+  }
 }
 /* the room behind the menus: the course's own picture, far out of focus and dimmed. A tiny copy drawn large,
    once: no live filter. */
@@ -3620,9 +3763,9 @@ function showTitle() {
   startHole(carryOn());   /* always built afresh: the last visit may have left a celebration running or another profile's flag */
   play.phase = 'title';
   showScene('title');
-  if (homeKey === homeOf()) { homeRest = true; homeView.classList.add('on'); }   /* it has been taken: it is simply there */
+  if (homeKey === homeOf()) { homeRest = true; homeView.classList.add('on'); if (!reducedMotion()) homeView.animate([{ transform: 'scale(1.045)' }, { transform: 'none' }], { duration: 1100, easing: 'cubic-bezier(.2, .7, .3, 1)' }); }   /* it has been taken: it is simply there */
   else { stage.classList.add('unlit'); homeStart(homeWait); }
-  renderHome(); renderDaily();
+  homeCast.dataset.k = ''; renderHome(); renderDaily();
 }
 /* The picture gathers one look through the lens per drawn frame, thirty a second at most: sharp from the first,
    and the background melts away as the lens opens. Then it rests on homeView and nothing is drawn at all. The very
@@ -3631,32 +3774,44 @@ function showTitle() {
 const HOME_LOOKS = 40, HOME_MAX_W = 1800;
 let homeShot = null, homeN = 0, homeKey = '', homeRest = false, homeWait = 0.5, homeClock = 0, homeSlow = 0;
 /* what the picture is of; a new course, night, flag or size needs another */
-const homeOf = () => [carryOn().split('-')[0], !!progress.neon, (progress.equipped || {}).flag || '', view.width, view.height].join();
-function homeStart(wait) { homeEnd(); homeWait = wait; homeKey = ''; homeRest = false; }
+const homeOf = (c = carryOn().split('-')[0]) => [c, !!progress.neon, (progress.equipped || {}).flag || '', view.width, view.height].join();
+function homeStart(wait) { homeEnd(); homeN = 0; homeWait = wait; homeKey = ''; homeRest = false; }
 function homeEnd() { if (homeShot) { homeShot.end(); homeShot = null; } }
 /* off home: the picture is kept, a half-taken one is not */
-function homeLeave() { homeEnd(); homeView.classList.remove('on'); stage.classList.remove('unlit'); }
+function homeLeave() { homeEnd(); homeView.classList.remove('on'); homeView.style.opacity = ''; stage.classList.remove('unlit'); }
+/* the shot of course c at the window's size; the hole in play stays what it was */
+function homeShoot(c) {
+  const was = play.hole, k = Math.min(1, HOME_MAX_W / view.width);
+  homeShot = heroStart(c, Math.round(view.width * k), Math.round(view.height * k), { n: HOME_LOOKS, samples: 0 }); play.hole = was; homeN = homeSlow = 0;
+}
+/* the finished shot, kept on homeView */
+function homeHang(key) {
+  homeView.width = view.width; homeView.height = view.height; homeView.getContext('2d').drawImage(view, 0, 0);
+  homeEnd(); homeKey = key;
+}
 function homeFrame(dt) {
   if (homeRest) return;
   homeClock += dt;
   if (homeWait > 0) { homeWait -= dt; return; }
-  if (!homeShot) {
-    const was = play.hole, k = Math.min(1, HOME_MAX_W / view.width);
-    homeShot = heroStart(Number(carryOn().split('-')[0]), Math.round(view.width * k), Math.round(view.height * k), { n: HOME_LOOKS, samples: 0 });
-    play.hole = was; homeN = homeSlow = 0;
-  } else if (homeClock < 1 / 31) return;
+  if (!homeShot) homeShoot(Number(carryOn().split('-')[0])); else if (homeClock < 1 / 31) return;
   homeClock = 0; homeN++;
   const done = !homeShot.step() || homeSlow >= 3;
   if (!done && reducedMotion()) return;
   homeShot.draw(); homeView.classList.remove('on');
-  if (stage.classList.contains('unlit')) { stage.classList.remove('unlit'); if (!reducedMotion()) view.animate([{ opacity: 0, filter: 'blur(14px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 700, easing: 'ease-out' }); }
+  if (stage.classList.contains('unlit')) { stage.classList.remove('unlit'); if (!reducedMotion()) view.animate([{ opacity: 0, filter: 'blur(14px)', transform: 'scale(1.045)' }, { opacity: 1, filter: 'blur(0)', offset: 0.64 }, { transform: 'none' }], { duration: 1100, easing: 'ease-out' }); }
   if (!done) return;
-  homeView.width = view.width; homeView.height = view.height; homeView.getContext('2d').drawImage(view, 0, 0);
-  homeView.classList.add('on'); homeEnd(); homeKey = homeOf(); homeRest = true;
+  homeHang(homeOf()); homeView.classList.add('on'); homeRest = true;
 }
 function renderHome() {
   const many = isParty(), next = carryOn(), c = Number(next.split('-')[0]), key = many ? c + '-1' : next, all = WORLD_ORDER.flatMap(coursesOf);
-  homeAt.innerHTML = `<span class="n">${key.split('-')[1]}</span><span class="by"><span>${flagPar(holeAt(key).par)}</span><span>${emblem(c)}${courseNum(c)}</span></span>`;
+  const n = key.split('-')[1], w = castOf(c);
+  homeAt.innerHTML = `<span class="ct">${emblem(c)}${courseNum(c)}</span>${flagPar(holeAt(key).par)}`;
+  /* the hole's number left of the flag, the world's character right of it */
+  if (homeCast.dataset.k !== w + '-' + n) {
+    homeCast.dataset.k = w + '-' + n; castClear();
+    stand(homeCast, { w, text: n, x: 600 - BIG.side, y: BIG.y, u: BIG.u, wait: 0.15, label: 'hole ' + n });
+    stand(homeCast, { w, x: 600 + BIG.side, y: BIG.y, u: BIG.u, wait: 0.45, tap: true, label: 'the character of world ' + w });
+  }
   titleGo.innerHTML = many ? balls(progress.players, 56) + I('play') : I('play');
   homeCourses.innerHTML = star() + num(all.reduce((a, k) => a + starsOf(k), 0));
   homePlayers.innerHTML = I('users') + progress.players;
@@ -3684,9 +3839,12 @@ function showWorlds() {
     b.className = 'pc wcard' + (open ? w === at ? ' now' : '' : ' locked');
     b.style.animationDelay = (i * 0.03) + 's';
     b.setAttribute('aria-label', 'world ' + w);
-    b.innerHTML = win(w, 224, 270) + `<span class="num">${w}</span><span class="tally">${open ? star() + coursesOf(w).reduce((a, c) => a + starsOf(c), 0) : I('lock')}</span>`;
+    b.innerHTML = win(w, 224, 270, true) + `<span class="tally">${open ? star() + coursesOf(w).reduce((a, c) => a + starsOf(c), 0) : I('lock')}</span>`;
     b.onclick = () => { if (open) { sfx('tap'); showWorld(w); } else refuse(b); };
     worldGrid.append(b);
+    /* the number and the character stand in the picture, on its own ground */
+    const pane = b.firstChild, high = 270 * STILL_W / STILL_H, y = Math.round(135 + castGround(high, 0.206)), u = Math.round(castTall(high, 0.206)), still = !open;
+    stand(pane, { w, text: String(w), x: w === 10 ? 72 : 64, y, u, wait: i * 0.04, still }); stand(pane, { w, x: w === 10 ? 164 : 152, y, u: u * 0.86, wait: 0.12 + i * 0.04, still });
   });
   for (const [b, c] of [[classicBtn, CLASSIC], [bonusBtn, BONUS]]) {
     b.classList.toggle('locked', !WORLDS[c]);
@@ -3707,16 +3865,19 @@ function showWorld(w) {
   worldBadge.querySelector('.g').innerHTML = emblem(w); worldBadgeN.textContent = w;
   worldStars.innerHTML = star() + `<span>${outOf(cs.reduce((a, c) => a + starsOf(c), 0), cs.reduce((a, c) => a + WORLDS[c].holes.length * 3, 0))}</span>`;
   worldNodes.innerHTML = '';
-  worldNodes.style.gridTemplateColumns = cs.map(c => c === now ? '1.45fr' : '1fr').join(' ');
+  worldNodes.style.gridTemplateColumns = cs.map(c => now ? c === now ? '480px' : '320px' : '1fr').join(' ');
   cs.forEach((c, k) => {
     const open = progress.worlds.includes(c), b = document.createElement('button');
     b.className = 'pc cnode' + (open ? c === now ? ' now' : courseDone(c) ? ' done' : '' : ' locked');
     b.style.animationDelay = (k * 0.08) + 's';
     b.setAttribute('aria-label', 'course ' + (k + 1));
-    b.innerHTML = win(c, c === now ? 471 : 325, 548) + `<span class="n">${k + 1}</span><span class="tally">${open ? star() + starsOf(c) : I('lock')}</span>`
+    const wide = now ? c === now ? 480 : 320 : 1120 / cs.length, host = c === (now || cs[cs.length - 1]);   /* the character stands in the chosen one */
+    b.innerHTML = win(c, wide, 548, true) + `<span class="tally">${open ? star() + starsOf(c) : I('lock')}</span>`
       + `<span class="tk run">${ticks(WORLDS[c].holes.map(h => !!progress.holes[h.key]))}</span>` + (c === now ? `<span class="go play">${I('play')}</span>` : '');
     b.onclick = () => { if (open) { sfx('tap'); showMap(c); } else refuse(b); };
     worldNodes.append(b);
+    const high = 548 * STILL_W / STILL_H, y = Math.round(274 + castGround(high, 0.206)), u = Math.round(castTall(high, 0.206)), still = !open;
+    stand(b.firstChild, { w, text: String(k + 1), x: host ? wide * 0.3 : wide / 2, y, u, wait: 0.1 + k * 0.08, still }); if (host) stand(b.firstChild, { w, x: wide * 0.7, y, u: u * 0.94, wait: 0.4 });
   });
   neonBtn.classList.toggle('on', !!progress.neon);
   wantStills([...cs].sort((a, b) => progress.worlds.includes(b) - progress.worlds.includes(a)));

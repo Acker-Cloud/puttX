@@ -84,11 +84,24 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
     showMap(playable()[0]); look('map', mapBar); progress.players = 1; updatePlayers(); showMap(playable()[0]); look('map', mapBar); showCard(playable()[0]); look('card', document.querySelector('#card .bar'));
     progress = JSON.parse(keep); saveProgress(); updatePlayers(); showTitle(); return bad; });
   check('no bar is overfull: its segments never overlap and hold what is on them', bars.length === 0, bars.join());
+  /* the number and the character stand on the ground under the flag, either side of it; their pictures are taken once, and then nothing at all is drawn */
+  await page.evaluate(() => { window.settleCast = () => { let n = 0; for (; n < 60 && (castDue(0) || castDue(1)); n++) { castRest = castSlow = 0; castTake(0); } for (let i = 0; i < 90; i++) castFrame(1 / 30); return n; }; });
+  const crew = await page.evaluate(() => { const real = castArt, r = renderer.render, out = {}, box = a => { const s = stage.getBoundingClientRect(), b = a.el.getBoundingClientRect(); return [(b.left - s.left) / stageScale, (b.top - s.top) / stageScale, (b.right - s.left) / stageScale, (b.bottom - s.top) / stageScale]; }; let taken = 0, drawn = 0; castArt = o => { taken++; return real(o); };
+    castPics.clear(); showTitle(); settle(); settleCast(); out.first = taken; const [num, who] = cast, a = box(num), b = box(who);
+    out.text = num.text + '/' + carryOn().split('-')[1]; out.w = [num.w, who.w, castOf(carryOn().split('-')[0])].join(); out.sides = Math.abs((600 - num.x) - (who.x - 600)) < 1; out.feet = Math.abs(a[3] - b[3]) < 1 && a[3] < 572 - 8 && Math.min(a[1], b[1]) > 112 + 8;
+    out.seen = cast.every(a => [...a.el.children].every(c => c.width > 100 && Number(c.style.opacity) > 0.5)); out.ground = Math.abs(num.y - BIG.y) < 1;
+    showWorlds(); showTitle(); settleCast(); out.kept = taken === out.first || taken - out.first;
+    renderer.render = (...x) => { drawn++; return r.apply(renderer, x); }; let now = performance.now(); for (let i = 0; i < 40; i++) stepFrame(now += 16); renderer.render = r; out.drawn = drawn;
+    const me = cast[1], where = currentScene; me.el.click(); out.hop = me.hop === me.t && sfxLog[sfxLog.length - 1] === 'hop' && currentScene === where; castFrame(0.3); out.up = /translateY\(-[1-9]/.test(me.el.lastChild.style.transform); out.big = Math.min(me.wide, me.tall) >= 88;
+    const at = taken; goHole(playable()[0] + '-1'); play.intro = null; for (let i = 0; i < 30; i++) stepFrame(now += 16); out.hole = cast.length === 0 && taken === at; castArt = real; showTitle(); return out; });
+  check('home: the number and the world\'s character stand on one ground line either side of the flag, clear of the bar and the top row', crew.sides && crew.feet && crew.ground && crew.seen && crew.text.split('/')[0] === crew.text.split('/')[1] && new Set(crew.w.split(',')).size === 1, JSON.stringify(crew));
+  check('their pictures are taken once and kept, never on a hole, and at rest nothing is drawn in 3D', crew.first === 9 && crew.kept === true && crew.drawn === 0 && crew.hole, JSON.stringify(crew));
+  check('the character hops at a touch, and does nothing else', crew.hop && crew.up && crew.big, JSON.stringify(crew));
   /* with a save, play goes straight on: the next hole for one, the course from its first tee for a party */
   const on = await page.evaluate(() => { const keep = JSON.stringify(progress), f = playable()[0], out = {};
     for (const n of [1, 2, 3]) recordHole(progress, f + '-' + n, 2, 2); saveProgress(); showTitle();
-    out.shown = homeAt.querySelector('.n').textContent; out.behind = play.hole.key === f + '-4'; titleGo.click(); out.solo = play.key + '/' + party.on;
-    setPlayers(3); endParty(); showTitle(); out.balls = titleGo.querySelectorAll('.pball').length; out.tee = homeAt.querySelector('.n').textContent; titleGo.click(); out.many = play.key + '/' + party.on;
+    const stands = () => cast.find(a => a.text && homeCast.contains(a.el)).text; out.shown = stands(); out.behind = play.hole.key === f + '-4'; titleGo.click(); out.solo = play.key + '/' + party.on;
+    setPlayers(3); endParty(); showTitle(); out.balls = titleGo.querySelectorAll('.pball').length; out.tee = stands(); titleGo.click(); out.many = play.key + '/' + party.on;
     endParty(); progress = JSON.parse(keep); saveProgress(); updatePlayers(); showTitle(); return out; });
   check('home: play carries on from the next hole, or tees the course off as a party', on.shown === '4' && on.behind && on.solo === first + '-4/false' && on.balls === 3 && on.tee === '1' && on.many === first + '-1/true', JSON.stringify(on));
   await page.evaluate(() => { localStorage.clear(); });
@@ -104,10 +117,12 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   const worlds = await page.evaluate(() => ({ scene: currentScene, cards: worldGrid.children.length, locked: worldGrid.querySelectorAll('.locked').length }));
   check('worlds: ten world cards, only the first open', worlds.scene === 'worlds' && worlds.cards === 10 && worlds.locked === 9, JSON.stringify(worlds));
   check('worlds: no words, no small targets', (await visibleLetters(page)).length === 0 && (await smallTargets(page)).length === 0, JSON.stringify(await smallTargets(page)));
-  /* the board is finished before any photograph is: the emblem, the number and the stars are there */
+  /* the board is finished before any photograph is: the ten numbers, their characters and the stars are there */
+  await page.evaluate(() => { window.settleCast = () => { let n = 0; for (; n < 60 && (castDue(0) || castDue(1)); n++) { castRest = castSlow = 0; castTake(0); } for (let i = 0; i < 90; i++) castFrame(1 / 30); return n; }; });
   const bare = await page.evaluate(() => { stills.clear(); showWorlds();
-    return { none: courseStill(1) === null, emblems: new Set([...worldGrid.children].map(b => b.querySelector('.pane > .ic use').getAttribute('href'))).size, bad: [...worldGrid.children].filter((b, i) => !b.querySelector('.pane > .ic').getClientRects().length || b.querySelector('.num').textContent !== String(i + 1) || !b.querySelector('.tally .ic, .tally .star').getClientRects().length || b.querySelector('.still.on')).length }; });
-  check('worlds look finished with no photograph: ten emblems and numbers', bare.none && bare.emblems === 10 && bare.bad === 0, JSON.stringify(bare));
+    const none = courseStill(1) === null; settleCast(); const still = cast.map(a => a.el.lastChild.style.transform).join(); castFrame(0.4);
+    return { none, moved: cast.map(a => a.el.lastChild.style.transform).filter((t, i) => t !== still.split(/,(?=scale|translate)/)[i]).length, bad: [...worldGrid.children].filter((b, i) => { const on = cast.filter(a => b.contains(a.el)), [num, who] = on; return on.length !== 2 || num.text !== String(i + 1) || who.w !== i + 1 || num.y !== who.y || !on.every(a => a.up && a.el.lastChild.width > 60) || !b.querySelector('.tally .ic, .tally .star').getClientRects().length || b.querySelector('.still.on'); }).length }; });
+  check('worlds look finished with no photograph: ten numbers with their characters, and only the open world\'s breathes', bare.none && bare.bad === 0 && bare.moved === 1, JSON.stringify(bare));
   await page.waitForFunction(() => stills.size > 0, null, { timeout: 60000 });
   const hung = await page.evaluate(() => { const c = [...stills.keys()][0], cv = worldGrid.querySelector(`.still[data-c="${c}"]`), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, seen = new Set(); for (let i = 0; i < d.length; i += 4004) seen.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4);
     return { c, on: cv.classList.contains('on'), colours: seen.size, size: [courseStill(c).width, courseStill(c).height].join() }; });
@@ -213,16 +228,25 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   await page.evaluate(() => renderFrame(0));
   check('result card: one home button, not two', (await seen(['homeBtn', 'doneMap'])).join() === 'doneMap');
   const row = await page.evaluate(() => ['doneMap', 'doneRetry', 'doneNext'].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [r.left, r.right, Math.round(r.bottom)]; }));
-  const dock = await page.evaluate(() => { const s = stage.getBoundingClientRect(), h = play.hole; for (const a of document.getAnimations()) { try { a.finish(); } catch (e) {} }
-    snapCamera(); camera.updateMatrixWorld(); const cup = new THREE.Vector3(h.cup[0], groundH(h, ...h.cup), h.cup[1]).project(camera), at = [(cup.x + 1) * 600, (1 - cup.y) * 350], box = e => { const r = e.getBoundingClientRect(); return [r.left - s.left, r.top - s.top, r.right - s.left, r.bottom - s.top].map(v => v / stageScale); };
-    const parts = ['.where', '.big', '.bar'].map(q => box(holeDone.querySelector(q)));
-    return { cup: at.map(Math.round), clear: parts.every(b => at[0] < b[0] || at[0] > b[2] || at[1] < b[1] || at[1] > b[3]), tall: parseFloat(getComputedStyle(doneStrokes).fontSize), sheet: getComputedStyle(holeDone).backgroundColor + getComputedStyle(holeDone).boxShadow, hole: doneHoleN.textContent, diff: doneDiff.textContent, want: rel(play.round.score - h.par), mark: doneStrokes.className, wantMark: 'mk ' + markClass(play.round.score, h.par),
-      next: !!doneNext.querySelector('.lay') && doneNext.textContent.trim(), scrim: getComputedStyle(holeDone).position }; });
-  check('the result stands on the course with no sheet: a tall score, signed, clear of the cup on its right, the next hole drawn', dock.sheet === 'rgba(0, 0, 0, 0)none' && dock.tall >= 300 && dock.clear && dock.cup[0] > 620 && dock.cup[0] < 1150 && dock.cup[1] > 150 && dock.cup[1] < 560 && dock.hole === '1' && dock.diff === dock.want && dock.mark === dock.wantMark && dock.next === '2', JSON.stringify(dock));
+  /* the scene gives way to its course's picture; the strokes stand in it, made of the world */
+  const pose = async () => { await page.waitForFunction(() => doneState === 'on', null, { timeout: 60000 });
+    return page.evaluate(() => { while (castDue(0)) { castRest = 0; castTake(0); } for (const a of document.getAnimations()) { try { a.finish(); } catch (e) {} } let hops = 0; for (let i = 0; i < 60; i++) { castFrame(1 / 30); hops += /translateY\(-[1-9]/.test(cast[cast.length - 1].el.lastChild.style.transform); }
+      const box = e => { const s = stage.getBoundingClientRect(), r = e.getBoundingClientRect(); return [r.left - s.left, r.top - s.top, r.right - s.left, r.bottom - s.top].map(v => v / stageScale); }, h = play.hole, d = play.round.score - h.par, [num, ...who] = cast, me = who[who.length - 1], a = box(num.el);
+      const free = [doneMap, doneRetry, doneNext].every(b => { const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
+      return { d, pic: homeView.classList.contains('on') && homeKey === homeOf(h.key.split('-')[0]), num: num.text === String(play.round.score) && num.x < 600, crowd: who.length, right: who.every(a => a.x > 600), mood: me.mood, last: me.el.lastChild.dataset.k.split('|')[1], hops, feet: Math.abs(num.y - me.y) <= 2,
+        clear: a[3] + 8 <= box(holeDone.querySelector('.bar'))[1] && a[1] - 8 >= box(holeDone.querySelector('.where'))[3] && (!doneDiff.getClientRects().length || a[0] - 8 >= box(doneDiff)[2]), stars: Math.abs((box(holeDone.querySelector('.stars'))[0] + box(holeDone.querySelector('.stars'))[2]) / 2 - me.x) < 1,
+        sheet: getComputedStyle(holeDone).backgroundColor + getComputedStyle(holeDone).boxShadow, hole: doneHoleN.textContent, diff: doneDiff.textContent, want: rel(d), chip: doneDiff.getClientRects().length > 0, next: !!doneNext.querySelector('.lay') && doneNext.textContent.trim(), free, paper: !!paper, mute: getComputedStyle(doneFx).pointerEvents }; }); };
+  const dock = await pose();
+  check('the result stands in the course\'s picture with no sheet: the strokes left of the flag, clear of the bar, the top row and the chip, signed against par, the next hole drawn', dock.sheet === 'rgba(0, 0, 0, 0)none' && dock.pic && dock.num && dock.right && dock.feet && dock.clear && dock.stars && dock.hole === '1' && dock.diff === dock.want && dock.next === '2', JSON.stringify(dock));
   check('home, again and next stand in one row, next the last', row[0][2] === row[1][2] && row[1][2] === row[2][2] && row[0][1] <= row[1][0] && row[1][1] <= row[2][0], JSON.stringify(row));
   const need = await page.evaluate(() => { const h = play.hole, was = play.round.score, keep = JSON.stringify(progress), out = [];
     for (const s of [h.par - 1, h.par, h.par + 1]) { play.round.score = s; finishHole(true); out.push([...holeDone.querySelectorAll('.star')].map(e => (e.classList.contains('on') ? '*' : e.classList.contains('next') ? e.textContent.trim() : '-')).join('')); }
     const want = ['***', '**' + (h.par - 1), '*' + h.par + '-']; play.round.score = was; progress = JSON.parse(keep); saveProgress(); finishHole(true); progress = JSON.parse(keep); saveProgress(); return { out, want }; });
+  /* three leap with confetti under par, one waves at par, one slumps over it; the confetti never comes over a control */
+  const moods = []; for (const by of [-1, 0, 1]) { await page.evaluate(by => { const keep = JSON.stringify(progress), was = play.round.score; play.round.score = play.hole.par + by; finishHole(true); progress = JSON.parse(keep); saveProgress(); play.round.was = was; }, by); moods.push(await pose()); }
+  await page.evaluate(() => { const keep = JSON.stringify(progress); play.round.score = play.round.was; finishHole(true); progress = JSON.parse(keep); saveProgress(); });
+  check('three leap and confetti flies under par, one stands by at par, one slumps over it', moods.map(m => [m.crowd, m.mood, m.last, m.paper, m.hops > 10, m.chip].join()).join(' ') === '3,yay,' + moods[0].last + ',true,true,true 1,idle,' + moods[1].last + ',false,' + (moods[1].hops > 10) + ',false 1,aww,aww,false,' + (moods[2].hops > 10) + ',true' && /yay|hop/.test(moods[0].last) && /idle|blink|wave/.test(moods[1].last) && moods.every(m => m.num && m.clear && m.feet), JSON.stringify(moods));
+  check('nothing on the result covers a control', moods.every(m => m.free && m.mute === 'none'));
   check('the next star carries the strokes it takes', need.out.join() === need.want.join(), JSON.stringify(need));
   check('result card: no numeral under 20 stage px', (await smallText()).length === 0, (await smallText()).join());
   await tap(page, 'doneNext');
