@@ -107,10 +107,7 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 /* ---------- 5. ROTATE ---------- */
 
 /* ---------- 6. HOLE HUD ---------- */
-#homeBtn { left: 24px; top: 24px; }
-#hudHole { left: 132px; top: 30px; }
-#hudPar { left: 300px; top: 30px; }
-#hudStrokes { right: 24px; top: 30px; }
+
 #holeDone { position: absolute; left: 340px; top: 150px; width: 520px; height: 400px; display: none;
   border-radius: var(--v-r-xl); background: var(--v-surface); border: 6px solid var(--v-surface-line); box-shadow: var(--v-shadow-card);
   background-image: var(--v-dots); background-size: var(--v-dots-size); animation: popIn .35s cubic-bezier(.3, 1.6, .5, 1) both; }
@@ -169,25 +166,6 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 #cardNext { right: 60px; bottom: 40px; width: 140px; }
 @media (prefers-reduced-motion: reduce) { #titleGo, #holePath .node, #cardPanel { animation: none; } }
 /* ---------- 8. SWING PAD, AIM, SHOT READOUT ---------- */
-#swingPad { position: absolute; right: 18px; top: 322px; width: 120px; height: 360px; border-radius: var(--v-r-xl);
-  background: rgba(255, 248, 236, .82); border: 4px solid var(--v-surface-line); box-shadow: var(--v-shadow-card); touch-action: none; overflow: hidden; }
-#swingPad.swinging { border-color: var(--v-yellow-line); }
-#swingPad .lane { position: absolute; left: 86px; top: 0; bottom: 0; width: 8px; background: var(--v-surface-line); border-radius: 4px; }
-#padBall { position: absolute; left: 66px; width: 48px; height: 48px; margin-top: -24px; border-radius: 50%; background: #fffdf7; border: 4px solid var(--v-surface-line); pointer-events: none; }
-#padHead { position: absolute; width: 96px; height: 22px; margin: 6px 0 0 -48px; border-radius: 8px; background: #9aa3ad; border: 3px solid #6f7881; pointer-events: none; }
-#padFill { position: absolute; left: 82px; width: 16px; background: var(--v-accent-yellow); border-radius: 8px; opacity: .8; pointer-events: none; }
-#padTicks { position: absolute; left: 0; right: 0; height: 330px; pointer-events: none; }
-#padTicks i { position: absolute; left: 30px; right: 30px; height: 4px; border-radius: 2px; background: var(--v-surface-down); }
-#padGhost { position: absolute; left: 40px; right: 40px; height: 6px; border-radius: 3px; background: var(--v-accent-blue); opacity: .7; display: none; pointer-events: none; }
-#aimL { left: 24px; bottom: 24px; }
-#aimR { left: 128px; bottom: 24px; }
-#viewBtn { left: 24px; bottom: 128px; }
-#viewBtn.on { background: var(--v-accent-yellow); border-color: var(--v-yellow-line); box-shadow: 0 6px 0 var(--v-yellow-down); }
-#shotPanel { position: absolute; left: 440px; bottom: 20px; height: 96px; padding: 6px 18px; display: none; gap: 14px; align-items: center;
-  border-radius: var(--v-r-lg); background: var(--v-surface); border: 4px solid var(--v-surface-line); box-shadow: var(--v-shadow-card);
-  font: 800 40px var(--v-font); color: var(--v-ink-strong); font-variant-numeric: tabular-nums; pointer-events: none; }
-#shotPanel.show { display: flex; }
-#shotPanel svg { width: 80px; height: 80px; }
 
 #holePath .node { width: 88px; height: 88px; margin: -44px 0 0 -44px; }
 #holePath .node .n { font-size: 40px; }
@@ -196,13 +174,8 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 #holePath .node .best { bottom: -32px; font-size: 24px; }
 #cardRow { top: 26px; }
 #cardSum { top: 352px; }
-#pinTag { position: absolute; display: none; translate: -50% calc(-100% - 12px); height: 44px; padding: 0 12px 0 6px; align-items: center; gap: 4px; pointer-events: none;
-  border-radius: 14px; background: rgba(255, 253, 247, .92); border: 3px solid var(--v-surface-line); font: 800 26px var(--v-font); color: var(--v-ink-strong); font-variant-numeric: tabular-nums; z-index: 1; }
-#pinTag.show { display: flex; }
-#pinTag svg { width: 34px; height: 34px; }
-#pinTag .ar { display: none; width: 26px; height: 26px; }
-#pinTag.up .ar, #pinTag.down .ar { display: block; }
-#pinTag.down .ar { transform: scaleY(-1); } #pinTag.down .ar path { fill: #ef7d6d; }
+
+ 
 /* ---------- 10. PASS AND PLAY ---------- */
 
 #partyBtn { right: 124px; top: 24px; left: auto; }
@@ -210,8 +183,7 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 /* how many are playing: a gold count on whatever opens the options */
 
  
-#partyChip { left: 452px; top: 30px; display: none; padding: 0 14px; }
-#partyChip.show { display: flex; }
+
 #partyPass { position: absolute; inset: 0; display: none; border: 0; padding: 0; background: var(--v-scrim); z-index: 5; cursor: pointer; }
 #partyPass.show { display: grid; place-items: center; }
 /* the hand-over: a plate with everyone in putting order, the next player big in the middle of their own light */
@@ -377,52 +349,19 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 #doneCoins.pop { opacity: 1; animation: popIn .4s .6s cubic-bezier(.3, 1.6, .5, 1) both; }
 @media (prefers-reduced-motion: reduce) { #shopGrid .card, #shopStage.pop, #shopWallet.pop, .shake, #doneCoins.pop { animation: none; } #shopDots i { transition: none; } }
 /* ---------- 9. HANDEDNESS: a lefty gets the swing pad on the left, aim buttons on the right ---------- */
-#hole.lefty #swingPad { right: auto; left: 18px; }
-#hole.lefty #aimL { left: auto; right: 128px; }
-#hole.lefty #aimR { left: auto; right: 24px; }
-#hole.lefty #viewBtn { left: auto; right: 24px; }
+
 /* ---------- 10. AAA LAYER: read, mulligan, banner, replay tag, wipe ---------- */
-#readBtn { left: 24px; bottom: 232px; }
-#guideBtn { left: 24px; bottom: 336px; display: none; }
-#guideBtn.show { display: grid; }
-#hole.lefty #guideBtn { left: auto; right: 24px; }
-#readBtn.on { background: var(--v-accent-green); border-color: var(--v-green-line); box-shadow: 0 6px 0 var(--v-green-down); }
-#hole.lefty #readBtn { left: auto; right: 24px; }
-#mulliganBtn { left: 556px; top: 24px; display: none; background: var(--v-accent-blue); border-color: var(--v-blue-line); box-shadow: 0 6px 0 var(--v-blue-down); }
-#mulliganBtn.show { display: grid; animation: popIn .3s cubic-bezier(.3, 1.6, .5, 1) both; }
-#holeBanner { position: absolute; left: 0; right: 0; top: 230px; display: none; justify-content: center; align-items: center; gap: 34px; pointer-events: none;
-  font: 900 150px var(--v-font); color: #fff; text-shadow: 0 8px 0 rgba(74, 53, 35, .35); font-variant-numeric: tabular-nums; }
-#holeBanner { left: 50%; right: auto; transform-origin: 50% 50%; width: max-content; margin-left: 0; padding: 4px 44px 10px; border-radius: 999px; background: rgba(47, 36, 26, .55); translate: -50% 0; }
-#holeBanner.show { display: flex; animation: bannerIn .45s cubic-bezier(.3, 1.6, .5, 1) both; }
-#holeBanner .par { display: flex; align-items: center; gap: 8px; font-size: 92px; }
-#holeBanner svg { width: 96px; height: 96px; }
-#holeBannerMap svg { width: 120px; height: 120px; display: block; }
+
 /* visible from the first frame (a stalled animation must never hide it); the intro's end takes it away */
-@keyframes bannerIn { from { scale: .6; } to { scale: 1; } }
-#replayTag { position: absolute; left: 50%; top: 24px; margin-left: -60px; width: 120px; height: 76px; display: none; place-items: center; pointer-events: none;
-  border-radius: var(--v-r-lg); background: var(--v-accent-red); border: 4px solid var(--v-red-line); box-shadow: var(--v-shadow-card); }
-#replayTag.show { display: grid; animation: blink 1s steps(2) infinite; }
-#replayTag svg { width: 56px; height: 56px; }
-@keyframes blink { 50% { opacity: .55; } }
 
 /* the iris opens from a dot to beyond the screen, then fades out: its end state is always invisible */
 
-@media (prefers-reduced-motion: reduce) { #holeBanner.show, #replayTag.show, #mulliganBtn.show { animation: none; }  }
 /* ---------- 11. SWING PAD: just the path your finger drew ---------- */
-#padBall, #padHead, #padFill, #padTicks, #padGhost, #swingPad .lane { display: none !important; }
-#padPath { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-#padPath .back { fill: none; stroke: var(--v-yellow-down); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
-#padPath .fwd { fill: none; stroke: var(--v-green-line); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
-#padPath .fwd.off { stroke: var(--v-red-line); }
-#padPath .start { fill: #fffdf7; stroke: var(--v-ink-soft); stroke-width: 4; }
-#padPath .line { stroke: var(--v-surface-down); stroke-width: 3; stroke-dasharray: 6 8; }
-#padPath .hint { fill: none; stroke: var(--v-surface-down); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-#padPath.old .back, #padPath.old .fwd { opacity: .55; }
+
 /* ---------- 12. UPDATE: a newer build is waiting ---------- */
-#updateBtn { left: 660px; top: 24px; display: none; background: var(--v-accent-green); border-color: var(--v-green-line); box-shadow: 0 6px 0 var(--v-green-down); }
-#updateBtn.show { display: grid; animation: pulse 1.2s ease-in-out infinite; }
+
 @keyframes pulse { 50% { transform: scale(1.08); } }
-@media (prefers-reduced-motion: reduce) { #updateBtn.show { animation: none; } }
+
 /* ---------- 13. POLISH: one HUD grid, settings, calm map, phase-aware controls ---------- */
 #soundBtn { position: absolute; left: 40px; top: 40px; right: auto; }
 #setBtn { right: 24px; top: 24px; }
@@ -434,16 +373,7 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 #handR.on, #handL.on { background: var(--v-accent-yellow); border-color: var(--v-yellow-line); box-shadow: 0 6px 0 var(--v-yellow-down); }
 #holePath .lock { right: -10px; top: -10px; bottom: auto; width: 34px; height: 34px; }
 #holePath .node.locked .n { color: var(--v-ink-soft); }
-#shotPanel { left: 50%; transform: translateX(-50%); height: 84px; gap: 16px; padding: 4px 22px; }
-#shotPanel svg { width: 220px; height: 60px; }
-#mulliganBtn { left: 452px; }
-#updateBtn { left: 556px; }
-#replayTag { margin-left: -60px; }
-#hole[data-phase="done"] :is(#guideBtn, #swingPad, #aimL, #aimR, #viewBtn, #readBtn, #shotPanel, #mulliganBtn, #updateBtn),
-#hole[data-phase="replay"] :is(#swingPad, #aimL, #aimR, #viewBtn, #readBtn, #shotPanel, #mulliganBtn, #updateBtn),
-#hole[data-phase="sunk"] :is(#aimL, #aimR, #viewBtn, #readBtn, #mulliganBtn),
-#hole[data-phase="auto"] :is(#aimL, #aimR, #viewBtn, #readBtn, #mulliganBtn) { visibility: hidden; }
-#hole[data-intro="1"] :is(#guideBtn, #swingPad, #aimL, #aimR, #viewBtn, #readBtn, #shotPanel, #mulliganBtn) { visibility: hidden; }
+
 @media (prefers-reduced-motion: reduce) { #setPanel { animation: none; } }
 /* ---------- 14. TITLE, RETRY ---------- */
 #title { background: linear-gradient(to bottom, rgba(47, 36, 26, .0) 55%, rgba(47, 36, 26, .45)); }
@@ -457,12 +387,6 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 @media (prefers-reduced-motion: reduce) { #titleGo { animation: none; } }
 /* ---------- 15. EXTRAS: tokens, modes, night, lost balls, goals, daily, share ---------- */
 
-#hudMode { right: 200px; top: 30px; display: none; gap: 6px; padding: 0 18px 0 12px; }
-#hudMode.show { display: flex; }
-#hudMode .ic svg { width: 46px; height: 46px; display: block; }
-#hudMode.friend { background: #f6d4ec; border-color: #d38bbf; }
-#lostPop { left: 50%; top: 120px; translate: -50% 0; display: none; pointer-events: none; font-size: 40px; }
-#lostPop.show { display: flex; animation: popIn .4s cubic-bezier(.3, 1.6, .5, 1) both; }
 #holeDone { top: 110px; height: 470px; }
 #holeDone .score { top: 136px; }
 #doneObj { position: absolute; left: 0; right: 0; top: 262px; display: flex; justify-content: center; gap: 22px; }
@@ -480,7 +404,7 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 #map.night #holePath .node .best { color: #e8e2ff; }
 
 #map.practice #holePath .node:not(.locked) { border-color: var(--v-red-line); }
-@media (prefers-reduced-motion: reduce) { #lostPop.show, #doneObj .obj.new { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #doneObj .obj.new { animation: none; } }
 /* ---------- 16. COURSES, TRACKER, BADGES ---------- */
 
 #trophyBtn { left: 712px; top: 124px; }
@@ -675,8 +599,7 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 
 #holeDone, #cardPanel, #setPanel, #profileRow .pcard:not(.empty) { background-color: #2c3039; background-image: var(--metal); border-color: var(--v-surface-line); color: #fff; }
 
-#aimL path, #aimR path { stroke: #d9dee6; }
-#homeBtn path, #doneMap path, #partyMap path { fill: #c9a476; }
+#doneMap path, #partyMap path { fill: #c9a476; }
 #doneRetry path { stroke: #d9dee6; } #doneRetry path:last-child { fill: none; }
 /* yellow faces keep dark ink */
 #worldNodes .cnode.done, #handR.on, #handL.on { color: var(--v-ink-dark); }
@@ -741,10 +664,7 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 #cardRow .sc.hd { background: #2c3039; color: var(--v-ink-soft); }
 #cardRow .sc.sub { background: #30343d; }
 /* in play: hole and par share one plate beside home; the mulligan sits by the strokes; the top middle stays clear */
-#hudHole { left: 124px; width: 150px; border-radius: var(--v-r-lg) 0 0 var(--v-r-lg); border-right-width: 2px; }
-#hudPar { left: 272px; width: 150px; border-radius: 0 var(--v-r-lg) var(--v-r-lg) 0; border-left-width: 2px; }
-#mulliganBtn { left: auto; right: 190px; top: 24px; }
-#updateBtn { left: auto; right: 294px; }
+
 /* the hole done: one plate in a row, stars over score against par, then the goals */
 #holeDone { left: 290px; top: 150px; width: 620px; height: 230px; }
 #holeDone .stars { top: 22px; left: 36px; right: auto; width: 230px; gap: 8px; }
@@ -765,7 +685,7 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 #holeDone .star.next { fill: var(--v-surface); stroke: var(--v-accent-yellow); stroke-width: 3; stroke-dasharray: 5 4; stroke-linejoin: round; }
 #holeDone .star.next text { display: block; }
 /* the way on, in one row under the plate, as in the app: home, again, and next the big one. The HUD's own home steps aside */
-#hole[data-phase="done"] #homeBtn { visibility: hidden; }
+
 #doneMap { left: 100px; top: 288px; bottom: auto; } #doneRetry { left: 212px; top: 288px; bottom: auto; }
 #doneNext { left: 324px; right: auto; top: 264px; bottom: auto; width: 184px; height: 112px; border-radius: var(--v-r-lg); }
 #doneNext svg { width: 48%; height: 70%; }
@@ -773,15 +693,10 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 #doneBadge { left: -40px !important; top: -30px !important; right: auto !important; bottom: auto !important; rotate: -8deg; }
 @media (prefers-reduced-motion: reduce) { #metalLogo, #metalLogo .front .putt, #titleGo { animation: none; } }
 #holeDone, #cardPanel, #setPanel, #profileRow .pcard:not(.empty) { background-size: auto; }
-#swingPad { background: rgba(28, 31, 38, .9); }
-#padPath .hint, #padPath .line { stroke: var(--v-ink-soft); }
-#pinTag { background: rgba(0, 0, 0, .62); border-color: rgba(107, 114, 126, .9); color: #fff; }
+
 /* its pointer, down to the flag, or up when the flag stands above the frame */
-#pinTag::after { content: ''; position: absolute; left: 50%; top: calc(100% + 1px); margin-left: calc(var(--px, 0px) - 10px); border: 10px solid transparent; border-top: 12px solid var(--v-ink); border-bottom-width: 0; }
-#pinTag.over { translate: -50% 0; }
-#pinTag.over::after { top: -13px; border: 10px solid transparent; border-bottom: 12px solid var(--v-ink); border-top-width: 0; }
+
 /* the top of the HUD reads over snow, sand and sky */
-#hole::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 170px; background: linear-gradient(rgba(0, 0, 0, .42), rgba(0, 0, 0, 0)); pointer-events: none; }
 
 /* ---- NEW ---- */
 /* ---------- 1. SHELL ---------- */
@@ -852,6 +767,70 @@ button:focus-visible { outline: 3px solid var(--brass-300); outline-offset: 3px;
 .mk.a { background: var(--brass-face); border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--brass-600); color: var(--green-900); }
 
 #soundBtn .cross, #soundBtn.off .wave { display: none; } #soundBtn.off .cross { display: block; }
+
+/* ---------- 3. THE HOLE: smoke plates over the course (4.7), and its introduction (4.8) ---------- */
+#hole::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 170px; background: linear-gradient(rgba(0, 0, 0, .34), transparent); pointer-events: none; }
+#homeBtn, #hudBug, #mulliganBtn, #hudMode, #partyChip, .cap, #swingPad { -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); }
+.lowfx :is(#homeBtn, #hudBug, #mulliganBtn, #hudMode, #partyChip, .cap, #swingPad) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.vr { flex: none; width: 1px; height: 44px; background: var(--smoke-line); }
+#homeBtn { left: 24px; top: 24px; }
+#hudBug, .cap, #swingPad, #shotPanel, #pinTag, .pill, #holeBanner { position: absolute; background: var(--smoke); box-shadow: inset 0 1px 0 var(--smoke-top), inset 0 0 0 1px var(--smoke-line), var(--e2); }
+#hudBug { left: 124px; top: 24px; width: 262px; height: 88px; display: flex; align-items: center; border-radius: var(--r-lg); overflow: hidden; }
+#hudBug .hc { width: 92px; height: 88px; border-radius: 0; } #hudBug .hc i { font-size: 24px; } .hc i .ic { width: 18px; height: 18px; }
+#hudStrokes { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 9px; }
+#hudStrokes .n { display: flex; align-items: center; gap: 12px; font-size: 44px; } #hudStrokes .n .ic { width: 32px; height: 32px; color: var(--brass-300); }
+#hudPips { display: flex; gap: 6px; height: 10px; } #hudPips i { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(230, 204, 140, .75); }
+#hudPips i.on { background: var(--brass-300); box-shadow: none; } #hudPips.over i { background: var(--claret-300); box-shadow: none; }
+.roll { animation: roll var(--t-state) var(--ease-out) both; }
+@keyframes roll { from { transform: translateY(10px); opacity: 0; } }
+#mulliganBtn { left: 398px; top: 24px; display: none; } #mulliganBtn.show { display: grid; }
+#hudMode, #partyChip { right: 24px; top: 24px; display: none; } #hudMode.show, #partyChip.show { display: flex; }
+#hudMode .g { color: var(--brass-300); } #hudModeN:empty { display: none; }
+#partyChip { padding: 0 20px; gap: 14px; } #partyChipBall { display: flex; }
+#partyChipOrder { display: flex; align-items: center; gap: 14px; }
+#partyChipOrder .up { box-shadow: 0 0 0 2.5px #0B110E, 0 0 0 5px var(--brass-300); }
+/* joined buttons: one plate, a hairline between */
+.cap { display: flex; border-radius: var(--r-lg); }
+.cap .btn { --sh: 0 0 #0000; position: relative; background: none; }
+.cap .btn.on { background: var(--brass-face); color: var(--green-900); }
+#hudLeft { left: 24px; bottom: 124px; flex-direction: column; gap: 1px; } #hudAim { left: 24px; bottom: 24px; gap: 1px; }
+#guideBtn { display: none; } #guideBtn.show { display: grid; }
+#guideBtn.show + .btn::before, #readBtn + .btn::before { content: ''; position: absolute; left: 14px; right: 14px; top: -1px; height: 1px; background: var(--smoke-line); }
+#aimR::before { content: ''; position: absolute; left: -1px; top: 14px; bottom: 14px; width: 1px; background: var(--smoke-line); }
+/* the swing pad: the picture sits 4 px inside, where the finger's path is drawn to scale */
+#swingPad { right: 24px; top: 316px; width: 120px; height: 360px; border-radius: 30px; touch-action: none; overflow: hidden; }
+#padPath { position: absolute; left: 4px; top: 4px; width: 112px; height: 352px; pointer-events: none; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#padPath .line { stroke: var(--brass-300); stroke-width: 2.5; stroke-dasharray: 7 8; }
+#padPath .hint { stroke: var(--ivory-200); stroke-width: 5; }
+#padPath .start { fill: url(#gIv); stroke: rgba(94, 70, 32, .6); stroke-width: 1; }
+#padPath .back { stroke: var(--ivory-50); stroke-width: 8; stroke-opacity: .95; } #padPath .fwd { stroke: var(--brass-300); stroke-width: 8; } #padPath .fwd.off { stroke: var(--claret-300); }
+#padPath.old :is(.back, .fwd) { opacity: .6; }
+#hole.lefty #swingPad { right: auto; left: 24px; } #hole.lefty .cap { left: auto; right: 24px; }
+#shotPanel { left: 50%; translate: -50% 0; bottom: 24px; height: 84px; padding: 0 26px; display: none; align-items: center; gap: 24px; border-radius: var(--r-lg); font-size: 44px; pointer-events: none; }
+#shotPanel.show { display: flex; } #shotPanel svg { width: 220px; height: 44px; }
+#shotPanel .lane { fill: rgba(251, 248, 239, .14); stroke: rgba(230, 204, 140, .5); } #shotPanel .sweet { fill: rgba(159, 215, 176, .65); } #shotPanel path { stroke: var(--ivory-50); stroke-width: 2; }
+#shotMark { stroke: var(--green-900); stroke-width: 3; }
+.rise { display: flex; align-items: center; gap: 4px; color: var(--rise); } .rise.down { color: var(--fall); } .rise.down .ic { transform: scaleY(-1); } .rise.flat { display: none; }
+#pinTag { translate: -50% calc(-100% - 14px); height: 52px; padding: 0 20px; display: none; align-items: center; gap: 10px; border-radius: 26px; font-size: 26px; white-space: nowrap; pointer-events: none; z-index: 1; }
+#pinTag.show { display: flex; } #pinTag .ic { width: 26px; height: 26px; } #pinTag > .ic { color: var(--brass-300); } #pinTag .rise { font-size: 24px; } #pinTag .rise .ic { width: 22px; height: 22px; } #pinTag .vr { height: 26px; margin-right: 6px; }
+#pinTag::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: calc(var(--px, 0px) - 10px); border: 10px solid transparent; border-top-color: rgba(11, 17, 14, .86); border-bottom-width: 0; }
+#pinTag.over { translate: -50% 0; } #pinTag.over::after { top: -10px; border: 10px solid transparent; border-bottom-color: rgba(11, 17, 14, .86); border-top-width: 0; }
+.pill { left: 50%; top: 124px; translate: -50% 0; height: 64px; padding: 0 24px 0 18px; display: none; align-items: center; gap: 12px; border-radius: var(--r-pill); font-size: 32px; pointer-events: none; }
+#lostPop.show, #replayTag.show { display: flex; } #replayTag .ic { color: var(--brass-300); } #lostPop.show { animation: rise24 var(--t-card) var(--ease-out) both; }
+#updateBtn { left: 556px; top: 124px; display: none; } #updateBtn.show { display: grid; }
+@keyframes rise24 { from { transform: translateY(24px); opacity: 0; } }
+#holeBanner { left: 210px; top: 496px; width: 780px; height: 148px; padding: 0 26px 0 18px; display: flex; align-items: center; gap: 28px; border-top: 3px solid var(--brass-400); border-radius: 0 0 var(--r-xl) var(--r-xl);
+  font-size: 40px; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity var(--t-state), visibility var(--t-state); }
+#holeBanner.show { visibility: visible; opacity: 1; transition: none; animation: rise24 var(--t-card) var(--ease-out) both; }
+#holeBanner .hc { width: 104px; height: 112px; font-size: 54px; } #holeBanner .hc i { font-size: 33px; } #holeBanner .hc .ic { width: 24px; height: 24px; }
+#holeBannerMap svg { display: block; width: 118px; height: 118px; } #holeBanner .vr { height: 84px; }
+#holeBanner .far { display: flex; align-items: center; gap: 12px; } #holeBanner .far .ic { color: var(--brass-300); } #holeBanner .rise { font-size: 34px; gap: 6px; } #holeBanner .rise .ic { width: 28px; height: 28px; }
+#holeBannerCourse { margin-left: auto; display: flex; align-items: center; gap: 16px; font-size: 44px; font-weight: 700; }
+/* the controls stand aside while the hole introduces itself, and once the ball is home */
+#hole[data-phase="done"] :is(#homeBtn, #hudBug, #hudMode, #partyChip, #hudLeft, #hudLeft *, #hudAim, #hudAim *, #swingPad, #shotPanel, #mulliganBtn, #updateBtn),
+#hole[data-phase="replay"] :is(#hudLeft, #hudLeft *, #hudAim, #hudAim *, #swingPad, #shotPanel, #mulliganBtn, #updateBtn),
+#hole:is([data-phase="sunk"], [data-phase="auto"]) :is(#hudLeft, #hudLeft *, #hudAim, #hudAim *, #mulliganBtn),
+#hole[data-intro="1"] :is(#hudLeft, #hudLeft *, #hudAim, #hudAim *, #swingPad, #shotPanel, #mulliganBtn) { visibility: hidden; }
 
 /* ---------- 9. STILL: with reduced motion everything lands at once, and nothing loops ---------- */
 @media (prefers-reduced-motion: reduce) {
@@ -939,27 +918,32 @@ button:focus-visible { outline: 3px solid var(--brass-300); outline-offset: 3px;
   </section>
   <section class="scene" id="hole">
     <button class="btn" id="homeBtn" aria-label="map"><svg class="ic" aria-hidden="true"><use href="#g-home"/></svg></button>
-    <div class="chip" id="hudHole" aria-label="hole"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#fffdf7" stroke="#e6d2ab" stroke-width="4"/><circle cx="32" cy="32" r="6" fill="#e6d2ab"/></svg><span id="hudHoleN">1</span></div>
-    <div class="chip" id="hudPar" aria-label="par"><svg viewBox="0 0 64 64"><path d="M20 56 V8" stroke="#8a7360" stroke-width="5" stroke-linecap="round"/><path d="M22 9 L50 18 L22 27 Z" fill="#ef7d6d"/><ellipse cx="32" cy="56" rx="18" ry="5" fill="#5a4634"/></svg><span id="hudParN">2</span></div>
-    <div class="chip" id="hudStrokes" aria-label="strokes"><svg viewBox="0 0 64 64"><path d="M44 6 L24 48" stroke="#8a7360" stroke-width="6" stroke-linecap="round"/><rect x="10" y="44" width="24" height="12" rx="5" fill="#6fc0df"/></svg><span id="hudStrokesN">0</span></div>
-    <button class="btn" id="guideBtn" aria-label="show me the line"><svg class="ic" aria-hidden="true"><use href="#g-guide"/></svg></button>
-    <button class="btn" id="readBtn" aria-label="read the slope"><svg class="ic" aria-hidden="true"><use href="#g-slope"/></svg></button>
-    <button class="btn" id="mulliganBtn" aria-label="take the last putt back"><svg class="ic" aria-hidden="true"><use href="#g-rew"/></svg><span class="badge" id="mulliganN">5</span></button>
-<div class="chip" id="hudMode" aria-label="mode"><span class="ic"></span><span id="hudModeN"></span></div>
-    <div class="chip" id="lostPop" aria-label="lost ball found"><svg class="gold" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="url(#gGold)" stroke="#7E6029"/><g fill="#7E5A1C" fill-opacity=".5"><circle cx="12" cy="11" r="1.5"/><circle cx="18" cy="10" r="1.5"/><circle cx="22.5" cy="14.5" r="1.4"/><circle cx="15" cy="16" r="1.5"/><circle cx="20.5" cy="20" r="1.5"/><circle cx="9.5" cy="17" r="1.4"/><circle cx="13.5" cy="22" r="1.5"/></g></svg><span>+1</span></div>
-    <div id="holeBanner" aria-label="hole and par"><span id="holeBannerMap"></span><span id="holeBannerN">1</span><span class="par"><svg viewBox="0 0 64 64"><path d="M20 56 V8" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M22 9 L50 18 L22 27 Z" fill="#ef7d6d"/></svg><span id="holeBannerPar">3</span></span></div>
-    <div id="replayTag" aria-label="replay"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="14" fill="#fff"/><circle cx="32" cy="32" r="24" fill="none" stroke="#fff" stroke-width="5"/></svg></div>
-    <button class="btn" id="updateBtn" aria-label="update"><svg class="ic" aria-hidden="true"><use href="#g-retry"/></svg></button>
-    <div class="live" id="swingPad" aria-label="swing"><svg id="padPath" viewBox="0 0 112 352" aria-hidden="true"><line class="line" id="padLine" x1="0" x2="112" y1="-50" y2="-50"/><path class="hint" id="padHint" d="M56 110 V240 M44 228 L56 240 L68 228 M56 240 V110 M44 122 L56 110 L68 122"/><polyline class="back" id="padBack" points=""/><polyline class="fwd" id="padFwd" points=""/><circle class="start" id="padStart" r="8" cx="-50" cy="-50"/></svg><div class="lane"></div><div id="padTicks"><i style="top:80px"></i><i style="top:160px"></i><i style="top:240px"></i><i style="top:320px"></i></div><div id="padFill"></div><div id="padGhost"></div><div id="padBall"></div><div id="padHead"></div></div>
-    <button class="btn" id="aimL" aria-label="aim left"><svg class="ic" aria-hidden="true"><use href="#g-back"/></svg></button>
-    <button class="btn" id="aimR" aria-label="aim right"><svg class="ic" aria-hidden="true"><use href="#g-fwd"/></svg></button>
-    <button class="btn" id="viewBtn" aria-label="overview"><svg class="ic" aria-hidden="true"><use href="#g-eye"/></svg></button>
-    <div id="shotPanel" aria-label="last shot">
-      <svg viewBox="0 0 220 60" aria-label="start line"><rect x="8" y="22" width="204" height="16" rx="8" fill="#f6e9d2" stroke="#e6d2ab" stroke-width="3"/><rect x="98" y="22" width="24" height="16" fill="#cdeac6"/><path d="M110 8 V52" stroke="#8a7360" stroke-width="3" stroke-linecap="round"/><circle id="shotMark" cx="110" cy="30" r="12" fill="#74c465" stroke="#fff" stroke-width="4"/></svg>
-      <span id="shotPower">0</span>
+    <div id="hudBug">
+      <span class="hc"><b id="hudHole" aria-label="hole"><span id="hudHoleN">1</span></b><i id="hudPar" aria-label="par"><svg class="ic" aria-hidden="true"><use href="#g-flag"/></svg><span id="hudParN">2</span></i></span>
+      <span id="hudStrokes" aria-label="strokes"><span class="n"><svg class="ic" aria-hidden="true"><use href="#g-putter"/></svg><span id="hudStrokesN">0</span></span><span id="hudPips" aria-hidden="true"></span></span>
     </div>
-    <div id="pinTag" aria-label="distance to the cup"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="22" width="52" height="20" rx="4" fill="#ffd66e" stroke="#a8804e" stroke-width="4"/><path d="M16 22 V32 M26 22 V28 M36 22 V32 M46 22 V28" stroke="#a8804e" stroke-width="3"/></svg><span id="pinTagD">0</span><svg class="ar" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 10 L50 34 H38 V54 H26 V34 H14 Z" fill="#74c465"/></svg><span id="pinTagR"></span></div>
-    <div class="chip" id="partyChip" aria-label="player"><span id="partyChipBall"></span></div>
+    <button class="btn" id="mulliganBtn" aria-label="take the last putt back"><svg class="ic" aria-hidden="true"><use href="#g-rew"/></svg><span class="badge" id="mulliganN">5</span></button>
+    <div class="chip" id="hudMode" aria-label="mode"><span class="g"></span><span id="hudModeN"></span></div>
+    <div class="chip" id="partyChip" aria-label="player"><span id="partyChipBall"></span><i class="vr"></i><span id="partyChipOrder" aria-hidden="true"></span></div>
+    <div class="cap" id="hudLeft">
+      <button class="btn" id="guideBtn" aria-label="show me the line"><svg class="ic" aria-hidden="true"><use href="#g-guide"/></svg></button>
+      <button class="btn" id="readBtn" aria-label="read the slope"><svg class="ic" aria-hidden="true"><use href="#g-slope"/></svg></button>
+      <button class="btn" id="viewBtn" aria-label="overview"><svg class="ic" aria-hidden="true"><use href="#g-eye"/></svg></button>
+    </div>
+    <div class="cap" id="hudAim">
+      <button class="btn" id="aimL" aria-label="aim left"><svg class="ic" aria-hidden="true"><use href="#g-back"/></svg></button>
+      <button class="btn" id="aimR" aria-label="aim right"><svg class="ic" aria-hidden="true"><use href="#g-fwd"/></svg></button>
+    </div>
+    <div class="live" id="swingPad" aria-label="swing"><svg id="padPath" viewBox="0 0 112 352" aria-hidden="true"><line class="line" id="padLine" x1="14" x2="98" y1="-50" y2="-50"/><g class="hint" id="padHint"><path class="line" d="M14 92H98"/><path d="M56 122V264M44 250l12 14 12-14"/><circle class="start" cx="56" cy="92" r="15"/></g><polyline class="back" id="padBack" points=""/><polyline class="fwd" id="padFwd" points=""/><circle class="start" id="padStart" r="11" cx="-50" cy="-50"/></svg><div id="padBall" hidden></div><div id="padHead" hidden></div></div>
+    <div id="shotPanel" aria-label="last shot">
+      <svg viewBox="0 0 220 44" aria-label="start line"><rect class="lane" x="8" y="16" width="204" height="12" rx="6"/><rect class="sweet" x="98" y="16" width="24" height="12"/><path d="M110 6v32"/><circle id="shotMark" cx="110" cy="22" r="10"/></svg>
+      <i class="vr"></i><span id="shotPower">0</span>
+    </div>
+    <div id="pinTag" aria-label="distance to the cup"><svg class="ic" aria-hidden="true"><use href="#g-ruler"/></svg><span id="pinTagD">0</span><span class="rise"><i class="vr"></i><svg class="ic" aria-hidden="true"><use href="#g-up"/></svg><span id="pinTagR"></span></span></div>
+    <div id="holeBanner" aria-label="hole and par"><span class="hc"><b id="holeBannerN">1</b><i><svg class="ic" aria-hidden="true"><use href="#g-flag"/></svg><span id="holeBannerPar">3</span></i></span><span id="holeBannerMap"></span><i class="vr"></i><span class="far"><svg class="ic" aria-hidden="true"><use href="#g-ruler"/></svg><span id="holeBannerFar"></span></span><span class="rise" id="holeBannerRise"><svg class="ic" aria-hidden="true"><use href="#g-up"/></svg><span></span></span><span id="holeBannerCourse"></span></div>
+    <div class="pill" id="lostPop" aria-label="lost ball found"><svg class="gold" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="url(#gGold)" stroke="#7E6029"/><g fill="#7E5A1C" fill-opacity=".5"><circle cx="12" cy="11" r="1.5"/><circle cx="18" cy="10" r="1.5"/><circle cx="22.5" cy="14.5" r="1.4"/><circle cx="15" cy="16" r="1.5"/><circle cx="20.5" cy="20" r="1.5"/><circle cx="9.5" cy="17" r="1.4"/><circle cx="13.5" cy="22" r="1.5"/></g></svg><span>+1</span></div>
+    <div class="pill" id="replayTag" aria-label="replay"><svg class="ic" aria-hidden="true"><use href="#g-rew"/></svg><svg class="ic" aria-hidden="true"><use href="#g-play"/></svg></div>
+    <button class="btn go" id="updateBtn" aria-label="update"><svg class="ic" aria-hidden="true"><use href="#g-up"/></svg></button>
     <button class="live" id="partyPass" aria-label="next player"><span id="partyPassPlate"><span id="partyPassRow"></span><span id="partyPassGo"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 12 L52 32 L22 52 Z" fill="#fff"/></svg></span></span></button>
     <div class="live" id="partyDone" aria-label="players' scores">
       <div id="partyRows"></div>

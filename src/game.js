@@ -2378,7 +2378,7 @@ function drawShot(st) {
   shotPanel.classList.add('show');
   const k = clamp(-st.turn / 6, -1, 1);
   shotMark.setAttribute('cx', (110 + k * 92).toFixed(1));
-  shotMark.setAttribute('fill', Math.abs(st.turn) < 0.75 ? '#74c465' : Math.abs(st.turn) < 2.5 ? '#ffd66e' : '#ef7d6d');
+  shotMark.setAttribute('fill', Math.abs(st.turn) < 0.75 ? '#9FD7B0' : Math.abs(st.turn) < 2.5 ? '#E6CC8C' : '#F29086');
   shotPower.textContent = Math.round(st.power * 100);
 }
 
@@ -2405,12 +2405,20 @@ function startHole(key, opts = {}) {
   snapCamera();
   return true;
 }
+/* centimetres up or down to the cup, in the colour of the change; under two is flat */
+function setRise(el, rise) {
+  el.classList.toggle('flat', Math.abs(rise) < 2); el.classList.toggle('down', rise <= -2);
+  el.querySelector('span').textContent = Math.abs(rise) >= 2 ? Math.abs(rise) : '';
+}
 function goHole(key, opts) {
   sfx('tap'); wipe(); startHole(key, opts); sfx('jingle', (Number(key.split('-')[0])));
   /* the hole introduces itself: a sweep from over the cup back to the tee, with its number and par */
   if (!reducedMotion()) { play.intro = { t: 0, dur: 2.4 }; snapCamera(); }
-  holeBannerN.textContent = key.split('-')[1]; holeBannerPar.textContent = play.hole.par;
-  holeBannerMap.innerHTML = holeMapSvg(play.hole, play.aim);
+  const h = play.hole, c = Number(key.split('-')[0]), rise = Math.round((groundH(h, ...h.cup) - groundH(h, ...h.tee)) * 100);
+  holeBannerN.textContent = key.split('-')[1]; holeBannerPar.textContent = h.par;
+  holeBannerMap.innerHTML = holeMapSvg(h, play.aim, DARK);
+  holeBannerFar.textContent = Math.hypot(h.cup[0] - h.tee[0], h.cup[1] - h.tee[1]).toFixed(1); setRise(holeBannerRise, rise);
+  holeBannerCourse.innerHTML = medal(isExtra(c) ? c : worldOf(c), 64) + (isExtra(c) ? '' : coursesOf(worldOf(c)).indexOf(c) + 1);
   holeBanner.classList.remove('show'); void holeBanner.offsetWidth; holeBanner.classList.add('show');
   /* with no intro flight (reduced motion) the banner still steps aside after a moment */
   clearTimeout(holeBanner._t); if (!play.intro) holeBanner._t = setTimeout(() => holeBanner.classList.remove('show'), 1600);
@@ -2691,9 +2699,17 @@ function endReplay() {
   play.phase = 'sunk'; play.fx.sunkT = 1.31;
   finishHole();
 }
+/* a value that changes rolls in from below */
+function setNum(el, v) {
+  if (el.textContent === String(v)) return;
+  el.textContent = v; el.classList.remove('roll'); void el.offsetWidth; el.classList.add('roll');
+}
 function updateHud() {
   const [, n] = play.key.split('-');
-  hudHoleN.textContent = n; hudParN.textContent = play.hole.par; hudStrokesN.textContent = Math.min(play.round.strokes, capOf(play.hole));
+  const par = play.hole.par, strokes = Math.min(play.round.strokes, capOf(play.hole));
+  hudHoleN.textContent = n; hudParN.textContent = par; setNum(hudStrokesN, strokes);
+  /* a pip per stroke of par, filling as you play; past par they all turn */
+  hudPips.innerHTML = Array.from({ length: par }, (_, i) => `<i${i < strokes ? ' class="on"' : ''}></i>`).join(''); hudPips.classList.toggle('over', strokes > par);
 }
 /* leaving a hole: a ball already in the cup (or rolling itself in at the stroke cap) keeps its result,
    written now (before any profile can change, and with no fanfare over the next scene); a ball still
@@ -2736,9 +2752,17 @@ function finishHole(quiet = false) {
   holeDone.classList.add('show');
   if (!quiet) for (let i = 0; i < stars; i++) setTimeout(() => sfx('star', i), 250 + i * 150);
 }
+/* blurred glass costs fill rate: under 50 frames a second for two seconds on a hole, it goes solid for the session */
+let fxT = 0, fxN = 0;
+function watchFrames(ms) {
+  if (currentScene !== 'hole' || ms > 250) { fxT = fxN = 0; return; }
+  fxT += ms; fxN++;
+  if (fxT >= 2000) { if (fxN < 100) stage.classList.add('lowfx'); fxT = fxN = 0; }
+}
 /* one animation frame: dt is clamped so a backgrounded tab never jumps */
 function stepFrame(now) {
   const dt = lastNow ? Math.min(0.1, Math.max(0, (now - lastNow) / 1000)) : 0;
+  watchFrames(now - lastNow);
   lastNow = now;
   if (!loopPaused) advance(dt);
   /* a menu's backdrop covers the whole stage: the 3D hole behind it is not drawn */
@@ -2776,14 +2800,14 @@ function stepGhost() {
   const end = stepBall(play.hole, g.b, g.t); g.t += SIM_DT; g.b.hits.length = 0;
   if (end) { g.live = false; g.wait = 0.6; if (end === 'sunk') g.done = true; if (end === 'oob') g.b = newBall(play.hole, ...(g.from || [g.b.x, g.b.z])); else if (end === 'stop') { const [x, z] = restSpot(play.hole, g.b.x, g.b.z); g.b = newBall(play.hole, x, z); } }
 }
-/* show me: in practice, a green ghost plays the hole's proven line (its par, by the solver) from the tee */
+/* show me: in practice, a brass ghost plays the hole's proven line (its par, by the solver) from the tee */
 const canGuide = () => play.practice && !party.on && play.phase === 'aim' && !!play.hole && Array.isArray(play.hole.sol) && play.hole.sol.length > 0;
 function updateGuide() { guideBtn.classList.toggle('show', canGuide()); }
 function showGuide() {
   if (!canGuide()) return false;
   const h = play.hole;
   play.ghost = { log: h.sol, k: 0, b: newBall(h, h.tee[0], h.tee[1]), live: false, t: 0, auto: true, wait: 0 };
-  ghostMesh.material.color.set(0x9df2a0);
+  ghostMesh.material.color.set(0xe6cc8c);
   ghostPutt(0); sfx('tubeOut');
   return true;
 }
@@ -2866,14 +2890,14 @@ function updatePinTag() {
      straight above it, so it is there whenever you aim (the aim camera keeps the ball low in frame) */
   const h = play.hole, b = play.ball, cy = groundH(h, h.cup[0], h.cup[1]), v = new THREE.Vector3(h.cup[0], cy + 0.12, h.cup[1]).project(camera);
   if (v.z > 1 || Math.abs(v.x) > 0.95 || v.y < -0.9) { pinTag.classList.remove('show'); return; }
-  const fx = v.x, fy = (1 - v.y) / 2 * 700, over = fy < 175;
+  const fx = v.x, fy = (1 - v.y) / 2 * 700, over = fy < 190;
   v.x = clamp(v.x, -0.78, 0.6);
   const d = Math.hypot(h.cup[0] - b.x, h.cup[1] - b.z), rise = Math.round((cy - b.y) * 100), key = d.toFixed(1) + '/' + rise;
   if (key !== pinTagKey) {
     pinTagKey = key; pinTagD.textContent = d.toFixed(1);
-    pinTagR.textContent = Math.abs(rise) >= 2 ? Math.abs(rise) : ''; pinTag.classList.toggle('up', rise >= 2); pinTag.classList.toggle('down', rise <= -2);
+    setRise(pinTagR.parentElement, rise);
   }
-  pinTag.style.left = ((v.x + 1) / 2 * 1200) + 'px'; pinTag.style.top = (over ? Math.max(131, fy + 14) : fy) + 'px';
+  pinTag.style.left = ((v.x + 1) / 2 * 1200) + 'px'; pinTag.style.top = (over ? Math.max(134, fy + 16) : fy) + 'px';
   /* its pointer leans to the flag's side; a flag too high for the tag to stand over has it hanging below, pointing up */
   pinTag.style.setProperty('--px', clamp((fx - v.x) * 600, -30, 30) + 'px'); pinTag.classList.toggle('over', over);
   pinTag.classList.add('show');
@@ -2954,7 +2978,8 @@ function partyDress() {
   /* a plain ball under the player's colour, so a shop skin (or its glow) never hides whose ball it is */
   if (!party.plain) { dressBall(ballMesh.material, SHOP_ITEMS[STARTER.ball]); party.plain = true; }
   ballMesh.material.color.set(p === 0 ? '#ffffff' : PARTY_BALLS[p]);
-  partyChipBall.innerHTML = partyBall(p, 44); partyChip.classList.add('show');
+  partyChipBall.innerHTML = partyBall(p, 52); partyChip.classList.add('show');
+  partyChipOrder.innerHTML = party.order.map(q => partyBall(q, 28).replace('pball', q === p ? 'pball up' : 'pball')).join('');
   play.ghost = null; play.lost = null; if (lostMesh) lostMesh.visible = false;
 }
 /* the hole is finished for this player: next player, or the hole's scoreboard */
@@ -3016,17 +3041,13 @@ const PHYS_VERSION = 3;
 const addCoins = n => { progress.coins = Math.min(COIN_MAX, (progress.coins || 0) + n); return n; };
 
 /* the mode chip: practice (a target), the daily hole (a calendar), a friend's putt (their score) */
-const MODE_ICONS = {
-  practice: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#fffdf7" stroke="#ef7d6d" stroke-width="6"/><circle cx="32" cy="32" r="15" fill="none" stroke="#ef7d6d" stroke-width="6"/><circle cx="32" cy="32" r="5" fill="#ef7d6d"/></svg>',
-  daily: '<svg viewBox="0 0 64 64"><rect x="8" y="12" width="48" height="44" rx="8" fill="#fffdf7" stroke="#a8804e" stroke-width="5"/><path d="M8 24 H56" stroke="#ef7d6d" stroke-width="10"/><path d="M20 6 V16 M44 6 V16" stroke="#a8804e" stroke-width="5" stroke-linecap="round"/></svg>',
-  friend: '<svg viewBox="0 0 64 64"><path d="M12 56 V28 A20 20 0 0 1 52 28 V56 L45 50 L38 56 L32 50 L26 56 L19 50 Z" fill="#fffdf7" stroke="#d38bbf" stroke-width="4" stroke-linejoin="round"/><circle cx="25" cy="30" r="4" fill="#4a3826"/><circle cx="39" cy="30" r="4" fill="#4a3826"/></svg>',
-};
+const MODE_ICONS = { practice: 'target', daily: 'cal', friend: 'user' };
 function updateMode() {
   const m = party.on ? '' : play.practice ? 'practice' : play.daily ? 'daily' : play.friend ? 'friend' : '';
   hudMode.className = 'chip' + (m ? ' show ' + m : '');
   if (!m) return;
-  hudMode.querySelector('.ic').innerHTML = MODE_ICONS[m];
-  hudModeN.textContent = m === 'friend' ? (friendScore(play.hole, play.friend) || '') : m === 'daily' && progress.daily && progress.daily.d === play.daily ? progress.daily.best : '';
+  hudMode.querySelector('.g').innerHTML = I(MODE_ICONS[m]);
+  hudModeN.textContent = m === 'friend' ? (friendScore(play.hole, play.friend) || '') : m === 'daily' ? liveStreak() || '' : '';
 }
 
 /* lost balls: one gold ball per hole, resting somewhere off the obvious line. Its spot is where
@@ -3119,14 +3140,19 @@ function finishDaily(score) {
   progress.mulligans++;
   return addCoins(25);
 }
+/* the streak still alive: played today, or yesterday with today to come */
+function liveStreak() {
+  const d = progress.daily, y = new Date(); y.setDate(y.getDate() - 1);
+  return d && (d.d === dayStr() || d.d === dayStr(y)) ? d.streak : 0;
+}
 function renderDaily() {
-  const ds = dayStr(), d = progress.daily, y = new Date(); y.setDate(y.getDate() - 1);
+  const ds = dayStr(), d = progress.daily;
   const key = dailyKey(ds), [c, n] = key.split('-').map(Number), w = worldOf(c);
   dailyWorld.innerHTML = c === CLASSIC ? CLASSIC_SVG : c === BONUS ? BONUS_SVG : lookOf(w).icon || ''; dailyHole.textContent = n;
   dailyPips.innerHTML = isExtra(c) ? '' : '<i></i>'.repeat(coursesOf(w).indexOf(c) + 1);
   dailyBtn.classList.toggle('done', !!d && d.d === ds);
-  const live = d && (d.d === ds || d.d === dayStr(y));
-  dailyStreakN.textContent = live ? d.streak : '';
+  const live = liveStreak();
+  dailyStreakN.textContent = live || '';
   dailyStreak.classList.toggle('show', !!live);
 }
 

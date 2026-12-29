@@ -83,6 +83,30 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   });
   const hudText = await page.evaluate(() => { mulliganBtn.classList.add('show'); hudMode.classList.add('show'); shotPanel.classList.add('show'); partyChip.classList.add('show'); partyChipBall.innerHTML = partyBall(3, 44); }).then(smallText);
   check('no HUD numeral is under 20 stage px', hudText.length === 0, hudText.join());
+  /* everything the HUD can show at once: 88 stage px targets, nothing over anything, the pad on the player's side, the top bar fixed */
+  const plates = await page.evaluate(() => {
+    const box = e => { const r = e.getBoundingClientRect(), s = stage.getBoundingClientRect(); return [r.left - s.left, r.top - s.top, r.width, r.height].map(v => Math.round(v / stageScale)); };
+    const out = { small: [], over: [] };
+    guideBtn.classList.add('show'); holeBanner.classList.remove('show');
+    for (const hand of ['R', 'L']) for (const right of [hudMode, partyChip]) {
+      setHand(hand); hudMode.classList.toggle('show', right === hudMode); partyChip.classList.toggle('show', right === partyChip);
+      const list = [homeBtn, hudBug, mulliganBtn, right, hudLeft, hudAim, swingPad, shotPanel];
+      const b = list.map(box); b.forEach((x, i) => b.forEach((y, j) => { if (j > i && x[0] < y[0] + y[2] && y[0] < x[0] + x[2] && x[1] < y[1] + y[3] && y[1] < x[1] + x[3]) out.over.push(hand + ':' + list[i].id + '/' + list[j].id); }));
+      for (const t of [homeBtn, mulliganBtn, guideBtn, readBtn, viewBtn, aimL, aimR]) if (Math.min(...box(t).slice(2)) < 88) out.small.push(t.id);
+      out[hand] = { bug: box(hudBug), pad: box(swingPad), left: box(hudLeft), aim: box(hudAim) };
+    }
+    setHand('R'); guideBtn.classList.remove('show');
+    return out;
+  });
+  check('HUD: 88 px targets, nothing overlaps in either hand', plates.small.length === 0 && plates.over.length === 0, JSON.stringify(plates));
+  check('HUD: the pad keeps its size and changes sides with the hand; the top bar stays', plates.R.pad.join() === '1056,316,120,360' && plates.L.pad.join() === '24,316,120,360' && plates.R.bug.join() === '124,24,262,88' && plates.L.bug.join() === plates.R.bug.join() && plates.R.aim[0] === 24 && plates.L.aim[0] === 999, JSON.stringify(plates));
+  const pips = await page.evaluate(() => { const was = play.round.strokes, par = play.hole.par, at = n => { play.round.strokes = n; updateHud(); return [hudPips.children.length, hudPips.querySelectorAll('.on').length, hudPips.classList.contains('over')].join('/'); };
+    const out = [at(0), at(1), at(par), at(par + 1)]; play.round.strokes = was; updateHud(); return { out, want: [`${par}/0/false`, `${par}/1/false`, `${par}/${par}/false`, `${par}/${par}/true`] }; });
+  check('a pip per stroke of par fills as you play, and all turn past it', pips.out.join() === pips.want.join(), JSON.stringify(pips));
+  const intro = await page.evaluate(() => { goHole(play.key); const s = stage.getBoundingClientRect(), r = holeBanner.getBoundingClientRect(), h = play.hole;
+    const out = { top: (r.top - s.top) / stageScale, shown: getComputedStyle(holeBanner).visibility, far: holeBannerFar.textContent, want: Math.hypot(h.cup[0] - h.tee[0], h.cup[1] - h.tee[1]).toFixed(1), dark: holeBannerMap.innerHTML.includes(DARK.felt), medal: !!holeBannerCourse.querySelector('.medal'), pad: getComputedStyle(swingPad).visibility };
+    skipIntro(); return out; });
+  check('the hole introduces itself in a lower third: number, par, layout, distance, course', intro.shown === 'visible' && intro.top > 470 && intro.far === intro.want && intro.dark && intro.medal, JSON.stringify(intro));
   await page.evaluate(() => { for (const e of [mulliganBtn, hudMode, shotPanel, partyChip]) e.classList.remove('show'); loopPaused = false; });
   await tap(page, 'homeBtn');
   check('home goes back to the map', await page.evaluate(() => currentScene === 'map'));
