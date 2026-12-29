@@ -1,5 +1,5 @@
 // Home (docs/design/glass/1-home.jpg): the hole you would carry on with fills the screen, its number stands large
-// over one bar of glass, and the bar's lime end plays it. Boxes from ClubLayout.home.
+// over one bar of glass, and the bar's accent end plays it. Boxes from ClubLayout.home.
 import SwiftUI
 import PuttXCore
 
@@ -50,8 +50,8 @@ private struct HomePicture: View {
             Club.ink
             if let img = UIImage(named: "home-\(course)") { Color.clear.overlay { Image(uiImage: img).resizable().scaledToFill().breathing(1.03, 12) }.clipped() }
             let ink = Color(hex: "#090A0C")
-            LinearGradient(stops: [.init(color: ink.opacity(0.5), location: 0), .init(color: .clear, location: 0.42)], startPoint: .leading, endPoint: .trailing)
-            LinearGradient(stops: [.init(color: .clear, location: 0.6), .init(color: ink.opacity(0.35), location: 1)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(stops: [.init(color: ink.opacity(0.62), location: 0), .init(color: ink.opacity(0.52), location: 0.2), .init(color: ink.opacity(0), location: 0.5)], startPoint: .leading, endPoint: .trailing)
+            LinearGradient(stops: [.init(color: ink.opacity(0), location: 0.6), .init(color: ink.opacity(0.35), location: 1)], startPoint: .top, endPoint: .bottom)
         }
         .ignoresSafeArea().accessibilityHidden(true)
     }
@@ -61,19 +61,19 @@ private struct HomePicture: View {
 private struct Wordmark: View {
     @Environment(\.stage) private var st
     var body: some View {
-        HStack(spacing: 0) { Fig("PUTT", 63).foregroundStyle(.white); Fig("X", 63).foregroundStyle(Club.lime) }
+        HStack(spacing: 0) { Fig("PUTT", 63).foregroundStyle(.white); Fig("X", 63).foregroundStyle(Club.accent) }
             .frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .ignore).tag("metalLogo", "PuttX")
     }
 }
 
-/// the hole of the day: the date, and under it the last seven days while a streak lives. Lime once today's is played
+/// the hole of the day: the date, and under it the last seven days while a streak lives. Coloured once today's is played
 private struct DailyButton: View {
     @Environment(AppModel.self) private var app
     @Environment(\.stage) private var st
     var body: some View {
         let d = app.dailyToday, done = d.best != nil, live = d.streak ?? 0
         BarButton(id: "dailyBtn", label: "hole of the day" + (done ? ", done" : "") + (live > 0 ? ", \(live) days in a row" : ""), action: { app.playDaily() }) {
-            Ic(.cal, 39).foregroundStyle(done ? Club.lime : .white)
+            Ic(.cal, 39).foregroundStyle(done ? Club.earned : .white)
             Fig(Calendar.current.component(.day, from: .now), 44)
         }
         .overlay(alignment: .bottom) {

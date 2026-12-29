@@ -22,7 +22,7 @@ struct NextFace: View {
     let face: Face
     var body: some View {
         switch face {
-        case .hole(let h): HoleMap(h, 80, .lime); Fig(Catalog.number(of: h.key), 77); PlayMark(41)
+        case .hole(let h): HoleMap(h, 80, .accent); Fig(Catalog.number(of: h.key), 77); PlayMark(41)
         case .glyph(let g): Ic(g, 56); PlayMark(41)
         }
     }
@@ -40,7 +40,9 @@ struct DoneCard: View {
         let next: NextFace.Face = play.daily != nil ? .glyph(.map) : app.catalog.nextKey(play.hole.key).flatMap(app.catalog.hole).map { .hole($0) } ?? .glyph(.card)
         ZStack(alignment: .topLeading) {
             let ink = Color(hex: "#090A0C")
-            LinearGradient(stops: [.init(color: ink.opacity(0.62), location: 0), .init(color: ink.opacity(0.12), location: 0.56), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing).ignoresSafeArea().allowsHitTesting(false)
+            LinearGradient(stops: [.init(color: ink.opacity(0.62), location: 0), .init(color: ink.opacity(0.12), location: 0.56), .init(color: ink.opacity(0), location: 1)], startPoint: .leading, endPoint: .trailing).ignoresSafeArea().allowsHitTesting(false)
+            // and more in the corner: the hole's line is small, and may stand on snow
+            RadialGradient(stops: [.init(color: ink.opacity(0.5), location: 0), .init(color: ink.opacity(0.42), location: 0.5), .init(color: ink.opacity(0), location: 1)], center: .topLeading, startRadius: 0, endRadius: st.s(620)).ignoresSafeArea().allowsHitTesting(false)
             Group {
                 HoleLine(hole: play.hole).at(box.hole, st)
                 HStack(alignment: .bottom, spacing: st.s(30)) {
@@ -82,7 +84,7 @@ struct DoneCard: View {
     }
 }
 
-/// the hole's three challenges: under par, no walls, the gold ball. Lime once met, stamped on the first time
+/// the hole's three challenges: under par, no walls, the gold ball. Coloured once met, stamped on the first time
 private struct GoalsRow: View {
     @Environment(\.stage) private var st
     let all: Int, fresh: Int
@@ -91,7 +93,7 @@ private struct GoalsRow: View {
             HStack(spacing: st.s(30)) {
                 ForEach(0..<3, id: \.self) { i in
                     let on = all & (1 << i) != 0
-                    Ic([.under, .nowall, .ballg][i], 44).foregroundStyle(on ? Club.lime : Club.faint).modifier(StampIn(on: on && fresh & (1 << i) != 0, delay: 0.7))
+                    Ic([.under, .nowall, .ballg][i], 44).foregroundStyle(on ? Club.earned : Club.faint).modifier(StampIn(on: on && fresh & (1 << i) != 0, delay: 0.7))
                         .accessibilityElement(children: .ignore).accessibilityLabel(["under par", "no walls", "lost ball"][i] + (on ? ", done" : ""))
                 }
             }
@@ -134,8 +136,8 @@ private struct PartyPass: View {
             ForEach(Array(party.order.enumerated()), id: \.element) { i, p in
                 let r = CGRect(x: strip.minX + CGFloat(i) * w, y: strip.minY, width: w, height: strip.height)
                 HStack(spacing: st.s(16)) {
-                    PartyBall(p: p, size: 48).padding(st.s(6)).overlay { if i == party.turn { Circle().strokeBorder(Club.lime, lineWidth: st.s(4)) } }
-                    if i < party.turn { ScoreCell(score: sc[p] ?? 0, par: hole.par, size: 56, numeral: 46) } else if i == party.turn { Ic(.putter, 38).foregroundStyle(Club.lime) }
+                    PartyBall(p: p, size: 48).padding(st.s(6)).overlay { if i == party.turn { Circle().strokeBorder(Club.accent, lineWidth: st.s(4)) } }
+                    if i < party.turn { ScoreCell(score: sc[p] ?? 0, par: hole.par, size: 56, numeral: 46) } else if i == party.turn { Ic(.putter, 38).foregroundStyle(Club.accent) }
                 }
                 .foregroundStyle(.white).opacity(i > party.turn ? 0.5 : 1).at(r, st)
                 if i > 0 { Hair(length: strip.height - 50).position(st.pt(r.minX, r.midY)) }
@@ -167,7 +169,7 @@ private struct PartyBoard: View {
                     HStack(spacing: st.s(18)) {
                         VStack(spacing: st.s(tall ? 14 : 10)) { PartyBall(p: p, size: tall ? 56 : 48); Fig(party.total(p), 33, even: true).opacity(0.62) }
                         ScoreCell(score: scores[p] ?? 0, par: hole.par, size: tall ? 100 : 88, numeral: tall ? 84 : 74)
-                        if won { Ic(.tee, 38).foregroundStyle(Club.lime).accessibilityIdentifier("crown") }
+                        if won { Ic(.tee, 38).foregroundStyle(Club.earned).accessibilityIdentifier("crown") }
                     }
                     .foregroundStyle(.white).at(r, st)
                     .accessibilityElement(children: .ignore).accessibilityLabel("player \(p + 1), \(scores[p] ?? 0), total \(party.total(p))" + (won ? ", best" : ""))

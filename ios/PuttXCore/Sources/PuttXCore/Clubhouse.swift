@@ -13,7 +13,7 @@ public enum ScoreText {
     }
 }
 
-/// under par is a lime slanted chip, over par a slanted outline, par stands plain, and a hole in one is lime itself
+/// under par is a slanted chip in the earned colour, over par a slanted outline, par stands plain, and a hole in one is always a chip
 public enum ScoreMark: Sendable, Equatable {
     case par, under, over, ace
     public init(score: Int, par: Int) { self = score == 1 ? .ace : score < par ? .under : score > par ? .over : .par }

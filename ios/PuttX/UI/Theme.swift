@@ -1,5 +1,5 @@
 // The look (docs/design/glass/spec.md): the course fills the screen, one bar of glass floats at its foot, every
-// number is a heavy slanted figure, and one lime accent says "do this", "chosen", "under par" or "earned". `Club`
+// number is a heavy slanted figure, and one colour says "do this", "chosen", "under par" or "earned". `Club`
 // holds the tokens; below it are the glass, the figures and the buttons.
 import SwiftUI
 import CoreText
@@ -14,7 +14,10 @@ extension Color {
 }
 
 enum Club {
-    static let ink = Color(hex: "#0D0E10"), lime = Color(hex: "#D4FF3A")
+    static let ink = Color(hex: "#0D0E10")
+    /// the one colour, by what it says. `accent`: the main action, and what is chosen or current. `earned`: stars, under
+    /// par, progress. Each has the ink that is read on it. Nothing else names a colour for either
+    static let accent = Color(hex: "#D4FF3A"), onAccent = ink, earned = Color(hex: "#D4FF3A"), onEarned = ink
     /// quiet text, "of" totals, and what is only there (never for something you must read)
     static let quiet = Color.white.opacity(0.62), of = Color.white.opacity(0.55), faint = Color.white.opacity(0.38)
     static let hair = Color.white.opacity(0.2)
@@ -106,9 +109,9 @@ extension View {
     func glass(_ st: StageMetrics, radius: CGFloat = Club.rBar, live: Bool = false, cell: Bool = false) -> some View {
         background(GlassPane(shape: RoundedRectangle(cornerRadius: st.s(radius), style: .continuous), live: live, cell: cell))
     }
-    /// chosen or current: a 3 pt lime ring
+    /// chosen or current: a 3 pt ring in the accent
     @ViewBuilder func ringed(_ on: Bool, _ st: StageMetrics, radius: CGFloat = Club.rCard) -> some View {
-        if on { overlay(RoundedRectangle(cornerRadius: st.s(radius + 4), style: .continuous).strokeBorder(Club.lime, lineWidth: st.s(4)).padding(-st.s(4)).allowsHitTesting(false)) } else { self }
+        if on { overlay(RoundedRectangle(cornerRadius: st.s(radius + 4), style: .continuous).strokeBorder(Club.accent, lineWidth: st.s(4)).padding(-st.s(4)).allowsHitTesting(false)) } else { self }
     }
 }
 
@@ -128,7 +131,7 @@ struct Slant: Shape {
         }
     }
 }
-/// the lime end of a bar: round where the bar ends, cut at the slant where it meets the glass
+/// the accent end of a bar: round where the bar ends, cut at the slant where it meets the glass
 struct BarEnd: Shape {
     let radius: CGFloat
     /// at the bar's left (home), not its right
@@ -151,10 +154,10 @@ struct BarEnd: Shape {
 }
 
 // MARK: buttons
-/// how a button looks and answers: a square of glass, a plate of lime (the way on, or a thing switched on), or
+/// how a button looks and answers: a square of glass, a plate of the accent (the way on, or a thing switched on), or
 /// nothing of its own (a segment of a bar, a picture)
 struct ClubButtonStyle: ButtonStyle {
-    enum Kind { case glass, lime, clear }
+    enum Kind { case glass, accent, clear }
     var kind: Kind = .glass
     var radius: CGFloat = Club.rBar
     var live = false
@@ -175,7 +178,7 @@ struct ClubButtonStyle: ButtonStyle {
             Group {
                 switch style.kind {
                 case .glass: label.foregroundStyle(.white).glass(st, radius: style.radius, live: style.live)
-                case .lime: label.foregroundStyle(Club.ink).background(shape.fill(Club.lime))
+                case .accent: label.foregroundStyle(Club.onAccent).background(shape.fill(Club.accent))
                 case .clear: label.background { if down && style.glow { Color.white.opacity(0.10) } }
                 }
             }

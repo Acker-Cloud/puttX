@@ -30,8 +30,8 @@ struct MapView: View {
                 GlassBar(bar: box.bar, id: "teeBtn", label: "play hole \(Catalog.number(of: tee.key))", action: { play(tee, many: many) }) {
                     Snug {
                         if many { PartyBalls(n: app.progress.players, size: 46) }
-                        else if app.practice { Ic(.target, 42).foregroundStyle(Club.lime) }
-                        else { HStack(spacing: st.s(16)) { Ic(.putter, 36); Fig(spent, 52); if diff != 0 && !done.isEmpty { Fig(ScoreText.relative(diff), 36).foregroundStyle(diff < 0 ? Club.lime : Club.quiet) } } }
+                        else if app.practice { Ic(.target, 42).foregroundStyle(Club.accent) }
+                        else { HStack(spacing: st.s(16)) { Ic(.putter, 36); Fig(spent, 52); if diff != 0 && !done.isEmpty { Fig(ScoreText.relative(diff), 36).foregroundStyle(diff < 0 ? Club.earned : Club.quiet) } } }
                     }
                     .foregroundStyle(.white).padding(.horizontal, st.s(16)).at(segs[0], st)
                     .accessibilityElement(children: .ignore).tag("mapSum", many ? "\(app.progress.players) players" : app.practice ? "practice" : "\(spent) strokes, \(diff == 0 ? "even" : ScoreText.relative(diff))")
@@ -47,7 +47,7 @@ struct MapView: View {
     private func badge(_ holes: [Hole], many: Bool) -> some View {
         let stars = app.progress.stars(course: course, catalog: app.catalog), lost = holes.filter { app.progress.lost[$0.key] != nil }.count
         return HStack(spacing: st.s(18)) {
-            HStack(spacing: st.s(14)) { CourseMark(c: course, size: 52); if app.progress.neon { Ic(.moon, 32).foregroundStyle(Club.lime) } }.accessibilityElement(children: .ignore).tag("mapBadge", "course \(app.catalog.badge(course))")
+            HStack(spacing: st.s(14)) { CourseMark(c: course, size: 52); if app.progress.neon { Ic(.moon, 32).foregroundStyle(Club.accent) } }.accessibilityElement(children: .ignore).tag("mapBadge", "course \(app.catalog.badge(course))")
             if !many {
                 Hair(length: 44)
                 StarCount(n: stars, of: holes.count * 3, size: 47).accessibilityElement(children: .ignore).tag("mapStars", "\(stars) of \(holes.count * 3) stars")
@@ -64,20 +64,20 @@ struct MapView: View {
         return Button { if open { play(h, many: many) } } label: {
             ZStack(alignment: .top) {
                 HStack(alignment: .center) { Fig(i + 1, 37); Spacer(minLength: 0); ParMark(h.par, 26).opacity(0.72) }.padding(.horizontal, st.s(13)).padding(.top, st.s(13))
-                HoleMap(h, lay, next ? .lime : .glass).padding(.top, st.s(40 + (r.height - 40 - foot - lay) / 2))
+                HoleMap(h, lay, next ? .accent : .glass).padding(.top, st.s(40 + (r.height - 40 - foot - lay) / 2))
                 HStack(spacing: st.s(8)) {
                     if !open { Ic(.lock, 26) } else if let rec {
-                        Fig(rec.best, 38).foregroundStyle(rec.best < h.par ? Club.lime : .white)
+                        Fig(rec.best, 38).foregroundStyle(rec.best < h.par ? Club.earned : .white)
                         HStack(spacing: st.s(1)) { ForEach(0..<3) { Star(16, $0 < rec.stars ? .white : .white.opacity(0.28)) } }
                     } else if next { PlayMark(33) }
                 }
                 .frame(height: st.s(33)).padding(.bottom, st.s(13)).frame(maxHeight: .infinity, alignment: .bottom)
             }
-            .foregroundStyle(next ? Club.ink : .white).opacity(open ? 1 : 0.5)
+            .foregroundStyle(next ? Club.onAccent : .white).opacity(open ? 1 : 0.5)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
                 let shape = RoundedRectangle(cornerRadius: st.s(Club.rCell), style: .continuous)
-                if next { shape.fill(Club.lime) } else { shape.fill(Club.ink.opacity(open ? 0.5 : 0.25)); shape.strokeBorder(.white.opacity(open ? 0.10 : 0.05), lineWidth: 1) }
+                if next { shape.fill(Club.accent) } else { shape.fill(Club.ink.opacity(open ? 0.5 : 0.25)); shape.strokeBorder(.white.opacity(open ? 0.10 : 0.05), lineWidth: 1) }
             }
         }
         .buttonStyle(CellPress(locked: !open))

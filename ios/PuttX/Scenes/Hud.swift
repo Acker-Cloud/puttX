@@ -4,16 +4,16 @@
 import SwiftUI
 import PuttXCore
 
-/// the hole and par, then the strokes, the one lime figure in play
+/// the hole and par, then the strokes, the one accent figure in play
 struct HudBug: View {
     @Environment(\.stage) private var st
     let play: HolePlay
     var body: some View {
         let n = Catalog.number(of: play.hole.key), par = play.hole.par, strokes = min(play.round.strokes, Scoring.cap(play.hole))
         HStack(spacing: st.s(20)) {
-            HStack(spacing: st.s(20)) { Fig(n, 63); ParMark(par, 38).opacity(0.72) }.accessibilityElement(children: .ignore).accessibilityLabel("hole \(n), par \(par)")
+            HStack(spacing: st.s(20)) { Fig(n, 63); ParMark(par, 38).opacity(0.8) }.accessibilityElement(children: .ignore).accessibilityLabel("hole \(n), par \(par)")
             Hair(length: 44)
-            HStack(spacing: st.s(12)) { Ic(.putter, 35); Rolling("\(strokes)", 55).foregroundStyle(Club.lime) }
+            HStack(spacing: st.s(12)) { Ic(.putter, 35); Rolling("\(strokes)", 55).foregroundStyle(Club.accent) }
                 .accessibilityElement(children: .ignore).tag("hudStrokes", "\(play.round.strokes) strokes")
         }
         .foregroundStyle(.white).fixedSize().padding(.horizontal, st.s(27)).frame(maxHeight: .infinity).glass(st, live: true)
@@ -40,7 +40,7 @@ struct PartyChip: View {
             PartyBall(p: party.player, size: 54)
             Hair(length: 44)
             ForEach(party.order, id: \.self) { p in
-                PartyBall(p: p, size: 28).padding(st.s(5)).overlay { if p == party.player { Circle().strokeBorder(Club.lime, lineWidth: st.s(3)) } }
+                PartyBall(p: p, size: 28).padding(st.s(5)).overlay { if p == party.player { Circle().strokeBorder(Club.accent, lineWidth: st.s(3)) } }
             }
         }
         .padding(.horizontal, st.s(18)).frame(height: st.s(88)).glass(st, live: true)
@@ -78,7 +78,7 @@ struct PinTag: View {
 struct Rise: View {
     @Environment(\.stage) private var st
     let cm: Int, size: CGFloat
-    var body: some View { HStack(spacing: st.s(5)) { Ic(.up, size * 0.76).rotationEffect(.degrees(cm < 0 ? 180 : 0)); Fig(abs(cm), size) }.foregroundStyle(Club.lime).fixedSize() }
+    var body: some View { HStack(spacing: st.s(5)) { Ic(.up, size * 0.76).rotationEffect(.degrees(cm < 0 ? 180 : 0)); Fig(abs(cm), size) }.foregroundStyle(Club.accent).fixedSize() }
 }
 
 /// the distance tag over the cup. The 3D view moves it every frame the camera turns, so it reads the
@@ -104,7 +104,7 @@ struct PinLayer: View {
 }
 
 /// the last shot (src/game.js drawShot): where the ball started against the aim (the marker drifts the way
-/// the ball did; the lime stretch is dead on), and the power
+/// the ball did; the coloured stretch is dead on), and the power
 struct ShotPanel: View {
     @Environment(\.stage) private var st
     let stroke: Stroke, width: CGFloat
@@ -114,10 +114,10 @@ struct ShotPanel: View {
             Canvas { ctx, size in
                 let s = size.width / 220
                 ctx.fill(Path(roundedRect: CGRect(x: 8 * s, y: 18 * s, width: 204 * s, height: 8 * s), cornerRadius: 4 * s), with: .color(.white.opacity(0.24)))
-                ctx.fill(Path(CGRect(x: 98 * s, y: 18 * s, width: 24 * s, height: 8 * s)), with: .color(Club.lime))
+                ctx.fill(Path(CGRect(x: 98 * s, y: 18 * s, width: 24 * s, height: 8 * s)), with: .color(Club.earned))
                 ctx.stroke(Path { $0.move(to: CGPoint(x: 112 * s, y: 8 * s)); $0.addLine(to: CGPoint(x: 108 * s, y: 36 * s)) }, with: .color(.white), lineWidth: 2 * s)
                 let c = Path(ellipseIn: CGRect(x: (110 + k * 92 - 10) * s, y: 12 * s, width: 20 * s, height: 20 * s))
-                ctx.fill(c, with: .color(t < 0.75 ? Club.lime : .white)); ctx.stroke(c, with: .color(Club.ink), lineWidth: 3 * s)
+                ctx.fill(c, with: .color(t < 0.75 ? Club.earned : .white)); ctx.stroke(c, with: .color(Club.ink), lineWidth: 3 * s)
             }
             .frame(width: st.s(width - 170), height: st.s((width - 170) / 5))
             Hair(length: 44)

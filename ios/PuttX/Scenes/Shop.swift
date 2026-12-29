@@ -109,7 +109,7 @@ struct ShopView: View {
         } else if tab == .mull, let pk = shop.packs.first(where: { $0.id == current }) {
             let now = app.progress.mulligans
             Snug {
-                HStack(spacing: st.s(24)) { Amount(.token, now, 55); Ic(.fwd, 33).foregroundStyle(Club.quiet); HStack(spacing: st.s(15)) { Money(.token, 43); Fig(min(9999, now + pk.n), 55).foregroundStyle(Club.lime) } }
+                HStack(spacing: st.s(24)) { Amount(.token, now, 55); Ic(.fwd, 33).foregroundStyle(Club.quiet); HStack(spacing: st.s(15)) { Money(.token, 43); Fig(min(9999, now + pk.n), 55).foregroundStyle(Club.earned) } }
             }
         } else if tab == .gold { GoldStats(market: market) }
     }
@@ -121,7 +121,7 @@ struct ShopView: View {
         let price = tab == .mull ? shop.packs.first { $0.id == id }?.price ?? 0 : shop.price(id) ?? 0
         let poor = !own && app.progress.coins < price
         return Button { act(id, price: price) } label: { ShopFace(own: tab != .mull && own, worn: tab != .mull && eq, poor: poor, money: .coin, price: price) }
-            .buttonStyle(ClubButtonStyle(kind: own || eq || poor ? .glass : .lime))
+            .buttonStyle(ClubButtonStyle(kind: own || eq || poor ? .glass : .accent))
             .modifier(Shake(n: poor ? shake : 0))
             .tag("shopAction", tab == .mull ? "buy for \(price)" : eq ? "equipped" : own ? "equip" : "buy for \(price)")
     }
@@ -154,7 +154,7 @@ struct ShopView: View {
             let own = app.progress.owned.contains(id), eq = app.progress.equipped.values.contains(id), price = shop.price(id) ?? 0
             Button { tap(id); Haptics.select() } label: {
                 ShopCard(height: box.card(rows: 2), selected: selected) { ShopPicture(id: id) } foot: {
-                    if own { CheckMark(34).foregroundStyle(eq ? Club.lime : .white) } else { Money(.coin, 25); Fig(price, 35) }
+                    if own { CheckMark(34).foregroundStyle(eq ? Club.accent : .white) } else { Money(.coin, 25); Fig(price, 35) }
                 }
             }
             .buttonStyle(CardPress())
@@ -221,7 +221,7 @@ private struct ShopRoom: View {
         .ignoresSafeArea().accessibilityHidden(true)
     }
 }
-/// one of a putter's three bars: five slanted ticks. What it gives over yours is lime, what it gives up an outline
+/// one of a putter's three bars: five slanted ticks. What it gives over yours is filled, what it gives up an outline
 private struct ForgiveBar: View {
     @Environment(\.stage) private var st
     let level: Int, was: Int
@@ -229,19 +229,19 @@ private struct ForgiveBar: View {
         HStack(spacing: st.s(6)) {
             ForEach(1...5, id: \.self) { n in
                 let on = n <= level
-                Slant(round: st.s(1)).fill(on ? Club.lime : .white.opacity(0.24)).overlay { if !on && n <= was { Slant(round: st.s(1)).stroke(.white, lineWidth: 1.5) } }
+                Slant(round: st.s(1)).fill(on ? Club.earned : .white.opacity(0.24)).overlay { if !on && n <= was { Slant(round: st.s(1)).stroke(.white, lineWidth: 1.5) } }
             }
         }
         .frame(height: st.s(12))
     }
 }
-/// what the big button says: a price (and a lock when it is out of reach), or a tick, lime on the one in use
+/// what the big button says: a price (and a lock when it is out of reach), or a tick, in the accent on the one in use
 struct ShopFace: View {
     @Environment(\.stage) private var st
     let own: Bool, worn: Bool, poor: Bool, money: Money.Kind, price: Int
     var body: some View {
         HStack(spacing: st.s(18)) {
-            if own { CheckMark(50).foregroundStyle(worn ? Club.lime : .white) }
+            if own { CheckMark(50).foregroundStyle(worn ? Club.accent : .white) }
             else { Money(money, 37); Fig(price, 60); if poor { Ic(.lock, 34) } }
         }
     }
@@ -340,7 +340,7 @@ struct ShopPreview: UIViewRepresentable {
                 let cup = ModelEntity(mesh: .generateCylinder(height: 0.014, radius: 0.016), materials: [wood]); cup.position.y = -0.007
                 let peg = ModelEntity(mesh: .generateCylinder(height: 0.07, radius: 0.0045), materials: [wood]); peg.position.y = -0.049
                 model.addChild(cup); model.addChild(peg)
-                cam.look(at: [0, 0.03, 0], from: [0, 0.12, 0.36], relativeTo: nil)
+                cam.look(at: [0, 0.012, 0], from: [0, 0.07, 0.2], relativeTo: nil)
             }
             let still = UIAccessibility.isReduceMotionEnabled
             sub = v.scene.subscribe(to: SceneEvents.Update.self) { [weak self] e in

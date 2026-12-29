@@ -65,7 +65,7 @@ struct CardView: View {
         let totals = (0..<party.n).map(party.total), ranks = Standings.ranks(totals), order = Standings.order(totals), par = holes.reduce(0) { $0 + $1.par }, lead = order.filter { ranks[$0] == 1 }
         return ZStack(alignment: .topLeading) {
             HStack(spacing: st.s(24)) {
-                if party.winner != nil { Ic(.trophy, 72).foregroundStyle(Club.lime).accessibilityIdentifier("crown") }
+                if party.winner != nil { Ic(.trophy, 72).foregroundStyle(Club.earned).accessibilityIdentifier("crown") }
                 HStack(spacing: st.s(10)) { ForEach(lead, id: \.self) { PartyBall(p: $0, size: 80) } }
                 Fig(totals[lead[0]], 115)
                 Against(diff: totals[lead[0]] - par, size: 58)
@@ -84,7 +84,7 @@ struct CardView: View {
             // the same players, the same course, again
             GlassBar(bar: box.bar, id: "cardRetry", label: "play again, same players", action: { app.startParty(party.n, course: party.course) }) {
                 Snug {
-                    HStack(spacing: st.s(36)) { ForEach(order, id: \.self) { p in let d = totals[p] - par; HStack(spacing: st.s(12)) { PartyBall(p: p, size: 38); Fig(ScoreText.relative(d), 41).foregroundStyle(d < 0 ? Club.lime : .white) } } }
+                    HStack(spacing: st.s(36)) { ForEach(order, id: \.self) { p in let d = totals[p] - par; HStack(spacing: st.s(12)) { PartyBall(p: p, size: 38); Fig(ScoreText.relative(d), 41).foregroundStyle(d < 0 ? Club.earned : .white) } } }
                 }
                 .foregroundStyle(.white).padding(.horizontal, st.s(20)).at(segs[0], st).accessibilityHidden(true)
                 BarButton(id: "cardMap", label: "map", action: { app.endParty(); app.go(.map(party.course)) }) { Ic(.map, 38) }.at(segs[1], st)
@@ -141,7 +141,7 @@ private struct PartyRow: View {
             ForEach(holes, id: \.key) { h in
                 Group { if let s = party.scores[h.key]?[p] { ScoreCell(score: s, par: h.par, size: mark, numeral: mark * 0.79) } else { Color.clear } }.frame(width: st.s(box.cell))
             }
-            Fig(party.total(p), min(52, height * 0.72), even: true).foregroundStyle(first ? Club.lime : .white).frame(maxWidth: .infinity, maxHeight: .infinity).background(.white.opacity(0.08))
+            Fig(party.total(p), min(52, height * 0.72), even: true).foregroundStyle(first ? Club.earned : .white).frame(maxWidth: .infinity, maxHeight: .infinity).background(.white.opacity(0.08))
         }
         .foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: st.s(Club.rCell), style: .continuous)).glass(st, radius: Club.rCell, cell: true)
     }

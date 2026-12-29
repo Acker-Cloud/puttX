@@ -54,7 +54,7 @@ Also from the web, so the app never re-authors what the web already draws:
   spots, daily keys) and the shop (coins per finish, every putter's feel), held bit-exact by `swift test`.
 
 The UI is glass and broadcast (`docs/design/glass/spec.md`, with ten pictures): the course fills the screen, one bar
-of glass stands at its foot with a lime end, and every number is a heavy slanted figure. `ClubLayout` in PuttXCore
+of glass stands at its foot with a coloured end, and every number is a heavy slanted figure. `ClubLayout` in PuttXCore
 holds every screen's boxes, computed from the stage and its safe area and tested at iPhone and iPad sizes;
 `UI/Theme.swift` (`Club`) has the tokens, the glass and the buttons, `UI/ClubKit.swift` the parts (`GlassBar`, `Plate`,
 `Chip`, `Ticks`, `Still`, `RoomBackground`); `Ic` draws the web's glyph sprite, exported by `export-ios.cjs` to
@@ -63,6 +63,8 @@ holds every screen's boxes, computed from the stage and its safe area and tested
 - Figures are Barlow Condensed ExtraBold Italic (`Resources/Fonts`, OFL), cut down to digits, signs and `P U T X`:
   any other letter falls back to the system's face, so nothing else may be set in it. `Fig` draws one with a box as
   high as its capitals. The app logs `FIGURES BarlowCondensed-ExtraBoldItalic` at launch once the font has loaded.
+- The one colour is named by what it says, in `Club` only: `accent` (the main action, chosen) and `earned` (stars, under
+  par, progress), each with the ink read on it. A new colour is one line.
 - Glass blurs what is behind it only over the live course and home's picture. Menus stand on a room, a course's
   picture blurred once and kept, so their plates are plain ink. Under Reduce Transparency every plate is 88% ink.
 

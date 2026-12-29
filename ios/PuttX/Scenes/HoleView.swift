@@ -34,7 +34,8 @@ struct HoleView: View {
                             CourseView(play: play, renderer: app.renderer == .hand ? .hand : .exported)
                                 .frame(width: full.size.width + shift, height: full.size.height)
                                 .offset(x: lefty ? 0 : -shift)
-                            PinLayer(play: play, dx: lefty ? 0 : shift, inset: geo.safeAreaInsets, lefty: lefty)
+                            // the row that introduces the hole says how far it is, so the tag waits
+                            if app.party?.board != play.hole.key, play.intro == nil { PinLayer(play: play, dx: lefty ? 0 : shift, inset: geo.safeAreaInsets, lefty: lefty) }
                         }
                         .contentShape(Rectangle())
                         .gesture(aimDrag)
@@ -45,9 +46,9 @@ struct HoleView: View {
                 // hole introduces itself, under the done card and in the replay; the aim controls only
                 // while the ball is the player's to aim or watch. With Reduce Motion nothing flies, so all are live at once
                 let club = ClubLayout(st), box = club.hud(lefty: lefty, tools: play.canGuide ? 3 : 2)
-                let padUp = play.phase != .done && play.phase != .replay && play.intro == nil
+                let boarding = app.party?.board == play.hole.key, padUp = play.phase != .done && play.phase != .replay && play.intro == nil && !boarding
                 // solid while the ball is yours to aim, gone while it rolls: nothing half-faded over the course
-                let boarding = app.party?.board == play.hole.key, aimUp = play.phase == .aim && play.intro == nil && !boarding
+                let aimUp = play.phase == .aim && play.intro == nil && !boarding
                 // the swing pad on the player's side, the aim buttons and the overview on the other
                 if padUp { SwingPad(play: play, feel: app.feel).at(box.pad, st).transition(.opacity) }
                 if aimUp {
@@ -272,8 +273,8 @@ struct TopView {
 }
 
 /// The swing pad: touch anywhere on it, pull down for the backswing, push back up through where you
-/// touched. It shows only the path your finger drew: the touch (a ball on a lime line), the pull back (white)
-/// and the push through (lime, or white dots when the stroke was off). The last one stays, dimmer, until the next
+/// touched. It shows only the path your finger drew: the touch (a ball on an accent line), the pull back (white)
+/// and the push through (the earned colour, or white dots when the stroke was off). The last one stays, dimmer, until the next
 /// touch; before the first, an arrow showing the way back.
 struct SwingPad: View {
     @Environment(\.stage) private var st
@@ -288,7 +289,7 @@ struct SwingPad: View {
         let shape = RoundedRectangle(cornerRadius: st.s(Club.rBar), style: .continuous)
         Canvas { ctx, size in drawPath(ctx, size) }
             .glass(st, live: true)
-            .overlay { if !samples.isEmpty { shape.strokeBorder(Club.lime, lineWidth: st.s(2.5)) } }
+            .overlay { if !samples.isEmpty { shape.strokeBorder(Club.accent, lineWidth: st.s(2.5)) } }
             .contentShape(shape)
             .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .local)
                 .onChanged { v in touch(v) }
@@ -339,7 +340,7 @@ struct SwingPad: View {
     /// drawn at the web's size, from the pad's own top left (src/shell.html #padPath)
     private func drawPath(_ ctx: GraphicsContext, _ size: CGSize) {
         let k = st.scale
-        func line(_ y: CGFloat) { ctx.stroke(Path { $0.move(to: CGPoint(x: 22 * k, y: y)); $0.addLine(to: CGPoint(x: size.width - 22 * k, y: y)) }, with: .color(Club.lime), style: StrokeStyle(lineWidth: 4 * k, lineCap: .round)) }
+        func line(_ y: CGFloat) { ctx.stroke(Path { $0.move(to: CGPoint(x: 22 * k, y: y)); $0.addLine(to: CGPoint(x: size.width - 22 * k, y: y)) }, with: .color(Club.accent), style: StrokeStyle(lineWidth: 4 * k, lineCap: .round)) }
         func ball(_ c: CGPoint) {
             let r = 17 * k, disc = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
             ctx.fill(disc, with: .radialGradient(Gradient(stops: [.init(color: .white, location: 0), .init(color: Color(hex: "#E9E9EC"), location: 0.6), .init(color: Color(hex: "#B7B9C0"), location: 1)]), center: CGPoint(x: c.x - 0.3 * r, y: c.y - 0.4 * r), startRadius: 0, endRadius: 1.6 * r))
@@ -359,7 +360,7 @@ struct SwingPad: View {
         let deep = sm.indices.max { sm[$0].y < sm[$1].y } ?? 0, w = StrokeStyle(lineWidth: 8 * k, lineCap: .round, lineJoin: .round)
         ctx.stroke(Path { $0.addLines(sm[...deep].map(pt)) }, with: .color(.white.opacity(0.95 * old)), style: w)
         // an off stroke's push stays white and breaks up: the colour is not the only sign
-        if deep < sm.count - 1 { ctx.stroke(Path { $0.addLines(sm[deep...].map(pt)) }, with: .color(path.clean ? Club.lime.opacity(old) : .white.opacity(0.7 * old)), style: path.clean ? w : StrokeStyle(lineWidth: 6 * k, lineCap: .round, dash: [k, 13 * k])) }
+        if deep < sm.count - 1 { ctx.stroke(Path { $0.addLines(sm[deep...].map(pt)) }, with: .color(path.clean ? Club.earned.opacity(old) : .white.opacity(0.7 * old)), style: path.clean ? w : StrokeStyle(lineWidth: 6 * k, lineCap: .round, dash: [k, 13 * k])) }
         ball(pt(s0))
     }
 }

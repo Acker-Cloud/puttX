@@ -20,12 +20,12 @@ import Testing
         #expect(ScoreText.number(999_999) == "999,999")
         #expect(ScoreText.number(1_000_000) == "1,000,000")
     }
-    /// a lime chip under par, an outline over it, plain at par
+    /// a filled chip under par, an outline over it, plain at par
     @Test func marks() {
         #expect(ScoreMark(score: 3, par: 3) == .par)
         #expect(ScoreMark(score: 2, par: 3) == .under && ScoreMark(score: 2, par: 4) == .under && ScoreMark(score: 2, par: 5) == .under)
         #expect(ScoreMark(score: 4, par: 3) == .over && ScoreMark(score: 5, par: 3) == .over && ScoreMark(score: 9, par: 3) == .over)
-        // a hole in one is lime whatever the par
+        // a hole in one is a chip whatever the par
         for par in 1...5 { #expect(ScoreMark(score: 1, par: par) == .ace) }
     }
 }
@@ -71,7 +71,7 @@ import Testing
             #expect(abs(st.w * st.scale - s.width) < 0.01 && abs(st.h * st.scale - s.height) < 0.01)
         }
     }
-    /// a bar: its segments and its lime end side by side from one end to the other, every one a target
+    /// a bar: its segments and its main action side by side from one end to the other, every one a target
     private func check(_ name: String, _ size: CGSize, _ b: ClubBar, with others: [CGRect] = []) {
         check(name, size, b.segs + [b.go] + others)
         check(name + " bar", size, b.segs + [b.go], in: b.frame)

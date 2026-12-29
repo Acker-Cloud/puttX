@@ -14,7 +14,7 @@ struct GoldCard: View {
                 Color.clear.overlay(alignment: item.kind == "putter" ? .bottom : item.kind == "flag" || item.kind == "ace" ? .top : .center) { Image("shop-" + item.id).resizable().scaledToFill() }
                     .padding(.bottom, item.kind == "putter" ? st.s(34) : 0).saturation(o.locked ? 0.25 : 1).colorMultiply(Color(white: o.locked ? 0.5 : 1))
             } foot: {
-                if o.owned { CheckMark(34).foregroundStyle(o.worn ? Club.lime : .white) }
+                if o.owned { CheckMark(34).foregroundStyle(o.worn ? Club.accent : .white) }
                 else if o.locked, let f = o.feat { FeatGlyph(feat: f, size: 27); Fig(f.n, 33); Of(f.of, 24) }
                 else { Money(.gold, 27); Fig(o.price, 38) }
             }
@@ -35,7 +35,7 @@ struct GoldStats: View {
             HStack(spacing: 0) {
                 ForEach(Array(GoldSlot.all.enumerated()), id: \.element) { i, k in
                     if i > 0 { Spacer(minLength: 0) }
-                    Ic(GoldSlot.glyph(k), 38).foregroundStyle(k == market.item.kind ? Club.lime : Club.faint)
+                    Ic(GoldSlot.glyph(k), 38).foregroundStyle(k == market.item.kind ? Club.accent : Club.faint)
                 }
             }
             .accessibilityElement(children: .ignore).accessibilityLabel(GoldMarket.spoken[market.item.kind] ?? market.item.kind)
@@ -53,13 +53,13 @@ struct GoldStats: View {
     }
 }
 
-/// the big button: buy, put on, or (a lime tick) take off
+/// the big button: buy, put on, or (an accent tick) take off
 struct GoldAction: View {
     let market: GoldMarket, shake: Int, done: (GoldMarket.Outcome) -> Void
     var body: some View {
         let o = market.offer(market.item), poor = o.act == .short
         Button { done(market.act()) } label: { ShopFace(own: o.owned, worn: o.worn, poor: poor, money: .gold, price: o.price) }
-            .buttonStyle(ClubButtonStyle(kind: o.owned || poor ? .glass : .lime))
+            .buttonStyle(ClubButtonStyle(kind: o.owned || poor ? .glass : .accent))
             .modifier(Shake(n: poor ? shake : 0))
             .tag("shopAction", market.actLabel)
     }

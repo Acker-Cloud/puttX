@@ -41,7 +41,7 @@ struct ProfilesView: View {
             let next = p.nextHole(catalog: app.catalog), many = p.players > 1 && next != nil, plate = box.plates[n - 1], bin = box.bin(n - 1), play = box.play(n - 1, party: many)
             Color.clear.glass(st).at(next == nil ? bin : plate, st)
             Button { tapBin(n) } label: {
-                Ic(.bin, 40).foregroundStyle(armed == n ? Club.ink : .white).frame(maxWidth: .infinity, maxHeight: .infinity)
+                Ic(.bin, 40).foregroundStyle(armed == n ? Club.onAccent : .white).frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background { if armed == n { RoundedRectangle(cornerRadius: st.s(Club.rBar - 7), style: .continuous).fill(.white).padding(st.s(7)) } }
             }
             .buttonStyle(ClubButtonStyle(kind: .clear, glow: false)).tag("bin\(n)", armed == n ? "tap again to erase profile \(n)" : "erase profile \(n)")
@@ -58,7 +58,7 @@ struct ProfilesView: View {
                     if app.isParty { app.startParty(app.progress.players, course: Catalog.course(of: next)) } else { app.go(.hole(next)) }
                 } label: {
                     Snug { HStack(spacing: st.s(18)) { Fig(many ? 1 : Catalog.number(of: next), 60); PlayMark(38) } }
-                        .padding(.horizontal, st.s(16)).frame(maxWidth: .infinity, maxHeight: .infinity).foregroundStyle(Club.ink).background(BarEnd(radius: st.s(Club.rBar)).fill(Club.lime))
+                        .padding(.horizontal, st.s(16)).frame(maxWidth: .infinity, maxHeight: .infinity).foregroundStyle(Club.onAccent).background(BarEnd(radius: st.s(Club.rBar)).fill(Club.accent))
                 }
                 .buttonStyle(ClubButtonStyle(kind: .clear, glow: false))
                 .tag("cont\(n)", "carry on with profile \(n)" + (many ? ", \(p.players) players" : "")).at(play, st)
@@ -137,7 +137,7 @@ struct WorldsView: View {
 }
 
 // MARK: a world
-/// its three courses side by side; the one that holds the next hole stands wider, and plays from its lime corner
+/// its three courses side by side; the one that holds the next hole stands wider, and plays from its accent corner
 struct WorldView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.stage) private var st
@@ -180,7 +180,7 @@ struct WorldView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, st.s(p)).padding(.trailing, st.s(now ? corner.width + 14 : p)).padding(.bottom, st.s(30))
                 }
-                .overlay(alignment: .bottomTrailing) { if now { PlayMark(52).foregroundStyle(Club.ink).frame(width: st.s(corner.width), height: st.s(corner.height)).background(CornerCut().fill(Club.lime)) } }
+                .overlay(alignment: .bottomTrailing) { if now { PlayMark(52).foregroundStyle(Club.onAccent).frame(width: st.s(corner.width), height: st.s(corner.height)).background(CornerCut().fill(Club.accent)) } }
                 .foregroundStyle(.white).pictureCard(st, on: now)
         }
         .buttonStyle(ClubButtonStyle(kind: .clear, locked: !open, glow: false))
@@ -209,12 +209,12 @@ struct SettingsPanel: View {
             ZStack(alignment: .topLeading) {
                 Color.clear.glass(st, radius: Club.rSheet).at(box.panel, st)
                 Ic(.gear, 47).foregroundStyle(.white).position(st.pt(box.players.minX + 24, box.close.midY))
-                Button(action: close) { CheckMark(44) }.buttonStyle(ClubButtonStyle(kind: .lime, radius: Club.rCard)).tag("setClose", "close").at(box.close, st)
+                Button(action: close) { CheckMark(44) }.buttonStyle(ClubButtonStyle(kind: .accent, radius: Club.rCard)).tag("setClose", "close").at(box.close, st)
                 // who is playing comes first
                 Segment(count: 4, on: p.players - 1) { i, on in
                     Button { app.setPlayers(i + 1); Haptics.select() } label: {
                         VStack(spacing: st.s(22)) {
-                            Fig(i + 1, 72).foregroundStyle(on ? Club.ink : .white)
+                            Fig(i + 1, 72).foregroundStyle(on ? Club.onAccent : .white)
                             HStack(spacing: st.s(7)) { ForEach(0...i, id: \.self) { PartyBall(p: $0, size: 20, numeral: false).overlay(Circle().strokeBorder(Club.ink.opacity(on ? 0.35 : 0), lineWidth: 1)) } }
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)

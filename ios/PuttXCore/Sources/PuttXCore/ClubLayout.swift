@@ -37,7 +37,7 @@ public struct StageMetrics: Equatable, Sendable {
 
 private func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect { CGRect(x: x, y: y, width: w, height: h) }
 
-/// the one bar along a screen's foot: its segments, and the lime end that is the screen's main action
+/// the one bar along a screen's foot: its segments, and the coloured end that is the screen's main action
 public struct ClubBar: Sendable {
     public let frame: CGRect, segs: [CGRect], go: CGRect
 }
@@ -67,7 +67,7 @@ public struct ClubLayout: Sendable {
     }
     private func left(_ i: CGFloat) -> CGRect { box(m + i * (T + g), top, T, T) }
     private func right(_ i: CGFloat) -> CGRect { box(W - m - T - i * (T + g), top, T, T) }
-    /// the bar `h` high, its segments sharing what the lime end (`go` wide) leaves by their weights
+    /// the bar `h` high, its segments sharing what that end (`go` wide) leaves by their weights
     private func dock(_ h: CGFloat, _ weights: [CGFloat], go: CGFloat, leading: Bool = false) -> ClubBar {
         let f = box(m, H - foot - h, W - 2 * m, h), end = min(go, (f.width * 0.32).rounded()), all = weights.reduce(0, +)
         var x = leading ? f.minX + end : f.minX, segs: [CGRect] = []
@@ -257,7 +257,7 @@ public struct ClubLayout: Sendable {
     // MARK: the tracker
     public struct Tracker: Sendable { public let sheet, close: CGRect, totals: [CGRect], grid: CGRect }
     public var tracker: Tracker {
-        let w = min(1080, W - 2 * m), h = min(600, H - 16), x = (W - w) / 2, y = (H - h) / 2, p: CGFloat = short ? 24 : 36
+        let w = min(1080, W - 2 * m), h = min(600, H - (short ? 16 : 40)), x = (W - w) / 2, y = (H - h) / 2, p: CGFloat = short ? 24 : 32
         let close = box(x + w - p - 116, y + p, 116, T), tw = (close.minX - 20 - x - p - 90) / 4, gy = close.maxY + (short ? 16 : 28)
         // the four feats share the first line with the cup and the way out
         return Tracker(sheet: box(x, y, w, h), close: close, totals: (0..<4).map { box(x + p + 90 + CGFloat($0) * tw, y + p, tw, T) }, grid: box(x + p, gy, w - 2 * p, y + h - p - gy))

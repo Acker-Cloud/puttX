@@ -70,7 +70,7 @@ struct PlateButton: View {
     var on = false
     let action: () -> Void
     var body: some View {
-        Button(action: action) { Ic(glyph).foregroundStyle(on ? Club.ink : .white).frame(maxWidth: .infinity, maxHeight: .infinity).background { if on { RoundedRectangle(cornerRadius: st.s(Club.rBar - 7), style: .continuous).fill(Club.lime).padding(st.s(7)) } } }
+        Button(action: action) { Ic(glyph).foregroundStyle(on ? Club.onAccent : .white).frame(maxWidth: .infinity, maxHeight: .infinity).background { if on { RoundedRectangle(cornerRadius: st.s(Club.rBar - 7), style: .continuous).fill(Club.accent).padding(st.s(7)) } } }
             .buttonStyle(ClubButtonStyle(kind: .clear, glow: false)).tag(id, label).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -85,7 +85,7 @@ struct Hair: View {
     }
 }
 
-/// the bar along a screen's foot: glass, its segments split by hairlines, and the lime end. `content` puts each
+/// the bar along a screen's foot: glass, its segments split by hairlines, and the accent end. `content` puts each
 /// segment in its box; the end is a button of its own
 struct GlassBar<Segments: View, End: View>: View {
     @Environment(\.stage) private var st
@@ -103,8 +103,8 @@ struct GlassBar<Segments: View, End: View>: View {
             ForEach(1..<max(1, bar.segs.count), id: \.self) { i in Hair(length: bar.frame.height - 50).position(st.pt(bar.segs[i].minX, bar.frame.midY)) }.allowsHitTesting(false)
             Button(action: action) {
                 // centred in what the cut leaves, and never over it
-                Snug { HStack(spacing: st.s(20)) { end } }.padding(.horizontal, st.s(26)).frame(maxWidth: .infinity, maxHeight: .infinity).foregroundStyle(Club.ink)
-                    .background(BarEnd(radius: st.s(Club.rBar), leading: leading).fill(Club.lime))
+                Snug { HStack(spacing: st.s(20)) { end } }.padding(.horizontal, st.s(26)).frame(maxWidth: .infinity, maxHeight: .infinity).foregroundStyle(Club.onAccent)
+                    .background(BarEnd(radius: st.s(Club.rBar), leading: leading).fill(Club.accent))
             }
             .buttonStyle(ClubButtonStyle(kind: .clear, glow: false)).tag(id, label).at(bar.go, st)
         }
@@ -158,13 +158,13 @@ struct StarShape: Shape {
         }
     }
 }
-/// a star: lime as a count, white where a hole's three are shown
+/// a star: the earned colour as a count, white where a hole's three are shown
 struct Star: View {
     @Environment(\.stage) private var st
     @Environment(\.figScale) private var k
     let size: CGFloat
-    var ink = Club.lime
-    init(_ size: CGFloat, _ ink: Color = Club.lime) { self.size = size; self.ink = ink }
+    var ink = Club.earned
+    init(_ size: CGFloat, _ ink: Color = Club.earned) { self.size = size; self.ink = ink }
     var body: some View { StarShape().fill(ink).frame(width: st.s(size * k), height: st.s(size * k)).accessibilityHidden(true) }
 }
 /// a count of stars, and of how many
@@ -199,17 +199,17 @@ struct ParMark: View {
     var body: some View { HStack(spacing: st.s(size * 0.2)) { Ic(.flag, size * 0.72); Fig(par, size) } }
 }
 
-/// a number on a lime slanted chip: under par, and the feats
+/// a number on a filled slanted chip: under par, and the feats
 struct Chip: View {
     @Environment(\.stage) private var st
     @Environment(\.figScale) private var k
     let text: String, size: CGFloat
     init(_ text: String, _ size: CGFloat) { self.text = text; self.size = size }
     var body: some View {
-        Fig(text, size).foregroundStyle(Club.ink).padding(.horizontal, st.s(size * 0.3 * k)).padding(.vertical, st.s(size * 0.23 * k)).background(Slant().fill(Club.lime))
+        Fig(text, size).foregroundStyle(Club.onEarned).padding(.horizontal, st.s(size * 0.3 * k)).padding(.vertical, st.s(size * 0.23 * k)).background(Slant().fill(Club.earned))
     }
 }
-/// strokes against par: a lime chip under it, a slanted outline over it, nothing at par, where the strokes say it all
+/// strokes against par: a filled chip under it, a slanted outline over it, nothing at par, where the strokes say it all
 struct Against: View {
     @Environment(\.stage) private var st
     @Environment(\.figScale) private var k
@@ -228,12 +228,12 @@ struct ScoreCell: View {
     let score: Int, par: Int, size: CGFloat, numeral: CGFloat
     var body: some View {
         let m = ScoreMark(score: score, par: par)
-        Fig(score, score > 9 ? numeral * 0.84 : numeral).foregroundStyle(m == .under || m == .ace ? Club.ink : .white)
+        Fig(score, score > 9 ? numeral * 0.84 : numeral).foregroundStyle(m == .under || m == .ace ? Club.onEarned : .white)
             .frame(width: st.s(size), height: st.s(size))
             .background {
                 switch m {
                 case .par: EmptyView()
-                case .under, .ace: Slant().fill(Club.lime)
+                case .under, .ace: Slant().fill(Club.earned)
                 case .over: Slant(round: st.s(size * 0.13)).stroke(.white.opacity(0.42), lineWidth: max(1.2, st.s(size * 0.045)))
                 }
             }
@@ -257,13 +257,13 @@ struct FeatCount: View {
     }
 }
 
-/// progress: a row of slanted ticks, lime when done
+/// progress: a row of slanted ticks, filled when done
 struct Ticks: View {
     @Environment(\.stage) private var st
     let done: [Bool]
     var height: CGFloat = 10
-    var ink = Club.lime
-    init(_ done: [Bool], height: CGFloat = 10, ink: Color = Club.lime) { self.done = done; self.height = height; self.ink = ink }
+    var ink = Club.earned
+    init(_ done: [Bool], height: CGFloat = 10, ink: Color = Club.earned) { self.done = done; self.height = height; self.ink = ink }
     init(_ n: Int, of: Int, height: CGFloat = 10) { self.init((0..<max(of, 1)).map { $0 < n }, height: height) }
     var body: some View {
         HStack(spacing: st.s(done.count > 9 ? 4 : 5)) { ForEach(done.indices, id: \.self) { i in TickShape().fill(done[i] ? ink : .white.opacity(0.24)) } }.frame(height: st.s(height)).accessibilityHidden(true)
@@ -332,7 +332,7 @@ struct PartyBalls: View {
     var body: some View { HStack(spacing: -st.s(size * 0.2)) { ForEach(0..<n, id: \.self) { PartyBall(p: $0, size: size, numeral: false) } } }
 }
 
-/// a switch: a dark track, the chosen side a lime plate that slides
+/// a switch: a dark track, the chosen side an accent plate that slides
 struct Segment<Cell: View>: View {
     @Environment(\.stage) private var st
     @Environment(\.accessibilityReduceMotion) private var still
@@ -346,11 +346,11 @@ struct Segment<Cell: View>: View {
             ZStack(alignment: .topLeading) {
                 if !bare { RoundedRectangle(cornerRadius: st.s(Club.rCard), style: .continuous).fill(.black.opacity(0.35)) }
                 if (0..<count).contains(on) {
-                    RoundedRectangle(cornerRadius: st.s(bare ? Club.rBar - 7 : Club.rCell), style: .continuous).fill(Club.lime).frame(width: w, height: h)
+                    RoundedRectangle(cornerRadius: st.s(bare ? Club.rBar - 7 : Club.rCell), style: .continuous).fill(Club.accent).frame(width: w, height: h)
                         .offset(x: pad + CGFloat(on) * w, y: pad).animation(Club.ease(Club.state, still), value: on)
                 }
                 HStack(spacing: 0) {
-                    ForEach(0..<count, id: \.self) { i in cell(i, i == on).foregroundStyle(i == on ? Club.ink : bare ? .white : Club.quiet).frame(width: w, height: g.size.height).contentShape(Rectangle()) }
+                    ForEach(0..<count, id: \.self) { i in cell(i, i == on).foregroundStyle(i == on ? Club.onAccent : bare ? .white : Club.quiet).frame(width: w, height: g.size.height).contentShape(Rectangle()) }
                 }
                 .padding(.horizontal, pad)
             }
@@ -375,11 +375,11 @@ struct Rolling: View {
 }
 
 // MARK: the hole drawing
-/// the inks a hole is drawn in: on glass, and on lime
+/// the inks a hole is drawn in: on glass, and on the accent
 struct HoleInk {
     let felt, wall, water, sand, ice, mud, fast, flag, cup: Color
-    static let glass = HoleInk(felt: .white.opacity(0.16), wall: .white.opacity(0.92), water: Color(hex: "#5FB4E6"), sand: Color(hex: "#E8B65A"), ice: Color(hex: "#BFE4F2"), mud: Color(hex: "#A9794A"), fast: Club.lime.opacity(0.55), flag: Club.lime, cup: .white)
-    static let lime = HoleInk(felt: Club.ink.opacity(0.14), wall: Club.ink, water: Color(hex: "#2E7FB0"), sand: Color(hex: "#A87A1C"), ice: Color(hex: "#6CA6BC"), mud: Color(hex: "#7A5230"), fast: Club.ink.opacity(0.3), flag: Club.ink, cup: Club.ink)
+    static let glass = HoleInk(felt: .white.opacity(0.16), wall: .white.opacity(0.92), water: Color(hex: "#5FB4E6"), sand: Color(hex: "#E8B65A"), ice: Color(hex: "#BFE4F2"), mud: Color(hex: "#A9794A"), fast: Club.accent.opacity(0.55), flag: Club.accent, cup: .white)
+    static let accent = HoleInk(felt: Club.onAccent.opacity(0.14), wall: Club.onAccent, water: Color(hex: "#2E7FB0"), sand: Color(hex: "#A87A1C"), ice: Color(hex: "#6CA6BC"), mud: Color(hex: "#7A5230"), fast: Club.onAccent.opacity(0.3), flag: Club.onAccent, cup: Club.onAccent)
 }
 /// a hole's real layout seen from its tee, the line of play pointing up (src/game.js holeMapSvg)
 struct HoleMap: View {
