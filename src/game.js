@@ -2920,11 +2920,11 @@ function wipe() {
    the scorecard has a row per player and a crown for the winner. Nothing is saved: no stars, coins
    or mulligans, like practice. How many play is chosen in the options and kept in the save; with two
    or more, a course tees off as a party. */
-const PARTY_BALLS = ['#fffdf7', '#ffd66e', '#ef7d6d', '#6fc0df'];
+const PARTY_BALLS = ['#F3EEE0', '#E0B44E', '#B93A45', '#3A6A9F'];   /* --p1 to --p4: the balls on the green match the ones in the menus */
 const party = { on: false, n: 0, course: 0, order: [], turn: 0, scores: {} };
 const CROWN_SVG = '<svg class="crown" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 50 L12 18 L24 32 L32 12 L40 32 L52 18 L56 50 Z" fill="#ffd66e" stroke="#dca63f" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="40" r="5" fill="#ef7d6d"/></svg>';
 const WAIT_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#9aa3b0"><circle cx="12" cy="32" r="7"/><circle cx="32" cy="32" r="7"/><circle cx="52" cy="32" r="7"/></g></svg>';
-const partyBall = (p, size = 40) => `<span class="pball" style="width:${size}px;height:${size}px;background:${PARTY_BALLS[p]}"><b>${p + 1}</b></span>`;
+const partyBall = (p, size = 40) => `<span class="pball p${p + 1}" style="width:${size}px;height:${size}px;font-size:${Math.max(20, Math.round(size * 0.54))}px">${size < 30 ? '' : `<b>${p + 1}</b>`}</span>`;
 const partyPlayer = () => party.order[party.turn];
 const isParty = () => progress.players > 1;
 function setPlayers(n) { progress.players = n; saveProgress(); updatePlayers(); }

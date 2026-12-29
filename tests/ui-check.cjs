@@ -129,6 +129,20 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   await tap(page, 'soundBtn');
   check('speaker toggle mutes and persists', await page.evaluate(() => JSON.parse(localStorage.getItem('puttx.v2')).sound === false && soundBtn.classList.contains('off')));
 
+  /* base components: one serif, a press that only shrinks, a focus ring that shows on paper and on glass, stillness on request */
+  await page.evaluate(() => { showWorlds(); document.activeElement.blur(); });
+  await page.keyboard.press('Tab');
+  const base = await page.evaluate(() => { const s = getComputedStyle(document.activeElement), t = getComputedStyle(stage);
+    const press = [...document.styleSheets[0].cssRules].filter(r => /:active/.test(r.selectorText || '')).map(r => r.style.transform).join();
+    return { on: document.activeElement.tagName, ring: s.outlineStyle + ' ' + s.outlineWidth + ' ' + s.outlineColor, gap: s.outlineOffset, dark: s.boxShadow.startsWith('rgb(14, 42, 31) 0px 0px 0px 3px'), serif: t.fontFamily.startsWith('ui-serif'), nums: t.fontVariantNumeric, press }; });
+  check('one serif with lining, tabular numerals, buttons included', base.serif && /lining-nums tabular-nums/.test(base.nums) && await page.evaluate(() => getComputedStyle(shopBtn).fontFamily === getComputedStyle(stage).fontFamily), JSON.stringify(base));
+  check('the keyboard\'s focus wears a brass ring over a dark one', base.on === 'BUTTON' && base.ring === 'solid 3px rgb(230, 204, 140)' && base.gap === '3px' && base.dark, JSON.stringify(base));
+  check('a press shrinks a button and never shoves it', base.press.includes('scale(0.96)') && !/translate/.test(base.press), base.press);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const still = await page.evaluate(() => { const bad = []; for (const go of [showTitle, showProfiles, showWorlds, () => showWorld(playable()[0]), () => showMap(playable()[0]), openSettings, openShop, () => goHole(playable()[0] + '-1')]) { go(); for (const a of document.getAnimations()) bad.push(currentScene + ':' + (a.animationName || a.transitionProperty)); } settings.classList.remove('show'); return bad; });
+  check('with reduced motion nothing on any screen animates', still.length === 0, still.join());
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+
   /* the Clubhouse kit: scores against par in golf's own signs, the marks a golfer draws, every glyph in the sprite */
   const kit = await page.evaluate(() => {
     const box = document.createElement('div'); stage.append(box);
