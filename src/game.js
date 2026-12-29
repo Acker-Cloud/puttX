@@ -3853,7 +3853,7 @@ function showWorld(w) {
     b.onclick = () => { if (open) { sfx('tap'); showMap(c); } else refuse(b); };
     worldNodes.append(b);
     const high = 548 * STILL_W / STILL_H, y = Math.round(274 + castGround(high, 0.206)), u = Math.round(castTall(high, 0.206)), still = !open;
-    stand(b.firstChild, { w, text: String(k + 1), x: host ? wide * 0.3 : wide / 2, y, u, wait: 0.1 + k * 0.08, still }); if (host) stand(b.firstChild, { w, x: wide * 0.7, y, u: u * 0.94, wait: 0.4 });
+    stand(b.firstChild, { w, text: String(k + 1), x: host ? wide * 0.285 : wide / 2, y, u, wait: 0.1 + k * 0.08, still }); if (host) stand(b.firstChild, { w, x: wide * 0.667, y, u: u * 0.94, wait: 0.4 });
   });
   neonBtn.classList.toggle('on', !!progress.neon);
   wantStills([...cs].sort((a, b) => progress.worlds.includes(b) - progress.worlds.includes(a)));
