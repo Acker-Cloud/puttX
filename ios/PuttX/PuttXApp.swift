@@ -4,6 +4,7 @@ import PuttXCore
 @main
 struct PuttXApp: App {
     @State private var app = AppModel()
+    @Environment(\.scenePhase) private var phase
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -12,6 +13,8 @@ struct PuttXApp: App {
                 .persistentSystemOverlays(.hidden)
                 .preferredColorScheme(.light)
         }
+        // a holed ball counts even if the app never comes back from the background
+        .onChange(of: phase) { if phase == .background { app.play?.finishNow() } }
     }
 }
 
