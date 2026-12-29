@@ -144,16 +144,19 @@ public struct ClubLayout: Sendable {
     }
 
     // MARK: 4.7 the HUD
-    public struct Hud: Sendable { public let home, bug, mulligan, chip, tools, aim, pad: CGRect, dock: CGFloat }
+    public struct Hud: Sendable { public let home, bug, mulligan, chip, tools, aim, pad, panel: CGRect, dock: CGFloat }
     /// tools: how many buttons stand over the aim pair (three in practice, for the guide)
     public func hud(lefty: Bool, tools: Int) -> Hud {
         let e: CGFloat = 24, th = T * CGFloat(tools) + CGFloat(tools - 1), aw: CGFloat = 2 * T + 1
         func side(_ w: CGFloat, left: Bool) -> CGFloat { left ? e : W - e - w }
+        // the last shot, centred; on a short stage that is where the ball lies, so it goes between ball and pad
+        let ball = W * (lefty ? 0.55 : 0.45), pw: CGFloat = short ? 304 : 396
+        let px = !short ? (W - pw) / 2 : lefty ? (e + 120 + ball - 36 - pw) / 2 : (ball + 36 + W - e - 120 - pw) / 2
         return Hud(home: box(e, top, T, T), bug: box(e + T + 12, top, 262, T), mulligan: box(e + T + 12 + 262 + 12, top, T, T),
                    // the widest it gets, four players: it hugs the right edge
                    chip: box(W - e - 288, top, 288, T),
                    tools: box(side(T, left: !lefty), H - 124 - th, T, th), aim: box(side(aw, left: !lefty), H - e - T, aw, T),
-                   pad: box(side(120, left: lefty), H - e - 360, 120, 360), dock: H - e)
+                   pad: box(side(120, left: lefty), H - e - 360, 120, 360), panel: box(px, H - e - 84, pw, 84), dock: H - e)
     }
     /// 4.8: the lower third while the hole introduces itself
     public var intro: CGRect { let w = min(780, W - 2 * m), h: CGFloat = short ? 132 : 148; return box((W - w) / 2, H - h - (short ? 28 : 56), w, h) }

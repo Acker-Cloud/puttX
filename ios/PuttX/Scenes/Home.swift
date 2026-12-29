@@ -66,15 +66,12 @@ struct TitleView: View {
 /// the picture behind home, baked by scripts/export-stills.cjs with its subject right of the rows; it comes
 /// slowly nearer (3% over 12 s) and stands still under reduced motion. A shade keeps the rows readable
 private struct HomePicture: View {
-    @Environment(\.accessibilityReduceMotion) private var still
     let course: Int
-    @State private var near = false
     var body: some View {
         ZStack {
             RoomDye(room: Club.room(course: course))
             if let img = UIImage(named: "home-\(course)") {
-                Color.clear.overlay { Image(uiImage: img).resizable().scaledToFill().scaleEffect(near ? 1.03 : 1) }.clipped()
-                    .onAppear { if !still { withAnimation(.easeInOut(duration: 12).repeatForever(autoreverses: true)) { near = true } } }
+                Color.clear.overlay { Image(uiImage: img).resizable().scaledToFill().breathing(1.03, 12) }.clipped()
             }
             let ink = Color(hex: "#08140E")
             LinearGradient(stops: [.init(color: ink.opacity(0.93), location: 0), .init(color: ink.opacity(0.80), location: 0.34), .init(color: ink.opacity(0.18), location: 0.58), .init(color: .clear, location: 0.74)], startPoint: .leading, endPoint: .trailing)

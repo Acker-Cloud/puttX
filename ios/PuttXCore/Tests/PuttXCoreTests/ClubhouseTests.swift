@@ -79,6 +79,19 @@ import Testing
         let l = ClubLayout(StageMetrics(size: StageMetrics.design, scale: 1)).home
         #expect(l.go == CGRect(x: 48, y: 176, width: 496, height: 144) && l.shop == CGRect(x: 48, y: 538, width: 496, height: 90) && l.daily == CGRect(x: 704, y: 564, width: 472, height: 108))
     }
+    /// the last shot's panel leaves the ball and the putter's head in the open, whichever hand holds the club
+    @Test func shotPanelClearsTheBall() {
+        for s in Layouts.screens {
+            let m = StageMetrics.fit(s), l = ClubLayout(m)
+            for lefty in [false, true] {
+                let h = l.hud(lefty: lefty, tools: 3), x = m.w * (lefty ? 0.55 : 0.45)
+                let ball = CGRect(x: x - 36, y: m.h * 0.78, width: 72, height: m.h * 0.05)
+                #expect(!h.panel.intersects(ball) && !h.panel.intersects(h.pad) && !h.panel.intersects(h.aim), "\(s) \(lefty)")
+                #expect(h.panel.maxY <= h.dock + 0.5)
+            }
+        }
+    }
+
     @Test func options() {
         for s in Layouts.screens { let l = ClubLayout(StageMetrics.fit(s)).options; check("options", s, [l.close, l.players, l.sound, l.night, l.hand], in: l.panel); check("panel", s, [l.panel]) }
     }

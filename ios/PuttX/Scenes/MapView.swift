@@ -23,9 +23,11 @@ struct MapView: View {
             RoomBackground(world: app.catalog.isExtra(course) ? 0 : app.catalog.world(of: course), course: course)
             ClubButton(glyph: .back, id: "mapBack", label: "back") { app.go(app.catalog.isExtra(course) ? .worlds : .world(app.catalog.world(of: course))) }.at(box.back, st)
             HStack(spacing: st.s(14)) {
-                Medal(course: course, 56)
+                // neon night: a moon pinned to the medal
+                Medal(course: course, 56).overlay(alignment: .bottomTrailing) {
+                    if app.progress.neon { Ic(.moon, 20).foregroundStyle(Club.green900).padding(st.s(4)).background(Circle().fill(Club.brass300)).offset(x: st.s(6), y: st.s(4)) }
+                }
                 Text("\(app.catalog.badge(course))").font(Club.font(38, .bold, st))
-                if app.progress.neon { Ic(.moon, 26).foregroundStyle(Club.brass300) }
             }
             .chip(st, pad: 12).at(box.badge, st).accessibilityElement(children: .ignore).tag("mapBadge", "course \(app.catalog.badge(course))")
             if !many {

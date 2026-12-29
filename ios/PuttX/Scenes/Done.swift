@@ -185,30 +185,29 @@ struct PartyOverlay: View {
     @Environment(AppModel.self) private var app
     let hole: Hole
     var body: some View {
-        if let party = app.party {
-            if party.passing != nil { PartyPass(party: party, hole: hole) }
-            else if party.board == hole.key, let sc = party.scores[hole.key] { PartyBoard(party: party, hole: hole, scores: sc) }
+        let party = app.party
+        ZStack {
+            if let party {
+                if party.passing != nil { PartyPass(party: party, hole: hole).transition(.opacity) }
+                else if party.board == hole.key, let sc = party.scores[hole.key] { PartyBoard(party: party, hole: hole, scores: sc) }
+            }
         }
+        .animation(Club.ease(Club.state), value: party)
     }
 }
-
-/// the device changes hands, so this waits for a tap anywhere: who has putted (and their score), who is up
-/// (their ball, large), who waits
 private struct PartyPass: View {
     @Environment(AppModel.self) private var app
     @Environment(\.stage) private var st
     @Environment(\.accessibilityReduceTransparency) private var solid
-    @Environment(\.accessibilityReduceMotion) private var still
     let party: Party, hole: Hole
     /// a stray tap in the first moment does not skip it
     @State private var since = Date.now
-    @State private var wide = false
     var body: some View {
         let box = ClubLayout(st).pass, sc = party.scores[hole.key] ?? [:], strip = box.strip(party.n), mid = st.pt(box.outerRing.midX, box.outerRing.midY)
         ZStack(alignment: .topLeading) {
             Group { if solid { Club.green950 } else { ZStack { Rectangle().fill(.ultraThinMaterial).environment(\.colorScheme, .dark); Club.scrim } } }.ignoresSafeArea()
             HoleColumn(n: Catalog.number(of: hole.key), par: hole.par, size: box.hole.size, numeral: (box.hole.height * 0.44).rounded()).at(box.hole, st)
-            Circle().strokeBorder(Club.brass300.opacity(0.38), lineWidth: st.s(2)).frame(width: st.s(box.outerRing.width), height: st.s(box.outerRing.width)).scaleEffect(wide ? 1.03 : 1).position(mid)
+            Circle().strokeBorder(Club.brass300.opacity(0.38), lineWidth: st.s(2)).frame(width: st.s(box.outerRing.width), height: st.s(box.outerRing.width)).breathing(1.03, 1.2).position(mid)
             Circle().strokeBorder(Club.brass300, lineWidth: st.s(3)).frame(width: st.s(box.ring), height: st.s(box.ring)).position(mid)
             PartyBall(p: party.player, size: st.s(box.ball)).position(mid)
             HStack(spacing: 0) {
@@ -230,7 +229,7 @@ private struct PartyPass: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { if Date.now.timeIntervalSince(since) > 0.35 { SFX.tap(); Haptics.tap(); app.partyGo() } }
-        .onAppear { since = .now; SFX.tap(); if !still { withAnimation(.easeInOut(duration: 1.2).repeatForever()) { wide = true } } }
+        .onAppear { since = .now; SFX.tap(); }
         .accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).tag("partyPass", "player \(party.player + 1) is up")
         .accessibilityAction { app.partyGo() }
     }

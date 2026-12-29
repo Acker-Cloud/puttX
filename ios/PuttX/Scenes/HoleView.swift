@@ -48,9 +48,9 @@ struct HoleView: View {
                 // hole introduces itself, under the done card and in the replay; the aim controls only
                 // while the ball is the player's to aim or watch
                 let club = ClubLayout(st), box = club.hud(lefty: lefty, tools: play.canGuide ? 3 : 2)
-                let padUp = play.phase != .done && play.phase != .replay && play.intro == nil
+                let padUp = play.phase != .done && play.phase != .replay && !play.banner
                 // solid while the ball is yours to aim, gone while it rolls: nothing half-faded over the course
-                let aimUp = play.phase == .aim && play.intro == nil
+                let aimUp = play.phase == .aim && !play.banner
                 // the swing pad on the player's side, the aim buttons and the overview on the other
                 if padUp { SwingPad(play: play, feel: app.feel).at(box.pad, st).transition(.opacity) }
                 if aimUp {
@@ -76,7 +76,7 @@ struct HoleView: View {
                     .at(box.aim, st).transition(.opacity)
                 }
                 if padUp, let shot = play.lastStroke {
-                    ShotPanel(stroke: shot).fixedSize().position(x: geo.size.width / 2, y: st.s(box.dock - 42)).allowsHitTesting(false)
+                    ShotPanel(stroke: shot, width: box.panel.width).at(box.panel, st).allowsHitTesting(false)
                 }
                 // the top bar: home, the bug, the mulligan beside it; the mode or the party on the right. Gone
                 // under the dock, which has its own way home

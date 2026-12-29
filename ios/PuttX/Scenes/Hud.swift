@@ -149,7 +149,7 @@ struct PinLayer: View {
 /// the ball did; the green stretch is dead on), and the power
 struct ShotPanel: View {
     @Environment(\.stage) private var st
-    let stroke: Stroke
+    let stroke: Stroke, width: CGFloat
     var body: some View {
         let k = max(-1, min(1, -stroke.turn / 6)), t = abs(stroke.turn), power = Int((stroke.power * 100).rounded())
         HStack(spacing: st.s(24)) {
@@ -162,11 +162,11 @@ struct ShotPanel: View {
                 let c = Path(ellipseIn: CGRect(x: (110 + k * 92 - 10) * s, y: 12 * s, width: 20 * s, height: 20 * s))
                 ctx.fill(c, with: .color(t < 0.75 ? Club.rise : t < 2.5 ? Club.brass300 : Club.claret300)); ctx.stroke(c, with: .color(Club.green900), lineWidth: 3 * s)
             }
-            .frame(width: st.s(220), height: st.s(44))
+            .frame(width: st.s(width - 176), height: st.s((width - 176) / 5))
             Hair(length: 44)
-            Text("\(power)").font(Club.font(44, .bold, st)).foregroundStyle(Club.ivory50)
+            Text("\(power)").font(Club.font(44, .bold, st)).foregroundStyle(Club.ivory50).fixedSize()
         }
-        .padding(.horizontal, st.s(26)).frame(height: st.s(84)).smokePlate(st)
+        .frame(width: st.s(width), height: st.s(84)).smokePlate(st)
         .accessibilityElement(children: .ignore).tag("shotPanel", "power \(power)")
     }
 }
@@ -190,7 +190,7 @@ struct HoleIntro: View {
             Spacer(minLength: 0)
             HStack(spacing: st.s(16)) {
                 Medal(course: c, 64)
-                if !app.catalog.isExtra(c) { Text("\(c)").font(Club.font(44, .bold, st)).foregroundStyle(Club.ivory50) }
+                if !app.catalog.isExtra(c) { Text("\(app.catalog.badge(c))").font(Club.font(44, .bold, st)).foregroundStyle(Club.ivory50) }
             }
         }
         .padding(.leading, st.s(18)).padding(.trailing, st.s(26))

@@ -246,7 +246,8 @@ final class HolePlay {
             }
         }
         if !reduceMotion && !skipIntroFlight && intro == nil && round.strokes == 0 { intro = 0 }
-        if reduceMotion { DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in self?.banner = false } }
+        if skipIntroFlight { banner = false }
+        else if reduceMotion { DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in self?.banner = false } }
         running = true
         guard link == nil, !renderDriven else { return }
         link = DisplayLink { [weak self] dt in self?.tick(dt) }

@@ -53,3 +53,14 @@ struct PopIn: ViewModifier {
     }
 }
 extension View { func popIn(_ delay: Double = 0) -> some View { modifier(PopIn(delay: delay)) } }
+
+/// grows a little and settles, over and over; still under reduced motion. A phase animator keeps the loop to this
+/// view: a repeating `withAnimation` in onAppear also catches the screen's own fade in, which then never ends
+private struct Breathing: ViewModifier {
+    let to: CGFloat, seconds: Double
+    @Environment(\.accessibilityReduceMotion) private var still
+    func body(content: Content) -> some View {
+        if still { content } else { content.phaseAnimator([1, to]) { v, k in v.scaleEffect(k) } animation: { _ in .easeInOut(duration: seconds) } }
+    }
+}
+extension View { func breathing(_ to: CGFloat, _ seconds: Double) -> some View { modifier(Breathing(to: to, seconds: seconds)) } }
