@@ -25,6 +25,16 @@ const { check, done, open } = require('./lib.cjs');
   });
   check('pixel ratio <= 2 and one 1024 shadow map', budget.pr <= 2 && budget.map === 1024, JSON.stringify(budget));
   check('every hole renders under 400k triangles (shadow pass included)', budget.maxTris < 400000, JSON.stringify(budget));
+  /* the menus' photographs are built in the menus only: a hole opened while they are queued stops them, and coming back resumes */
+  const shots = await page.evaluate(async () => {
+    const log = [], real = shootStill, nap = ms => new Promise(r => setTimeout(r, ms));
+    shootStill = c => { log.push(currentScene + ':' + play.phase); return real(c); };
+    showWorlds(); goHole(playable()[0] + '-1'); await nap(3000); const live = log.length;
+    showWorlds(); for (let i = 0; i < 200 && !log.length; i++) await nap(100);
+    const n = log.length; goHole(playable()[0] + '-1'); await nap(2000);
+    return { live, menu: n > 0, after: log.length - n, where: log.join(), hole: play.hole.key, neon: progress.neon };
+  });
+  check('a still is never built while a hole is live, and is built in the menus', shots.live === 0 && shots.menu && shots.after === 0 && !/hole/.test(shots.where), JSON.stringify(shots));
   await page.evaluate(w => { window.budgetWorst = w; }, budget.worst);
   const ms = await page.evaluate(() => { startHole(budgetWorst); const t0 = performance.now(); for (let i = 0; i < 30; i++) renderFrame(1 / 60); return (performance.now() - t0) / 30; });
   console.log(`info  ${budget.worst} frame time under SwiftShader: ${ms.toFixed(1)} ms`);

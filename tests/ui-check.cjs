@@ -13,6 +13,12 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   await fresh(page);
   await page.waitForTimeout(300);
   const first = await page.evaluate(() => playable()[0]), count = await page.evaluate(() => playable().length);
+  const smallText = (root = 'hole') => page.evaluate(root => {
+    const out = [], w = document.createTreeWalker(document.getElementById(root), NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) { const el = n.parentElement; if (!n.nodeValue.trim() || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
+      const svg = el.closest('svg'), k = svg ? svg.clientWidth / svg.viewBox.baseVal.width : 1, px = parseFloat(getComputedStyle(el).fontSize) * k; if (px < 20) out.push(n.nodeValue.trim() + '@' + px.toFixed(1)); }
+    return out;
+  }, root);
   const title = await page.evaluate(() => { for (const a of document.getAnimations()) { try { a.finish(); } catch (e) {} } return { scene: currentScene, phase: play.phase, go: Math.min(titleGo.getBoundingClientRect().width, titleGo.getBoundingClientRect().height) }; });
   check('title: the world of the day with a big GO', title.scene === 'title' && title.phase === 'title' && title.go >= 120, JSON.stringify(title));
   check('title: no words, no small targets', (await visibleLetters(page)).length === 0 && (await smallTargets(page)).length === 0);
@@ -28,6 +34,18 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   const worlds = await page.evaluate(() => ({ scene: currentScene, cards: worldGrid.children.length, locked: worldGrid.querySelectorAll('.locked').length }));
   check('worlds: ten world cards, only the first open', worlds.scene === 'worlds' && worlds.cards === 10 && worlds.locked === 9, JSON.stringify(worlds));
   check('worlds: no words, no small targets', (await visibleLetters(page)).length === 0 && (await smallTargets(page)).length === 0, JSON.stringify(await smallTargets(page)));
+  /* the board is finished before any photograph is: the room's dye, the emblem and the medal are there */
+  const bare = await page.evaluate(() => { stills.clear(); showWorlds(); const at = b => getComputedStyle(b).getPropertyValue('--room-hi').trim().toUpperCase();
+    return { none: courseStill(1) === null, dyes: new Set([...worldGrid.children].map(at)).size, bad: [...worldGrid.children].filter((b, i) => at(b) !== ROOM[i + 1][0].toUpperCase() || !b.querySelector('.pane > .ic').getClientRects().length || !b.querySelector('.medal .ic').getClientRects().length || b.querySelector('.still.on')).length }; });
+  check('worlds look finished with no photograph: ten dyes, emblems and medals', bare.none && bare.dyes === 10 && bare.bad === 0, JSON.stringify(bare));
+  await page.waitForFunction(() => stills.size > 0, null, { timeout: 60000 });
+  const hung = await page.evaluate(() => { const c = [...stills.keys()][0], cv = worldGrid.querySelector(`.still[data-c="${c}"]`), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, seen = new Set(); for (let i = 0; i < d.length; i += 4004) seen.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4);
+    return { c, on: cv.classList.contains('on'), colours: seen.size, size: [courseStill(c).width, courseStill(c).height].join() }; });
+  check('an open world is photographed first, and the picture lands in its window', hung.c === 1 && hung.on && hung.colours > 8 && hung.size === '720,420', JSON.stringify(hung));
+  check('worlds: no numeral under 20 stage px', (await smallText('worlds')).length === 0, (await smallText('worlds')).join());
+  const rowHit = await page.evaluate(() => { const rs = [...worldGrid.children, ...[...worlds.children].filter(e => e !== worldGrid && e.getClientRects().length)].map(b => b.getBoundingClientRect()), bad = [];
+    rs.forEach((a, i) => rs.forEach((b, j) => { if (j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) bad.push(i + '/' + j); })); return bad; });
+  check('nothing on the worlds board overlaps', rowHit.length === 0, rowHit.join());
   await page.evaluate(() => worldGrid.children[9].click());
   check('a locked world boinks and stays put', await page.evaluate(() => currentScene === 'worlds' && sfxLog.slice(-1)[0] === 'boink'));
   await page.evaluate(() => worldGrid.children[0].click());
@@ -35,17 +53,11 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   check('world map: a node per course, only course 1 open, the ball on it', wm.scene === 'world' && wm.nodes === wm.want && wm.open === 1 && wm.ball, JSON.stringify(wm));
   check('world map: no words, no small targets', (await visibleLetters(page)).length === 0 && (await smallTargets(page)).length === 0, JSON.stringify(await smallTargets(page)));
   const wOverlap = await page.evaluate(() => {
-    const rs = [...worldNodes.children, worldBack, trophyBtn, worldBadge].map(b => b.getBoundingClientRect()), bad = [];
+    const rs = [...worldNodes.children, worldBack, trophyBtn, neonBtn, worldBadge, worldStars].map(b => b.getBoundingClientRect()), bad = [];
     rs.forEach((a, i) => rs.forEach((b, j) => { if (j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) bad.push(i + '/' + j); }));
     return bad;
   });
   check('world map buttons never overlap', wOverlap.length === 0, wOverlap.join());
-  const smallText = (root = 'hole') => page.evaluate(root => {
-    const out = [], w = document.createTreeWalker(document.getElementById(root), NodeFilter.SHOW_TEXT);
-    for (let n; (n = w.nextNode());) { const el = n.parentElement; if (!n.nodeValue.trim() || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
-      const svg = el.closest('svg'), k = svg ? svg.clientWidth / svg.viewBox.baseVal.width : 1, px = parseFloat(getComputedStyle(el).fontSize) * k; if (px < 20) out.push(n.nodeValue.trim() + '@' + px.toFixed(1)); }
-    return out;
-  }, root);
   await page.evaluate(() => worldNodes.children[0].click());
   const map = await page.evaluate(() => ({ scene: currentScene, nodes: holePath.querySelectorAll('.node').length, holes: WORLDS[mapWorld].holes.length,
     open: holePath.querySelectorAll('.node:not(.locked)').length }));

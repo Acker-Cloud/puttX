@@ -16,6 +16,7 @@ function showScene(id) {
   currentScene = id;
   setRoom(['world', 'map', 'card'].includes(id) ? roomOf(mapWorld) : 0);   /* a world's own scenes wear its dye; everywhere else is club green */
   for (const s of document.querySelectorAll('.scene')) s.classList.toggle('active', s.id === id);
+  paintRoom();
 }
 
 /* ============ 2. SIM ============ */
@@ -3418,7 +3419,6 @@ const STAR_SVG = '<svg class="star" viewBox="0 0 64 64"><path d="M32 4 L40 23 L6
 const BONUS_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3 L40 22 L61 24 L45 38 L50 59 L32 48 L14 59 L19 38 L3 24 L24 22 Z" fill="#ff3df2" stroke="#2ef2ff" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="34" r="9" fill="#fffdf7"/></svg>';
 /* the classic: a straight carpet lane between silver rails, the cup and its flag */
 const CLASSIC_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="6" width="40" height="54" rx="4" fill="#2e8a46" stroke="#c9ced6" stroke-width="5"/><circle cx="32" cy="18" r="5" fill="#1d150e"/><path d="M32 18 V4" stroke="#fffdf7" stroke-width="3"/><path d="M33 4 L44 8 L33 12 Z" fill="#ef7d6d"/><circle cx="32" cy="50" r="4" fill="#fffdf7"/></svg>';
-const CRAZY_SVG = '<svg class="crazy" viewBox="0 0 64 64" aria-hidden="true"><path d="M36 2 L12 36 H30 L24 62 L52 24 H34 Z" fill="#ffd66e" stroke="#c95a4c" stroke-width="4" stroke-linejoin="round"/></svg>';
 const LOCK_SVG = '<svg class="lock" viewBox="0 0 64 64"><rect x="12" y="28" width="40" height="30" rx="6" fill="#a3916d"/><path d="M20 28 V20 A12 12 0 0 1 44 20 V28" fill="none" stroke="#a3916d" stroke-width="7"/></svg>';
 /* 18 holes in a snake: left to right along the top row, back along the bottom */
 let mapWorld = 1;
@@ -3440,7 +3440,6 @@ function titleWorldToday() {
   return day % 10 + 1;
 }
 /* the world a course belongs to; the extras take the world of the day */
-const backdropWorld = c => c >= 1 && c <= 30 ? (c - 1) % 10 + 1 : titleWorldToday();
 function setAccent(w) {
   const a = TITLE_ACCENT[w], s = document.documentElement.style;
   a.forEach((c, i) => s.setProperty('--acc' + i, c));
@@ -3717,37 +3716,111 @@ function paintWorld(c, W, H, t, w) {
   c.fillStyle = v; c.fillRect(0, 0, W, H);
 }
 /* the backdrop's loop: which world each menu shows, painted while a menu is up */
-const BACKDROP_SCENES = ['title', 'profiles', 'worlds', 'world', 'map', 'card', 'shop'];
-let backdropT0 = 0, backdropLast = 0, backdropOn = false, cardsLast = 0;
-function backdropFor(scene) {
-  if (scene === 'world') return backdropWorld(mapWorld);
-  if (scene === 'map' || scene === 'card') return backdropWorld(mapWorld);
-  return titleWorldToday();
+/* ---- 7a. windows: a photograph of a real hole of each course, for the menus ----
+   Taken with the game's own renderer, one at a time and only while a menu is up, kept in memory and in
+   IndexedDB for this build. Until one exists its window shows the room and the world's emblem. */
+const STILL_W = 720, STILL_H = 420, STILL_SCENES = ['worlds', 'world', 'map'];
+/* course: [hole, yaw off the aim, distance and height as shares of half the hole] */
+const SHOT_AT = { 1: ['1-18', 0.5, 0.5, 0.34], 12: ['12-8', 0.62, 0.5, 0.3], 3: ['3-18', 0.55, 0.42, 0.3], 4: ['4-18', 0.6, 0.6, 0.33], 5: ['5-18', 0.62, 0.6, 0.36],
+  6: ['6-18', 0.55, 0.62, 0.42], 7: ['7-18', 0.75, 0.5, 0.28], 8: ['8-18', 0.5, 0.52, 0.32], 9: ['9-18', 0.6, 0.62, 0.4], 10: ['10-18', 0.6, 0.62, 0.42] };
+const windowOf = w => w === 2 ? 12 : w;   /* the course whose photograph stands for its world */
+const stills = new Map();
+let stillWant = [], stillTimer = 0, stillTouch = -1e9, stillDb = null;
+const courseStill = c => stills.get(c) || null;
+function shootStill(c) {
+  const [key, yaw, far, up] = SHOT_AT[c] || [c + '-' + WORLDS[c].holes.length, 0.6, 0.55, 0.34], h = holeAt(key), B = holeBounds(h), e = B.ext;
+  const d = Math.max(2.6, e * far), a = teeAim(h) * Math.PI / 180 + yaw, was = { hole: play.hole, neon: progress.neon };
+  play.hole = h; progress.neon = false;   /* the windows are always daylight */
+  buildHoleScene(h);
+  const hid = scene.children.filter(o => o.visible && !o.isLight && o !== skyDome && o !== holeGroup);
+  for (const o of hid) o.visible = false;
+  const cam = new THREE.PerspectiveCamera(camera.fov, STILL_W / STILL_H, 0.05, 160);
+  cam.position.set(B.cx - Math.sin(a) * d, 0.9 + e * up, B.cz - Math.cos(a) * d); cam.lookAt(B.cx, 0, B.cz);
+  skyDome.position.copy(cam.position);
+  const shot = document.createElement('canvas'), pic = document.createElement('canvas'), w = Math.min(1200, STILL_W / renderer.getPixelRatio());
+  studioDraw(shot, scene, cam, w, w * STILL_H / STILL_W);
+  pic.width = STILL_W; pic.height = STILL_H; pic.getContext('2d').drawImage(shot, 0, 0, STILL_W, STILL_H);
+  for (const o of hid) o.visible = true;
+  play.hole = was.hole; progress.neon = was.neon;
+  return pic;
 }
-function paintBackdrop(now) {
-  backdropOn = BACKDROP_SCENES.includes(currentScene);
+/* the store fails quietly: a private window simply takes its photographs again */
+const openStills = () => stillDb = stillDb || new Promise(ok => {
+  try {
+    const q = window.indexedDB.open('puttx', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('stills');
+    q.onerror = q.onblocked = () => ok(null);
+    q.onsuccess = () => {
+      const s = q.result.transaction('stills', 'readwrite').objectStore('stills'), all = s.getAllKeys();
+      all.onsuccess = () => { for (const k of all.result) if (!k.startsWith(BUILD_ID + ':')) s.delete(k); };   /* another build's holes may have changed */
+      ok(q.result);
+    };
+  } catch (e) { ok(null); }
+});
+const readStill = c => openStills().then(db => db && new Promise(ok => {
+  const q = db.transaction('stills').objectStore('stills').get(BUILD_ID + ':' + c);
+  q.onerror = () => ok(null); q.onsuccess = () => ok(q.result || null);
+})).then(blob => blob && window.createImageBitmap(blob)).then(img => {
+  if (!img) return null;
+  const pic = document.createElement('canvas'); pic.width = STILL_W; pic.height = STILL_H; pic.getContext('2d').drawImage(img, 0, 0); return pic;
+}).catch(() => null);
+const saveStill = (c, pic) => pic.toBlob(blob => openStills().then(db => { if (db && blob) db.transaction('stills', 'readwrite').objectStore('stills').put(blob, BUILD_ID + ':' + c); }).catch(() => {}), 'image/jpeg', 0.8);
+/* a window w by h stage px on course c: its room, the emblem, and the photograph's place */
+const win = (c, w, h) => `<span class="pane">${I('w' + (isExtra(c) ? c : worldOf(c)), 96)}<canvas class="still" data-c="${c}" width="${Math.round(STILL_H * w / h)}" height="${STILL_H}"></canvas></span>`;
+function hangStill(cv, fresh) {
+  const pic = courseStill(Number(cv.dataset.c));
+  if (!pic) return;
+  cv.getContext('2d').drawImage(pic, (cv.width - STILL_W) / 2, 0); cv.classList.add('on'); cv.classList.toggle('fresh', fresh);
+}
+/* hang what there is, and queue the rest in this order */
+function wantStills(list) {
+  document.querySelectorAll('.scene.active .still').forEach(cv => hangStill(cv, false));
+  stillWant = list.filter(c => !stills.has(c));
+  pumpStills(400);
+}
+function pumpStills(wait) { clearTimeout(stillTimer); if (stillWant.length) stillTimer = setTimeout(() => (window.requestIdleCallback || setTimeout)(nextStill), wait); }
+/* never while a hole is live, nor under a finger; the next menu asks again */
+const stillHold = () => !STILL_SCENES.includes(currentScene) ? Infinity : 300 - (performance.now() - stillTouch);
+async function nextStill() {
+  const c = stillWant[0], hold = stillHold();
+  if (c === undefined || hold === Infinity) return;
+  if (hold > 0) { pumpStills(hold); return; }
+  let pic = await readStill(c);
+  if (stills.has(c) || stillWant[0] !== c) return;
+  if (!pic) {
+    if (stillHold() > 0) { pumpStills(300); return; }
+    pic = shootStill(c); saveStill(c, pic);
+  }
+  stillWant.shift(); stills.set(c, pic);
+  document.querySelectorAll(`.scene.active .still[data-c="${c}"]`).forEach(cv => hangStill(cv, true));
+  paintRoom(); pumpStills(600);
+}
+/* the room behind the menus: the dye, and through it a soft blur of the course's own window. The blur is a
+   small copy drawn large, once: no live filter. */
+let roomPic = null, backdropOn = false;
+function paintRoom() {
+  backdropOn = currentScene !== 'hole';
+  if (currentScene === 'title') return;   /* paints itself */
   backdrop.classList.toggle('show', backdropOn);
-  if (!backdropOn) return;
-  const w = backdropFor(currentScene), k = Math.min(3, (devicePixelRatio || 1) * stageScale), pw = Math.round(1200 * k), ph = Math.round(700 * k);
-  if (backdrop.width !== pw || backdrop.height !== ph) { backdrop.width = pw; backdrop.height = ph; }
-  const c = backdrop.getContext('2d');
-  c.setTransform(k, 0, 0, k, 0, 0);
-  paintWorld(c, 1200, 700, reducedMotion() ? 0 : (now - backdropT0) / 1000, w);
-  backdrop.dataset.world = w;
+  const w = roomOf(mapWorld), pic = ['world', 'map', 'card'].includes(currentScene) ? courseStill(mapWorld) || courseStill(windowOf(worldOf(mapWorld))) : null;
+  if (pic === roomPic && pic === null || pic && pic === roomPic && backdrop.dataset.w === String(w)) return;
+  roomPic = pic; backdrop.dataset.w = w;
+  backdrop.width = 600; backdrop.height = 350;
+  if (!pic) return;
+  const x = backdrop.getContext('2d'), s = document.createElement('canvas'), g = x.createLinearGradient(0, 0, 0, 350);
+  s.width = 75; s.height = 44; s.getContext('2d').drawImage(pic, 0, 0, 75, 44);
+  x.imageSmoothingQuality = 'high'; x.drawImage(s, 1, 1, 73, 42, 0, 0, 600, 350);
+  g.addColorStop(0, hexA(ROOM[w][1], 0.74)); g.addColorStop(1, hexA(ROOM[w][2], 0.94));
+  x.fillStyle = g; x.fillRect(0, 0, 600, 350);
 }
+let backdropT0 = 0, backdropLast = 0;
 function backdropLoop(now) {
   if (!backdropT0) backdropT0 = now;
-  /* thirty frames a second at most; one frame and done under reduced motion */
-  if (BACKDROP_SCENES.includes(currentScene) && (now - backdropLast > 33) && (!reducedMotion() || backdrop.dataset.scene !== currentScene + backdropFor(currentScene))) {
-    backdropLast = now; paintBackdrop(now); backdrop.dataset.scene = currentScene + backdropFor(currentScene);
-  } else if (!BACKDROP_SCENES.includes(currentScene) && backdropOn) paintBackdrop(now);
-  /* the world cards are live windows too, at a gentler twelve frames a second (still under reduced motion) */
-  if (currentScene === 'worlds' && !reducedMotion() && now - cardsLast > 83) {
-    cardsLast = now;
-    for (const cv of worldGrid.querySelectorAll('.wcard:not(.locked) canvas')) {
-      const c = cv.getContext('2d'), k = 472 / 700;
-      c.setTransform(k, 0, 0, k, -(1200 * k - 376) / 2, 0); paintWorld(c, 1200, 700, 4 + (now - backdropT0) / 1000, Number(cv.dataset.w));
-    }
+  if (currentScene === 'title' && now - backdropLast > 33) {
+    backdropLast = now; roomPic = undefined; backdrop.classList.add('show');
+    const k = Math.min(3, (devicePixelRatio || 1) * stageScale), pw = Math.round(1200 * k), ph = Math.round(700 * k), c = backdrop.getContext('2d');
+    if (backdrop.width !== pw || backdrop.height !== ph) { backdrop.width = pw; backdrop.height = ph; }
+    c.setTransform(k, 0, 0, k, 0, 0); paintWorld(c, 1200, 700, reducedMotion() ? 0 : (now - backdropT0) / 1000, titleWorldToday());
   }
   requestAnimationFrame(backdropLoop);
 }
@@ -3776,69 +3849,61 @@ function renderTitleStrip(cur) {
     titleStrip.append(b);
   }
 }
-/* the ten worlds as big cards; each opens its world map */
+/* a locked thing says no: the thud, and a small shake */
+function refuse(b) { sfx('boink'); if (!reducedMotion()) b.animate([0, -6, 6, -4, 0].map(x => ({ transform: `translateX(${x}px)` })), 240); }
+const starsOf = c => WORLDS[c].holes.reduce((t, h) => t + ((progress.holes[h.key] || {}).stars || 0), 0);
+const courseDone = c => WORLDS[c].holes.every(h => progress.holes[h.key]);
+/* the ten worlds, each a window on one of its holes; a tap opens the world */
 function showWorlds() {
   if (currentScene === 'title' || currentScene === 'world' || currentScene === 'card') wipe();
   setRead(false); play.swing = null; play.aimDrag = null; hideAim();
   showScene('worlds');
   worldGrid.innerHTML = '';
+  const up = nextHoleFor(progress), at = up ? worldOf(Number(up.split('-')[0])) : 0;
   WORLD_ORDER.forEach((w, i) => {
-    const open = progress.worlds.includes(w) && !!WORLDS[w], look = lookOf(w), b = document.createElement('button');
-    const stars = coursesOf(w).reduce((a, c) => a + (WORLDS[c] ? WORLDS[c].holes.reduce((t, h) => t + ((progress.holes[h.key] || {}).stars || 0), 0) : 0), 0);
-    b.className = 'wcard' + (open ? '' : ' locked');
-    b.style.animationDelay = (i * 0.03) + 's';
+    const open = progress.worlds.includes(w) && !!WORLDS[w], b = document.createElement('button');
+    b.className = 'wcard dye' + (open ? w === at ? ' now' : '' : ' locked');
+    b.style.cssText = dye(w); b.style.animationDelay = (i * 0.03) + 's';
     b.setAttribute('aria-label', 'world ' + w);
-    /* a window into the world (its title scene, still), the emblem in a glass ring of its colour, a metal foot */
-    const A = TITLE_ACCENT[w];
-    if (open) { b.style.setProperty('--ring', A[1]); b.style.setProperty('--glow', A[2]); b.style.setProperty('--m0', A[0]); b.style.setProperty('--m1', A[1]); }
-    b.innerHTML = `<canvas width="376" height="472" data-w="${w}"></canvas><span class="art">${look.icon || ''}</span><span class="foot"><span class="num">${w}</span>` + (open ? `<span class="tally">${STAR_SVG}${stars}</span>` : LOCK_SVG) + '</span>';
-    { const c = b.querySelector('canvas').getContext('2d'), k = 472 / 700; c.setTransform(k, 0, 0, k, -(1200 * k - 376) / 2, 0); paintWorld(c, 1200, 700, 4, w); }
-    b.onclick = () => { if (open) { sfx('tap'); showWorld(w); } else sfx('boink'); };
+    b.innerHTML = win(windowOf(w), 216, 184).replace('</span>', (open ? '' : '<i class="tint"></i>') + '</span>') + medal(w, 64) + (open ? `<span class="pips">${coursesOf(w).map(c => `<i class="${courseDone(c) ? 'on' : ''}"></i>`).join('')}</span>` : '')
+      + `<span class="foot"><span class="num">${w}</span><span class="tally">${open ? star(26) + coursesOf(w).reduce((a, c) => a + starsOf(c), 0) : `<span class="lock">${I('lock', 28)}</span>`}</span></span>`;
+    b.onclick = () => { if (open) { sfx('tap'); showWorld(w); } else refuse(b); };
     worldGrid.append(b);
   });
-  soundBtn.classList.toggle('off', !progress.sound);
-  bonusBtn.classList.toggle('locked', !WORLDS[BONUS]); classicBtn.classList.toggle('locked', !WORLDS[CLASSIC]);
+  for (const [b, c] of [[classicBtn, CLASSIC], [bonusBtn, BONUS]]) {
+    b.classList.toggle('locked', !WORLDS[c]);
+    if (WORLDS[c]) b.innerHTML = medal(c, 52) + `<span><span class="n">${WORLDS[c].holes.length}</span><span class="w">${star(18)}${starsOf(c)}</span></span>`;
+  }
+  const all = WORLD_ORDER.flatMap(coursesOf);
+  worldsStars.innerHTML = star(32) + `<span>${outOf(all.reduce((a, c) => a + starsOf(c), 0), all.reduce((a, c) => a + WORLDS[c].holes.length * 3, 0))}</span>`;
   renderWallet();
+  wantStills([...WORLD_ORDER].sort((a, b) => progress.worlds.includes(b) - progress.worlds.includes(a)).map(windowOf));
 }
-/* a world's map, Mario style: its three courses along one winding road, left to right. Gold when
-   finished, green when it is the one to play (a ball hops on it), grey and locked until reached. */
-const WORLD_POS = [[230, 470], [600, 330], [970, 470]];
+/* one world: its courses side by side; the one that holds the next hole stands taller */
 function showWorld(w) {
   if (currentScene !== 'world') wipe();
   mapWorld = w;
   setRead(false); play.swing = null; play.aimDrag = null; hideAim();
   showScene('world');
-  const look = lookOf(w), cs = coursesOf(w);
-  world.style.background = `linear-gradient(${look.sky[0]}, ${look.sky[1]} 62%, ${look.felt} 62%, ${look.felt})`;
-  worldBadge.querySelector('.ic').innerHTML = look.icon || ''; worldBadgeN.textContent = w;
-  const P = WORLD_POS.slice(0, cs.length), road = 'M80 560 C 160 560, 160 ' + P[0][1] + ' ' + P[0].join(' ') + P.slice(1).map((p, i) => ` S ${(P[i][0] + p[0]) / 2} ${i % 2 ? p[1] + 120 : p[1] - 40}, ${p.join(' ')}`).join('') + ` S 1100 560, 1140 560`;
-  worldPath.innerHTML = `<path d="${road}" fill="none" stroke="#c9a476" stroke-width="58" stroke-linecap="round" opacity=".85"/><path d="${road}" fill="none" stroke="#fffdf7" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 30"/>`;
-  /* scenery: the world's emblem scattered faintly, away from the road and the courses */
-  const r = rng32(w * 97), spots = [];
-  for (let i = 0; i < 300 && spots.length < 8; i++) {
-    const x = 40 + r() * 1080, y = 120 + r() * 520;
-    if (P.every(([nx, ny]) => Math.hypot(x + 40 - nx, y + 40 - ny) > 190) && spots.every(([sx, sy]) => Math.hypot(x - sx, y - sy) > 120)) spots.push([x, y]);
-  }
-  worldDecor.innerHTML = spots.map(([x, y]) => `<span style="position:absolute;left:${x.toFixed(0)}px;top:${y.toFixed(0)}px">${look.icon || ''}</span>`).join('');
+  const cs = coursesOf(w), now = cs.find(c => progress.worlds.includes(c) && !courseDone(c));
+  worldBadge.querySelector('.g').innerHTML = medal(w, 56); worldBadgeN.textContent = w;
+  worldStars.innerHTML = star(32) + `<span>${outOf(cs.reduce((a, c) => a + starsOf(c), 0), cs.reduce((a, c) => a + WORLDS[c].holes.length * 3, 0))}</span>`;
   worldNodes.innerHTML = '';
-  let next = null;
   cs.forEach((c, k) => {
-    const open = progress.worlds.includes(c) && !!WORLDS[c], hs = WORLDS[c].holes;
-    const stars = hs.reduce((t, h) => t + ((progress.holes[h.key] || {}).stars || 0), 0), done = hs.every(h => progress.holes[h.key]);
-    const crazy = hs.filter(h => h.crazy).length, [x, y] = P[k], b = document.createElement('button');
-    b.className = 'btn cnode' + (open ? (done ? ' done' : ' go') : ' locked');
-    b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.animationDelay = (k * 0.08) + 's';
+    const open = progress.worlds.includes(c), hs = WORLDS[c].holes, crazy = hs.filter(h => h.crazy).length, b = document.createElement('button');
+    b.className = 'cnode' + (open ? c === now ? ' now' : courseDone(c) ? ' done' : '' : ' locked');
+    b.style.left = 24 + 392 * k + 'px'; b.style.animationDelay = (k * 0.08) + 's';
     b.setAttribute('aria-label', 'course ' + (k + 1));
-    b.innerHTML = `<span class="n">${k + 1}</span>` + (open ? `<span class="tally">${STAR_SVG}${stars}/${hs.length * 3}</span>` + (crazy ? `<span class="crazyN">${CRAZY_SVG.replace('class="crazy"', '')}${crazy}</span>` : '') : LOCK_SVG);
-    b.onclick = () => { if (open) { sfx('tap'); showMap(c); } else sfx('boink'); };
+    b.innerHTML = win(c, 368, c === now ? 380 : 340) + `<span class="n">${k + 1}</span>` + (c === now ? `<span class="disc">${I('play', 42)}</span>` : open && courseDone(c) ? `<span class="tick">${I('check', 24)}</span>` : '')
+      + `<span class="foot"><span>${open ? star(32) : I('lock', 34)}<span class="tally">${open ? outOf(starsOf(c), hs.length * 3) : `<span class="den">/${hs.length * 3}</span>`}</span>${crazy ? `<span class="crazyN">${I('w99', 26)}${crazy}</span>` : ''}</span>`
+      + `<span class="run">${hs.map(h => `<i class="${progress.holes[h.key] ? 'on' : ''}"></i>`).join('')}</span></span>`;
+    b.onclick = () => { if (open) { sfx('tap'); showMap(c); } else refuse(b); };
     worldNodes.append(b);
-    if (open && !done && !next) next = [x, y];
   });
-  worldBall.classList.toggle('show', !!next);
-  if (next) { worldBall.style.left = next[0] + 'px'; worldBall.style.top = (next[1] - 118) + 'px'; }
+  worldBall.classList.toggle('show', !!now); worldBall.style.left = 72 + 392 * cs.indexOf(now) + 'px';
   neonBtn.classList.toggle('on', !!progress.neon);
+  wantStills([...cs].sort((a, b) => progress.worlds.includes(b) - progress.worlds.includes(a)));
 }
-/* neon night: a display mode for every course, kept in the save */
 function setNeon(on) {
   progress.neon = !!on; saveProgress();
   neonBtn.classList.toggle('on', progress.neon); neonSet.classList.toggle('on', progress.neon);
@@ -3980,7 +4045,7 @@ function renderMap() {
       b.setAttribute('aria-label', 'hole ' + (i + 1));
       b.innerHTML = `<span class="hd">${h.crazy ? `<span class="crazy">${I('w99', 16)}</span>` : ''}${i + 1}${open ? `<span class="par">${I('flag', 16)}${h.par}</span>` : `<span class="lock">${I('lock', 18)}</span>`}</span>${layout(h, many || practiceMode ? 112 : 88)}`
         + `<span class="best">${rec ? mark(rec.best, h.par) : now ? I('play', 30) : ''}</span>` + (open && !many && !practiceMode ? `<span class="stars">${[0, 1, 2].map(s => star(22, !!rec && s < rec.stars)).join('')}</span>` : '');
-      b.onclick = () => many ? startParty(progress.players, mapWorld) : open ? goHole(h.key) : sfx('boink');
+      b.onclick = () => many ? startParty(progress.players, mapWorld) : open ? goHole(h.key) : refuse(b);
       nine.append(b);
     });
     nine.insertAdjacentHTML('beforeend', `<div class="tot"><span class="hd">${k + 1}\u2013${k + ns.length}</span><span class="p">${I('flag', 22)}${ns.reduce((a, h) => a + h.par, 0)}</span>`
@@ -3994,7 +4059,7 @@ function renderMap() {
   teeBtn.innerHTML = (many ? balls(progress.players, 44) : layout(tee, 76, BRASS)) + hc(tee.key.split('-')[1], tee.par, 70, 76, 34, 'inv') + `<span class="disc">${I(practiceMode && !many ? 'target' : 'play', 32)}</span>`;
   teeBtn.onclick = () => { [...holePath.querySelectorAll('.node')][holes.indexOf(tee)].click(); };
   soundBtn.classList.toggle('off', !progress.sound);
-  renderWallet();
+  renderWallet(); wantStills([mapWorld]);
 }
 function showCard(w) {
   mapWorld = w;
@@ -4178,6 +4243,7 @@ function boot() {
   initFx();
   initPuffs();
   initShop();
+  for (const t of ['pointerdown', 'pointerup']) addEventListener(t, () => { stillTouch = performance.now(); }, { capture: true, passive: true });
   view.addEventListener('pointerdown', onViewDown);
   swingPad.addEventListener('pointerdown', onPadDown);
   addEventListener('pointermove', onMove);

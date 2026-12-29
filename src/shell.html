@@ -141,12 +141,10 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
  
 
 /* ---------- 9. PRO SHOP (src/shop.js) ---------- */
-#mapWallet { right: 124px; top: 130px; height: 76px; }
-#mapWallet svg.coin, #shopWallet svg.coin, #shopWallet svg.tok { width: 50px; height: 50px; flex: none; }
-#shopWallet svg.tok { margin-left: 10px; }
-#shopBtn { right: 24px; top: 124px; background: var(--v-accent-yellow); border-color: var(--v-yellow-line); box-shadow: 0 6px 0 var(--v-yellow-down); }
 
-#shopBtn svg { width: 72%; height: 72%; }
+#shopWallet svg.coin, #shopWallet svg.tok { width: 50px; height: 50px; flex: none; }
+#shopWallet svg.tok { margin-left: 10px; }
+
 #shop { background: var(--v-surface); background-image: var(--v-dots); background-size: var(--v-dots-size); }
 #shopAwning { position: absolute; left: 532px; top: 0; width: 304px; height: 100px; overflow: visible; pointer-events: none; filter: drop-shadow(0 6px 0 rgba(74, 53, 35, .14)); }
 #shopAwning svg { width: 100%; height: 100%; display: block; }
@@ -270,7 +268,7 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 
 /* ---------- 13. POLISH: one HUD grid, settings, calm map, phase-aware controls ---------- */
 #soundBtn { position: absolute; left: 40px; top: 40px; right: auto; }
-#setBtn { right: 24px; top: 24px; }
+
 #settings { position: absolute; inset: 0; display: none; background: var(--v-scrim); z-index: 4; }
 #settings.show { display: block; }
 #setPanel { position: absolute; left: 330px; top: 220px; width: 540px; height: 168px; border-radius: var(--v-r-xl); background: var(--v-surface);
@@ -296,53 +294,10 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 
 /* ---------- 16. COURSES, TRACKER, BADGES ---------- */
 
-#trophyBtn { left: 712px; top: 124px; }
-
 /* ---------- 17. WORLDS AND THE WORLD MAP ---------- */
-#worlds { background: var(--v-surface); background-image: var(--v-dots); background-size: var(--v-dots-size); }
-#worldsHome { left: 24px; top: 24px; }
-#worlds #mapWallet { right: 224px; top: 30px; }
-#worlds #shopBtn { right: 124px; top: 24px; }
-#worldGrid { position: absolute; left: 52px; top: 136px; width: 1096px; display: grid; grid-template-columns: repeat(5, 200px); gap: 24px; }
-#worldGrid .wcard { position: relative; width: 200px; height: 248px; border-radius: var(--v-r-xl); border: 6px solid var(--v-surface-line); box-shadow: var(--v-shadow-card);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; cursor: pointer; padding: 0; overflow: hidden;
-  animation: popIn .35s cubic-bezier(.3, 1.6, .5, 1) both; }
 
-#worldGrid .wcard .art { width: 116px; height: 116px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 253, 247, .85); }
-#worldGrid .wcard .art svg { width: 84px; height: 84px; }
-#worldGrid .wcard .num { position: absolute; left: 12px; top: 8px; font: 800 30px var(--v-font); color: var(--v-ink-strong); }
-#worldGrid .wcard .tally { display: flex; align-items: center; gap: 4px; padding: 2px 12px; border-radius: 999px; background: rgba(255, 253, 247, .9); font: 800 26px var(--v-font); color: var(--v-ink-strong); }
-#worldGrid .wcard .tally .star { width: 26px; height: 26px; fill: var(--v-accent-yellow); stroke: var(--v-yellow-line); stroke-width: 4; }
-#worldGrid .wcard .moon { position: absolute; right: 10px; top: 10px; width: 34px; height: 34px; }
-#worldGrid .wcard.locked { background: var(--v-mute) !important; border-color: var(--v-mute-line); }
-#worldGrid .wcard.locked .art { opacity: .45; }
-#worldGrid .wcard .lock { position: absolute; right: 12px; top: 12px; width: 40px; height: 40px; }
-#world { background: var(--v-surface); }
-#worldBack { left: 24px; top: 24px; }
-#worldBadge { left: 128px; top: 30px; font-size: 40px; }
-#worldBadge .ic svg { width: 54px; height: 54px; display: block; }
-#world #trophyBtn { left: auto; right: 24px; top: 24px; }
-#worldPath, #worldDecor { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-#worldDecor svg { position: absolute; width: 80px; height: 80px; opacity: .22; }
-#worldNodes .cnode { position: absolute; width: 168px; height: 168px; margin: -84px 0 0 -84px; border-radius: 50%; font: 900 80px var(--v-font);
-  animation: popIn .4s cubic-bezier(.3, 1.6, .5, 1) both; }
-#worldNodes .cnode.go { background: var(--v-accent-green); border-color: var(--v-green-line); box-shadow: 0 8px 0 var(--v-green-down); color: #fff; }
-#worldNodes .cnode.done { background: var(--v-accent-yellow); border-color: var(--v-yellow-line); box-shadow: 0 8px 0 var(--v-yellow-down); }
-#worldNodes .cnode.night { width: 128px; height: 128px; margin: -64px 0 0 -64px; font-size: 56px; background: #1d1240; border-color: #ff3df2; box-shadow: 0 0 18px #ff3df2, 0 6px 0 #0b0620; color: #2ef2ff; }
-#worldNodes .cnode.night.locked { background: #3a3358; border-color: #5a4f80; box-shadow: 0 6px 0 #1b1730; color: #8a80b0; }
-#worldNodes .cnode .lock { position: absolute; right: -6px; top: -6px; width: 44px; height: 44px; }
-#worldNodes .cnode .tally { position: absolute; top: calc(100% + 10px); left: 50%; translate: -50% 0; white-space: nowrap; display: flex; align-items: center; gap: 4px;
-  padding: 2px 12px; border-radius: 999px; background: var(--v-surface); border: 3px solid var(--v-surface-line); font: 800 24px var(--v-font); color: var(--v-ink-strong); }
-#worldNodes .cnode .tally .star { width: 24px; height: 24px; fill: var(--v-accent-yellow); stroke: var(--v-yellow-line); stroke-width: 4; }
-#worldNodes .cnode.night .tally { top: calc(100% + 6px); font-size: 20px; }
-#worldNodes .cnode .crazyN { position: absolute; left: -14px; bottom: -6px; display: flex; align-items: center; font: 800 20px var(--v-font); color: var(--v-ink-strong); }
-#worldNodes .cnode .crazyN svg { width: 34px; height: 34px; }
-#worldBall { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, #e6d2ab);
-  box-shadow: 0 6px 0 rgba(47, 36, 26, .25); pointer-events: none; display: none; animation: hop 1s ease-in-out infinite; }
-#worldBall.show { display: block; }
 @keyframes hop { 50% { translate: 0 -14px; } }
 
-@media (prefers-reduced-motion: reduce) { #worldGrid .wcard, #worldNodes .cnode, #worldBall { animation: none; } }
 /* ---------- 18. TITLE: the play plate (the scene itself is section 23) ---------- */
 #title { background: #7cc8ef; }
 
@@ -384,8 +339,8 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 #dailyBtn.done .stamp { display: block; }
 @media (prefers-reduced-motion: reduce) { #dailyBtn, #dailyBtn .sun { animation: none; } }
 /* ---------- 21. NEON NIGHT is a display mode ---------- */
-#neonBtn { right: 124px; top: 24px; }
-#neonBtn.on, #neonSet.on { background: #1d1240; border-color: #ff3df2; box-shadow: 0 6px 0 #0b0620, 0 0 18px #ff3df2; }
+
+#neonSet.on { background: #1d1240; border-color: #ff3df2; box-shadow: 0 6px 0 #0b0620, 0 0 18px #ff3df2; }
 #setPanel { left: 320px; top: 190px; width: 560px; height: 304px; }
 /* first who is playing, one to four, then the rest */
 #setPanel .pn { top: 34px; width: 118px; height: 104px; align-content: center; gap: 6px; font-size: 48px; line-height: 1; }
@@ -394,13 +349,11 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 #setPanel .pn.on { background: var(--v-accent-yellow); border-color: var(--v-yellow-line); box-shadow: 0 6px 0 var(--v-yellow-down); color: var(--v-ink-dark); }
 #soundBtn, #neonSet, #handR, #handL, #setClose { top: 170px; }
 #soundBtn { left: 30px; } #neonSet { left: 134px; } #handR { left: 238px; } #handL { left: 342px; } #setClose { left: 446px; }
-#worldNodes .cnode.locked { background: var(--v-mute); border-color: var(--v-mute-line); box-shadow: 0 8px 0 var(--v-mute-down); color: var(--v-ink-soft); }
-#bonusBtn { left: 128px; top: 24px; width: 160px; background: #1d1240; border-color: #ff3df2; box-shadow: 0 6px 0 #0b0620, 0 0 16px #ff3df2; color: #2ef2ff; display: flex; justify-content: center; align-items: center; gap: 8px; }
-#bonusBtn svg { width: 54px; height: 54px; flex: none; } #bonusBtn .n { font: 900 44px/1 var(--v-font); }
-#bonusBtn.locked { opacity: .4; }
-#classicBtn { left: 304px; top: 24px; width: 160px; background: #e9efe6; border-color: #9aa3ad; box-shadow: 0 6px 0 #6f7881; display: flex; justify-content: center; align-items: center; gap: 8px; }
-#classicBtn svg { width: 54px; height: 54px; flex: none; } #classicBtn .n { font: 900 44px/1 var(--v-font); color: #2e5a3a; }
-#classicBtn.locked { display: none; }
+
+ 
+
+ 
+
 /* ---------- 22. PROFILES ---------- */
 #profiles { background: var(--v-surface); background-image: var(--v-dots); background-size: var(--v-dots-size); }
 #profilesBack { left: 24px; top: 24px; }
@@ -442,16 +395,13 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
   --acc0: #fff2a8; --acc1: #ffb02e; --acc2: #ff5a1a; --acc3: #b3200f;
 }
 
-#backdrop { position: absolute; inset: 0; width: 1200px; height: 700px; display: none; pointer-events: none; }
-#backdrop.show { display: block; }
-#title, #profiles, #worlds, #world, #shop { background: transparent !important; }
-#worldDecor { display: none; }
+#title, #profiles, #shop { background: transparent !important; }
 
 #setPanel, #profileRow .pcard:not(.empty) { background-color: #2c3039; background-image: var(--metal); border-color: var(--v-surface-line); color: #fff; }
 
  
 /* yellow faces keep dark ink */
-#worldNodes .cnode.done, #handR.on, #handL.on { color: var(--v-ink-dark); }
+#handR.on, #handL.on { color: var(--v-ink-dark); }
 /* the title: the logo, chrome letters and a molten X, cut out in black and pushed out in 3D, tilted */
 #metalLogo { position: absolute; left: 0; right: 0; top: 70px; text-align: center; white-space: nowrap; rotate: -5deg; pointer-events: none;
   font: italic 900 150px/1 "Arial Black", "Helvetica Neue", system-ui, sans-serif; font-stretch: expanded; letter-spacing: -2px;
@@ -486,24 +436,11 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 #dailyBtn .world { background: #fff3dc; border-color: var(--acc1); }
 #dailyBtn .pips i { background: var(--acc1); }
 /* the worlds: each card a window into its world, the emblem in a glass ring, a metal foot */
-#worldGrid .wcard { border-color: var(--v-surface-line); background: #15171c !important; justify-content: flex-start; padding-top: 40px; }
-#worldGrid .wcard canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-#worldGrid .wcard .art { position: relative; width: 112px; height: 112px; background: rgba(0, 0, 0, .42); border: 4px solid var(--ring, var(--v-mute-line)); box-shadow: 0 0 14px var(--glow, transparent); }
-#worldGrid .wcard .art svg { width: 78px; height: 78px; }
-#worldGrid .wcard .foot { position: absolute; left: 0; right: 0; bottom: 0; height: 60px; display: flex; align-items: center; gap: 6px; padding: 0 16px 0 10px;
-  background: var(--metal); border-top: 3px solid #c7ccd5; font: 800 26px var(--v-font); color: #fff; }
-#worldGrid .wcard .num { position: static; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; font-size: 28px; color: var(--v-ink-dark);
-  background: linear-gradient(var(--m0, #9aa3b0), var(--m1, #6b727e)); margin-right: auto; }
-#worldGrid .wcard .tally { background: none; padding: 0; color: #fff; }
-#worldGrid .wcard .foot .lock { position: static; width: 30px; height: 30px; }
-#worldGrid .wcard.locked { background: #15171c !important; }
-#worldGrid .wcard.locked canvas { filter: grayscale(1); opacity: .55; }
-#classicBtn { background: var(--metal); border-color: #c7ccd5; box-shadow: 0 6px 0 #101216; } #classicBtn .n { color: #fff; }
-/* plaques: dark glass labels that read over any scene */
-#worldNodes .cnode .tally, #profileRow .tally, #profileRow .cont .hn { background: rgba(0, 0, 0, .58); border: 2px solid rgba(107, 114, 126, .9); color: #fff; }
 
-#worldPath path:first-child { stroke: #8a6a44; }
-#worldBall { background: radial-gradient(circle at 35% 35%, #fff, #c7ccd5); }
+ 
+/* plaques: dark glass labels that read over any scene */
+#profileRow .tally, #profileRow .cont .hn { background: rgba(0, 0, 0, .58); border: 2px solid rgba(107, 114, 126, .9); color: #fff; }
+
 #profileRow .pcard.empty { border-color: rgba(199, 204, 213, .5); }
 #profileRow .num { color: #fff; }
 #profileRow .bin { color: #d9dee6; }
@@ -736,7 +673,6 @@ button:focus-visible { outline: 3px solid var(--brass-300); outline-offset: 3px;
 .pp .mk { --paper-cell: #0B110E; --ink-900: var(--ivory-50); --claret-500: var(--claret-300); color: var(--ivory-50); } .pp .mk:is(.b, .e) { color: var(--claret-300); } .pp .mk.a { color: var(--green-900); }
 
 /* ---------- 5. THE MAP: the whole scorecard is the menu, a column a hole (4.6) ---------- */
-.scene.panel { background: var(--room); }
 .scene.panel.active { animation: fadeIn var(--t-state) both; }
 @keyframes fadeIn { from { opacity: 0; } }
 .bar { position: absolute; left: 124px; top: 24px; display: flex; gap: 12px; } .bar .chip { position: static; }
@@ -791,6 +727,36 @@ button:focus-visible { outline: 3px solid var(--brass-300); outline-offset: 3px;
 #trackGrid { position: absolute; left: 24px; right: 24px; top: 230px; bottom: 16px; padding: 6px; display: grid; grid-template-columns: repeat(auto-fill, 88px); justify-content: center; align-content: start; gap: 12px; overflow-y: auto; touch-action: pan-y; }
 .tc { position: relative; height: 76px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 6px 6px 10px; border-radius: var(--r-md); background: var(--paper-cell); box-shadow: inset 0 0 0 1px var(--rule-strong); } .tc .n { font-size: 22px; font-weight: 700; padding-bottom: 6px; } .tc .p { display: flex; align-items: center; gap: 2px; padding-bottom: 6px; font-size: 20px; font-weight: 500; color: var(--ink-500); }
 .tc .pips { position: absolute; left: 10px; top: 10px; display: flex; gap: 4px; } .tc .pips i { width: 8px; height: 8px; border-radius: 50%; background: var(--brass-600); }
+
+/* ---------- 7. WORLDS AND A WORLD: windows on real holes (3c, 4.4, 4.5) ---------- */
+#backdrop { position: absolute; inset: 0; width: 1200px; height: 700px; display: none; background: var(--room); pointer-events: none; } #backdrop.show { display: block; }
+/* a window: the room and its emblem, until the photograph lands on top */
+.pane { position: absolute; left: 0; right: 0; top: 0; display: grid; place-items: center; background: var(--room); color: rgba(242, 226, 180, .6); overflow: hidden; }
+.still { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; } .still.on { opacity: 1; } .still.fresh { animation: fadeIn var(--t-card) both; }
+.locked .still { filter: grayscale(1) brightness(.62) contrast(.9); }
+.wcard.now, .cnode.now { box-shadow: 0 0 0 4px var(--brass-300), 0 0 0 7px rgba(8, 18, 13, .8), var(--e3); }
+#classicBtn, #bonusBtn { top: 24px; width: 190px; padding: 0 16px; text-align: left; } #classicBtn { left: 124px; } #bonusBtn { left: 326px; } #worldsStars { left: 528px; top: 24px; }
+#classicBtn > span + span, #bonusBtn > span + span { display: block; } :is(#classicBtn, #bonusBtn) .n { display: block; line-height: 1.05; } :is(#classicBtn, #bonusBtn) .w { display: flex; align-items: center; gap: 4px; font-size: 20px; font-weight: 500; color: var(--ivory-200); }
+#classicBtn.locked, #bonusBtn.locked { display: none; }
+#mapWallet { right: 224px; top: 24px; } #shopBtn { right: 124px; top: 24px; } #setBtn { right: 24px; top: 24px; }
+#worldGrid { position: absolute; left: 24px; top: 130px; display: grid; grid-template-columns: repeat(5, 216px); gap: 18px; }
+.wcard { position: relative; width: 216px; height: 262px; border-radius: var(--r-xl); overflow: hidden; background: var(--room-mid); color: var(--ivory-50); box-shadow: var(--e2); }
+.wcard::before { content: ''; position: absolute; z-index: 1; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(230, 204, 140, .5), inset 0 1px 0 1px rgba(255, 255, 255, .18); pointer-events: none; }
+.wcard .pane { height: 184px; } .wcard .pane .ic { margin-bottom: 30px; } .wcard .pane::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 90px; background: linear-gradient(transparent, color-mix(in srgb, var(--room-lo) 78%, transparent)); }
+.wcard .tint { position: absolute; inset: 0; background: var(--room-mid); opacity: .62; }
+.wcard .foot { position: absolute; left: 0; right: 0; bottom: 0; height: 80px; display: flex; align-items: flex-end; padding: 0 16px 14px; border-top: 2px solid var(--brass-400); background: linear-gradient(var(--room-hi), var(--room-mid)); font-size: 28px; font-weight: 700; line-height: 1; }
+.wcard .foot .num { width: 66px; text-align: center; font-size: 26px; } .wcard .foot .tally { margin-left: auto; display: flex; align-items: center; gap: 6px; } .wcard .foot .lock { opacity: .8; }
+.wcard .medal { position: absolute; z-index: 2; left: 14px; bottom: 50px; } .wcard.locked .medal { color: rgba(242, 226, 180, .6); }
+.wcard .pips { position: absolute; z-index: 2; right: 16px; bottom: 50px; display: flex; gap: 5px; } .wcard .pips i { width: 22px; height: 6px; border-radius: 3px; background: rgba(251, 248, 239, .28); } .wcard .pips .on { background: var(--brass-300); }
+#neonBtn { right: 124px; top: 24px; } #trophyBtn { right: 24px; top: 24px; } #worldBadge { gap: 16px; font-size: 38px; }
+.cnode { position: absolute; top: 156px; width: 368px; height: 492px; border-radius: var(--r-xl); overflow: hidden; background: var(--paper-cell); color: var(--ink-900); text-align: left; box-shadow: var(--e3); } .cnode.now { top: 136px; height: 532px; }
+.cnode .pane { height: 340px; } .cnode.now .pane { height: 380px; } .cnode .n { position: absolute; left: 20px; top: 228px; width: 92px; height: 92px; display: grid; place-items: center; border-radius: var(--r-lg); background: var(--brass-face); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 1px #A47F3C, var(--e2); color: var(--green-900); font-size: 56px; font-weight: 700; }
+.cnode.now .n { top: 268px; } .cnode .disc { position: absolute; right: 20px; top: 270px; width: 92px; height: 92px; } .cnode .tick { position: absolute; right: 16px; top: 16px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--brass-face); box-shadow: var(--e2); color: var(--green-900); }
+.cnode .foot { position: absolute; left: 24px; right: 24px; bottom: 26px; display: flex; flex-direction: column; gap: 18px; font-size: 36px; font-weight: 700; line-height: 1; } .cnode .foot > span { display: flex; align-items: center; gap: 10px; } .cnode .den { opacity: 1; color: var(--ink-500); } .cnode .crazyN { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 26px; font-weight: 500; color: var(--ink-500); }
+.cnode .run { gap: 3px !important; } .cnode .run i { flex: 1; height: 10px; border-radius: 2px; background: rgba(94, 70, 32, .2); } .cnode .run .on { background: var(--green-600); }
+.cnode.locked .n { background: #CFC7B1; box-shadow: none; color: var(--ink-500); } .cnode.locked .foot { opacity: .55; }
+#worldBall { position: absolute; z-index: 1; top: 372px; width: 36px; height: 36px; display: none; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff, #F3EEE0 60%, #B9AD8B); box-shadow: 0 3px 6px rgba(0, 0, 0, .4); pointer-events: none; } #worldBall.show { display: block; }
+#worlds.active .wcard, #world.active .cnode { animation: rise12 var(--t-card) var(--ease-out) backwards; }
 
 /* ---------- 9. STILL: with reduced motion everything lands at once, and nothing loops ---------- */
 @media (prefers-reduced-motion: reduce) {
@@ -933,17 +899,19 @@ button:focus-visible { outline: 3px solid var(--brass-300); outline-offset: 3px;
     <button class="btn" id="setBtn" aria-label="settings"><svg class="ic" aria-hidden="true"><use href="#g-gear"/></svg><span class="badge cnt">1</span></button>
     <div class="chip" id="mapWallet" aria-label="coins"><svg class="coin" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="13.5" fill="#5E4620"/><circle cx="16" cy="15.5" r="13.5" fill="url(#gStar)" stroke="#8A6A30"/><circle cx="16" cy="15.5" r="10" fill="none" stroke="#FFF3CF" stroke-opacity=".75" stroke-width="1.4"/><path d="M13.5 22V9" stroke="#5E4620" stroke-width="2" stroke-linecap="round"/><path d="m13.5 9 7.5 2.7-7.5 2.8Z" fill="#5E4620"/></svg><span id="mapCoinsN">0</span></div>
     <button class="btn" id="shopBtn" aria-label="pro shop"><svg class="ic" aria-hidden="true"><use href="#g-bag"/></svg></button>
-    <button class="btn" id="classicBtn" aria-label="the classic course"><svg class="ic" aria-hidden="true"><use href="#g-w98"/></svg><span class="n">18</span></button>
-    <button class="btn" id="bonusBtn" aria-label="bonus nine"><svg class="ic" aria-hidden="true"><use href="#g-w99"/></svg><span class="n">9</span></button>
+    <button class="chip" id="classicBtn" aria-label="the classic course"></button>
+    <button class="chip" id="bonusBtn" aria-label="bonus nine"></button>
+    <div class="chip" id="worldsStars" aria-label="stars"></div>
     <div id="worldGrid"></div>
   </section>
   <section class="scene panel" id="world" aria-label="world">
     <button class="btn" id="worldBack" aria-label="worlds"><svg class="ic" aria-hidden="true"><use href="#g-back"/></svg></button>
-    <div class="chip" id="worldBadge" aria-label="world"><span class="ic"></span><span id="worldBadgeN">1</span></div>
+    <div class="bar">
+      <div class="chip" id="worldBadge" aria-label="world"><span class="g"></span><span id="worldBadgeN">1</span></div>
+      <div class="chip" id="worldStars" aria-label="stars"></div>
+    </div>
     <button class="btn" id="trophyBtn" aria-label="birdie tracker"><svg class="ic" aria-hidden="true"><use href="#g-trophy"/></svg></button>
     <button class="btn" id="neonBtn" aria-label="neon night"><svg class="ic" aria-hidden="true"><use href="#g-moon"/></svg></button>
-    <svg id="worldPath" viewBox="0 0 1200 700" aria-hidden="true"></svg>
-    <div id="worldDecor" aria-hidden="true"></div>
     <div id="worldNodes"></div>
     <div id="worldBall" aria-hidden="true"></div>
     <div id="tracker" class="live" aria-label="tracker"><div class="sheet" id="trackPanel"><div class="band"><svg class="ic" aria-hidden="true"><use href="#g-trophy"/></svg><i class="hair"></i><button class="btn go" id="trackClose" aria-label="close"><svg class="ic" aria-hidden="true"><use href="#g-check"/></svg></button></div><div id="trackTotals"></div><div id="trackGrid"></div></div></div>
