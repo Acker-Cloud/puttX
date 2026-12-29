@@ -6,6 +6,7 @@ import RealityKit
 import ImageIO
 import UIKit
 import Metal
+import PuttXCore
 
 // MARK: the manifest, as written
 struct SceneTex: Decodable {
@@ -32,6 +33,8 @@ struct SceneMat: Decodable {
     let emissive: [Double]?, emissiveIntensity: Double?, emissiveMap: SceneTex?
     let sheen: Double?, sheenColor: [Double]?, clearcoat: Double?, clearcoatRoughness: Double?
     let shader: String?
+    /// 1: adds light instead of covering (gold items)
+    let add: Int?
 }
 struct SceneNode: Decodable {
     let g: String
@@ -81,11 +84,16 @@ struct SceneHole: Decodable {
 struct SceneLight: Decodable { let color: [Double], intensity: Double, distance: Double, decay: Double, pos: [Double] }
 /// a putter (its parts, in its own frame; `head` marks the head) or a ball (its finish)
 struct SceneGear: Decodable {
-    struct Part: Decodable { let g: String; let m: SceneNode.MatRef; let x: [Float]; let head: Bool }
+    /// n: the named node it hangs under (gold items); cloth: a flag's front (1) or back (2), its number still to paint
+    struct Part: Decodable { let g: String; let m: SceneNode.MatRef; let x: [Float]; let head: Bool; let n: Int?, cloth: Int?, inst: [[Float]]? }
+    struct Node: Decodable { let n: String, up: String? }
     let id: String, kind: String
     let parts: [Part]?
     let mat: Int?
     let mats: [SceneMat]
+    let nodes: [Node]?
+    /// a flag that burns: how far up its stick
+    let flame: Double?
 }
 struct ScenePoints: Decodable { let pts: [Float], color: [Double], size: Double, opacity: Double; let anim: PointsAnim? }
 
@@ -187,14 +195,24 @@ final class SceneStore {
         return g
     }
 
-    func texture(_ t: SceneTex, normal: Bool = false) throws -> TextureResource {
-        let key = t.t + (normal ? "n" : "")
+    func texture(_ t: SceneTex, normal: Bool = false, glow: [Double] = [1, 1, 1]) throws -> TextureResource {
+        let key = t.t + (normal ? "n" : "") + (glow == [1, 1, 1] ? "" : "\(glow)")
         if let r = textures[key] { return r }
         let url = root!.appendingPathComponent("tex/\(t.t).png")
-        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil), let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { throw CocoaError(.fileReadCorruptFile) }
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil), let img = CGImageSourceCreateImageAtIndex(src, 0, nil).flatMap({ glow == [1, 1, 1] ? $0 : tinted($0, glow) }) else { throw CocoaError(.fileReadCorruptFile) }
         let r = try TextureResource.generate(from: img, options: .init(semantic: normal ? .normal : (t.srgb ? .color : .raw), mipmapsMode: .allocateAndGenerateAll))
         textures[key] = r
         return r
+    }
+    /// a glowing picture multiplied by its colour
+    private func tinted(_ img: CGImage, _ c: [Double]) -> CGImage? {
+        let w = img.width, h = img.height
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue), let at = ctx.data else { return nil }
+        ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+        var px = [UInt8](UnsafeRawBufferPointer(start: at, count: w * h * 4))
+        Glow.tint(&px, by: c)
+        guard let data = CGDataProvider(data: Data(px) as CFData) else { return nil }
+        return CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4, space: ctx.colorSpace!, bitmapInfo: ctx.bitmapInfo, provider: data, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
     }
 
     /// a colour texture's mean, linear, for a surface the shader details itself
@@ -214,8 +232,8 @@ final class SceneStore {
     }
 
     /// a texture parameter that tiles and filters as the web's does (repeat wrap, trilinear, anisotropic)
-    func param(_ t: SceneTex, normal: Bool = false) throws -> MaterialParameters.Texture {
-        var p = MaterialParameters.Texture(try texture(t, normal: normal))
+    func param(_ t: SceneTex, normal: Bool = false, glow: [Double] = [1, 1, 1]) throws -> MaterialParameters.Texture {
+        var p = MaterialParameters.Texture(try texture(t, normal: normal, glow: glow))
         let s = MTLSamplerDescriptor()
         let mode: MTLSamplerAddressMode = t.wrap == "clamp" ? .clampToEdge : t.wrap == "mirror" ? .mirrorRepeat : .repeat
         s.sAddressMode = mode; s.tAddressMode = mode
@@ -252,7 +270,9 @@ final class SceneStore {
         p.metallic = .init(floatLiteral: Float(m.metalness ?? 0))
         if let n = m.normalMap, let t = try? param(n, normal: true) { p.normal = .init(texture: t) }
         if let e = m.emissive, let k = m.emissiveIntensity, e.contains(where: { $0 > 0 }) {
-            p.emissiveColor = .init(color: SceneStore.color(e), texture: m.emissiveMap.flatMap { try? param($0) })
+            // three multiplies the colour by its picture; RealityKit adds the two, so a picture goes in alone, tinted
+            let map = m.emissiveMap.flatMap { try? param($0, glow: e) }
+            p.emissiveColor = .init(color: map == nil ? SceneStore.color(e) : .black, texture: map)
             p.emissiveIntensity = Float(k)
         }
         if let s = m.sheen, s > 0, let c = m.sheenColor { p.sheen = .init(tint: SceneStore.color(c, s)) }

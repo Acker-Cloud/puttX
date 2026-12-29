@@ -117,5 +117,7 @@ against golden values from the web code. Two devices merge as the union of recei
 lost or paid for twice. Two devices that spent the same gold balls both keep their items, and the debt shows as 0 left
 until more are found. What is worn stays each device's own.
 
-**The iOS market screen and the effects in play are not built.** A gold item cannot be bought or seen on iOS yet:
-if a merged save says a gold putter or ball is worn, the app draws the starter.
+The shop's fourth tab sells the 18 items, with the same previews, feat locks and gold-ball wallet as the web, and they
+play on the course. The web's code is the reference: `scripts/export-gear.cjs --gold` writes the meshes, the cards and the numbers
+that `GoldFX.swift` in `PuttXCore` is tested against, and the app draws what it says (docs/IOS.md lists the files).
+In a party every player gets the profile's trail, celebrations, flag and putter, but rolls a plain ball with no crown.

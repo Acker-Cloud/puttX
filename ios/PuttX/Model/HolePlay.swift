@@ -97,15 +97,40 @@ final class HolePlay {
     /// what the effects layer should show (PlayFX drains it each frame)
     enum Fx { case squash, puff(kind: String, at: SIMD3<Double>, n: Int), shake(Double), sinkRing, burst(at: SIMD3<Double>, n: Int) }
     @ObservationIgnored var fx: [Fx] = [] { didSet { if fx.count > 64 { fx.removeFirst(fx.count - 64) } } }
+    // MARK: the gold looks (GoldPlay draws them): only what shows, and how long the cup is held in view
+    /// what is worn on this hole
+    var worn = GoldWorn()
+    /// `-held`: where to stop for a screenshot
+    @ObservationIgnored var heldAt: Double?
+    enum GoldEvent { case show(GoldFX), clear }
+    @ObservationIgnored var goldEvents: [GoldEvent] = []
+    /// how long the cup stays in view, and that the result is banked once
+    @ObservationIgnored private var end = HoleEnd()
+    /// a worn hole in one is playing: a tap skips it
+    private(set) var goldAce = false
+    var canSkipGold: Bool { phase == .sinking && goldAce }
+    /// a tap while it plays: straight to the done card, no replay (src/shop.js goldSkip)
+    func skipGold() {
+        if end.skip() { goldEvents.append(.clear); bank() }
+    }
+    /// the hole is over and the result goes out
+    private func bank() {
+        sink = nil; replay = nil; goldAce = false
+        phase = .done
+        onFinish?(round.score ?? Scoring.cap(hole))
+    }
+    /// the putter is still moving on after a hit
+    var followingThrough: Bool { struckAt.map { CACurrentMediaTime() - $0 < 0.7 } ?? false }
+    /// the last hole has swallowed the ball while the celebration goes on
+    private(set) var swallowed = false
     /// the ace replay: the same putt again from a low angle beside its line, at 70% speed; a tap skips
-    @ObservationIgnored private var wantReplay = false
     struct Replay { var ball: Ball; var t: Double; var acc = 0.0; var done = false; var end = 0.0; let side: Double }
     private(set) var replay: Replay?
     private func startReplay() {
         guard let e = log.first else { return }
         var b = Ball(hole, hole.tee.x, hole.tee.z); b.launch(e[0], e[1])
         replay = Replay(ball: b, t: e[2], side: Bool.random() ? 1 : -1)
-        ball = b; hitsHeard = 0
+        ball = b; hitsHeard = 0; swallowed = false
         phase = .replay
     }
     private func stepReplay(_ dt: Double) {
@@ -129,10 +154,7 @@ final class HolePlay {
     }
     /// any tap ends the replay
     func endReplay() {
-        guard phase == .replay else { return }
-        replay = nil
-        phase = .done
-        onFinish?(round.score ?? Scoring.cap(hole))
+        if end.replayed() { bank() }
     }
     /// the goals met at the finish (bits), and which were new
     var goals: (all: Int, fresh: Int)?
@@ -209,7 +231,6 @@ final class HolePlay {
     /// relative to the cup, after the result is already settled
     private struct Sink { var x, z, y, vx, vz, vy: Double; var walls = 0; var floor = false; var below: Bool; var swallowT = 0.0; var gone = false }
     @ObservationIgnored private var sink: Sink?
-    @ObservationIgnored private var sinkT = 0.0
     @ObservationIgnored private var autoFrom: Vec2?
     @ObservationIgnored private var autoT = 0.0
 
@@ -426,10 +447,16 @@ final class HolePlay {
         switch lastOutcome {
         case .sunk?:
             SFX.cup(); Haptics.cup()
-            if round.score == 1 {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { SFX.fanfare() }
-                fx.append(.burst(at: SIMD3(hole.cup.x, hole.groundH(hole.cup.x, hole.cup.z) + 0.1, hole.cup.z), n: 120))
-                wantReplay = !reduceMotion && log.count == 1 && !party
+            let one = round.score == 1
+            end.drop(ace: one ? worn.ace : nil, sink: worn.sink, replay: one && !reduceMotion && log.count == 1 && !party)
+            if one {
+                if let ace = worn.ace {
+                    goldAce = true
+                    goldEvents.append(.show(ace)); GoldSounds.play(ace.rawValue)
+                } else {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { SFX.fanfare() }
+                    fx.append(.burst(at: SIMD3(hole.cup.x, hole.groundH(hole.cup.x, hole.cup.z) + 0.1, hole.cup.z), n: 120))
+                }
             }
             if lastOfCourse && !practice { let ace = round.score == 1; DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { SFX.bell(ace: ace) } }
             startSink(vx: r.ball.vx, vz: r.ball.vz)
@@ -444,9 +471,8 @@ final class HolePlay {
         default: break
         }
         if round.done {
-            phase = .done
             ball = Ball(hole, hole.cup.x, hole.cup.z)
-            onFinish?(round.score ?? Scoring.cap(hole))
+            if end.leave() { bank() }
         } else {
             // the border rule moved it out from a rail: lift it and set it down there, as a player would
             if res.end != .oob && hypot(res.x - round.at.x, res.z - round.at.z) > 0.005 {
@@ -475,9 +501,7 @@ final class HolePlay {
     /// itself in at the cap, keeps its result, written now with no fanfare (src/game.js leaveHole)
     func finishNow() {
         guard phase == .sinking || phase == .auto || phase == .replay, round.done else { return }
-        sink = nil; replay = nil; wantReplay = false
-        phase = .done
-        onFinish?(round.score ?? Scoring.cap(hole))
+        if end.leave() { goldEvents.append(.clear); bank() }
     }
 
     /// whether the lost ball counts as found at the finish: picked up, or the hole has none
@@ -517,7 +541,6 @@ final class HolePlay {
         let cy = hole.groundH(hole.cup.x, hole.cup.z), s = hypot(vx, vz), k = s > 1.4 ? 1.4 / s : 1
         let y = min(0, ball.y - cy), vy = phase == .roll || phase == .drift ? min(0, ball.vy) : 0
         sink = Sink(x: ball.x - hole.cup.x, z: ball.z - hole.cup.z, y: y, vx: vx * k, vz: vz * k, vy: vy, below: y < -Sim.BALL_R * 0.5)
-        sinkT = 0
         phase = .sinking
     }
     private func stepSink(_ dt: Double) {
@@ -552,6 +575,7 @@ final class HolePlay {
                 k.swallowT += d
                 if k.swallowT > 0.35 {
                     if !k.gone { k.gone = true; SFX.tube() }
+                    if k.y < floorY - 0.12 { swallowed = true; end.swallow(); continue }
                     k.vy -= Sim.G * d * 0.5; k.y += k.vy * d * 0.5
                     continue
                 }
@@ -561,8 +585,12 @@ final class HolePlay {
                 if k.vy < -0.3 {
                     if !k.floor {
                         k.floor = true; SFX.plunk(); Haptics.knock(2)
-                        fx.append(.sinkRing); fx.append(.shake(0.18))
-                        fx.append(.burst(at: SIMD3(hole.cup.x, hole.groundH(hole.cup.x, hole.cup.z) + 0.04, hole.cup.z), n: 45))
+                        fx.append(.shake(0.18))
+                        if let s = worn.sink { goldEvents.append(.show(s)); GoldSounds.play(s.rawValue) }
+                        else {
+                            fx.append(.sinkRing)
+                            fx.append(.burst(at: SIMD3(hole.cup.x, hole.groundH(hole.cup.x, hole.cup.z) + 0.04, hole.cup.z), n: 45))
+                        }
                     }
                     k.vy = -k.vy * 0.32
                 } else { k.vy = 0 }
@@ -574,12 +602,10 @@ final class HolePlay {
         var b = Ball(hole, hole.cup.x + k.x, hole.cup.z + k.z)
         b.y = cy + k.y; b.vx = k.vx; b.vz = k.vz; b.vy = k.vy
         ball = b
-        sinkT += dt
-        if sinkT > 1.45 || (k.gone && k.y < floorY - 0.12) {
-            sink = nil
-            if wantReplay { wantReplay = false; startReplay(); return }
-            phase = .done
-            onFinish?(round.score ?? Scoring.cap(hole))
+        switch end.step(dt) {
+        case .wait: break
+        case .replay: sink = nil; goldAce = false; startReplay()
+        case .bank: bank()
         }
     }
     /// the stroke cap: an eased glide with a little hop into the cup
@@ -595,6 +621,7 @@ final class HolePlay {
             SFX.cup()
             let d = max(1e-9, hypot(hole.cup.x - f.x, hole.cup.z - f.z))
             if lastOfCourse && !practice { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { SFX.bell(ace: false) } }
+            end.drop(sink: worn.sink)
             phase = .roll   // so the sink carries the ball's fall in
             startSink(vx: (hole.cup.x - f.x) / d * 0.5, vz: (hole.cup.z - f.z) / d * 0.5)
         }
