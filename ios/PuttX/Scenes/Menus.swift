@@ -1,129 +1,89 @@
-// The menu scenes, after src/game.js section 7: the title, the three profiles, the ten worlds, a
-// world's road of courses, and a course's snake of holes.
+// The menu scenes, after src/game.js section 7: the three profiles, the ten worlds, a world's courses, and
+// the options sheet that home, the worlds and the map share. Boxes from ClubLayout.
 import SwiftUI
 import PuttXCore
 
-// MARK: title
-/// the web's title: its illustration, alive, and the big green play pill on the green (src/shell.html #titleGo)
-struct TitleView: View {
-    @Environment(AppModel.self) private var app
-    @Environment(\.stage) private var st
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var pulse = false
-    var body: some View {
-        GeometryReader { g in
-            let u = g.size.height / 700, world = TitleWorld.today, accent = TitleWorld.accent(world)
-            ZStack {
-                WorldTitleScene(world: world)
-                MetalLogo(accent: accent)
-                    .position(x: g.size.width / 2, y: g.size.height * 0.25)
-                    .popIn(0.1)
-                Button { app.go(.profiles) } label: { MoltenPlay(accent: accent) }
-                    .buttonStyle(MetalButtonStyle(radius: 34, size: CGSize(width: 300, height: 128), accent: accent))
-                    .scaleEffect(pulse ? 1.04 : 1)
-                    .position(x: g.size.width / 2, y: g.size.height / 2 + 170 * u)
-                    .accessibilityLabel("play")
-                    .popIn(0.3)
-                    .onAppear { if !reduceMotion { withAnimation(.easeInOut(duration: 0.9).repeatForever().delay(1.2)) { pulse = true } } }
-                // the hole of the day, bottom right
-                DailyButton()
-                    .position(x: g.size.width - st.s(26 + 118) - g.safeAreaInsets.trailing, y: g.size.height - st.s(24 + 56) - g.safeAreaInsets.bottom)
-                    .popIn(0.5)
-            }
-        }
-        .ignoresSafeArea()
-    }
-}
-
-/// the title sign: the one place on screen with letters (the logo, `data-logo` on the web)
-struct LogoSign: View {
-    @Environment(\.stage) private var st
-    var body: some View {
-        Text(verbatim: "PuttX")
-            .font(.system(size: st.s(132), weight: .black, design: .rounded))
-            .foregroundStyle(Toy.surface)
-            .shadow(color: Toy.woodDark, radius: 0, x: 0, y: st.s(6))
-            .padding(.horizontal, st.s(56)).padding(.vertical, st.s(14))
-            .background(RoundedRectangle(cornerRadius: st.s(Toy.rXl), style: .continuous).fill(LinearGradient(colors: [Color(hex: "#d79a55"), Color(hex: "#a8692f")], startPoint: .top, endPoint: .bottom)))
-            .overlay(RoundedRectangle(cornerRadius: st.s(Toy.rXl), style: .continuous).strokeBorder(Toy.woodDark, lineWidth: st.s(6)))
-            .background(RoundedRectangle(cornerRadius: st.s(Toy.rXl), style: .continuous).fill(Toy.shadow.opacity(0.3)).offset(y: st.s(10)))
-            .accessibilityLabel("PuttX")
-    }
-}
-
 // MARK: profiles
+/// a paper card per save: its number on a green spine, its ball, stars, coins and furthest world. A new
+/// profile tees straight off on the first hole
 struct ProfilesView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.stage) private var st
     @State private var armed = 0
     @State private var shakes = 0
     @State private var disarm: Task<Void, Never>?
-    @State private var settings = false
 
     var body: some View {
-        ZStack(alignment: .top) {
-            WorldScene(look: app.look(TitleWorld.today)).ignoresSafeArea()
-            TopBar { BackButton { app.go(.title) } } right: { EmptyView() }
-            HStack(alignment: .top, spacing: st.s(48)) {
-                ForEach(1...AppModel.slots, id: \.self) { n in profile(n).popIn(Double(n - 1) * 0.07) }
-            }
-            .padding(.top, st.s(130))
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            if settings { SettingsPanel { withAnimation(.spring(response: 0.3)) { settings = false } }.transition(.opacity) }
+        let box = ClubLayout(st).profiles
+        ZStack(alignment: .topLeading) {
+            RoomBackground()
+            ClubButton(glyph: .back, id: "profilesBack", label: "title") { app.go(.title) }.at(box.back, st)
+            ForEach(1...AppModel.slots, id: \.self) { n in profile(n, box) }
         }
     }
 
-    @ViewBuilder private func profile(_ n: Int) -> some View {
-        let p = app.load(n), used = p?.started ?? false
-        // the card fills what the stage has under the top bar, above its buttons; the ball takes what is left
-        let cardH = min(420, st.h - 130 - 88 - 22 - 30), ball = max(56, min(120, cardH - 230))
-        VStack(spacing: st.s(22)) {
-            Button {
-                app.useSlot(n)
-                if used { app.go(.worlds) } else { app.go(.hole(app.catalog.allCourses[0].description + "-1")) }
-            } label: {
-                VStack(spacing: st.s(14)) {
-                    Text("\(n)").font(Toy.font(cardH < 300 ? 40 : 56, st)).foregroundStyle(Toy.inkSoft)
-                    if let p, used {
-                        BallIcon().frame(width: st.s(ball), height: st.s(ball))
-                        HStack(spacing: st.s(10)) {
-                            Tally(value: "\(p.holes.values.reduce(0) { $0 + $1.stars })") { StarView() }
-                            Tally(value: "\(p.coins)") { Glyph.coin.image.resizable().scaledToFit() }
-                        }
-                        Tally(value: "\(p.worlds.filter { !app.catalog.isExtra($0) }.map(app.catalog.world(of:)).max() ?? 1)") { Glyph.flag.image.resizable().scaledToFit() }
-                    } else {
-                        Image(systemName: "plus").font(.system(size: st.s(90), weight: .black)).foregroundStyle(.white)
-                            .frame(width: st.s(150), height: st.s(150)).background(Circle().fill(Toy.green))
+    @ViewBuilder private func profile(_ n: Int, _ box: ClubLayout.Profiles) -> some View {
+        let p = app.load(n), used = p?.started ?? false, card = box.cards[n - 1]
+        Button {
+            app.useSlot(n)
+            if used { app.go(.worlds) } else { app.go(.hole(app.catalog.allCourses[0].description + "-1")) }
+        } label: {
+            if let p, used { usedCard(n, p, card.size, spine: box.spine) } else { emptyCard(n, card.size, spine: box.spine) }
+        }
+        .buttonStyle(ClubButtonStyle(kind: .clear, size: card.size, radius: Club.rXl))
+        .ringed(used && n == app.slot, st)
+        .tag("pcard\(n)", used ? "profile \(n)" : "new profile \(n)").at(card, st).popIn(Double(n - 1) * 0.07)
+        if let p, used {
+            ClubButton(glyph: .bin, id: "bin\(n)", label: armed == n ? "tap again to erase profile \(n)" : "erase profile \(n)", kind: armed == n ? .claret : .paper) { tapBin(n) }
+                .modifier(Shake(n: armed == n ? shakes : 0)).at(box.bins[n - 1], st)
+            if let next = p.nextHole(catalog: app.catalog) {
+                // a profile set to two or more says so, and carries on by teeing that course off as a party
+                let many = p.players > 1, r = box.plays[n - 1]
+                Button {
+                    app.useSlot(n)
+                    if app.isParty { app.startParty(app.progress.players, course: Catalog.course(of: next)) } else { app.go(.hole(next)) }
+                } label: {
+                    HStack(spacing: st.s(8)) {
+                        if many { PartyBalls(n: p.players, size: 28, overlap: 14) } else { Ic(.play) }
+                        Text("\(many ? 1 : Catalog.number(of: next))").font(Club.font(38, .bold, st))
                     }
                 }
-                .padding(.vertical, st.s(14))
-                .frame(width: st.s(340), height: st.s(cardH))
-                .modifier(ProfileCard(state: !used ? .empty : n == app.slot ? .last : .plain))
-            }
-            .buttonStyle(PressDown())
-            .accessibilityLabel("profile \(n)")
-            if used {
-                HStack(spacing: st.s(20)) {
-                    Button { tapBin(n) } label: { Image(systemName: "trash.fill").font(.system(size: st.s(36), weight: .bold)) }
-                        .buttonStyle(ToyButtonStyle(kind: armed == n ? .red : .plain))
-                        // armed: a little shake (still under reduced motion)
-                        .modifier(Shake(n: armed == n ? shakes : 0))
-                        .accessibilityLabel("erase profile \(n)")
-                    if let p, let next = p.nextHole(catalog: app.catalog) {
-                        // a profile set to two or more says so, and carries on by teeing that course off as a party
-                        if p.players > 1 { PlayersButton(n: p.players) { app.useSlot(n); withAnimation(.spring(response: 0.3)) { settings = true } } }
-                        Button {
-                            app.useSlot(n)
-                            if app.isParty { app.startParty(app.progress.players, course: Catalog.course(of: next)) } else { app.go(.hole(next)) }
-                        } label: {
-                            HStack(spacing: st.s(6)) { Image(systemName: "play.fill"); Text("\(p.players > 1 ? 1 : Catalog.number(of: next))") }
-                        }
-                        .buttonStyle(ToyButtonStyle(kind: .go, size: CGSize(width: 130, height: 88)))
-                        .accessibilityLabel("carry on with profile \(n)")
-                    }
-                }
+                .buttonStyle(ClubButtonStyle(kind: .green, size: r.size))
+                .tag("cont\(n)", "carry on with profile \(n)" + (many ? ", \(p.players) players" : "")).at(r, st)
             }
         }
+    }
+
+    private func usedCard(_ n: Int, _ p: PlayerProgress, _ size: CGSize, spine: CGFloat) -> some View {
+        // what is left under the spine: the ball, one line of totals, the furthest world
+        let left = size.height - spine, ball = min(132, left - (left < 330 ? 170 : 200)), world = p.worlds.filter { !app.catalog.isExtra($0) }.map(app.catalog.world(of:)).max() ?? 1
+        return VStack(spacing: 0) {
+            Text("\(n)").font(Club.font(spine < 70 ? 36 : 44, .bold, st)).foregroundStyle(Club.ivory50)
+                .frame(maxWidth: .infinity).frame(height: st.s(spine)).background(Club.greenFace).overlay(alignment: .bottom) { Rectangle().fill(Club.brass400).frame(height: st.s(2)) }
+            Spacer(minLength: 0)
+            BallIcon().frame(width: st.s(ball), height: st.s(ball))
+            Spacer(minLength: 0)
+            HStack(spacing: st.s(10)) {
+                Star(34); Text(ScoreText.number(p.holes.values.reduce(0) { $0 + $1.stars })).font(Club.font(36, .bold, st))
+                Money(.coin, 30).padding(.leading, st.s(12)); Text(ScoreText.number(p.coins)).font(Club.font(28, .bold, st))
+            }
+            .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, st.s(12))
+            Spacer(minLength: 0)
+            HStack(spacing: st.s(14)) { Medal(course: world, 56); Text("\(world)").font(Club.font(40, .bold, st)) }
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(Club.ink900)
+        .frame(width: st.s(size.width), height: st.s(size.height)).paperSheet(st)
+    }
+    private func emptyCard(_ n: Int, _ size: CGSize, spine: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: st.s(Club.rXl), style: .continuous)
+        return ZStack {
+            shape.fill(Club.ivory100.opacity(0.6)).e2(st)
+            RoundedRectangle(cornerRadius: st.s(Club.rMd), style: .continuous).strokeBorder(Club.brass700.opacity(0.6), style: StrokeStyle(lineWidth: st.s(2), dash: [st.s(8), st.s(7)])).padding(st.s(14))
+            Ic(.plus, 72).foregroundStyle(Club.green900)
+            Text("\(n)").font(Club.font(spine < 70 ? 36 : 44, .bold, st)).foregroundStyle(Club.green900).frame(height: st.s(spine)).frame(maxHeight: .infinity, alignment: .top).padding(.top, st.s(10))
+        }
+        .frame(width: st.s(size.width), height: st.s(size.height))
     }
 
     /// erasing takes two taps: the first arms the bin for three seconds
@@ -138,110 +98,208 @@ struct ProfilesView: View {
 }
 
 // MARK: worlds
-/// the ten worlds as big cards (src/game.js showWorlds; src/shell.html #worldGrid)
+/// the ten worlds, each a window on one of its holes, with the extras, the coins and the shop along the top
 struct WorldsView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.stage) private var st
-    @State private var settings = false
+    /// the course whose picture stands for a world (world 2 looks best from its second course)
+    static func window(_ w: Int) -> Int { w == 2 ? 12 : w }
+
     var body: some View {
-        // two rows of 248 px cards under the top bar; a short phone stage scales the grid to fit
-        let f = min(1, (st.h - 136 - 24) / (248 * 2 + 24))
+        let box = ClubLayout(st).worlds, order = app.catalog.worldOrder, now = app.progress.nextHole(catalog: app.catalog).map { app.catalog.world(of: Catalog.course(of: $0)) }
+        let all = order.flatMap(app.catalog.courses(ofWorld:)), stars = all.reduce(0) { $0 + app.progress.stars(course: $1, catalog: app.catalog) }
         ZStack(alignment: .topLeading) {
-            WorldScene(look: app.look(TitleWorld.today), horizon: 0.86).ignoresSafeArea()
-            let cols = Array(repeating: GridItem(.fixed(st.s(200 * f)), spacing: st.s(24 * f)), count: 5)
-            LazyVGrid(columns: cols, spacing: st.s(24 * f)) {
-                ForEach(Array(app.catalog.worldOrder.enumerated()), id: \.element) { i, w in worldCard(w, f).popIn(Double(i) * 0.03) }
+            RoomBackground()
+            ClubButton(glyph: .home, id: "worldsHome", label: "title") { app.go(.title) }.at(box.home, st)
+            extra(Catalog.classic, id: "classicBtn", label: "the classic course", box.classic)
+            extra(Catalog.bonus, id: "bonusBtn", label: "bonus nine", box.bonus)
+            HStack(spacing: st.s(10)) { Star(32); Text(ScoreText.number(stars)); if box.ofAll { Den(all.reduce(0) { $0 + app.catalog.holes(course: $1).count * 3 }) } }
+                .chip(st, pad: 14).at(box.stars, st).accessibilityElement(children: .ignore).tag("worldsStars", "\(stars) stars")
+            Wallet().at(box.wallet, st)
+            ClubButton(glyph: .bag, id: "shopBtn", label: "pro shop") { app.go(.shop) }.at(box.shop, st)
+            Group {
+                let gear = ClubButton(glyph: .gear, id: "setBtn", label: app.isParty ? "settings, \(app.progress.players) players" : "settings") { app.showOptions() }
+                if app.isParty { gear.badge("\(app.progress.players)", st) } else { gear }
             }
-            .frame(width: st.w * st.scale)
-            .padding(.top, st.s(136))
-            // the top: home, the bonus nine, the classic; coins and sound on the right
-            HStack(spacing: st.s(16)) {
-                Button { app.go(.title) } label: { HudIconView(icon: .home).frame(width: st.s(48), height: st.s(48)) }
-                    .buttonStyle(ToyButtonStyle()).accessibilityLabel("home")
-                extraChip(Catalog.bonus, .bonus, face: Color(hex: "#1d1240"), rim: Color(hex: "#ff3df2"), down: Color(hex: "#0b0620"), ink: Color(hex: "#2ef2ff"), glow: true, label: "bonus nine")
-                extraChip(Catalog.classic, .classic, face: Color(hex: "#3a3f49"), rim: Color(hex: "#c7ccd5"), down: Color(hex: "#101216"), ink: .white, glow: false, label: "classic")
-                Spacer()
-                Wallet()
-                // the pro shop
-                Button { app.go(.shop) } label: { ShopGlyph().frame(width: st.s(62), height: st.s(62)) }
-                    .buttonStyle(ToyButtonStyle(kind: .yellow)).accessibilityLabel("pro shop")
-                let gear = IconButton(symbol: "gearshape.fill", label: app.isParty ? "settings, \(app.progress.players) players" : "settings") { withAnimation(.spring(response: 0.3)) { settings = true } }
-                if app.isParty { gear.modifier(PlayerCount(n: app.progress.players)) } else { gear }
-            }
-            .padding(.horizontal, st.s(24)).padding(.top, st.s(24))
-            if settings { SettingsPanel { withAnimation(.spring(response: 0.3)) { settings = false } }.transition(.opacity) }
+            .at(box.settings, st)
+            ForEach(Array(order.enumerated()), id: \.element) { i, w in card(w, box.cards[i], foot: box.foot, now: w == now).popIn(Double(i) * 0.03) }
         }
     }
 
-    private func worldCard(_ w: Int, _ f: Double) -> some View {
-        let open = app.open(course: w), look = app.looks[w], accent = TitleWorld.accent(w)
-        let stars = app.catalog.courses(ofWorld: w).reduce(0) { $0 + app.progress.stars(course: $1, catalog: app.catalog) }
-        let shape = RoundedRectangle(cornerRadius: st.s(Toy.rXl * f), style: .continuous)
+    private func extra(_ c: Int, id: String, label: String, _ r: CGRect) -> some View {
+        let has = app.catalog.has(course: c)
+        return Button { app.go(.map(c)) } label: {
+            HStack(spacing: st.s(r.width < 145 ? 8 : 12)) {
+                Medal(course: c, r.width < 145 ? 44 : 52)
+                VStack(alignment: .leading, spacing: st.s(2)) {
+                    Text("\(app.catalog.holes(course: c).count)").font(Club.font(32, .bold, st))
+                    HStack(spacing: st.s(4)) { Star(18); Text("\(app.progress.stars(course: c, catalog: app.catalog))").font(Club.font(20, .medium, st)) }.foregroundStyle(Club.ivory200)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, st.s(r.width < 145 ? 10 : 16))
+        }
+        .buttonStyle(ClubButtonStyle(size: r.size)).tag(id, label).at(r, st).opacity(has ? 1 : 0).allowsHitTesting(has).accessibilityHidden(!has)
+    }
+
+    private func card(_ w: Int, _ r: CGRect, foot: CGFloat, now: Bool) -> some View {
+        let open = app.open(course: w), room = Club.room(w), courses = app.catalog.courses(ofWorld: w), shape = RoundedRectangle(cornerRadius: st.s(Club.rXl), style: .continuous)
+        let stars = courses.reduce(0) { $0 + app.progress.stars(course: $1, catalog: app.catalog) }, medal: CGFloat = foot < 70 ? 52 : 64
         return Button { if open { app.go(.world(w)) } } label: {
-            ZStack(alignment: .topLeading) {
-                // a little window into the world, alive; a locked one stands grey and still
-                WorldScene(look: look, horizon: 0.74, compact: true)
-                    .saturation(open ? 1 : 0).opacity(open ? 1 : 0.55)
-                    .background(Toy.mute)
-                // the world's emblem in a dark glass ring of its own colour, over the scene
-                look.iconImage?.resizable().scaledToFit().frame(width: st.s(78 * f), height: st.s(78 * f))
-                    .frame(width: st.s(112 * f), height: st.s(112 * f))
-                    .background(Circle().fill(.black.opacity(0.42)))
-                    .overlay(Circle().strokeBorder(open ? accent[1] : Toy.muteLine, lineWidth: st.s(4 * f)))
-                    .shadow(color: open ? accent[2].opacity(0.6) : .clear, radius: st.s(10 * f))
-                    .opacity(open ? 1 : 0.5)
-                    .frame(maxWidth: .infinity).padding(.top, st.s(40 * f))
-                // a metal band along the foot: the world's number, and its stars (or its lock)
-                VStack(spacing: 0) {
+            VStack(spacing: 0) {
+                Still(course: WorldsView.window(w)).grayscale(open ? 0 : 1).brightness(open ? 0 : -0.12)
+                    .overlay { if !open { room.mid.opacity(0.62) } }
+                    .overlay(alignment: .bottom) { LinearGradient(colors: [.clear, room.lo.opacity(0.78)], startPoint: .top, endPoint: .bottom).frame(height: st.s(90)) }
+                HStack(spacing: st.s(6)) {
+                    Text("\(w)").font(Club.font(26, .bold, st)).frame(width: st.s(medal + 2))
                     Spacer(minLength: 0)
-                    HStack(spacing: st.s(6 * f)) {
-                        Text("\(w)").font(Toy.font(w >= 10 ? 22 * f : 26 * f, st)).foregroundStyle(open ? Toy.inkDark : Toy.inkSoft)
-                            .frame(width: st.s(40 * f), height: st.s(40 * f))
-                            .background(Circle().fill(open ? AnyShapeStyle(LinearGradient(colors: [accent[0], accent[1]], startPoint: .top, endPoint: .bottom)) : AnyShapeStyle(Toy.mute)))
-                        Spacer(minLength: 0)
-                        if open {
-                            StarView().frame(width: st.s(26 * f))
-                            Text("\(stars)").font(Toy.font(26 * f, st)).foregroundStyle(Toy.inkStrong).lineLimit(1).minimumScaleFactor(0.6)
-                        } else {
-                            Glyph.lock.image.resizable().scaledToFit().frame(width: st.s(30 * f), height: st.s(30 * f))
-                        }
-                    }
-                    // clear of the card's 6 px rim on both sides
-                    .padding(.leading, st.s(16 * f)).padding(.trailing, st.s(20 * f)).padding(.bottom, st.s(4 * f)).frame(height: st.s(64 * f))
-                    .background(Toy.metal)
-                    .overlay(alignment: .top) { Rectangle().fill(Toy.steel).frame(height: st.s(3 * f)) }
+                    if open { Star(26); Text("\(stars)").font(Club.font(28, .bold, st)) } else { Ic(.lock, 28).opacity(0.8) }
+                }
+                .padding(.leading, st.s(14)).padding(.trailing, st.s(16)).padding(.bottom, st.s(foot < 70 ? 7 : 12))
+                .frame(height: st.s(foot), alignment: .bottom).background(room.head)
+                .overlay(alignment: .top) { Rectangle().fill(Club.brass400).frame(height: st.s(2)) }
+            }
+            .overlay(alignment: .bottomLeading) { Medal(course: w, medal).opacity(1).saturation(open ? 1 : 0.8).padding(.leading, st.s(14)).padding(.bottom, st.s(foot - medal * 0.46)) }
+            .overlay(alignment: .bottomTrailing) {
+                if open {
+                    HStack(spacing: st.s(5)) { ForEach(courses, id: \.self) { c in Capsule().fill(app.finished(course: c) ? Club.brass300 : Club.ivory50.opacity(0.28)).frame(width: st.s(22), height: st.s(6)) } }
+                        .padding(.trailing, st.s(16)).padding(.bottom, st.s(foot - (foot < 70 ? 20 : 26)))
                 }
             }
-            .frame(width: st.s(200 * f), height: st.s(248 * f))
-            .clipShape(shape)
-            .overlay(Gloss(shape: shape).opacity(0.6))
-            .overlay(shape.strokeBorder(open ? Toy.surfaceLine : Toy.muteLine, lineWidth: st.s(6)))
-            .shadow(color: Toy.shadow.opacity(0.3), radius: st.s(10), y: st.s(10))
+            .foregroundStyle(Club.ivory50)
+            .frame(width: st.s(r.width), height: st.s(r.height)).clipShape(shape)
+            .overlay(shape.strokeBorder(Club.brass300.opacity(0.5), lineWidth: max(0.5, st.s(1))))
+            .background(shape.fill(room.mid).e2(st))
         }
-        .buttonStyle(PressDown(locked: !open))
-        .accessibilityLabel("world \(w)")
+        .buttonStyle(ClubButtonStyle(kind: .clear, size: r.size, radius: Club.rXl, locked: !open))
+        .ringed(now, st).tag("wcard\(w)", "world \(w)" + (open ? ", \(stars) stars" : ", locked")).at(r, st)
+    }
+}
+
+// MARK: a world
+/// its three courses side by side, the one that holds the next hole standing taller with the ball on it
+struct WorldView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.stage) private var st
+    let world: Int
+    @State private var tracking = false
+
+    var body: some View {
+        let cs = app.catalog.courses(ofWorld: world), now = cs.firstIndex { app.open(course: $0) && !app.finished(course: $0) }, box = ClubLayout(st).world(current: now)
+        let stars = cs.reduce(0) { $0 + app.progress.stars(course: $1, catalog: app.catalog) }, of = cs.reduce(0) { $0 + app.catalog.holes(course: $1).count * 3 }
+        ZStack(alignment: .topLeading) {
+            RoomBackground(world: world, course: WorldsView.window(world))
+            ClubButton(glyph: .back, id: "worldBack", label: "worlds") { app.go(.worlds) }.at(box.back, st)
+            HStack(spacing: st.s(16)) { Medal(course: world, 56); Text("\(world)").font(Club.font(38, .bold, st)) }.chip(st, pad: 14).at(box.badge, st).accessibilityElement(children: .ignore).tag("worldBadge", "world \(world)")
+            HStack(spacing: st.s(10)) { Star(32); Text("\(stars)"); Den(of) }.chip(st, pad: 14).at(box.stars, st).accessibilityElement(children: .ignore).tag("worldStars", "\(stars) of \(of) stars")
+            ClubButton(glyph: .moon, id: "neonBtn", label: "neon night", kind: app.progress.neon ? .brass : .smoke) { app.toggleNeon(); Haptics.select() }.at(box.night, st)
+                .accessibilityAddTraits(app.progress.neon ? .isSelected : [])
+            ClubButton(glyph: .trophy, id: "trophyBtn", label: "tracker") { withAnimation(Club.ease(Club.state)) { tracking = true } }.at(box.trophy, st)
+            ForEach(Array(cs.enumerated()), id: \.element) { k, c in plaque(c, k, box.plaques[k], foot: box.foot, now: k == now).popIn(Double(k) * 0.08) }
+            if tracking { TrackerPanel(world: world) { withAnimation(Club.ease(Club.state)) { tracking = false } }.transition(.opacity) }
+        }
     }
 
-    /// a chip into an extra course: the bonus nine glows neon, the classic is a silver rail
-    private func extraChip(_ c: Int, _ g: Glyph, face: Color, rim: Color, down: Color, ink: Color, glow: Bool, label: String) -> some View {
-        let has = app.catalog.has(course: c), shape = RoundedRectangle(cornerRadius: st.s(Toy.rMd), style: .continuous)
-        return Button { if has { app.go(.map(c)) } } label: {
-            HStack(spacing: st.s(8)) {
-                g.image.resizable().scaledToFit().frame(width: st.s(54), height: st.s(54))
-                Text("\(app.catalog.holes(course: c).count)").font(.system(size: st.s(44), weight: .black, design: .rounded)).foregroundStyle(ink)
+    private func plaque(_ c: Int, _ k: Int, _ r: CGRect, foot: CGFloat, now: Bool) -> some View {
+        let open = app.open(course: c), hs = app.catalog.holes(course: c), done = app.finished(course: c), crazy = hs.filter(\.data.crazy).count, stars = app.progress.stars(course: c, catalog: app.catalog)
+        let shape = RoundedRectangle(cornerRadius: st.s(Club.rXl), style: .continuous), tile: CGFloat = foot < 120 ? 80 : 92
+        return Button { if open { app.go(.map(c)) } } label: {
+            VStack(spacing: 0) {
+                Still(course: c).grayscale(open ? 0 : 1).brightness(open ? 0 : -0.15)
+                VStack(alignment: .leading, spacing: st.s(foot < 120 ? 12 : 18)) {
+                    HStack(spacing: st.s(10)) {
+                        if open { Star(32); Text("\(stars)").font(Club.font(36, .bold, st)) } else { Ic(.lock, 34) }
+                        Den(hs.count * 3, ink: Club.ink500)
+                        Spacer(minLength: 0)
+                        if crazy > 0 { Ic(.w99, 26).foregroundStyle(Club.ink500); Text("\(crazy)").font(Club.font(26, .medium, st)).foregroundStyle(Club.ink500) }
+                    }
+                    HStack(spacing: st.s(3)) { ForEach(hs, id: \.key) { h in RoundedRectangle(cornerRadius: st.s(2)).fill(app.progress.holes[h.key] != nil ? Club.green600 : Club.brass700.opacity(0.2)).frame(height: st.s(10)) } }
+                }
+                .foregroundStyle(Club.ink900).opacity(open ? 1 : 0.55)
+                .padding(.horizontal, st.s(24)).frame(height: st.s(foot), alignment: .center).padding(.top, st.s(foot < 120 ? 6 : 0))
+                .frame(maxWidth: .infinity).background(Paper())
             }
-            .frame(width: st.s(160), height: st.s(88))
-            .background(shape.fill(face))
-            .overlay(shape.strokeBorder(rim, lineWidth: st.s(4)))
-            .background(shape.fill(down).offset(y: st.s(6)))
-            .shadow(color: glow ? rim.opacity(0.8) : .clear, radius: glow ? st.s(8) : 0)
+            // the course's number, half on the picture; the next one carries the ball
+            .overlay(alignment: .bottomLeading) {
+                Text("\(k + 1)").font(Club.font(56, .bold, st)).foregroundStyle(open ? Club.green900 : Club.ink500).frame(width: st.s(tile), height: st.s(tile))
+                    .modifier(Tile(open: open))
+                    .overlay(alignment: .top) { if now { BallOnTile().frame(width: st.s(36), height: st.s(36)).offset(y: -st.s(32)) } }
+                    .padding(.leading, st.s(20)).padding(.bottom, st.s(foot + 14))
+            }
+            .overlay(alignment: .bottomTrailing) { if now { PlayDisc(size: tile).padding(.trailing, st.s(20)).padding(.bottom, st.s(foot + 14)) } }
+            .overlay(alignment: .topTrailing) { if open && done { Tick(size: 36).padding(st.s(16)) } }
+            .frame(width: st.s(r.width), height: st.s(r.height)).clipShape(shape).background(shape.fill(Club.paperCell).e3(st))
         }
-        .buttonStyle(PressDown(locked: !has))
-        .opacity(has ? 1 : 0)
-        .allowsHitTesting(has)
-        .accessibilityHidden(!has)
-        .accessibilityLabel(label)
+        .buttonStyle(ClubButtonStyle(kind: .clear, size: r.size, radius: Club.rXl, locked: !open))
+        .ringed(now, st).tag("cnode\(k + 1)", "course \(k + 1)" + (open ? ", \(stars) of \(hs.count * 3) stars" : ", locked")).at(r, st)
     }
+    private struct Tile: ViewModifier {
+        @Environment(\.stage) private var st
+        let open: Bool
+        func body(content: Content) -> some View { if open { content.brassPlate(st) } else { content.background(RoundedRectangle(cornerRadius: st.s(Club.rLg), style: .continuous).fill(Color(hex: "#CFC7B1"))) } }
+    }
+    private struct BallOnTile: View {
+        var body: some View {
+            GeometryReader { g in
+                Circle().fill(RadialGradient(stops: [.init(color: .white, location: 0), .init(color: Color(hex: "#F3EEE0"), location: 0.6), .init(color: Color(hex: "#B9AD8B"), location: 1)], center: UnitPoint(x: 0.36, y: 0.3), startRadius: 0, endRadius: g.size.width * 0.75))
+                    .shadow(color: .black.opacity(0.4), radius: g.size.width * 0.08, y: g.size.width * 0.08)
+            }
+        }
+    }
+}
+
+// MARK: options
+/// how many play, sound, neon night, and which hand putts, on a paper sheet over whatever opened it
+struct SettingsPanel: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.stage) private var st
+    let close: () -> Void
+    var body: some View {
+        let box = ClubLayout(st).options, p = app.progress
+        ZStack(alignment: .topLeading) {
+            Club.scrim.ignoresSafeArea().onTapGesture(perform: close)
+            ZStack(alignment: .topLeading) {
+                VStack(spacing: 0) {
+                    HeaderBand(room: Club.Room("#1B4532", "#0E2A1F", "#081D15"), height: box.header, pad: 32) { Ic(.gear, 42).foregroundStyle(Club.brass300); FadeLine().padding(.trailing, st.s(88)) }
+                    Spacer(minLength: 0)
+                }
+                .paperSheet(st).at(box.panel, st)
+                ClubButton(glyph: .check, id: "setClose", label: "close", kind: .brass, action: close).at(box.close, st)
+                // who is playing comes first
+                Ic(.users, 46).foregroundStyle(Club.brass600).position(st.pt(box.players.minX - 49, box.players.midY))
+                Segment(count: 4, on: p.players - 1) { i, on in
+                    Button { app.setPlayers(i + 1); Haptics.select() } label: {
+                        VStack(spacing: st.s(12)) {
+                            Text("\(i + 1)").font(Club.font(58, .bold, st)).frame(height: st.s(58))
+                            HStack(spacing: st.s(7)) { ForEach(0...i, id: \.self) { PartyBall(p: $0, size: st.s(26), numeral: false) } }
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                    .buttonStyle(SegmentPress()).tag("partyN\(i + 1)", i == 0 ? "1 player" : "\(i + 1) players").accessibilityAddTraits(on ? .isSelected : [])
+                }
+                .at(box.players, st)
+                Hair(color: Club.ruleStrong, across: true).frame(width: st.s(box.panel.width - 64)).position(st.pt(box.panel.midX, box.rule))
+                // one button each, both states drawn: the plate slides under the one that is on
+                duo(.snd, .mute, second: !p.sound, id: "soundBtn", label: p.sound ? "sound on" : "sound off", box.sound) { app.toggleSound() }
+                duo(.sun, .moon, second: p.neon, id: "neonSet", label: p.neon ? "neon night on" : "neon night off", box.night) { app.toggleNeon() }
+                Segment(count: 2, on: p.hand == "L" ? 0 : 1) { i, on in
+                    Button { app.setHand(i == 0 ? "L" : "R"); Haptics.select() } label: { Ic(i == 0 ? .padL : .padR, 48).frame(maxWidth: .infinity, maxHeight: .infinity) }
+                        .buttonStyle(SegmentPress()).tag(i == 0 ? "handL" : "handR", i == 0 ? "left handed" : "right handed").accessibilityAddTraits(on ? .isSelected : [])
+                }
+                .at(box.hand, st)
+            }
+            .modifier(RiseIn(t: Club.sheet))
+        }
+        .accessibilityAddTraits(.isModal)
+    }
+    private func duo(_ a: ClubGlyph, _ b: ClubGlyph, second: Bool, id: String, label: String, _ r: CGRect, _ action: @escaping () -> Void) -> some View {
+        Button { action(); Haptics.select() } label: { Segment(count: 2, on: second ? 1 : 0) { i, _ in Ic(i == 0 ? a : b, 48).frame(maxWidth: .infinity, maxHeight: .infinity) } }
+            .buttonStyle(SegmentPress()).tag(id, label).at(r, st)
+    }
+}
+/// a segment's cell: the click on press; the plate does the rest
+struct SegmentPress: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { configuration.label.contentShape(Rectangle()).onChange(of: configuration.isPressed) { _, down in if down { SFX.tap() } } }
 }
 
 /// a card that presses down a little when touched
@@ -258,229 +316,5 @@ struct PressDown: ButtonStyle {
                 guard down else { return }
                 if locked { SFX.boink() } else { SFX.tap(); Haptics.tap() }
             }
-    }
-}
-
-// MARK: a world: its three courses along one road (src/game.js showWorld)
-struct WorldView: View {
-    @Environment(AppModel.self) private var app
-    @Environment(\.stage) private var st
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let world: Int
-    @State private var hop = false
-    @State private var tracking = false
-
-    var body: some View {
-        let look = app.look(world), cs = app.catalog.courses(ofWorld: world)
-        // the web's WORLD_POS on a 1200 x 700 stage, y as a share of the height (written as Doubles:
-        // CGPoint has an Int initializer, and 470 / 700 would be 0)
-        let pos: [CGPoint] = [(230.0, 470.0), (600.0, 330.0), (970.0, 470.0)].map { CGPoint(x: $0.0 / 1200 * st.w, y: $0.1 / 700 * st.h) }
-        let P = Array(pos.prefix(cs.count))
-        let next = cs.firstIndex { c in app.open(course: c) && !app.catalog.holes(course: c).allSatisfy { app.progress.holes[$0.key] != nil } }
-        ZStack(alignment: .topLeading) {
-            WorldScene(look: look, horizon: 0.62).ignoresSafeArea()
-            // the road: a wide tan band with a white dotted line down its middle
-            let road = Path { p in
-                p.move(to: st.pt(80, st.h * 0.8))
-                var prev = CGPoint(x: 80, y: st.h * 0.8)
-                for (i, q) in P.enumerated() {
-                    let c1 = CGPoint(x: i == 0 ? 160 : (prev.x + q.x) / 2, y: i == 0 ? st.h * 0.8 : (i % 2 == 1 ? q.y - 40 : q.y + 120))
-                    p.addQuadCurve(to: st.pt(q.x, q.y), control: st.pt(c1.x, c1.y)); prev = q
-                }
-                p.addQuadCurve(to: st.pt(st.w - 60, st.h * 0.8), control: st.pt(st.w - 100, st.h * 0.8))
-            }
-            road.stroke(Toy.wood.opacity(0.85), style: StrokeStyle(lineWidth: st.s(58), lineCap: .round, lineJoin: .round))
-            road.stroke(Color(hex: "#fffdf7"), style: StrokeStyle(lineWidth: st.s(10), lineCap: .round, dash: [st.s(2), st.s(30)]))
-            ForEach(Array(cs.enumerated()), id: \.element) { k, c in
-                courseNode(c, k).position(st.pt(P[k].x, P[k].y)).popIn(Double(k) * 0.08)
-            }
-            // a ball hops over the course to play next
-            if let n = next {
-                Circle().fill(RadialGradient(colors: [.white, Toy.surfaceLine], center: UnitPoint(x: 0.35, y: 0.35), startRadius: 0, endRadius: st.s(30)))
-                    .overlay(Circle().strokeBorder(Toy.inkSoft.opacity(0.4), lineWidth: st.s(2)))
-                    .frame(width: st.s(44), height: st.s(44))
-                    .position(st.pt(P[n].x, P[n].y - 118 - (hop ? 14 : 0)))
-                    .onAppear { if !reduceMotion { withAnimation(.easeInOut(duration: 0.45).repeatForever()) { hop = true } } }
-            }
-            HStack(spacing: st.s(16)) {
-                BackButton { app.go(.worlds) }
-                HStack(spacing: st.s(6)) {
-                    look.iconImage?.resizable().scaledToFit().frame(width: st.s(54), height: st.s(54))
-                    Text("\(world)").font(Toy.font(40, st)).foregroundStyle(Toy.inkStrong)
-                }
-                .padding(.horizontal, st.s(18)).frame(height: st.s(76)).toyCard(st, radius: Toy.rLg)
-                Spacer()
-                IconButton(symbol: app.progress.neon ? "moon.stars.fill" : "moon", kind: app.progress.neon ? .blue : .plain, label: "neon night") { app.toggleNeon() }
-                // the birdie tracker
-                Button { withAnimation(.spring(response: 0.3)) { tracking = true } } label: { TrophyGlyph().frame(width: st.s(60), height: st.s(60)) }
-                    .buttonStyle(ToyButtonStyle()).accessibilityLabel("birdie tracker")
-            }
-            .padding(.horizontal, st.s(24)).padding(.top, st.s(24))
-            if tracking { TrackerPanel(world: world) { withAnimation { tracking = false } }.transition(.opacity) }
-        }
-    }
-
-    private func courseNode(_ c: Int, _ k: Int) -> some View {
-        let open = app.open(course: c), hs = app.catalog.holes(course: c)
-        let done = hs.allSatisfy { app.progress.holes[$0.key] != nil }
-        let crazy = hs.filter { $0.data.crazy }.count
-        let kind: ToyKind = open ? (done ? .yellow : .go) : .locked
-        return Button { if open { app.go(.map(c)) } } label: {
-            Text("\(k + 1)").font(.system(size: st.s(80), weight: .black, design: .rounded))
-                .foregroundStyle(open && !done ? .white : (open ? Toy.inkDark : Toy.inkSoft))
-                .frame(width: st.s(168), height: st.s(168))
-                .background(ZStack { Circle().fill(kind.face); Gloss(shape: Circle()).padding(st.s(8)) })
-                .overlay(Circle().strokeBorder(kind.rim, lineWidth: st.s(6)))
-                .background(Circle().fill(kind.down).offset(y: st.s(8)))
-                .shadow(color: Toy.shadow.opacity(0.3), radius: st.s(10), y: st.s(12))
-                .overlay(alignment: .topTrailing) { if !open { Glyph.lock.image.resizable().scaledToFit().frame(width: st.s(44)).offset(x: st.s(6), y: -st.s(6)) } }
-                .overlay(alignment: .bottomLeading) {
-                    if open && crazy > 0 {
-                        HStack(spacing: 0) { Glyph.crazy.image.resizable().scaledToFit().frame(width: st.s(34)); Text("\(crazy)").font(Toy.font(20, st)).foregroundStyle(Toy.inkStrong) }
-                            .offset(x: -st.s(14), y: st.s(6))
-                    }
-                }
-                .overlay(alignment: .bottom) {
-                    if open {
-                        HStack(spacing: st.s(4)) { StarView().frame(width: st.s(24)); Text("\(app.progress.stars(course: c, catalog: app.catalog))/\(hs.count * 3)") }
-                            .font(Toy.font(22, st)).foregroundStyle(Toy.inkStrong)
-                            .padding(.horizontal, st.s(10)).padding(.vertical, st.s(2))
-                            .plaque(st)
-                            .fixedSize().offset(y: st.s(44))
-                    }
-                }
-        }
-        .buttonStyle(PressDown(locked: !open))
-        .accessibilityLabel("course \(k + 1)")
-    }
-}
-
-// MARK: a course: its holes in a snake, left to right along the top, back along the bottom (src/game.js showMap)
-struct MapView: View {
-    @Environment(AppModel.self) private var app
-    @Environment(\.stage) private var st
-    let course: Int
-    @State private var settings = false
-
-    var body: some View {
-        let look = app.look(course), holes = app.catalog.holes(course: course)
-        let rowY = [st.h * 310 / 700, st.h * 550 / 700], dx = (st.w - 260) / 8
-        let pts: [CGPoint] = holes.indices.map { i in i < 9 ? CGPoint(x: 130 + CGFloat(i) * dx, y: rowY[0]) : CGPoint(x: st.w - 130 - CGFloat(i - 9) * dx, y: rowY[1]) }
-        ZStack(alignment: .topLeading) {
-            WorldScene(look: look, horizon: 0.6).ignoresSafeArea()
-            Path { p in p.addLines(pts.map { st.pt($0.x, $0.y) }) }
-                .stroke(Toy.surfaceLine, style: StrokeStyle(lineWidth: st.s(22), lineCap: .round, lineJoin: .round, dash: [st.s(2), st.s(34)]))
-            ForEach(Array(holes.enumerated()), id: \.offset) { i, h in
-                node(h, i).position(st.pt(pts[i].x, pts[i].y)).popIn(Double(i) * 0.03)
-            }
-            HStack(spacing: st.s(16)) {
-                BackButton { app.go(app.catalog.isExtra(course) ? .worlds : .world(app.catalog.world(of: course))) }
-                badge
-                // lost balls found on this course
-                if !app.isParty { HStack(spacing: st.s(8)) {
-                    ExtraIconView(icon: .goldBall).frame(width: st.s(48), height: st.s(48))
-                    Text("\(holes.filter { app.progress.lost[$0.key] != nil }.count)/\(holes.count)").font(Toy.font(34, st)).foregroundStyle(Toy.inkStrong)
-                }
-                .padding(.leading, st.s(12)).padding(.trailing, st.s(20)).frame(height: st.s(76)).toyCard(st, radius: Toy.rLg)
-                .accessibilityElement(children: .ignore).accessibilityLabel("lost balls found, \(holes.filter { app.progress.lost[$0.key] != nil }.count) of \(holes.count)") }
-                Spacer()
-                if app.open(course: course) {
-                    // who is playing (it opens the options), then practice (a target: nothing counts, every hole open), as on the web
-                    PlayersButton(n: app.progress.players) { withAnimation(.spring(response: 0.3)) { settings = true } }
-                    if !app.isParty { Button { withAnimation { app.practice.toggle() } } label: { ExtraIconView(icon: .target).frame(width: st.s(56), height: st.s(56)) }
-                        .buttonStyle(ToyButtonStyle(kind: app.practice ? .yellow : .plain))
-                        .accessibilityLabel("practice").accessibilityAddTraits(app.practice ? .isSelected : []) }
-                }
-            }
-            .padding(.horizontal, st.s(24)).padding(.top, st.s(24))
-            if settings { SettingsPanel { withAnimation(.spring(response: 0.3)) { settings = false } }.transition(.opacity) }
-        }
-    }
-
-    private var badge: some View {
-        let isExtra = app.catalog.isExtra(course), night = app.progress.neon
-        let n = isExtra ? app.catalog.holes(course: course).count : (app.catalog.courses(ofWorld: app.catalog.world(of: course)).firstIndex(of: course) ?? 0) + 1
-        let icon: Image? = course == Catalog.bonus ? Glyph.bonus.image : course == Catalog.classic ? Glyph.classic.image : app.looks[course].iconImage
-        return HStack(spacing: st.s(6)) {
-            icon?.resizable().scaledToFit().frame(width: st.s(54), height: st.s(54))
-            Text("\(n)").font(Toy.font(40, st)).foregroundStyle(night ? Color(hex: "#2ef2ff") : Toy.inkStrong)
-        }
-        .padding(.horizontal, st.s(18)).frame(height: st.s(76))
-        .toyCard(st, radius: Toy.rLg, fill: night ? Color(hex: "#1d1240") : Toy.surface)
-    }
-
-    private func node(_ h: Hole, _ i: Int) -> some View {
-        // a party plays the whole course from the first tee: no locks, stars or bests, and any hole tees it off
-        let many = app.isParty && app.open(course: course)
-        let rec = many ? nil : app.progress.holes[h.key], crazy = h.data.crazy
-        let open = many || app.unlocked(h.key) || (app.practice && app.open(course: course))
-        let kind: ToyKind = open ? (rec == nil && !(many && i > 0) ? .go : .plain) : .locked
-        return Button { if many { app.startParty(app.progress.players, course: course) } else if open { app.go(.hole(h.key)) } } label: {
-            Text("\(i + 1)").font(Toy.font(40, st)).foregroundStyle(open ? (rec == nil ? .white : Toy.inkStrong) : Toy.inkSoft)
-                .frame(width: st.s(88), height: st.s(88))
-                .background(ZStack { Circle().fill(kind.face); Gloss(shape: Circle()).padding(st.s(5)) })
-                .overlay(Circle().strokeBorder(crazy && open ? Toy.redLine : kind.rim, lineWidth: st.s(4)))
-                .background(Circle().fill(kind.down).offset(y: st.s(6)))
-                .shadow(color: Toy.shadow.opacity(0.28), radius: st.s(6), y: st.s(8))
-                .overlay(alignment: .top) {
-                    if many && i == 0 { HStack(spacing: st.s(2)) { ForEach(0..<app.progress.players, id: \.self) { PartyBall(p: $0, size: st.s(28)) } }.fixedSize().offset(y: -st.s(34)) }
-                    if let rec { HStack(spacing: st.s(2)) { ForEach(0..<3) { k in StarView(on: k < rec.stars).frame(width: st.s(22)) } }.offset(y: -st.s(28)) }
-                }
-                .overlay(alignment: .bottom) {
-                    if let rec { Text("\(rec.best)").font(Toy.font(24, st)).foregroundStyle(app.progress.neon ? Color(hex: "#e8e2ff") : Toy.inkSoft).offset(y: st.s(32)) }
-                }
-                .overlay(alignment: .bottomLeading) { if crazy { Glyph.crazy.image.resizable().scaledToFit().frame(width: st.s(34)).offset(x: -st.s(12), y: st.s(10)) } }
-                .overlay(alignment: .topTrailing) { if !open { Glyph.lock.image.resizable().scaledToFit().frame(width: st.s(34)).offset(x: st.s(10), y: -st.s(10)) } }
-        }
-        .buttonStyle(PressDown(locked: !open))
-        .accessibilityLabel("hole \(i + 1)")
-    }
-}
-
-/// settings (src/shell.html #settings): how many play, sound, neon night, and which hand putts, over a scrim
-struct SettingsPanel: View {
-    @Environment(AppModel.self) private var app
-    @Environment(\.stage) private var st
-    let close: () -> Void
-    var body: some View {
-        ZStack {
-            Toy.scrim.ignoresSafeArea().onTapGesture(perform: close)
-            VStack(spacing: st.s(30)) {
-              PlayersSegment()
-              HStack(spacing: st.s(18)) {
-                SoundButton()
-                IconButton(symbol: "moon.stars.fill", kind: app.progress.neon ? .blue : .plain, label: "neon night") { app.toggleNeon() }
-                IconButton(symbol: "hand.raised.fill", kind: app.progress.hand == "R" ? .yellow : .plain, label: "right handed") { app.setHand("R") }
-                Button { app.setHand("L") } label: { Image(systemName: "hand.raised.fill").font(.system(size: st.s(38), weight: .black)).scaleEffect(x: -1, y: 1) }
-                    .buttonStyle(ToyButtonStyle(kind: app.progress.hand == "L" ? .yellow : .plain))
-                    .accessibilityLabel("left handed")
-                IconButton(symbol: "xmark", kind: .go, label: "close", action: close)
-              }
-            }
-            .padding(st.s(36))
-            .background(Dots())
-            .toyCard(st, radius: Toy.rXl)
-            .popIn()
-        }
-    }
-}
-
-/// a profile card (src/shell.html #profileRow .pcard): cream on a flat shadow; the profile played last
-/// has a yellow rim; an empty slot is just a dashed outline
-struct ProfileCard: ViewModifier {
-    enum State { case plain, last, empty }
-    @Environment(\.stage) private var st
-    let state: State
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: st.s(Toy.rXl), style: .continuous)
-        switch state {
-        case .empty:
-            content.overlay(shape.strokeBorder(Toy.surfaceLine, style: StrokeStyle(lineWidth: st.s(4), dash: [st.s(14), st.s(10)])))
-        case .plain, .last:
-            content
-                .background(shape.fill(Toy.surface))
-                .overlay(shape.strokeBorder(state == .last ? Toy.yellowLine : Toy.surfaceLine, lineWidth: st.s(4)))
-                .background(shape.fill(state == .last ? Toy.yellowDown : Toy.surfaceDown).offset(y: st.s(6)))
-        }
     }
 }
