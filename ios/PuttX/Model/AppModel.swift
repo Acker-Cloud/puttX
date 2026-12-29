@@ -34,6 +34,9 @@ final class AppModel {
     @ObservationIgnored private let store = UserDefaults.standard
     @ObservationIgnored private let cloud = CloudSave()
     @ObservationIgnored let controllers = Controllers()
+    /// a made-up profile (`-demo`, `-neon`, `-gold`): it lives for this run only, and neither the device's saves nor
+    /// iCloud's ever see it
+    @ObservationIgnored private var madeUp = false
     private static func key(_ n: Int) -> String { "puttx.save.\(n)" }
 
     init() {
@@ -54,6 +57,7 @@ final class AppModel {
 
     /// merges a slot's iCloud copy into the local one and writes the union both ways
     func pullCloud(_ n: Int) {
+        if madeUp { return }
         guard let remote = cloud.read(n) else { if let local = load(n) { cloud.write(n, local) }; return }
         let merged = (load(n) ?? remote).merged(with: remote)
         if let d = try? JSONEncoder().encode(merged) { store.set(d, forKey: AppModel.key(n)) }
@@ -69,17 +73,19 @@ final class AppModel {
         return p
     }
     func save() {
+        if madeUp { return }
         if let d = try? JSONEncoder().encode(progress) { store.set(d, forKey: AppModel.key(slot)) }
         cloud.write(slot, progress)
     }
     func slotUsed(_ n: Int) -> Bool { load(n)?.started ?? false }
     func useSlot(_ n: Int) {
-        slot = n; store.set(n, forKey: "puttx.slot")
+        slot = n; if !madeUp { store.set(n, forKey: "puttx.slot") }
         progress = load(n) ?? PlayerProgress(catalog: catalog)
         save()
         applySound()
     }
     func erase(_ n: Int) {
+        if madeUp { return }
         store.removeObject(forKey: AppModel.key(n))
         cloud.erase(n)
         if n == slot { progress = PlayerProgress(catalog: catalog) }
@@ -247,7 +253,7 @@ final class AppModel {
     @ObservationIgnored private(set) var marketShot: String?
     @ObservationIgnored private(set) var marketHeld: Double?
     /// `-gold g1,g7`: found enough gold balls, done the feats, and wears these; `-gold all` owns everything
-    /// and wears nothing. Like `-demo`, it changes the profile it runs on
+    /// and wears nothing. Like `-demo`, for this run only
     private func wearGold(_ list: String) {
         for c in catalog.allCourses { for h in catalog.holes(course: c) { progress.lost[h.key] = 1 } }
         for g in Shop.shared.gold where list == "all" || list.split(separator: ",").contains(Substring(g.id)) {
@@ -263,6 +269,7 @@ final class AppModel {
         if let i = args.firstIndex(of: "-render"), i + 1 < args.count, let r = Renderer(rawValue: args[i + 1]) { renderer = r }
         // `-neon`: the night remix, for its screenshot
         let neonShot = args.contains("-neon")
+        madeUp = neonShot || args.contains("-demo") || args.contains("-gold")
         if args.contains("-demo") {
             var p = PlayerProgress(catalog: catalog)
             for c in catalog.allCourses where c != 30 {
@@ -271,7 +278,6 @@ final class AppModel {
             p.coins = 240
             p.neon = neonShot
             progress = p
-            save()
         } else if neonShot { progress.neon = true }
         if let i = args.firstIndex(of: "-gold"), i + 1 < args.count { wearGold(args[i + 1]) }
         guard let i = args.firstIndex(of: "-route"), i + 1 < args.count else { return }

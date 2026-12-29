@@ -24,7 +24,7 @@ fails while the exported JSON is stale; the `ios` workflow runs the parity tests
     cd ios && xcodegen && open PuttX.xcodeproj      # the app (brew install xcodegen)
 
 The app takes launch arguments for testing: `-route title|profiles|worlds|world:N|map:N|hole:N-M|card:N`
-and `-demo` (a profile with every course played). `-route market:g7` opens the shop on a gold item, and `market:g7@2.8`
+and `-demo` (a profile with every course played; with it, `-neon` or `-gold` nothing is saved, here or in iCloud). `-route market:g7` opens the shop on a gold item, and `market:g7@2.8`
 holds its preview 2.8 seconds in. `-gold g1,g7` wears those items for a run, `-gold all` owns them all and wears none;
 with `-route done:1-1` (the hole plays its own ace) that shows an effect on the course, and `-held 1.2` stops it 1.2 seconds in. `ios/scripts/shots.sh` screenshots every scene on an
 iPad and an iPhone simulator; CI uploads them as the `shots` artifact.
