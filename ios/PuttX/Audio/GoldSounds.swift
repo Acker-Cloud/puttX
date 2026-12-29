@@ -9,6 +9,16 @@ enum GoldSounds {
         func each(_ f: [Double], _ go: (Double, Double) -> Void) { for (i, x) in f.enumerated() { go(x, Double(i)) } }
         switch style {
         case "glitter": each([1568, 2093, 2637]) { ping($0, 0.3, 0.05, $1 * 0.06) }
+        case "petals": each([1047, 1319, 1568, 2093]) { s.tone($0, 0.5, wave: .triangle, vol: 0.05, slide: -40, delay: $1 * 0.09) }
+        case "bubbles": for i in 0..<7 { s.tone(520 + Double(i * 337 % 700), 0.09, vol: 0.08, slide: 420, delay: Double(i) * 0.075) }
+        case "race":
+            for i in 0..<3 { s.tone(440, 0.12, wave: .square, vol: 0.05, delay: Double(i) * 0.24) }
+            s.tone(880, 0.5, wave: .square, vol: 0.06, delay: 0.72)
+        case "lantern": ping(659, 1.1, 0.08); ping(880, 1.2, 0.07, 0.2); ping(988, 1.4, 0.06, 0.4)
+        case "lamp": each([659, 698, 831, 880, 988, 1319]) { ping($0, 0.5, 0.06, $1 * 0.07) }; s.noise(0.9, vol: 0.06, freq: 3200, q: 1.2, delay: 0.2)
+        case "clockwork":
+            for i in 0..<8 { s.noise(0.03, vol: i % 2 == 1 ? 0.12 : 0.2, freq: i % 2 == 1 ? 2600 : 3600, q: 4, delay: Double(i) * 0.11) }
+            ping(1760, 0.8, 0.06, 0.9)
         case "comet": s.noise(0.6, vol: 0.1, freq: 4200, q: 1.2); s.tone(1900, 0.6, vol: 0.06, slide: -1300); ping(2637, 0.5, 0.05, 0.05)
         case "aurora": each([330, 415, 494, 622, 740]) { s.tone($0, 1, wave: .triangle, vol: 0.045, slide: 6, delay: $1 * 0.1) }
         case "club": ping(988, 0.7, 0.08); ping(1319, 0.9, 0.08, 0.14)

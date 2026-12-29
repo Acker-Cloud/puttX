@@ -232,8 +232,8 @@ import Testing
         #expect(st.rig.shows.count == 1)
     }
     @Test func theStageMatchesTheWeb() {
-        // three flags stand still on the web's stage and the crown putter has the studio, so none of them is recorded there
-        let recorded = Set(Shop.shared.gold.map(\.id)).subtracting(["g3", "g5", "g11", "g15"])
+        // a flag stands still on the web's stage and a putter has the studio, so none of them is recorded there
+        let recorded = Set(Shop.shared.gold.filter { $0.kind != "flag" && $0.kind != "putter" }.map(\.id))
         #expect(Set(web.stage.keys) == recorded)
         for g in Shop.shared.gold where recorded.contains(g.id) { let want = web.stage[g.id]!
             let st = GoldStage(kind: g.kind, style: g.style, calm: false)

@@ -228,13 +228,17 @@ struct CourseView: UIViewRepresentable {
             let d = play.drawBall
             let bx = b.tube?.def.b.x ?? d.x, bz = b.tube?.def.b.z ?? d.z
             let by = b.tube.map { h.groundH($0.def.b.x, $0.def.b.z) } ?? d.y
-            let back = aiming ? 0.62 + 0.2 * ahead : 1.25, high = aiming ? 0.6 + 0.27 * ahead : 1.0
+            var back = aiming ? 0.62 + 0.2 * ahead : 1.25, high = aiming ? 0.6 + 0.27 * ahead : 1.0
+            // something stands between: up and over it, as far from the ball as before
+            if b.tube == nil { (back, high) = h.clearOf(back: back, high: high, x: bx, y: by, z: bz, ux: ux, uz: uz) }
             var pos = SIMD3(bx - ux * back, by + high, bz - uz * back)
             pos.y = max(pos.y, h.groundH(pos.x, pos.z) + 0.45)
             let f = { (v: SIMD3<Double>) in SIMD3<Float>(Float(v.x), Float(v.y), Float(v.z)) }
             if !aiming { return (f(pos), f(SIMD3(bx, by, bz))) }
             let ty = h.groundH(bx + ux * ahead, bz + uz * ahead) + (ahead == cd ? 0.4 : 0)
-            let aBall = atan2(pos.y - by, back), aFar = atan2(pos.y - ty, back + ahead), pitch = aBall * 0.62 + aFar * 0.38
+            let aBall = atan2(pos.y - by, back), aFar = atan2(pos.y - ty, back + ahead)
+            // looking steeply down, the ball never slips off the bottom of the frame
+            let pitch = max(aBall * 0.62 + aFar * 0.38, aBall - atan(0.72 * tan(Double(camera.camera.fieldOfViewInDegrees) * .pi / 360)))
             let look = pos + SIMD3(ux * cos(pitch), -sin(pitch), uz * cos(pitch)) * 3
             return (f(pos), f(look))
         }
