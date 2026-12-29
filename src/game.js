@@ -1798,6 +1798,14 @@ function moverKit() {
     const p = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(p), l = d.length(); return k.put(m, new THREE.CylinderGeometry(r2, r, l, n), new THREE.Matrix4().compose(p.addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)));
   };
   k.wire = (m, pts, r, seg = 12, n = 5) => k.add(m, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), seg, r, n));
+  /* a skin pulled over a frame: f(v, a) gives the point at v (0 at the top, 1 at the foot) and angle a, from a0 round to a1 */
+  k.skin = (m, rows, seg, f, a0 = 0, a1 = Math.PI * 2, pos, rot, scl) => {
+    const geo = new THREE.BufferGeometry(), P = [], U = [], I = [], n = seg + 1;
+    for (let y = 0; y <= rows; y++) for (let i = 0; i <= seg; i++) { P.push(...f(y / rows, a0 + (a1 - a0) * i / seg)); U.push(i / seg, y / rows); if (y < rows && i < seg) { const q = y * n + i; I.push(q, q + n, q + 1, q + 1, q + n, q + n + 1); } }
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I); geo.computeVertexNormals();
+    if (a1 - a0 > 6.28) { const N = geo.attributes.normal, v = new THREE.Vector3(); for (let y = 0; y <= rows; y++) { const q = y * n, e = q + seg; v.set(N.getX(q) + N.getX(e), N.getY(q) + N.getY(e), N.getZ(q) + N.getZ(e)).normalize(); N.setXYZ(q, v.x, v.y, v.z); N.setXYZ(e, v.x, v.y, v.z); } }
+    return k.add(m, geo, pos, rot, scl);
+  };
   k.lump = (m, detail, f, pos, rot, scl) => k.add(m, lumpGeo(detail, f), pos, rot, scl);
   k.rock = (m, r, seed, pos, o, detail = 6) => { const f = rockRadius(seed, o); return k.lump(m, detail, (x, y, z) => r * f(x, y, z), pos); };
   return k;

@@ -20,19 +20,7 @@ function v6Vent(p) {
   const throat = new THREE.Mesh(new THREE.CircleGeometry(p.r * 0.72, 18), new THREE.MeshBasicMaterial({ color: 0xff7a2e, toneMapped: false })); throat.rotation.x = -Math.PI / 2; throat.position.y = top + 0.004;
   g.add(drum, band, rim, throat); return g;
 }
-function v6Rock(r, s, color) {
-  const geo = new THREE.DodecahedronGeometry(s, 0), a = geo.attributes.position;
-  for (let i = 0; i < a.count; i++) { const k = 0.8 + r() * 0.35; a.setXYZ(i, a.getX(i) * k, a.getY(i) * k * 0.8, a.getZ(i) * k); }
-  geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, mat(color, { roughness: 1, flatShading: true })); m.castShadow = true; return m;
-}
-function v6Boulder(m) {
-  const g = new THREE.Group(), r = rng32(Math.round(m.ax * 100 + m.az * 10 + 6));
-  const geo = new THREE.IcosahedronGeometry(m.r, 1), a = geo.attributes.position;
-  for (let i = 0; i < a.count; i++) { const k = 0.88 + r() * 0.2; a.setXYZ(i, a.getX(i) * k, a.getY(i) * k, a.getZ(i) * k); }
-  geo.computeVertexNormals();
-  const s = new THREE.Mesh(geo, mat('#5a4a44', { roughness: 1, flatShading: true, emissive: 0x3a0e04 })); s.castShadow = true; g.add(s); return g;
-}
+const v6Rock = (r, s, color) => rockMesh(s, Math.floor(r() * 1e6), mat(color, { roughness: 1, flatShading: true }), 0.8);
 function v6Prop(r) {
   const g = new THREE.Group(), k = r();
   if (k < 0.55) {
@@ -59,7 +47,6 @@ WORLD_LOOK[6] = {
   jingle: [392, 494, 587, 740, 988],
   prop: v6Prop,
   post: p => p.look === 'basalt' ? v6Basalt(p) : p.look === 'vent' ? v6Vent(p) : defaultPost(p, lookOf(6)),
-  mover: m => m.look === 'boulder' ? v6Boulder(m) : defaultMover(m, lookOf(6)),
   decor(group, h) {
     const B = holeBounds(h), far = B.z1 + 22;
     /* the volcano on the skyline, well past the back of the hole */
@@ -110,3 +97,64 @@ WORLD_LOOK[6] = {
     a.needsUpdate = true;
   },
 };
+
+/* ---- what moves on the volcano (see MOVER_LOOKS in game.js) ---- */
+{
+  const crust = (c = '#3a3230') => mat(c, { roughness: 0.96, flatShading: true }), hot = (c = '#ff6a1c', k = 1.9) => litOf(c, k), white = () => litOf('#ffd24a', 2.1), glassy = () => paintOf('#17131b', 0.05);
+  /* a crust broken into plates: how far (0 to 1) a direction is from the nearest crack */
+  const plates = (n, seed, wide) => { const r = rng32(seed), P = []; for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + 0.5) / n, a = i * 2.39996 + r() * 0.8, s = Math.sqrt(1 - y * y); P.push([Math.cos(a) * s, y + (r() - 0.5) * 0.3, Math.sin(a) * s]); } const w = lumpNoise(seed); return (x, y, z) => { const j = 0.14 * (w(x * 4, y * 4, z * 4) - 0.5); let a = 9, b = 9; for (const [p, q, t] of P) { const d = Math.sqrt((x + j - p) ** 2 + (y - j - q) ** 2 + (z + j - t) ** 2); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return Math.min(1, (b - a) / wide); }; };
+  Object.assign(MOVER_LOOKS, {
+    /* a bomb out of the crater: a cooled crust in plates, split along its seams, still molten inside */
+    lavaball(m) {
+      const g = new THREE.Group(), k = moverKit(), R = m.r, f = rockRadius(23, { cuts: 13, deep: 0.88, grain: 0.05 }), c = plates(17, 6, 0.13);
+      k.lump(crust(), 30, (x, y, z) => { const d = c(x, y, z); return R * f(x, y, z) * (d < 1 ? 0.86 + 0.14 * d * d * (3 - 2 * d) : 1); }, [0, 0, 0]); k.lump(hot(), 14, (x, y, z) => R * f(x, y, z) * 0.905, [0, 0, 0]);
+      const q = rng32(3), e = crust('#5a4a44'); for (let i = 0; i < 16; i++) { const y = q() * 2 - 1, a = q() * 6.3, s = Math.sqrt(1 - y * y), x = Math.cos(a) * s, z = Math.sin(a) * s; if (c(x, y, z) < 1) continue; const w = R * f(x, y, z) * 0.98; k.rock(e, R * (0.06 + q() * 0.06), i + 2, [x * w, y * w, z * w], undefined, 1); }
+      moverRoll(g, moverPart(g, k, [0, R, 0]), R); return g;
+    },
+    /* a gate of basalt columns, the heat showing between them */
+    basalt(m) {
+      const k = moverKit(), L = m.len, n = Math.max(4, Math.round(L * 2 / 0.084)), d = L * 2 / n, q = rng32(Math.round(L * 100) + 3), C = ['#4a4550', '#5a5460', '#3f3a45'].map(c => crust(c)), top = crust('#7a727e');
+      k.box(hot('#ff5a14', 1.6), 0.05, 0.13, L * 2 - 0.02, 0.002, [0, 0.08, 0]); for (let i = 0; i < n; i++) { const h = 0.16 + q() * 0.07, z = -L + (i + 0.5) * d; k.add(C[i % 3], new THREE.CylinderGeometry(d * 0.545, d * 0.555, h, 6), [0, h / 2, z], [0, Math.PI / 6, 0], [0.05 / (d * 0.48), 1, 0.96]); k.add(top, new THREE.CylinderGeometry(d * 0.47, d * 0.53, 0.01, 6), [0, h + 0.004, z], [0, Math.PI / 6, 0], [0.05 / (d * 0.48), 1, 0.96]); if (i % 2) for (const x of [-1, 1]) k.box(hot('#ff5a14', 1.6), 0.004, h * 0.5, 0.004, 0.001, [x * 0.047, h * 0.45, z + d * 0.3], [0.3, 0, 0]); }
+      return k.done();
+    },
+    /* an obsidian blade spinning on a stump of rock: knapped black glass with fire in the flaws */
+    obsidian(m) {
+      const k = moverKit(), L = m.len, g = glassy(), h = hot('#ff5a14', 1.7), c = crust(), q = rng32(7);
+      for (let b = 0; b < (m.blades || 1); b++) { k.turn(b * Math.PI / (m.blades || 1)); for (const e of [-1, 1]) { const n = 5; for (let i = 0; i < n; i++) { const z0 = 0.04 + i * (L - 0.05) / n, l = (L - 0.05) / n, y = 0.17 - i * 0.012 + (i % 2) * 0.014; k.add(g, new THREE.CylinderGeometry(0.5, 0.62, 1, 4), [0, y / 2 + 0.004, e * (z0 + l * 0.5)], [0, Math.PI / 4 + (q() - 0.5) * 0.1, 0], [0.1 * 0.72 * 1.14, y, l * 1.25]); if (i < n - 1) k.box(h, 0.088, y * 0.8, 0.006, 0.001, [0, y * 0.45, e * (z0 + l * 1.02)], [e * 0.24, 0, 0]); } k.add(g, new THREE.ConeGeometry(0.052, 0.12, 4), [0, 0.09, e * (L - 0.055)], [e * Q90, 0, Math.PI / 4], [1, 1, 1]); } }
+      k.turn(0); for (let i = 0; i < 6; i++) k.rock(c, 0.04 + q() * 0.014, i + 60, [Math.sin(i * 1.05) * 0.05, 0.06 + (i % 2) * 0.09, Math.cos(i * 1.05) * 0.05], undefined, 2); k.add(g, new THREE.OctahedronGeometry(0.055, 0), [0, 0.3, 0], [0, 0.5, 0], [0.8, 1.7, 0.8]); k.ball(h, 0.036, [0, 0.215, 0], undefined, 14);
+      return k.done();
+    },
+    /* a lava geyser: a mound swells up, throws a fountain and drains away */
+    geyser(m) {
+      const g = new THREE.Group(), r = m.r, k = moverKit(), c = crust(), h = hot(), w = white(), p = plates(15, 4, 0.16), all = new THREE.Group();
+      k.lump(c, 22, (x, y, z) => r * (p(x, y, z) < 1 ? 0.9 + 0.1 * p(x, y, z) : 1), [0, r * 0.1, 0], undefined, [1, 1.35, 1]); k.lump(h, 12, () => r * 0.935, [0, r * 0.1, 0], undefined, [1, 1.35, 1]); k.ringed(c, r * 0.48, r * 0.14, [0, r * 1.26, 0], [Q90, 0, 0]); k.spin(w, [[0, r * 1.5], [r * 0.24, r * 1.42], [r * 0.42, r * 1.26], [r * 0.44, r * 1.1]]); all.add(k.done());
+      const f = moverKit(), q = rng32(8); for (let i = 0; i < 13; i++) { const a = i * 2.4, s = 0.15 + q() * 0.55, n = 0.4 + q() * 0.7, pts = []; for (let u = 0; u <= 6; u++) { const v = u / 6; pts.push([Math.sin(a) * s * v * r, r * (1.2 + n * 3.6 * v * (1 - v * 0.62)), Math.cos(a) * s * v * r]); } f.wire(i % 3 ? h : w, pts, r * (0.05 + q() * 0.03), 10, 6); const e = pts[6]; f.ball(i % 3 ? h : w, r * (0.1 + q() * 0.08), e, [1, 1.25, 1], 9); f.ball(h, r * 0.05, [e[0] * 1.5, e[1] - r * 0.3, e[2] * 1.5], undefined, 7); }
+      const jet = moverPart(all, f); jet.userData.ch = { ry: [0, 1.1], py: [0, 0, r * 0.13, 7.3, 0, r * 0.07, 11.9, 1] }; g.add(all); moverRise(g, all, r * 3.3, 0.55);
+      const b = moverKit(); b.add(hot('#ff5a14', 1.3), new THREE.CircleGeometry(r * 1.02, 30), [0, 0.003, 0], [-Q90, 0, 0]); for (let i = 0; i < 13; i++) b.rock(c, r * (0.15 + q() * 0.08), i + 5, [Math.sin(i * 0.483) * r * 1.12, r * 0.01, Math.cos(i * 0.483) * r * 1.12], undefined, 2); g.add(b.done()); return g;
+    },
+    /* a fire salamander: glossy black and flame orange, running its rounds */
+    salamander(m) {
+      const g = new THREE.Group(), k = moverKit(), r = m.r, b = paintOf('#17130f', 0.14), o = litOf('#ff8a1c', 0.6), n = lumpNoise(3);
+      k.lump(b, 12, (x, y, z) => r * (1 - 0.1 * Math.abs(z)), [0, r * 0.46, -r * 0.08], undefined, [0.84, 0.52, 1.08]); k.ball(b, r * 0.55, [0, r * 0.52, r * 0.86], [1.05, 0.58, 0.9]); moverEyes(k, r * 0.12, r * 0.78, r * 0.98, r * 0.36, { white: '#ffcf3a' });
+      const q = rng32(11); for (let i = 0; i < 22; i++) { const a = q() * 6.3, d = 0.18 + q() * 0.66, x = Math.sin(a) * d, z = Math.cos(a) * d, s = 0.1 + n(i, 1, 1) * 0.14, y = Math.sqrt(Math.max(0, 1 - x * x - z * z)); k.add(o, new THREE.SphereGeometry(1, 12, 8), [x * 0.84 * r, r * (0.45 + y * 0.52), r * (-0.08 + z * 1.08)], [z * 0.7, 0, -x * 0.7], [s * r, r * 0.035, s * r * 1.3]); }
+      for (const s of [-1, 1]) { k.ball(o, r * 0.16, [s * r * 0.24, r * 0.78, r * 0.72], [1, 0.4, 1.2], 10); for (const [z, p] of [[0.42, 0], [-0.55, Math.PI]]) { const l = moverKit(); l.limb(b, [0, 0, 0], [s * r * 0.36, r * 0.02, r * 0.1], r * 0.13); l.limb(b, [s * r * 0.36, r * 0.02, r * 0.1], [s * r * 0.42, -r * 0.24, r * 0.24], r * 0.1); for (let c = -1; c <= 1; c++) l.limb(o, [s * r * 0.42, -r * 0.28, r * 0.24], [s * r * 0.42 + c * r * 0.13, -r * 0.31, r * 0.42], r * 0.045); const f = moverPart(g, l, [s * r * 0.6, r * 0.36, z * r]); f.userData.ch = { ry: [0, 0, 0.55, 3 / r, p + (s > 0 ? 0 : Math.PI)] }; f.userData.by = 1; } }
+      let at = g, z = -r * 0.95, y = r * 0.42; for (let i = 0; i < 4; i++) { const t = moverKit(), l = r * 0.42, a = r * (0.36 - i * 0.075); t.limb(b, [0, 0, 0], [0, -r * 0.03, -l], a, a * 0.8); t.ball(b, a * 0.99, [0, 0, 0], undefined, 14); t.ringed(o, a * 0.88, r * 0.045, [0, -r * 0.015, -l * 0.5]); const p2 = moverPart(at, t, [0, y, z]); p2.userData.ch = { ry: [0, 0, 0.3, 5.5, -i * 0.9] }; at = p2; z = -l; y = -r * 0.03; }
+      g.add(k.done()); return g;
+    },
+    /* the dragon asleep under the hill, and its tail, which is not */
+    dragontail(m) {
+      const k = moverKit(), L = m.len, s = texturedOf(GEAR_TEX.scales(), '#a8322a', 0.42), b = paintOf('#e2a24a', 0.42), d = paintOf('#4a1612', 0.35), n = 18;
+      for (let i = 0; i < n; i++) { const u = i / n, z = u * (L - 0.1), a = 0.051 + 0.03 * (1 - u) ** 5; k.add(s, new THREE.CylinderGeometry(a * 0.94, a * 1.02, (L - 0.1) / n * 1.25, 18), [0, a * 0.98, z + (L - 0.1) / n / 2], [Q90, 0, 0]); k.box(b, a * 1.2, 0.012, (L - 0.1) / n * 0.8, 0.003, [0, 0.007, z + (L - 0.1) / n / 2]); if (i > 0) k.add(d, new THREE.ConeGeometry(0.018 * (1.2 - u * 0.5), 0.07 * (1.25 - u * 0.6), 4), [0, a * 1.96 + 0.022 * (1.2 - u * 0.5), z], [-0.45, 0, 0], [0.45, 1, 1.2]); }
+      k.flank(d, [[L - 0.12, 0.05], [L - 0.1, 0.13], [L - 0.002, 0.05], [L - 0.1, 0.004]], -0.012, 0.012, 0.004); k.add(d, new THREE.ConeGeometry(0.05, 0.12, 3), [0, 0.05, L - 0.06], [Q90, 0, 0], [1, 1, 0.45]);
+      const q = rng32(5), c = crust(); for (let i = 0; i < 11; i++) { const a = Math.PI * (0.3 + i / 10 * 1.4); k.rock(c, 0.05 + q() * 0.03, i + 30, [Math.sin(a) * 0.09, 0.04 + q() * 0.05, Math.cos(a) * 0.09], undefined, 2); } k.rock(c, 0.09, 77, [0, 0.12, -0.05], undefined, 3); k.ball(hot('#ff5a14', 1.4), 0.075, [0, 0.055, -0.01]);
+      return k.done();
+    },
+    /* a golem of clinker: it stands with its fires banked, then stamps across */
+    golem(m) {
+      const g = new THREE.Group(), k = moverKit(), r = m.r, c = crust('#4a403e'), d = crust('#332c2c'), h = hot('#ff6a1c', 2), at = (kk, a, seed, p, q = c) => kk.rock(q, a * r, seed, p.map(v => v * r), { cuts: 11, deep: 0.74, grain: 0.05 }, 4);
+      k.ball(h, r * 0.72, [0, r * 1.12, 0], [1, 1.05, 0.86]); for (const [x, y, z, a, s] of [[0, 1.6, 0.05, 0.66, 1], [-0.4, 1.0, 0.36, 0.46, 2], [0.42, 1.02, 0.34, 0.48, 3], [0, 0.78, 0.42, 0.4, 4], [-0.5, 1.1, -0.32, 0.5, 5], [0.48, 1.08, -0.36, 0.52, 6], [0, 0.72, -0.4, 0.46, 7]]) at(k, a, s, [x, y, z]); at(k, 0.46, 8, [0, 2.3, 0.18], d); for (const s of [-1, 1]) { k.ball(white(), r * 0.09, [s * r * 0.17, r * 2.36, r * 0.58], [1.25, 0.7, 0.6], 10); at(k, 0.2, 9 + s, [s * 0.2, 2.62, 0.3], c); } k.box(h, r * 0.3, r * 0.05, r * 0.04, 0.002, [0, r * 2.1, r * 0.6]); for (const [x, y] of [[-0.18, 1.32], [0.2, 1.42], [0.02, 1.1]]) k.box(h, r * 0.05, r * 0.36, r * 0.05, 0.002, [x * r, y * r, r * 0.66], [0, 0, x * 3]);
+      for (const s of [-1, 1]) { const a = moverKit(); at(a, 0.36, 12, [0, 0, 0]); at(a, 0.26, 13, [s * 0.1, -0.42, 0.1], d); a.ball(h, r * 0.2, [s * r * 0.05, -r * 0.24, r * 0.04]); at(a, 0.36, 14, [s * 0.1, -0.86, 0.2]); const arm = moverPart(g, a, [s * r * 0.84, r * 1.64, 0]); arm.userData.ch = { rx: [0, 0, 0.5, 2.6 / r, s > 0 ? 0 : Math.PI] }; arm.userData.by = 1; const l = moverKit(); at(l, 0.36, 15, [0, -0.2, 0], d); at(l, 0.38, 16, [0, -0.42, 0.14]); const leg = moverPart(g, l, [s * r * 0.42, r * 0.72, 0]); leg.userData.ch = { rx: [0, 0, 0.42, 2.6 / r, s > 0 ? Math.PI : 0] }; leg.userData.by = 1; }
+      g.add(k.done()); g.userData.turn = true; return g;
+    },
+  });
+}

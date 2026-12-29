@@ -149,7 +149,7 @@ WORLD_LOOK[4] = {
 /* ---- what moves on the mountain (see MOVER_LOOKS in game.js) ---- */
 {
   const snow = () => mat('#f4f8fb', { roughness: 0.92 }), steel = () => metalOf('#c5ccd4', 0.26), dark = () => satinOf('#5c646e'), ink = () => mat('#1f2530', { roughness: 0.7 }), glass = () => paintOf('#1f3b4d', 0.05), red = () => paintOf('#d3302c', 0.3), wood = (c = '#e8d2b4') => texturedOf(GEAR_TEX.wood(), c, 0.6), orange = () => paintOf('#ff9a1f', 0.35), lamp = (c = '#fff2c4') => litOf(c, 1.4),
-    ice = (c = '#a9dff2', o) => new THREE.MeshPhysicalMaterial(Object.assign({ color: c, roughness: 0.08, transparent: true, opacity: 0.62, clearcoat: 1, emissive: new THREE.Color('#1c6a92'), emissiveIntensity: 0.25 }, o));
+    ice = (c = '#7fcbe8', o) => new THREE.MeshPhysicalMaterial(Object.assign({ color: c, roughness: 0.08, transparent: true, opacity: 0.76, clearcoat: 1, emissive: new THREE.Color('#12658f'), emissiveIntensity: 0.4 }, o));
   /* a drift or a hem of snow lying along z */
   const drift = (k, x, y, z0, z1, w, t, s = 1) => { const n = lumpNoise(s), c = Math.max(3, Math.round((z1 - z0) / 0.05)), m = snow(); for (let i = 0; i < c; i++) k.add(m, lumpGeo(3, (a, b, d) => 1 - 0.3 * n(a * 2 + i * 3, b * 2, d * 2)), [x, y, z0 + (i + 0.5) * (z1 - z0) / c], undefined, [w * (0.85 + 0.2 * n(i, 1, 2)), t * (0.8 + 0.5 * n(i * 2, 0, 1)), (z1 - z0) / c * 0.8]); };
   Object.assign(MOVER_LOOKS, {
