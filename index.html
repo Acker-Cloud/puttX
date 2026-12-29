@@ -925,7 +925,7 @@ const t="170",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN
    4. audio   5. render (+ world looks)   6. play   7. scenes   8. fx   9. boot */
 'use strict';
 /* this build's fingerprint (scripts/build.cjs fills it in): a home-screen app compares it with the live page to pick up updates */
-const BUILD_ID = 'c4933201fd28';
+const BUILD_ID = 'd97a044d7b71';
 /* ============ 1. STAGE ============ */
 let stageScale = 1, currentScene = '';
 function fit() {
@@ -2433,7 +2433,7 @@ registerWorld(6, { holes: [
     bumps: V6_CRATER(-0.6, 6.35, 0.7),
     zones: [V6_LAVA(rect(-1.4, 7.05, -0.95, 7.4))] },
   /* 7: the lava flume: a half-pipe; swing the ball up one bank so it rides back over the other onto the cup shelf, but not so hard that it runs out into the lava (crazy, 3 parts) */
-  { par: 2, crazy: true, sol: [[64,0.92,0],[88,1,0]], tee: [0, 0.5], cup: [-1.4, 6.0], aim0: 0,
+  { par: 3, crazy: true, sol: [[64,0.92,0],[88,1,0]], tee: [0, 0.5], cup: [-1.4, 6.0], aim0: 0,
     shape: [[-0.8, 0], [0.8, 0], [0.8, 8.4], [-0.8, 8.4], [-0.8, 6.8], [-2.0, 6.8], [-2.0, 5.2], [-0.8, 5.2]],
     tiers: [{ poly: rect(-0.9, -0.1, -0.12, 8.5), h: -0.0432, sx: -0.36 }, { poly: rect(0.12, -0.1, 0.9, 8.5), h: -0.0432, sx: 0.36 }, { poly: rect(-2.1, 5.1, -0.8, 6.9), h: 0.245 }],
     zones: [V6_LAVA(rect(-0.8, 7.7, 0.8, 8.4)), { surf: 'fast', poly: rect(-0.8, 1.2, 0.8, 7.7) }] },
@@ -3279,7 +3279,7 @@ registerWorld(12, { holes: [
     posts: [C12_CACTUS(0.9, 7.7), C12_ROCK(0.35, 6.1, 0.13)] },
   /* 3. the geyser: putt up the cone into the crater and the vent spouts the ball out on the mesa. Too soft and the cone
      sheds it. The ramp on the right is the plain way up, but it comes out behind the wall, in the sand */
-  { par: 2, sol: [[344,1,0],[0,0.2,0]], tee: [0, 0.5], cup: [0.3, 7.75], aim0: 0, shape: rect(-1.7, 0, 1.7, 8.4),
+  { par: 3, sol: [[344,1,0],[0,0.2,0]], tee: [0, 0.5], cup: [0.3, 7.75], aim0: 0, shape: rect(-1.7, 0, 1.7, 8.4),
     inner: [[[-0.9, 4.1], [-0.9, 5.34]], [[-0.9, 6.75], [-0.9, 5.4], [1.7, 5.4]]],
     tiers: [{ poly: rect(-1.8, 5.4, 1.8, 8.5), h: 0.3 }],
     ramps: [{ x0: -1.8, z0: 4.2, x1: -0.9, z1: 5.4, axis: 'z', h0: 0, h1: 0.3 }],
@@ -5316,7 +5316,7 @@ registerWorld(25, (() => {
       zones: [lagoon(rect(0.4, 7.0, 1.6, 8.4))], bumps: [{ x: 0.2, z: 6.6, r: 0.45, h: 0.14 }], posts: [BARREL(-0.3, 1.8)] },
     /* 4 the spiral keep: four legs round the outside, up a plank on each, to the courtyard on top; or storm the breach, straight up the steep ramp on the far side */
     { par: 3, sol: [[350,0.96,0],[174,0.64,0]], tee: [0, 0.5], cup: [3.1, 1.6], aim0: 0,
-      shape: [[-0.45, 0], [0.45, 0], [1.6, 0], [2.8, 0], [4.55, 0], [4.55, 4.6], [4.05, 5.1], [0.05, 5.1], [-0.45, 4.6]],
+      shape: [[-0.45, 0], [0.3, 0], [0.45, 0], [1.6, 0], [2.8, 0], [4.55, 0], [4.55, 4.6], [4.05, 5.1], [0.05, 5.1], [-0.45, 4.6]],
       inner: [[[0.45, 0], [0.45, 4.2], [2.34, 4.2]], [[2.86, 4.2], [3.65, 4.2], [3.65, 0.9], [1.35, 0.9], [1.35, 3.0]], [[4.05, 0], [4.55, 0.5]], [[0.45, 0.5], [0.95, 0]]],
       ramps: [{ x0: 0.45, z0: 4.2, x1: 1.65, z1: 5.1, axis: 'x', h0: 0, h1: 0.11 }, { x0: 3.65, z0: 2.6, x1: 4.55, z1: 3.8, axis: 'z', h0: 0.22, h1: 0.11 }, { x0: 1.6, z0: 0, x1: 2.8, z1: 0.9, axis: 'x', h0: 0.33, h1: 0.22 },
         { x0: 0.45, z0: 1.2, x1: 1.35, z1: 2.4, axis: 'z', h0: 0.33, h1: 0.44 }, { x0: 2.34, z0: 2.9, x1: 2.86, z1: 4.2, axis: 'z', h0: 0.44, h1: 0.11 }],
@@ -5490,7 +5490,7 @@ registerWorld(26, { holes: [
     tubes: [{ a: [2.3, 5.8], b: [1.4, 0.5], dir: 0, keep: 0, add: 1.45 }, { a: [2.3, 2], b: [6.4, 0.6], dir: 0, keep: 0, add: 1.6 }],
     zones: [{ surf: 'fast', poly: rect(-0.4, 1.6, 0.4, 3.2) }] },
   /* 6: the rim road: ride the big wall all the way round the crater, or dare the bare basalt beam straight across the lava to the flag (crazy) */
-  { par: 2, crazy: true, sol: [[4,0.36,0],[76,0.16,0]], tee: [0.35, 0.5], cup: [1.4, 3.4], aim0: 0,
+  { par: 3, crazy: true, sol: [[4,0.36,0],[76,0.16,0]], tee: [0.35, 0.5], cup: [1.4, 3.4], aim0: 0,
     shape: [[-2.1, 0], [1.2, 0], ...V26_ARC(0, 4.6, 2.1, 145, -90, 24)],
     zones: [V26_LAVA(rect(-1.3, 1.0, 0.2, 2.6)), V26_LAVA(rect(0.5, 1.0, 1.6, 2.6)), V26_LAVA(rect(-1.3, 2.6, -0.1, 4.6)), V26_LAVA(V26_ARC(0, 4.6, 1.25, 0, 360, 30))] },
   /* 7: the rim walk: a bare basalt mesa over the lava, no rails; bank off the one board round the corner and stop it on the pad */
@@ -5618,7 +5618,7 @@ registerWorld(27, { holes: [
     movers: [{ kind: 'spin', x: 0, z: 3.7, len: 0.6, w: -3, phase: 0.6, look: 'clockhand' }] },
   /* 4: the dragon's mouth: across the court, up the tongue, between the teeth and down its throat, out by the
      curl of the tail where the cup is; miss the tongue and it is the long way round the head */
-  { par: 2, sol: [[316,0.875,0],[8,0.625,0]], tee: [1.0, 0.5], cup: [-0.75, 7.0], aim0: -18, shape: rect(-1.8, 0, 1.8, 8),
+  { par: 3, sol: [[316,0.875,0],[8,0.625,0]], tee: [1.0, 0.5], cup: [-0.75, 7.0], aim0: -18, shape: rect(-1.8, 0, 1.8, 8),
     ramps: [{ x0: -0.3, z0: 2.6, x1: 0.3, z1: 3.4, axis: 'z', h0: 0, h1: 0.24 }, { x0: -0.3, z0: 3.4, x1: 0.3, z1: 4.2, axis: 'z', h0: 0.24, h1: 0.1 }],
     tiers: [{ poly: rect(-0.9, 3.4, 0.9, 4.8), h: 0.24 }, { poly: rect(-0.3, 4.2, 0.3, 4.75), h: 0.1 }],
     inner: [[[-0.3, 3.4], [-0.9, 3.4], [-0.9, 4.8], [0.9, 4.8], [0.9, 3.4], [0.3, 3.4]], [[-0.3, 2.65], [-0.3, 4.8]], [[0.3, 2.65], [0.3, 4.8]],
@@ -5714,7 +5714,7 @@ registerWorld(27, { holes: [
       { a: [-0.6, 4.6], b: [0.7, 5.65], dir: 0, keep: 0, add: 1.25 }] },
   /* 15: the cannon battery: three guns on the rampart, each with its own charge. The near gun drops the ball
      short in the bailey, the far gun overshoots, and the middle one, behind the portcullis, lands it by the gate */
-  { par: 2, crazy: true, sol: [[0,1,0],[16,0.8125,0]], tee: [0, 0.5], cup: [1.2, 8.5], aim0: 0,
+  { par: 3, crazy: true, sol: [[0,1,0],[16,0.8125,0]], tee: [0, 0.5], cup: [1.2, 8.5], aim0: 0,
     floors: [rect(-1.5, 0, 1.5, 4.2), rect(-1.8, 4.35, 1.8, 9.4)],
     walls: [[[-1.5, 4.2], [-1.5, 3.3], [-1.5, 2.6], [-1.5, 0], [1.5, 0], [1.5, 2.6], [1.5, 3.3], [1.5, 4.2]], [[-1.5, 2.6], [1.5, 2.6]],
       [[-0.5, 2.6], [-0.5, 3.3], [-0.5, 4.2]], [[0.5, 2.6], [0.5, 3.3], [0.5, 4.2]], [[-1.8, 4.35], [-1.8, 9.4], [1.8, 9.4], [1.8, 4.35]],
