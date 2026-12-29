@@ -184,7 +184,7 @@ struct HoleView: View {
         ctx.fill(Path(ellipseIn: CGRect(x: cup.x - cr, y: cup.y - cr, width: 2 * cr, height: 2 * cr)), with: .color(Color(hex: "#1d150e")))
         // tee mat
         let tee = v.pt(h.tee), tm = v.k * 0.14
-        ctx.fill(Path(roundedRect: CGRect(x: tee.x - tm, y: tee.y - tm, width: 2 * tm, height: 2 * tm), cornerRadius: tm * 0.3), with: .color(Toy.shadow.opacity(0.25)))
+        ctx.fill(Path(roundedRect: CGRect(x: tee.x - tm, y: tee.y - tm, width: 2 * tm, height: 2 * tm), cornerRadius: tm * 0.3), with: .color(Color.black.opacity(0.25)))
         for tb in d.tubes {
             for (p, a) in [(tb.a, 1.0), (tb.b, 0.6)] {
                 let c = v.pt(p), r = v.k * Sim.TUBE_R
@@ -198,20 +198,20 @@ struct HoleView: View {
         }
         for p in d.posts {
             let c = v.pt(Vec2(p.x, p.z)), r = v.k * p.r
-            ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)), with: .color(p.e > 1 ? Toy.red : wall))
+            ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)), with: .color(p.e > 1 ? Color(hex: "#ef7d6d") : wall))
         }
         for m in d.movers {
             let s = m.state(at: now.time)
             for b in s.bars {
-                ctx.stroke(Path { $0.move(to: v.pt(Vec2(b.ax, b.az))); $0.addLine(to: v.pt(Vec2(b.bx, b.bz))) }, with: .color(Toy.red), style: StrokeStyle(lineWidth: ww, lineCap: .round))
+                ctx.stroke(Path { $0.move(to: v.pt(Vec2(b.ax, b.az))); $0.addLine(to: v.pt(Vec2(b.bx, b.bz))) }, with: .color(Color(hex: "#ef7d6d")), style: StrokeStyle(lineWidth: ww, lineCap: .round))
             }
             if s.bars.isEmpty, let r = m.r {
                 let c = v.pt(Vec2(s.x, s.z)), rr = v.k * r
-                ctx.fill(Path(ellipseIn: CGRect(x: c.x - rr, y: c.y - rr, width: 2 * rr, height: 2 * rr)), with: .color(Toy.woodDark))
+                ctx.fill(Path(ellipseIn: CGRect(x: c.x - rr, y: c.y - rr, width: 2 * rr, height: 2 * rr)), with: .color(Color(hex: "#6e5233")))
             }
             if m.kind == .spin, let x = m.x, let z = m.z {
                 let c = v.pt(Vec2(x, z)), r = ww
-                ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)), with: .color(Toy.inkStrong))
+                ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)), with: .color(.white))
             }
         }
         // the flag over the cup
