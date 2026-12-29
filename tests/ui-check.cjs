@@ -40,18 +40,35 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
     return bad;
   });
   check('world map buttons never overlap', wOverlap.length === 0, wOverlap.join());
+  const smallText = (root = 'hole') => page.evaluate(root => {
+    const out = [], w = document.createTreeWalker(document.getElementById(root), NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) { const el = n.parentElement; if (!n.nodeValue.trim() || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
+      const svg = el.closest('svg'), k = svg ? svg.clientWidth / svg.viewBox.baseVal.width : 1, px = parseFloat(getComputedStyle(el).fontSize) * k; if (px < 20) out.push(n.nodeValue.trim() + '@' + px.toFixed(1)); }
+    return out;
+  }, root);
   await page.evaluate(() => worldNodes.children[0].click());
   const map = await page.evaluate(() => ({ scene: currentScene, nodes: holePath.querySelectorAll('.node').length, holes: WORLDS[mapWorld].holes.length,
     open: holePath.querySelectorAll('.node:not(.locked)').length }));
   check('course map: a node per hole, only hole 1 open', map.scene === 'map' && map.nodes === map.holes && map.open === 1, JSON.stringify(map));
   check('map: no words, no small targets', (await visibleLetters(page)).length === 0 && (await smallTargets(page)).length === 0, JSON.stringify(await smallTargets(page)));
   const overlap = await page.evaluate(() => {
-    const rs = [...holePath.querySelectorAll('.node'), mapBack, mapBadge, practiceBtn, mapLost, partyBtn].map(b => b.getBoundingClientRect()), bad = [];
+    const rs = [...holePath.querySelectorAll('.node'), mapBack, mapBadge, mapStars, practiceBtn, mapLost, partyBtn, mapSum, teeBtn].filter(b => b.getClientRects().length).map(b => b.getBoundingClientRect()), bad = [];
     rs.forEach((a, i) => rs.forEach((b, j) => { if (j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) bad.push(i + '/' + j); }));
     return bad;
   });
   check('map buttons never overlap each other', overlap.length === 0, overlap.join());
 
+  /* the whole column is the button: its corners hit it (a rounded outer corner may give one away) */
+  const cols = await page.evaluate(() => { for (const a of document.getAnimations()) { try { a.finish(); } catch (e) { /* endless */ } }
+    return [...holePath.querySelectorAll('.node')].flatMap((n, i) => { const r = n.getBoundingClientRect(), w = r.width / stageScale, t = r.height / stageScale;
+      const hit = [[r.left + 3, r.top + 3], [r.right - 3, r.top + 3], [r.left + 3, r.bottom - 3], [r.right - 3, r.bottom - 3]].filter(([x, y]) => n.contains(document.elementFromPoint(x, y))).length;
+      return Math.round(w) === 114 && Math.round(t) === 214 && hit >= 3 && !!n.querySelector('.lay svg') ? [] : [[i + 1, w, t, hit]]; }); });
+  check('every map column is one 114 by 214 button with its layout drawn', cols.length === 0, JSON.stringify(cols));
+  check('map: no numeral under 20 stage px', (await smallText('map')).length === 0, (await smallText('map')).join());
+  check('the map wears its world: the room is dyed, and home is club green', await page.evaluate(() => { const r = () => document.documentElement.style.getPropertyValue('--room-mid'), at = r(), w = mapWorld; showTitle(); const home = r(); showMap(w); return at === ROOM[worldOf(w)][1] && home === ROOM[0][1]; }));
+  await page.evaluate(() => teeBtn.click());
+  check('the tee button starts the next hole', await page.evaluate(f => currentScene === 'hole' && play.key === f + '-1', first));
+  await page.evaluate(() => showMap(playable()[0]));
   await page.evaluate(() => holePath.querySelectorAll('.node')[4].click());
   const boink = await page.evaluate(() => ({ scene: currentScene, world: mapWorld, log: sfxLog.slice(-1).join() }));
   check('a locked hole boinks and stays put', boink.scene === 'map' && boink.world === first && boink.log === 'boink', JSON.stringify(boink));
@@ -75,12 +92,6 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   });
   check('a scrim sits behind the top of the HUD and takes no taps', hud.scrim, JSON.stringify(hud));
   check('the distance tag points at the flag, up or down as it lies', hud.tags.every(t => t.shown && t.arrow && t.over === t.want), JSON.stringify(hud));
-  const smallText = () => page.evaluate(() => {
-    const out = [], w = document.createTreeWalker(hole, NodeFilter.SHOW_TEXT);
-    for (let n; (n = w.nextNode());) { const el = n.parentElement; if (!n.nodeValue.trim() || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
-      const svg = el.closest('svg'), k = svg ? svg.clientWidth / svg.viewBox.baseVal.width : 1, px = parseFloat(getComputedStyle(el).fontSize) * k; if (px < 20) out.push(n.nodeValue.trim() + '@' + px.toFixed(1)); }
-    return out;
-  });
   const hudText = await page.evaluate(() => { mulliganBtn.classList.add('show'); hudMode.classList.add('show'); shotPanel.classList.add('show'); partyChip.classList.add('show'); partyChipBall.innerHTML = partyBall(3, 44); }).then(smallText);
   check('no HUD numeral is under 20 stage px', hudText.length === 0, hudText.join());
   /* everything the HUD can show at once: 88 stage px targets, nothing over anything, the pad on the player's side, the top bar fixed */
@@ -131,8 +142,8 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   await tap(page, 'doneNext');
   check('next goes to hole 2', await page.evaluate(f => play.key === f + '-2' && currentScene === 'hole', first));
   await page.evaluate(() => { loopPaused = false; showMap(playable()[0]); });
-  const m2 = await page.evaluate(() => { const n = holePath.querySelectorAll('.node')[0]; return { stars: n.querySelectorAll('.star.on').length, best: n.querySelector('.best').textContent, open2: !holePath.querySelectorAll('.node')[1].classList.contains('locked') }; });
-  check('map shows hole 1 stars and best, hole 2 open', m2.stars >= 2 && m2.best === '1' && m2.open2, JSON.stringify(m2));
+  const m2 = await page.evaluate(() => { const n = holePath.querySelectorAll('.node')[0]; return { stars: n.querySelectorAll('.star.on').length, best: n.querySelector('.best').textContent, open2: !holePath.querySelectorAll('.node')[1].classList.contains('locked'), next: holePath.querySelectorAll('.node')[1].classList.contains('next'), tee: teeBtn.textContent }; });
+  check('map shows hole 1 stars and best, hole 2 open', m2.stars >= 2 && m2.best === '1' && m2.open2 && m2.next && m2.tee.startsWith('2'), JSON.stringify(m2));
 
   /* the card after the course's last hole */
   const card = await page.evaluate(`(() => {
@@ -141,11 +152,11 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
     startHole(hs[hs.length - 1].key); play.round.strokes = 3; ${sinkHere};
     doneNext.click();
     const pars = hs.reduce((a, h) => a + h.par, 0), total = hs.reduce((a, h) => a + progress.holes[h.key].best, 0);
-    return { scene: currentScene, cells: cardRow.querySelectorAll('.sc.me:not(.sub)').length, holes: hs.length, total: cardTotal.textContent, want: String(total), diff: cardDiff.textContent, wantDiff: total - pars,
+    return { scene: currentScene, cells: cardRow.querySelectorAll('.sc.me:not(.sub)').length, holes: hs.length, total: cardTotal.textContent, want: String(total), diff: cardDiff.textContent, wantDiff: rel(total - pars),
       next: getComputedStyle(cardNext).display !== 'none', worlds: progress.worlds.join(), second: playable()[1], c2: WORLDS[w + COURSE_STEP] ? w + COURSE_STEP : 0 };
   })()`);
   check('after the last hole the card shows every hole and the total', card.scene === 'card' && card.cells === card.holes && card.total === card.want, JSON.stringify(card));
-  check('card shows strokes against par with a sign', card.diff === (card.wantDiff > 0 ? '+' : '') + card.wantDiff, JSON.stringify(card));
+  check('card shows strokes against par with a sign', card.diff === card.wantDiff, JSON.stringify(card));
   if (count > 1) check('the next course unlocked, the next world still shut; the card offers the course', card.worlds === [first].concat(card.c2 ? [card.c2] : []).join() && card.next, JSON.stringify(card));
   check('card: no words, no small targets', (await visibleLetters(page)).length === 0 && (await smallTargets(page)).length === 0);
   if (count > 1) {
@@ -186,8 +197,8 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
     const h = holeAt(playable()[0] + '-1'), plain = holeMapSvg(h, 0), paper = holeMapSvg(h, 0, PAPER), dark = holeMapSvg(h, 0, DARK), brass = holeMapSvg(h, 0, BRASS);
     out.maps = paper.includes(PAPER.felt) && dark.includes(DARK.felt) && !paper.includes(DARK.felt) && [paper, dark, brass].every(s => s.includes('r="4.5" fill="#FBF8E0"')) && new Set([plain, paper, dark, brass]).size === 4;
     box.innerHTML = [star(30), star(30, false), coin(30), gold(30), tok(30)].join(''); out.drawn = [...box.children].every(e => Math.round(e.getBoundingClientRect().width / stageScale) === 30);
-    const was = stage.style.getPropertyValue('--room-hi');
-    out.rooms = [2, 12, 22, CLASSIC, BONUS, 0].map(c => { setRoom(roomOf(c)); return stage.style.getPropertyValue('--room-hi'); }).join();
+    const was = getComputedStyle(stage).getPropertyValue('--room-hi');
+    out.rooms = [2, 12, 22, CLASSIC, BONUS, 0].map(c => { setRoom(roomOf(c)); return getComputedStyle(stage).getPropertyValue('--room-hi'); }).join();
     setRoom(0); if (!was) for (const k of ['hi', 'mid', 'lo']) stage.style.removeProperty('--room-' + k);
     box.remove();
     return out;

@@ -129,6 +129,16 @@ const clean = async (page, what) => {
     return { bad, n: cardRow.querySelectorAll('.win').length };
   });
   check('the scorecard washes a hole only where one player alone has its best', wash.bad.length === 0 && wash.n === 2, JSON.stringify(wash));
+  /* every cell of the four cards keeps its place: no cell lies over another, or leaves the paper */
+  const laid = await page.evaluate(() => {
+    const r = [...cardRow.querySelectorAll('.sc')].map(e => [e, e.getBoundingClientRect()]).filter(([, b]) => b.width), box = cardRow.getBoundingClientRect(), bad = [];
+    r.forEach(([e, a], i) => {
+      if (getComputedStyle(e).position === 'absolute' || a.left < box.left - 1 || a.right > box.right + 1) bad.push(e.className + ' ' + e.textContent);
+      for (const [f, b] of r.slice(i + 1)) if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad.push(e.className + ' over ' + f.className);
+    });
+    return { n: r.length, bad: bad.slice(0, 6) };
+  });
+  check('the four cards: every cell in its own place', laid.n > 80 && laid.bad.length === 0, JSON.stringify(laid));
   await clean(page, 'party scorecard');
   const after = await page.evaluate(() => JSON.stringify(progress));
   check('a party saves nothing: no stars, coins, mulligans or unlocks', after === before);

@@ -14,6 +14,7 @@ function showScene(id) {
   if (updateReady && id !== 'hole' && id !== 'card' && !party.on) { location.reload(); return; }   /* an update waiting: take it between holes, never mid-putt, never over a scorecard or a party */
   if (currentScene === 'hole' && id !== 'hole') leaveHole();
   currentScene = id;
+  setRoom(['world', 'map', 'card'].includes(id) ? roomOf(mapWorld) : 0);   /* a world's own scenes wear its dye; everywhere else is club green */
   for (const s of document.querySelectorAll('.scene')) s.classList.toggle('active', s.id === id);
 }
 
@@ -2960,7 +2961,6 @@ function wipe() {
    or more, a course tees off as a party. */
 const PARTY_BALLS = ['#F3EEE0', '#E0B44E', '#B93A45', '#3A6A9F'];   /* --p1 to --p4: the balls on the green match the ones in the menus */
 const party = { on: false, n: 0, course: 0, order: [], turn: 0, scores: {} };
-const CROWN_SVG = '<svg class="crown" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 50 L12 18 L24 32 L32 12 L40 32 L52 18 L56 50 Z" fill="#ffd66e" stroke="#dca63f" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="40" r="5" fill="#ef7d6d"/></svg>';
 const partyBall = (p, size = 40) => `<span class="pball p${p + 1}" style="width:${size}px;height:${size}px;font-size:${Math.max(20, Math.round(size * 0.54))}px">${size < 30 ? '' : `<b>${p + 1}</b>`}</span>`;
 const partyPlayer = () => party.order[party.turn];
 const isParty = () => progress.players > 1;
@@ -3368,12 +3368,12 @@ function tallyHole(score, par) {
 function openTracker() {
   sfx('tap');
   const t = Object.assign({ birdie: 0, eagle: 0, alb: 0, ace: 0 }, progress.tally);
-  trackTotals.innerHTML = BIRD_KINDS.map(k => `<div class="tt ${k}" aria-label="${k}">${BIRD_SVG[k]}<span>${t[k]}</span></div>`).join('');
+  trackTotals.innerHTML = BIRD_KINDS.map(k => `<div class="tt ${k}" aria-label="${k}">${feat(k, 56)}<span>${num(t[k])}</span></div>`).join('');
   const w = worldOf(mapWorld), cells = [];
   coursesOf(w).forEach((c, ci) => WORLDS[c].holes.forEach((h, i) => {
     if (!h.crazy) return;
-    const key = c + '-' + (i + 1), r = progress.holes[key], b = r && (r.best === 1 && !birdFor(1, h.par) ? 'ace' : birdFor(r.best, h.par));
-    cells.push(`<div class="tc${b ? ' ' + b : ''}${h.auto ? ' auto' : ''}" aria-label="course ${ci + 1} hole ${i + 1}"><span class="pips">${'<i></i>'.repeat(ci + 1)}</span><span class="n">${i + 1}</span>${b ? BIRD_SVG[b] : `<span class="best">${r ? r.best + '/' + h.par : h.par}</span>`}</div>`);
+    const r = progress.holes[c + '-' + (i + 1)];
+    cells.push(`<div class="tc" aria-label="course ${ci + 1} hole ${i + 1}"><span class="pips">${'<i></i>'.repeat(ci + 1)}</span><span class="n">${i + 1}</span>${r ? mark(r.best, h.par, 40) : `<span class="p">${I('flag', 16)}${h.par}</span>`}</div>`);
   }));
   trackGrid.innerHTML = cells.join('');
   tracker.classList.add('show');
@@ -3404,7 +3404,7 @@ const ROOM = { 0: ['#24573F', '#133628', '#081D15'], 1: ['#66501C', '#3B2E12', '
 const roomOf = c => !c || isExtra(c) ? 0 : worldOf(c);
 /* a dye for one element (give it class dye), and for the whole stage */
 const dye = w => (ROOM[w] || ROOM[0]).map((c, i) => `--room-${['hi', 'mid', 'lo'][i]}:${c};`).join('');
-function setRoom(w) { (ROOM[w] || ROOM[0]).forEach((c, i) => stage.style.setProperty('--room-' + ['hi', 'mid', 'lo'][i], c)); }
+function setRoom(w) { (ROOM[w] || ROOM[0]).forEach((c, i) => document.documentElement.style.setProperty('--room-' + ['hi', 'mid', 'lo'][i], c)); }
 /* a world's emblem on its dye; or any glyph or numeral on the club's green */
 const medal = (w, s, inner = I('w' + w, Math.round(s * 0.56))) => `<span class="medal dye" style="width:${s}px;height:${s}px;${dye(w)}">${inner}</span>`;
 /* a score against par, the way a scoreboard writes it: a true minus, a plus, and plus-or-minus nothing */
@@ -3421,7 +3421,6 @@ const CLASSIC_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y=
 const CRAZY_SVG = '<svg class="crazy" viewBox="0 0 64 64" aria-hidden="true"><path d="M36 2 L12 36 H30 L24 62 L52 24 H34 Z" fill="#ffd66e" stroke="#c95a4c" stroke-width="4" stroke-linejoin="round"/></svg>';
 const LOCK_SVG = '<svg class="lock" viewBox="0 0 64 64"><rect x="12" y="28" width="40" height="30" rx="6" fill="#a3916d"/><path d="M20 28 V20 A12 12 0 0 1 44 20 V28" fill="none" stroke="#a3916d" stroke-width="7"/></svg>';
 /* 18 holes in a snake: left to right along the top row, back along the bottom */
-const NODE_POS = Array.from({ length: HOLES_PER }, (_, i) => i < 9 ? [130 + i * 117, 310] : [1066 - (i - 9) * 117, 550]);
 let mapWorld = 1;
 /* ============ 7b. THE WORLD OF THE DAY: the title's loud scenes, and every menu's backdrop ============
    Each of the ten worlds drawn the same way (ios/PuttX/Scenes/TitleWorlds.swift, TitleMetal.swift): a
@@ -3938,6 +3937,7 @@ function nextHoleFor(p) {
   return null;
 }
 function showMap(w) {
+  map.classList.toggle('enter', currentScene !== 'map');
   if (currentScene !== 'map') wipe();
   setRead(false);
   if (w) mapWorld = w;
@@ -3946,36 +3946,54 @@ function showMap(w) {
   showScene('map');
   renderMap();
 }
+/* a course's medal and its number: the world's emblem and 1 to 3, or an extra's own emblem and its holes */
+const courseMedal = (c, s) => medal(isExtra(c) ? c : worldOf(c), s);
+const courseNum = c => isExtra(c) ? WORLDS[c].holes.length : coursesOf(worldOf(c)).indexOf(c) + 1;
+/* `n` of `of`, the second part quiet */
+const outOf = (n, of) => `${num(n)}<span class="den">/${num(of)}</span>`;
+/* the balls of n players, overlapped like coins */
+const balls = (n, s) => `<span class="balls">${Array.from({ length: n }, (_, p) => partyBall(p, s)).join('')}</span>`;
+/* the hole a course carries on with: the first one not yet played, or the first tee once they all are */
+const upNext = c => WORLDS[c].holes.find(h => !progress.holes[h.key]) || WORLDS[c].holes[0];
+/* the map is the scorecard: a column a hole, and the whole column tees it off */
 function renderMap() {
-  const w = worldOf(mapWorld), k = coursesOf(w).indexOf(mapWorld) + 1, bonus = mapWorld === BONUS, classic = mapWorld === CLASSIC;
-  mapBadge.querySelector('.ic').innerHTML = bonus ? BONUS_SVG : classic ? CLASSIC_SVG : lookOf(w).icon || ''; mapBadgeN.textContent = bonus || classic ? WORLDS[mapWorld].holes.length : k;
-  mapBadge.classList.toggle('night', !!progress.neon);
-  const sky = lookOf(mapWorld).sky;
-  map.style.background = progress.neon ? 'linear-gradient(#05020f, #2a0b4d)' : `linear-gradient(${sky[0]}, ${sky[1]})`;
-  const holes = WORLDS[mapWorld] ? WORLDS[mapWorld].holes : [], pts = NODE_POS.slice(0, holes.length);
-  pathLine.innerHTML = `<path d="M${pts.map(p => p.join(' ')).join(' L')}" fill="none" stroke="var(--v-surface-line)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 34"/>`;
+  const holes = WORLDS[mapWorld].holes, recs = holes.map(h => progress.holes[h.key]);
   /* a party plays the whole course from the first tee, so its map has no locks, stars or bests: any hole tees it off */
-  const courseOpen = progress.worlds.includes(mapWorld) || isExtra(mapWorld), many = isParty() && courseOpen;
-  holePath.innerHTML = '';
-  pts.forEach(([x, y], i) => {
-    const key = mapWorld + '-' + (i + 1), rec = many ? null : progress.holes[key], open = many || holeUnlocked(progress, key) || (practiceMode && progress.worlds.includes(mapWorld));
-    const b = document.createElement('button');
-    b.className = 'btn node' + (open ? (rec || many && i ? '' : ' go') : ' locked');
-    b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.animationDelay = (i * 0.03) + 's';
-    b.setAttribute('aria-label', 'hole ' + (i + 1));
-    const hd = WORLDS[mapWorld].holes[i];
-    if (hd.crazy) b.classList.add('crazy');
-    b.innerHTML = `<span class="n">${i + 1}</span>` + (hd.crazy ? CRAZY_SVG : '') + (rec ? `<span class="stars">${[0, 1, 2].map(k => STAR_SVG.replace('class="star"', `class="star${k < rec.stars ? ' on' : ''}"`)).join('')}</span><span class="best">${rec.best}</span>` : '') + (open ? '' : LOCK_SVG)
-      + (many && !i ? `<span class="stars">${Array.from({ length: progress.players }, (_, p) => partyBall(p, 28)).join('')}</span>` : '');
-    b.onclick = () => many ? startParty(progress.players, mapWorld) : open ? goHole(key) : sfx('boink');
-    holePath.append(b);
-  });
-  soundBtn.classList.toggle('off', !progress.sound);
-  map.classList.toggle('night', !!progress.neon); map.classList.toggle('practice', practiceMode && !many);
-  practiceBtn.classList.toggle('on', practiceMode);
+  const courseOpen = progress.worlds.includes(mapWorld) || isExtra(mapWorld), many = isParty() && courseOpen, next = upNext(mapWorld);
+  mapBadge.querySelector('.g').innerHTML = courseMedal(mapWorld, 56); mapBadgeN.textContent = courseNum(mapWorld);
+  mapBadge.classList.toggle('night', !!progress.neon); map.classList.toggle('night', !!progress.neon);
+  map.classList.toggle('practice', practiceMode && !many); practiceBtn.classList.toggle('on', practiceMode);
   partyBtn.style.display = courseOpen ? '' : 'none';
-  practiceBtn.style.display = mapLost.style.display = many ? 'none' : '';
-  mapLostN.textContent = holes.filter(h => progress.lost[h.key]).length + '/' + holes.length;
+  practiceBtn.style.display = mapLost.style.display = mapStars.style.display = many ? 'none' : '';
+  const stars = list => list.reduce((a, r) => a + (r ? r.stars : 0), 0), done = recs.filter(Boolean);
+  mapStars.innerHTML = star(32) + `<span>${outOf(stars(recs), holes.length * 3)}</span>`;
+  mapLostN.innerHTML = outOf(holes.filter(h => progress.lost[h.key]).length, holes.length);
+  holePath.classList.toggle('one', holes.length <= 9); holePath.classList.toggle('plain', many);
+  holePath.innerHTML = '';
+  for (let k = 0; k < holes.length; k += 9) {
+    const nine = document.createElement('div'), ns = holes.slice(k, k + 9), rs = recs.slice(k, k + 9), out = rs.filter(Boolean);
+    nine.className = 'nine';
+    ns.forEach((h, j) => {
+      const i = k + j, rec = many || practiceMode ? null : recs[i], open = many || holeUnlocked(progress, h.key) || (practiceMode && progress.worlds.includes(mapWorld));
+      const now = open && !many && !practiceMode && !rec && h === next, b = document.createElement('button');
+      b.className = 'node' + (open ? now ? ' next' : '' : ' locked') + (h.crazy ? ' crazy' : '');
+      b.setAttribute('aria-label', 'hole ' + (i + 1));
+      b.innerHTML = `<span class="hd">${h.crazy ? `<span class="crazy">${I('w99', 16)}</span>` : ''}${i + 1}${open ? `<span class="par">${I('flag', 16)}${h.par}</span>` : `<span class="lock">${I('lock', 18)}</span>`}</span>${layout(h, many || practiceMode ? 112 : 88)}`
+        + `<span class="best">${rec ? mark(rec.best, h.par) : now ? I('play', 30) : ''}</span>` + (open && !many && !practiceMode ? `<span class="stars">${[0, 1, 2].map(s => star(22, !!rec && s < rec.stars)).join('')}</span>` : '');
+      b.onclick = () => many ? startParty(progress.players, mapWorld) : open ? goHole(h.key) : sfx('boink');
+      nine.append(b);
+    });
+    nine.insertAdjacentHTML('beforeend', `<div class="tot"><span class="hd">${k + 1}\u2013${k + ns.length}</span><span class="p">${I('flag', 22)}${ns.reduce((a, h) => a + h.par, 0)}</span>`
+      + (many || practiceMode ? '' : `<span class="s">${out.length ? out.reduce((a, r) => a + r.best, 0) : ''}</span><span class="w">${star(22)}${stars(rs)}</span>`) + '</div>');
+    holePath.append(nine);
+  }
+  mapSum.style.display = many || practiceMode || !done.length ? 'none' : '';
+  const spent = done.reduce((a, r) => a + r.best, 0);
+  mapSumN.textContent = spent; mapSumDiff.textContent = rel(spent - holes.reduce((a, h, i) => a + (recs[i] ? h.par : 0), 0));
+  const tee = many ? holes[0] : next;
+  teeBtn.innerHTML = (many ? balls(progress.players, 44) : layout(tee, 76, BRASS)) + hc(tee.key.split('-')[1], tee.par, 70, 76, 34, 'inv') + `<span class="disc">${I(practiceMode && !many ? 'target' : 'play', 32)}</span>`;
+  teeBtn.onclick = () => { [...holePath.querySelectorAll('.node')][holes.indexOf(tee)].click(); };
+  soundBtn.classList.toggle('off', !progress.sound);
   renderWallet();
 }
 function showCard(w) {
@@ -3987,49 +4005,51 @@ function showCard(w) {
      scores marked the way golfers mark them: a circle under par, two for two under, a square over */
   cardRow.innerHTML = '';
   let total = 0, par = 0, stars = 0;
-  const FLAG = '<svg viewBox="0 0 64 64"><path d="M20 58 V6" stroke="#8a7360" stroke-width="6" stroke-linecap="round"/><path d="M22 8 L52 18 L22 30 Z" fill="#ef7d6d"/></svg>';
-  const BALL = '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="#fffdf7" stroke="#8a7360" stroke-width="5"/><circle cx="25" cy="26" r="3" fill="#cdbf9f"/><circle cx="37" cy="26" r="3" fill="#cdbf9f"/><circle cx="31" cy="37" r="3" fill="#cdbf9f"/></svg>';
-  const players = inParty ? Array.from({ length: party.n }, (_, p) => ({ icon: partyBall(p, party.n === 4 ? 22 : 26), best: h => party.scores[h.key][p],
+  const size = inParty ? [0, 0, 40, 34, 30][party.n] : 44;
+  const players = inParty ? Array.from({ length: party.n }, (_, p) => ({ icon: partyBall(p, 30), best: h => party.scores[h.key][p],
     won: h => party.scores[h.key].every((v, q) => q === p || v > party.scores[h.key][p]) }))   /* alone with the hole's best: a tie washes nobody */
-    : [{ icon: BALL, best: h => progress.holes[h.key].best }];
-  const sums = players.map(() => 0);
-  cardPanel.classList.toggle('party', inParty); cardPanel.classList.toggle('p4', inParty && party.n === 4);   /* four rows a nine: a tighter card, clear of the map button */
+    : [{ icon: I('putter', 32), best: h => progress.holes[h.key].best }];
+  const sums = players.map(() => 0), feats = { ace: 0, eagle: 0, birdie: 0 };
+  cardPanel.className = 'sheet' + (inParty ? ' party p' + party.n : '');   /* more players, lower rows: two nines always fit */
+  cardBadge.innerHTML = courseMedal(w, 60); cardBadgeN.textContent = courseNum(w);
   for (let k = 0; k < holes.length; k += 9) {
     const ns = holes.slice(k, k + 9), t = document.createElement('div');
     const p9 = ns.reduce((a, h) => a + h.par, 0);
-    const rows = [[['', 'hd'], ...ns.map((h, i) => [String(k + i + 1), 'hd']), [`${k + 1}-${k + ns.length}`, 'hd sub']],
-      [[FLAG, 'lb'], ...ns.map(h => [String(h.par), 'par']), [String(p9), 'par sub']]];
+    const rows = [[['', 'hd'], ...ns.map((h, i) => [String(k + i + 1), 'hd']), [`${k + 1}\u2013${k + ns.length}`, 'hd sub']],
+      [[I('flag', 22), 'lb'], ...ns.map(h => [String(h.par), 'par']), [String(p9), 'par sub']]];
     players.forEach((pl, j) => {
       let s9 = 0;
       const row = [[pl.icon, 'lb']];
-      ns.forEach(h => { const b = pl.best(h), d = b - h.par; s9 += b; row.push([`<span class="mk ${d <= -2 ? 'e' : d === -1 ? 'b' : d === 1 ? 'o' : d >= 2 ? 'd' : ''}">${b}</span>`, pl.won && pl.won(h) ? 'me win' : 'me']); });
+      ns.forEach(h => { const b = pl.best(h), c = markClass(b, h.par); s9 += b; row.push([mark(b, h.par, size), pl.won && pl.won(h) ? 'me win' : 'me']); if (c === 'a') feats.ace++; else if (c === 'e') feats.eagle++; else if (c === 'b') feats.birdie++; });
       row.push([String(s9), 'me sub']); rows.push(row); sums[j] += s9;
     });
     if (!inParty) ns.forEach(h => { stars += progress.holes[h.key].stars; });
     par += p9;
-    t.className = 'nine'; t.style.gridTemplateColumns = `64px repeat(${ns.length}, 1fr) 112px`;
+    t.className = 'nine'; t.style.gridTemplateColumns = `76px repeat(${ns.length}, 1fr) 92px`;
     t.innerHTML = rows.map(row => row.map(([v, c]) => `<div class="sc ${c}">${v}</div>`).join('')).join('');
     cardRow.append(t);
   }
   total = Math.min(...sums);
   cardAgain.style.display = inParty ? '' : 'none';
   if (inParty) {
-    /* the standings, best first: tied players share a rank and the next one is skipped; a crown only for a winner alone */
+    /* the standings, best first: tied players share a rank and the next one is skipped; a trophy only for a winner alone */
     const rank = v => 1 + sums.filter(o => o < v).length, alone = sums.filter(v => v === total).length === 1;
-    cardRanks.innerHTML = sums.map((v, p) => [v, p]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([v, p]) =>
-      `<span class="rk${v === total ? ' first' : ''}">${v === total && alone ? CROWN_SVG : ''}<span class="r">${rank(v)}</span>${partyBall(p, 48)}<span class="t">${v}</span></span>`).join('');
+    cardRanks.innerHTML = sums.map((v, p) => [v, p]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([v, p]) => { const win = v === total;
+      return `<span class="rk${win ? ' first' : ''}"><span class="r">${rank(v)}</span>${partyBall(p, win ? 56 : 42)}<span class="t">${v}</span><span class="d${v < par ? ' under' : ''}">${rel(v - par)}</span>${win && alone ? `<span class="crown">${I('trophy', 34)}</span>` : ''}</span>`; }).join('');
+    cardCount.innerHTML = I('users', 38) + party.n; cardAgain.innerHTML = I('retry', 38) + balls(party.n, 32);
     cardNext.style.display = 'none';
     showScene('card');
     burst(new THREE.Vector3().copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(1.6)), 140);
     sfx('fanfare');
     return;
   }
-  const diff = total - par;
   cardTotal.textContent = total;
-  cardDiff.textContent = (diff > 0 ? '+' : '') + diff;
-  cardStars.innerHTML = STAR_SVG + `<span>${stars}</span>`;
+  cardDiff.textContent = rel(total - par); cardDiff.className = total < par ? 'under' : '';
+  cardStars.innerHTML = star(38) + `<span>${outOf(stars, holes.length * 3)}</span>`;
+  cardFeats.innerHTML = Object.entries(feats).map(([k, n]) => `<span class="ft">${feat(k, 44)}${n}</span>`).join('');
   const list = playable(), d = w, nd = isExtra(w) ? null : WORLDS[d + COURSE_STEP] && worldOf(d + COURSE_STEP) === worldOf(d) ? d + COURSE_STEP : list[list.indexOf(worldOf(d)) + 1], next = nd;
   cardNext.style.display = next && progress.worlds.includes(next) ? '' : 'none';
+  if (next) cardNext.innerHTML = courseMedal(next, 52) + `<span>${courseNum(next)}</span>` + I('play', 34);
   cardNext.onclick = () => { sfx('tap'); showWorld(worldOf((next))); };
   showScene('card');
   burst(new THREE.Vector3().copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(1.6)), 140);
