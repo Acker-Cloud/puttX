@@ -183,7 +183,9 @@ final class AppModel {
         if party != nil || play.practice {
             if play.practice { return HoleRecord(best: score, stars: Scoring.stars(score, h.par)) }
             // nothing is saved in a party
-            withAnimation(.spring(response: 0.3)) { party!.finish(h.key, score: score) }
+            // changed whole and plainly: inside withAnimation, in the same turn as the hole's phase, the overlay
+            // was left drawn from the old party. PartyOverlay does its own fading
+            var p = party!; p.finish(h.key, score: score); party = p
             return HoleRecord(best: score, stars: 0)
         }
         // a daily hole on a course not reached yet counts only for itself: no record, ghost or first clear
