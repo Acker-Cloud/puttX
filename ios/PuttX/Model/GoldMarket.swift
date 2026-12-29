@@ -21,8 +21,11 @@ final class GoldMarket {
     }
 
     var item: ShopGold { items.first { $0.id == picked } ?? items[0] }
+    var coins: Int { app.progress.coins }
     var left: Int { app.progress.goldLeft(.shared, catalog: app.catalog) }
     var found: Int { app.progress.goldFound(app.catalog) }
+    /// the picked item waits on a feat, done or not, until it is bought
+    var guarded: Bool { let o = offer(item); return !o.owned && o.feat != nil }
     /// the ball that rolls in the preview
     var ball: String { app.progress.wornGear("ball", shop: .shared) }
     func offer(_ g: ShopGold) -> GoldOffer { app.progress.offer(g, shop: .shared, catalog: app.catalog) }
@@ -52,5 +55,5 @@ final class GoldMarket {
         return "gold \(GoldMarket.spoken[g.kind] ?? g.kind), \(g.style)" + (o.worn ? ", equipped" : o.owned ? ", owned" : ", costs \(o.price) gold balls") + (o.owned ? "" : o.feat.map { ", done \($0.n) of \($0.of)" } ?? "")
     }
     var actLabel: String { switch offer(item).act { case .takeOff: "take off"; case .wear: "equip"; case .buy, .short: "buy for \(item.price) gold balls" } }
-    private static let spoken = ["sink": "cup celebration", "ace": "hole in one celebration"]
+    static let spoken = ["sink": "cup celebration", "ace": "hole in one celebration"]
 }

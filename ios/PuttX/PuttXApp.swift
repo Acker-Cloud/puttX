@@ -34,9 +34,10 @@ struct RootView: View {
                 case .card(let c): CardView(course: c)
                 case .shop: ShopView(app)
                 }
+                if app.optionsOpen { SettingsPanel { withAnimation(Club.ease(Club.state)) { app.optionsOpen = false } }.transition(.opacity).zIndex(1) }
             }
             .transition(.opacity)
         }
-        .background(Toy.surface.ignoresSafeArea())
+        .background(Club.green950.ignoresSafeArea())
     }
 }

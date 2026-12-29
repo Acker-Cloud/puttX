@@ -1,9 +1,0 @@
-{
-  "info": {
-    "author": "export-ui",
-    "version": 1
-  },
-  "properties": {
-    "provides-namespace": false
-  }
-}

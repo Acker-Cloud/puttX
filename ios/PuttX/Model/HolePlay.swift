@@ -204,6 +204,8 @@ final class HolePlay {
     var bird: String?
     /// coins the finish paid (finish, under par, ace, first clear, goals, the daily hole)
     var coinsWon = 0
+    /// all three goals met for the first time paid a mulligan
+    var tokenWon = false
 
     @ObservationIgnored private var run: PuttRun?
     @ObservationIgnored private var from = Vec2(0, 0)
@@ -265,7 +267,8 @@ final class HolePlay {
             }
         }
         if !reduceMotion && !skipIntroFlight && intro == nil && round.strokes == 0 { intro = 0 }
-        if reduceMotion { DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in self?.banner = false } }
+        if skipIntroFlight { banner = false }
+        else if reduceMotion { DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in self?.banner = false } }
         running = true
         guard link == nil, !renderDriven else { return }
         link = DisplayLink { [weak self] dt in self?.tick(dt) }
