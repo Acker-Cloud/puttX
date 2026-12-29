@@ -3350,13 +3350,7 @@ function tickNight(dt, t) {
 }
 
 /* the tracker: birdies, eagles, albatrosses and aces, counted for life, and the best on every
-   `crazy` hole of a world. Wordless: a bird for each, bigger birds for rarer scores. */
-const BIRD_SVG = {
-  birdie: '<svg viewBox="0 0 64 64"><ellipse cx="30" cy="38" rx="18" ry="13" fill="#6fc0df"/><circle cx="43" cy="24" r="10" fill="#6fc0df"/><path d="M51 22 L60 25 L51 28 Z" fill="#ffb347"/><circle cx="45" cy="22" r="2.5" fill="#2f241a"/><path d="M16 34 Q28 24 36 36 Q26 44 16 34 Z" fill="#4a94b5"/><path d="M13 40 L4 34 L6 45 Z" fill="#4a94b5"/></svg>',
-  eagle: '<svg viewBox="0 0 64 64"><path d="M2 26 Q18 10 30 26 Q42 10 62 26 Q48 24 40 34 L24 34 Q16 24 2 26 Z" fill="#a8804e"/><ellipse cx="32" cy="38" rx="9" ry="12" fill="#8a6538"/><circle cx="32" cy="24" r="7" fill="#fffdf7"/><path d="M32 26 L38 30 L32 32 Z" fill="#ffd66e"/><circle cx="34" cy="22" r="1.8" fill="#2f241a"/><path d="M27 50 L32 58 L37 50 Z" fill="#8a6538"/></svg>',
-  alb: '<svg viewBox="0 0 64 64"><path d="M0 30 Q14 22 28 30 L36 30 Q50 22 64 30 Q50 34 36 36 L28 36 Q14 34 0 30 Z" fill="#fffdf7" stroke="#7d6bb8" stroke-width="3"/><ellipse cx="32" cy="34" rx="10" ry="6" fill="#fffdf7" stroke="#7d6bb8" stroke-width="3"/><circle cx="42" cy="30" r="5" fill="#fffdf7" stroke="#7d6bb8" stroke-width="3"/><path d="M46 30 L56 32 L46 34 Z" fill="#ffd66e"/><path d="M2 30 L10 29 M54 29 L62 30" stroke="#2f241a" stroke-width="3"/></svg>',
-  ace: '<svg viewBox="0 0 64 64"><path d="M22 58 V8" stroke="#8a7360" stroke-width="5" stroke-linecap="round"/><path d="M24 9 L54 19 L24 29 Z" fill="#ef7d6d"/><ellipse cx="34" cy="56" rx="20" ry="6" fill="#5a4634"/><circle cx="44" cy="44" r="8" fill="#fffdf7" stroke="#e6d2ab" stroke-width="3"/><path d="M50 34 L54 28 M44 32 V25 M38 34 L34 28" stroke="#ffd66e" stroke-width="4" stroke-linecap="round"/></svg>',
-};
+   `crazy` hole of a world. Wordless: each is ringed the way a card rings it. */
 /* a feat without its number, the way it is ringed on a card */
 const feat = (k, s) => `<span class="feat ${k}" style="width:${s}px;height:${s}px;font-size:${s}px"></span>`;
 const BIRD_KINDS = ['birdie', 'eagle', 'alb', 'ace'];

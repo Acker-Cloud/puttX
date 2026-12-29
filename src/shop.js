@@ -691,18 +691,7 @@ function shopBuy(id) {
 }
 
 /* ---- icons ---- */
-const COIN_SVG = '<svg class="coin" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="35" r="26" fill="#c69334"/><circle cx="32" cy="30" r="26" fill="#ffd66e" stroke="#dca63f" stroke-width="4"/><circle cx="32" cy="30" r="16" fill="none" stroke="#fff3c4" stroke-width="4"/><path d="M32 20 L35 27 L42 27 L36.5 31.5 L38.5 39 L32 34.5 L25.5 39 L27.5 31.5 L22 27 L29 27 Z" fill="#dca63f"/></svg>';
-const CHECK_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 33 L27 46 L51 19" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const SHOP_LOCK_SVG = '<svg class="lk" viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="28" width="40" height="30" rx="6" fill="currentColor"/><path d="M20 28 V20 A12 12 0 0 1 44 20 V28" fill="none" stroke="currentColor" stroke-width="7"/></svg>';
-const SPARKLE_SVG = '<svg class="spark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 C34 22 42 30 60 32 C42 34 34 42 32 60 C30 42 22 34 4 32 C22 30 30 22 32 4 Z" fill="#ffd66e" stroke="#dca63f" stroke-width="3" stroke-linejoin="round"/></svg>';
-const STAT_ICONS = [
-  /* contact: the sweet spot on a face */
-  '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="20" width="56" height="24" rx="9" fill="#c9ced6" stroke="#6f7881" stroke-width="4"/><rect x="24" y="22" width="16" height="20" rx="4" fill="#74c465"/><circle cx="32" cy="32" r="4" fill="#fff"/></svg>',
-  /* tempo: a metronome */
-  '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 58 L28 8 H36 L44 58 Z" fill="#c9a476" stroke="#8a6538" stroke-width="4" stroke-linejoin="round"/><path d="M32 46 L46 16" stroke="#4a3826" stroke-width="5" stroke-linecap="round"/><circle cx="42" cy="24" r="5" fill="#ef7d6d"/></svg>',
-  /* line: the ball rolling dead straight */
-  '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 54 V14" stroke="#6fc0df" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 11"/><path d="M22 18 L32 6 L42 18" fill="none" stroke="#4a94b5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="52" r="9" fill="#fffdf7" stroke="#e6d2ab" stroke-width="3"/></svg>',
-];
+const STAT_ICONS = ['spot', 'metro', 'line'];   /* contact, tempo, line */
 
 /* ---- the studio: shop pictures, drawn by the game's renderer ----
    The view canvas sits under the opaque shop scene, so its bottom-left corner is scratch space:
@@ -788,7 +777,7 @@ function studioShot(canvas, id, w, h, spin, big, bg) {
     st.blob.scale.set(Math.max(f.sz.x, 0.1) * k.blob[0], Math.max(f.sz.z, 0.08) * k.blob[1], 1); st.blob.position.set(f.c.x, 0.0005, f.c.z);
     cam.position.copy(f.pos); cam.lookAt(f.look);
   }
-  st.scene.background = (st.scene.background || new THREE.Color()).set(bg);
+  st.scene.background = bg.isTexture ? bg : new THREE.Color(bg);
   studioDraw(canvas, st.scene, cam, w, h);
 }
 function studioDraw(canvas, scn, cam, w, h) {
@@ -813,11 +802,15 @@ const SHOTS = {
   ball: { pos: [0, 0.115, 0.44], look: [0, 0.025, 0], fov: 30, yaw: -0.35, blob: [0.16, 0.16, 0, 0] },
   ballBig: { pos: [0, 0.12, 0.36], look: [0, 0.03, 0], fov: 30, yaw: -0.35, blob: [0.16, 0.16, 0, 0] },
 };
-const THUMB_W = { putter: 132, ball: 108, gold: 168 }, THUMB_H = 150, VIEW_W = 340, VIEW_H = 230;
+const THUMB_W = { putter: 144, ball: 118, gold: 182 }, THUMB_H = 160, VIEW_W = 352, VIEW_H = 238;
+/* pictures of coin gear stand on ivory; the market's sit in dark velvet, where a trail or a spark shows */
+const IVORY = '#F5F0E1', WELL = '#133628';
+let velvetTex = null;
+const velvet = () => velvetTex = velvetTex || canvasTex(128, 128, x => { const g = x.createRadialGradient(64, 38, 0, 64, 38, 110); g.addColorStop(0, '#1E4C38'); g.addColorStop(1, '#0A2018'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
 const thumbCache = {};
 function thumbFor(id) {
   const it = SHOP_ITEMS[id];
-  if (!thumbCache[id]) { const c = document.createElement('canvas'); if (it.gold) goldThumb(c, id); else studioShot(c, id, THUMB_W[it.kind], THUMB_H, 0, false, '#383d47'); thumbCache[id] = c; }
+  if (!thumbCache[id]) { const c = document.createElement('canvas'); if (it.gold) goldThumb(c, id); else studioShot(c, id, THUMB_W[it.kind], THUMB_H, 0, false, IVORY); thumbCache[id] = c; }
   const c = document.createElement('canvas'), src = thumbCache[id];
   c.className = 'thumb'; c.width = src.width; c.height = src.height;
   if (src.width) c.getContext('2d').drawImage(src, 0, 0);
@@ -827,8 +820,6 @@ function thumbFor(id) {
 /* ---- the shop scene ----
    Four tabs: putters, balls, mulligan packs, the gold market. All but the packs show a page of cards
    at a time (wordless arrows, dots, or a swipe across the grid); packs fit on one page. */
-const TOKEN_SVG = '<svg class="tok" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="35" r="26" fill="#3f83a2"/><circle cx="32" cy="30" r="26" fill="#6fc0df" stroke="#4a94b5" stroke-width="4"/><path d="M24 22 A12 12 0 1 1 21 36" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><path d="M17 15 L24 23 L32 18" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const ARROW_SVG = '<svg class="arr" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 32 H48 M34 17 L50 32 L34 47" fill="none" stroke="#6f7881" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PER_PAGE = { putter: 10, ball: 12, mull: 3, gold: 8 };
 const shopList = kind => kind === 'putter' ? PUTTERS : kind === 'ball' ? BALLS : kind === 'gold' ? GOLD : PACKS;
 const shopUi = { tab: 'putter', sel: { putter: null, ball: null, mull: 'm10', gold: 'g1' }, page: { putter: 0, ball: 0, mull: 0, gold: 0 }, spin: 0, raf: 0, last: 0, swipe: null, swiped: 0 };
@@ -894,15 +885,7 @@ function shopNudge(kind) {
   for (const el of els) { el.classList.remove('shake', 'pop'); void el.offsetWidth; el.classList.add(kind === 'poor' ? 'shake' : 'pop'); }
 }
 /* a stack of tokens for a pack card: more tokens for a bigger pack */
-function packArt(pk) {
-  const n = pk.n >= 25 ? 5 : pk.n >= 10 ? 3 : 1;
-  let g = '';
-  for (let i = 0; i < n; i++) {
-    const x = n === 1 ? 0 : (i - (n - 1) / 2) * 22, y = 18 - Math.abs(i - (n - 1) / 2) * 10;
-    g += `<g transform="translate(${50 + x} ${30 + y})">${TOKEN_SVG.replace('<svg class="tok" viewBox="0 0 64 64" aria-hidden="true">', '<svg width="64" height="64" viewBox="0 0 64 64">')}</g>`;
-  }
-  return `<svg class="pack" viewBox="0 0 164 120" aria-hidden="true">${g}</svg>`;
-}
+const packArt = (pk, s) => `<span class="stack">${tok(s).repeat(pk.n >= 25 ? 5 : pk.n >= 10 ? 3 : 1)}</span><span class="plus">+${pk.n}</span>`;
 function renderShop() {
   shopRepair(progress);
   const kind = shopUi.tab, list = shopList(kind), per = PER_PAGE[kind], pages = shopPages(kind);
@@ -921,7 +904,7 @@ function renderShop() {
       const poor = progress.coins < it.price;
       b.className = 'card pack' + (it.id === sel ? ' sel' : '') + (poor ? ' poor' : '');
       b.setAttribute('aria-label', it.n + ' mulligans, costs ' + it.price);
-      b.innerHTML = `<span class="art">${packArt(it)}<span class="plus">+${it.n}</span></span><span class="tag">${COIN_SVG}<span class="n">${it.price}</span></span>`;
+      b.innerHTML = `<span class="art">${packArt(it, 84)}</span><span class="tag">${coin(36)}<span class="n">${it.price}</span></span>`;
       shopGrid.append(b);
       return;
     }
@@ -932,24 +915,23 @@ function renderShop() {
     b.append(thumbFor(it.id));
     const tag = document.createElement('span');
     tag.className = 'tag';
-    tag.innerHTML = eq ? CHECK_SVG : own ? '' : COIN_SVG + `<span class="n">${it.price}</span>`;
-    if (own && !eq) tag.className = 'tag none';
+    tag.innerHTML = own ? I('check', 30) : coin(kind === 'ball' ? 24 : 28) + `<span class="n">${it.price}</span>`;
     b.append(tag);
-    if (it.price >= PREMIUM) b.insertAdjacentHTML('beforeend', SPARKLE_SVG);
     shopGrid.append(b);
   });
   /* the pager: arrows wrap around, dots show where you are */
   shopPager.classList.toggle('one', pages < 2);
   shopDots.innerHTML = Array.from({ length: pages }, (_, n) => `<i class="${n === pg ? 'on' : ''}"></i>`).join('');
   shopDots.setAttribute('aria-label', 'page ' + (pg + 1) + ' of ' + pages);
-  shopStage.classList.toggle('mull', kind === 'mull');
+  shopStage.classList.toggle('mull', kind === 'mull'); shopStage.classList.remove('guarded');
+  shopBack.innerHTML = I(shopUi.from === 'title' ? 'home' : 'back');
   if (kind === 'mull') {
     const pk = PACKS.find(p => p.id === sel) || PACKS[1], poor = progress.coins < pk.price, now = progress.mulligans;
-    shopMullArt.innerHTML = packArt(pk) + `<span class="plus">+${pk.n}</span>`;
-    shopStats.innerHTML = `<div class="tokens" aria-label="mulligans ${now}, then ${Math.min(MULL_MAX, now + pk.n)}">${TOKEN_SVG}<span class="n">${now}</span>${ARROW_SVG}${TOKEN_SVG}<span class="n up">${Math.min(MULL_MAX, now + pk.n)}</span></div>`;
-    shopAction.className = 'btn' + (poor ? ' locked' : ' go');
+    shopMullArt.innerHTML = packArt(pk, 84);
+    shopStats.innerHTML = `<div class="tokens" aria-label="mulligans ${now}, then ${Math.min(MULL_MAX, now + pk.n)}">${tok(40)}<span class="n">${now}</span>${I('fwd', 30)}${tok(40)}<span class="n up">${Math.min(MULL_MAX, now + pk.n)}</span></div>`;
+    shopAction.className = 'btn ' + (poor ? 'paper locked' : 'go');
     shopAction.setAttribute('aria-label', 'buy for ' + pk.price);
-    shopAction.innerHTML = COIN_SVG + `<span class="n">${pk.price}</span>` + (poor ? SHOP_LOCK_SVG : '');
+    shopAction.innerHTML = coin(44) + `<span class="n">${pk.price}</span>` + (poor ? I('lock') : '');
     renderWallet();
     return;
   }
@@ -959,16 +941,16 @@ function renderShop() {
   if (kind === 'putter') {
     shopStats.innerHTML = STAT_ICONS.map((icon, k) => {
       const lv = it.f[k] + 1, was = eqIt.f[k] + 1;
-      return `<div class="stat" aria-label="forgiveness ${lv} of 5">${icon}<span class="pips">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= Math.min(lv, was) ? 'on' : n <= lv ? 'on up' : n <= was ? 'down' : ''}"></i>`).join('')}</span></div>`;
+      return `<div class="stat" aria-label="forgiveness ${lv} of 5">${I(icon, 32)}<span class="pips">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= Math.min(lv, was) ? 'on' : n <= lv ? 'on up' : n <= was ? 'down' : ''}"></i>`).join('')}</span></div>`;
     }).join('');
   } else {
     const sw = it.pat === 'rainbow' || it.pat === 'holo' ? ['#ef7d6d', '#ffd66e', '#74c465', '#6fc0df'] : [it.base, it.band, it.mark];
-    shopStats.innerHTML = `<div class="swatches" aria-label="colours">${sw.map(c => `<i style="background:${c}"></i>`).join('')}</div>` + (it.price >= PREMIUM ? `<div class="sparks" aria-label="premium">${SPARKLE_SVG}${SPARKLE_SVG}${SPARKLE_SVG}</div>` : '');
+    shopStats.innerHTML = `<div class="swatches" aria-label="colours">${sw.map(c => `<i style="background:${c}"></i>`).join('')}</div>`;
   }
   const own = owns(sel), eq = isEquipped(sel), poor = !own && progress.coins < it.price;
-  shopAction.className = 'btn' + (eq ? ' eq' : own ? '' : poor ? ' locked' : ' go');
+  shopAction.className = 'btn ' + (eq ? 'eq' : own ? 'paper' : poor ? 'paper locked' : 'go');
   shopAction.setAttribute('aria-label', eq ? 'equipped' : own ? 'equip' : 'buy for ' + it.price);
-  shopAction.innerHTML = eq || own ? CHECK_SVG : COIN_SVG + `<span class="n">${it.price}</span>` + (poor ? SHOP_LOCK_SVG : '');
+  shopAction.innerHTML = eq || own ? I('check') : coin(44) + `<span class="n">${it.price}</span>` + (poor ? I('lock') : '');
   shopWake();
 }
 /* the wallet, the first picture, and the loop that keeps it alive */
@@ -981,7 +963,7 @@ function drawShopView() {
   if (shopUi.tab === 'mull') return;
   const id = shopUi.sel[shopUi.tab] || tabGear(shopUi.tab);
   if (SHOP_ITEMS[id].gold && SHOP_ITEMS[id].kind !== 'putter') { goldPreview(id); return; }
-  studioShot(shopView, id, VIEW_W, VIEW_H, shopUi.spin, true, '#30343d');
+  studioShot(shopView, id, VIEW_W, VIEW_H, shopUi.spin, true, WELL);
 }
 /* the preview turns slowly while the shop is open (still under reduced motion); glowing gear breathes */
 function shopLoop(now) {
@@ -1607,32 +1589,27 @@ function goldTakeOff(id) {
   if (STARTER[k]) progress.equipped[k] = STARTER[k]; else delete progress.equipped[k];
   saveProgress(); applyGear();
 }
-const GOLD_SVG = '<svg class="gold" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="22" fill="#c69334"/><circle cx="32" cy="30" r="22" fill="#ffd66e" stroke="#dca63f" stroke-width="4"/><circle cx="25" cy="24" r="3" fill="#dca63f"/><circle cx="37" cy="22" r="3" fill="#dca63f"/><circle cx="31" cy="33" r="3" fill="#dca63f"/><circle cx="41" cy="34" r="3" fill="#dca63f"/><circle cx="23" cy="36" r="3" fill="#dca63f"/></svg>';
-/* the done card's three goals in one medal */
-const GOALS_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="17" r="12" fill="#6fc0df"/><circle cx="16" cy="44" r="12" fill="#ef7d6d"/><circle cx="48" cy="44" r="12" fill="#ffd66e"/><path d="M26 17 L31 22 L39 12 M10 44 L15 49 L23 39 M42 44 L47 49 L55 39" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const kindSvg = k => ({
-  trail: '<svg viewBox="0 0 64 64"><path d="M4 50 Q20 54 34 38" stroke="#ffd66e" stroke-width="12" stroke-linecap="round" fill="none"/><circle cx="44" cy="26" r="15" fill="#fff"/></svg>',
-  sink: '<svg viewBox="0 0 64 64"><ellipse cx="32" cy="46" rx="26" ry="10" fill="#0d0e12" stroke="#fff" stroke-width="5"/><path d="M32 6 V32 M20 22 L32 36 L44 22" stroke="#6fc0df" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  ace: BIRD_SVG.ace, flag: I('flag', 28),
-  ball: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#fff"/><circle cx="24" cy="24" r="3" fill="#9aa3b0"/><circle cx="38" cy="24" r="3" fill="#9aa3b0"/><circle cx="31" cy="36" r="3" fill="#9aa3b0"/></svg>',
-  putter: '<svg viewBox="0 0 64 64"><path d="M50 6 L34 48" stroke="#d9dee6" stroke-width="7" stroke-linecap="round"/><rect x="8" y="44" width="34" height="14" rx="5" fill="#fff"/></svg>',
-})[k];
-const featIcon = (feat, f) => feat.kind === 'ace' ? BIRD_SVG.ace : feat.kind === 'goals' ? GOALS_SVG : feat.kind === 'course' ? GOLD_SVG + I('flag', 28) : GOLD_SVG + (lookOf(worldOf(f.c)).icon || '');
+const KIND_ICONS = { trail: 'trail', ace: 'burst', sink: 'sink', flag: 'flag', ball: 'ballg', putter: 'putter' };
+/* a feat in one glyph: holes in one, all three goals, a course's gold balls, a world's */
+const featIcon = (feat, f) => feat.kind === 'ace' ? I('target', 26) : feat.kind === 'goals' ? I('trophy', 26) : gold(26) + (feat.kind === 'course' ? I('flag', 26) : I('w' + worldOf(f.c), 26));
 function goldCard(b, it, i, sel) {
   const own = owns(it.id), eq = isEquipped(it.id), f = !own && it.feat ? goldFeat(progress, it.feat) : null, shut = f && f.n < f.of, poor = !own && (shut || goldLeft(progress) < it.price);
-  b.className = 'card' + (own ? ' owned' : '') + (eq ? ' equipped' : '') + (it.id === sel ? ' sel' : '') + (poor ? ' poor' : '');
+  b.className = 'card' + (own ? ' owned' : '') + (eq ? ' equipped' : '') + (it.id === sel ? ' sel' : '') + (poor ? ' poor' : '') + (shut ? ' shut' : '');
   b.setAttribute('aria-label', 'gold ' + it.kind + ' ' + (i + 1) + (eq ? ', equipped' : own ? ', owned' : ', costs ' + it.price + ' gold balls') + (f ? ', done ' + f.n + ' of ' + f.of : ''));
+  if (shut) b.insertAdjacentHTML('beforeend', '<span class="dark"></span>');
   b.append(thumbFor(it.id));
-  b.insertAdjacentHTML('beforeend', `<span class="kind">${kindSvg(it.kind)}</span>` + (shut ? `<span class="feat">${SHOP_LOCK_SVG}${featIcon(it.feat, f)}<span>${f.n}/${f.of}</span></span>` : '')
-    + `<span class="tag${own && !eq ? ' none' : ''}">${eq ? CHECK_SVG : own ? '' : GOLD_SVG + `<span class="n">${it.price}</span>`}</span>` + (it.price >= 50 ? SPARKLE_SVG : ''));
+  b.insertAdjacentHTML('beforeend', `<span class="kind">${I(KIND_ICONS[it.kind], 26)}</span>` + (shut ? `<span class="shutter">${I('lock', 32)}</span>` : '')
+    + `<span class="tag">${own ? I('check', 30) : shut ? featIcon(it.feat, f) + `<span>${outOf(f.n, f.of)}</span>` : gold(28) + `<span class="n">${it.price}</span>`}</span>` + (shut ? `<i class="done" style="width:${f.n / f.of * 100}%"></i>` : ''));
 }
 function goldPanel(it) {
-  const own = owns(it.id), eq = isEquipped(it.id), left = goldLeft(progress), f = it.feat ? goldFeat(progress, it.feat) : null, poor = left < it.price || f && f.n < f.of;
-  const meter = (icon, n, of, label) => `<div class="meter${n >= of ? ' met' : ''}" aria-label="${label} ${n} of ${of}">${icon}<span class="bar"><i style="width:${Math.min(100, n / of * 100)}%"></i></span><span class="n">${n}/${of}</span></div>`;
-  shopStats.innerHTML = own ? `<div class="sparks" aria-label="yours">${SPARKLE_SVG}${SPARKLE_SVG}${SPARKLE_SVG}</div>` : meter(GOLD_SVG, Math.min(left, it.price), it.price, 'gold balls') + (f ? meter(featIcon(it.feat, f), f.n, f.of, 'done') : '');
-  shopAction.className = 'btn' + (eq ? ' eq' : own ? '' : poor ? ' locked' : ' go');
+  const own = owns(it.id), eq = isEquipped(it.id), f = !own && it.feat ? goldFeat(progress, it.feat) : null, poor = goldLeft(progress) < it.price || f && f.n < f.of;
+  /* which slot it fills, and, while a feat guards it, how far along that is */
+  shopStage.classList.toggle('guarded', !!f);
+  shopStats.innerHTML = `<div class="kinds" aria-label="${it.kind}">${Object.entries(KIND_ICONS).map(([k, icon]) => `<span class="${k === it.kind ? 'on' : ''}">${I(icon, 28)}</span>`).join('')}</div>`
+    + (f ? `<div class="meter" aria-label="done ${f.n} of ${f.of}">${featIcon(it.feat, f)}<span class="gauge"><i style="width:${Math.min(100, f.n / f.of * 100)}%"></i></span><span>${outOf(f.n, f.of)}</span></div>` : '');
+  shopAction.className = 'btn ' + (eq ? 'eq' : own ? 'paper' : poor ? 'paper locked' : 'go');
   shopAction.setAttribute('aria-label', eq ? 'take off' : own ? 'equip' : 'buy for ' + it.price + ' gold balls');
-  shopAction.innerHTML = own ? CHECK_SVG : GOLD_SVG + `<span class="n">${it.price}</span>` + (poor ? SHOP_LOCK_SVG : '');
+  shopAction.innerHTML = own ? I('check') : gold(44) + `<span class="n">${it.price}</span>` + (poor ? I('lock') : '');
 }
 
 /* ---- the shop: the little stage every effect plays on, before it is bought ---- */
@@ -1687,24 +1664,24 @@ function goldStageStep(dt, calm) {
 }
 function goldStageDraw(canvas, w, h, bg) {
   const st = goldStageGet();
-  st.cam.aspect = w / h; st.cam.updateProjectionMatrix(); st.scene.background = (st.scene.background || new THREE.Color()).set(bg);
+  st.cam.aspect = w / h; st.cam.updateProjectionMatrix(); st.scene.background = bg;
   studioDraw(canvas, st.scene, st.cam, w, h);
 }
 /* a card's picture: the effect stopped at its best moment. The putter has the club studio's own */
 const GOLD_SNAP = { trail: 1.5, ball: 0.04, flag: 0.6, splash: 1, kintsugi: 1.6, frost: 1.35, ghost: 1.6, treasure: 1.15, fireworks: 2.8, ufo: 2, volcano: 2.1, dragon: 2.55 };
 function goldThumb(canvas, id) {
   const it = SHOP_ITEMS[id];
-  if (it.kind === 'putter') { studioShot(canvas, id, THUMB_W.gold, THUMB_H, 0, false, '#262a33'); return; }
+  if (it.kind === 'putter') { studioShot(canvas, id, THUMB_W.gold, THUMB_H, 0, false, velvet()); return; }
   goldStageSet(id);
   for (let i = Math.round((GOLD_SNAP[it.style] || GOLD_SNAP[it.kind]) * 50); i > 0; i--) goldStageStep(0.02, false);
-  goldStageDraw(canvas, THUMB_W.gold, THUMB_H, '#262a33');
+  goldStageDraw(canvas, THUMB_W.gold, THUMB_H, velvet());
   goldStageGet().id = null;
 }
 /* the panel's picture: set up when the choice changes, moved on by the shop's loop, still under reduced motion */
 function goldPreview(id) {
   const st = goldStageGet();
   if (st.id !== id) { goldStageSet(id); goldStageStep(0, reducedMotion()); }
-  goldStageDraw(shopView, VIEW_W, VIEW_H, '#1d2129');
+  goldStageDraw(shopView, VIEW_W, shopStage.classList.contains('guarded') ? 262 : 316, velvet());
 }
 function goldPreviewStep(dt) { if (goldStage && goldStage.id === shopUi.sel.gold) goldStageStep(dt, reducedMotion()); }
 
@@ -1750,8 +1727,7 @@ function onHoleFinished(key, score, par) {
 }
 function renderWallet() {
   shopRepair(progress);
-  mapCoinsN.textContent = progress.coins;
-  shopCoinsN.textContent = progress.coins;
+  for (const el of [mapCoinsN, shopCoinsN, goldCoinsN]) el.innerHTML = String(progress.coins).replace(/\B(?=(\d{3})+$)/g, '<i class="th"></i>');   /* thousands part by a gap; the text stays the plain number */
   shopMullN.textContent = progress.mulligans;
   goldLeftN.textContent = goldLeft(progress); goldFoundN.textContent = goldFound(progress);
 }

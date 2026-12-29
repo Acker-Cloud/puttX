@@ -134,116 +134,14 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 
 /* ---------- 9. PRO SHOP (src/shop.js) ---------- */
 
-#shopWallet svg.coin, #shopWallet svg.tok { width: 50px; height: 50px; flex: none; }
-#shopWallet svg.tok { margin-left: 10px; }
-
-#shop { background: var(--v-surface); background-image: var(--v-dots); background-size: var(--v-dots-size); }
-#shopAwning { position: absolute; left: 532px; top: 0; width: 304px; height: 100px; overflow: visible; pointer-events: none; filter: drop-shadow(0 6px 0 rgba(74, 53, 35, .14)); }
-#shopAwning svg { width: 100%; height: 100%; display: block; }
-#shopBack { left: 24px; top: 24px; }
-#shopTabPutters { left: 128px; top: 24px; }
-#shopTabBalls { left: 228px; top: 24px; }
-#shopTabMull { left: 328px; top: 24px; }
-#shopTabGold { left: 428px; top: 24px; }
-#shopTabPutters.on, #shopTabBalls.on, #shopTabMull.on, #shopTabGold.on { background: var(--v-accent-yellow); border-color: var(--v-yellow-line); box-shadow: 0 6px 0 var(--v-yellow-down); }
-#shopWallet { right: 24px; top: 30px; }
-#shopStage { position: absolute; left: 24px; top: 128px; width: 372px; height: 548px; border-radius: var(--v-r-xl);
-  background: var(--v-surface); border: 6px solid var(--v-surface-line); box-shadow: var(--v-shadow-card); }
-#shopView { position: absolute; left: 10px; top: 10px; width: 340px; height: 230px; border-radius: var(--v-r-lg); background: #dff0f5; }
-#shopStats { position: absolute; left: 24px; right: 24px; top: 252px; height: 150px; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
-#shopStats .stat { display: flex; align-items: center; gap: 14px; height: 44px; }
-#shopStats .stat svg { width: 44px; height: 44px; flex: none; }
-#shopStats .pips { display: flex; gap: 8px; flex: 1; }
-#shopStats .pips i { flex: 1; height: 22px; border-radius: 11px; background: var(--v-surface-2); box-shadow: inset 0 0 0 3px var(--v-surface-line); }
-#shopStats .pips i.on { background: var(--v-accent-green); box-shadow: inset 0 -5px 0 var(--v-green-line); }
-#shopStats .pips i.on.up { background: var(--v-accent-blue); box-shadow: inset 0 -5px 0 var(--v-blue-line); }
-#shopStats .pips i.down { background: var(--v-surface-2); box-shadow: inset 0 0 0 3px var(--v-accent-red); }
-#shopStats .swatches { display: flex; justify-content: center; gap: 18px; }
-#shopStats .swatches i { width: 62px; height: 62px; border-radius: 50%; border: 5px solid var(--v-surface-line); box-shadow: 0 5px 0 var(--v-surface-down); }
-#shopStats .sparks { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
-#shopStats .sparks svg { width: 34px; height: 34px; }
-#shopAction { left: 22px; right: 22px; bottom: 22px; width: auto; height: 96px; display: flex; justify-content: center; align-items: center; gap: 12px; font-size: 48px; border-radius: var(--v-r-lg); }
-#shopAction svg { width: 60px; height: 60px; }
-#shopAction svg.lk { width: 40px; height: 40px; color: var(--v-mute-down); }
-#shopAction.go { color: #fff; }
-#shopAction.go .n { text-shadow: 0 3px 0 var(--v-green-down); }
-#shopAction.eq { background: var(--v-accent-yellow); border-color: var(--v-yellow-line); box-shadow: 0 6px 0 var(--v-yellow-down); }
-#shopAction.eq svg path { stroke: var(--v-ink-strong); }
-#shopAction:not(.eq) svg path[stroke="#fff"] { stroke: #fff; }
-#shopAction.locked { color: var(--v-ink-soft); }
-#shopGrid { position: absolute; left: 420px; top: 128px; width: 756px; height: 452px; touch-action: pan-y; display: grid; gap: 16px 14px; grid-template-rows: repeat(2, 1fr); }
-#shopGrid.putter { grid-template-columns: repeat(5, 1fr); }
-#shopGrid.ball { grid-template-columns: repeat(6, 1fr); gap: 16px 10px; }
-#shopGrid .card { position: relative; padding: 0; border: 5px solid var(--v-surface-line); border-radius: var(--v-r-lg); background: var(--v-surface);
-  box-shadow: 0 6px 0 var(--v-surface-down); overflow: hidden; cursor: pointer; display: flex; flex-direction: column; align-items: stretch;
-  font: 800 30px var(--v-font); color: var(--v-ink-strong); font-variant-numeric: tabular-nums; animation: popIn .3s cubic-bezier(.3, 1.6, .5, 1) both; transition: transform .08s; }
-
-#shopGrid .card .thumb { width: 100%; height: 150px; display: block; background: var(--v-surface-2); }
-#shopGrid .card .tag { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; }
-#shopGrid .card .tag svg.coin { width: 32px; height: 32px; flex: none; }
-#shopGrid .card .tag svg.lk { width: 22px; height: 22px; color: var(--v-mute-line); flex: none; }
-#shopGrid .card .tag > svg:not(.coin):not(.lk) { width: 44px; height: 44px; }
-#shopGrid .card.poor .tag { color: var(--v-ink-soft); }
-#shopGrid .card.sel { border-color: var(--v-blue-line); box-shadow: 0 6px 0 var(--v-blue-down); }
-#shopGrid .card.equipped { border-color: var(--v-yellow-line); box-shadow: 0 6px 0 var(--v-yellow-down); background: var(--v-accent-yellow); }
-#shopGrid .card.equipped .tag path { stroke: var(--v-ink-strong); }
-#shopGrid .card.owned:not(.equipped) .tag::after { content: ""; width: 26px; height: 26px; border-radius: 50%; background: var(--v-accent-green); box-shadow: inset 0 -4px 0 var(--v-green-line); }
-#shopGrid .card svg.spark { position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; }
-#shopGrid.mull { grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr; gap: 16px 18px; }
-#shopGrid .card.pack .art { flex: 1; position: relative; display: grid; place-items: center; background: #dff0f5; border-bottom: 5px solid var(--v-surface-line); }
-#shopGrid .card.pack svg.pack { width: 86%; height: auto; }
-#shopGrid .card.pack .plus, #shopMullArt .plus { position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; font: 900 64px var(--v-font); color: var(--v-blue-line); text-shadow: 0 4px 0 #fff; }
-#shopGrid .card.pack .tag { flex: none; height: 96px; font-size: 40px; }
-#shopGrid .card.pack .tag svg.coin { width: 44px; height: 44px; }
-#shopGrid .card.pack.sel .art { background: #cbe9f4; }
-#shopPager { position: absolute; left: 420px; top: 592px; width: 756px; height: 88px; }
-#shopPager.one { display: none; }
-#shopPrev { left: 0; top: 0; }
-#shopNext { right: 0; top: 0; }
-#shopPrev svg, #shopNext svg { width: 56%; height: 56%; }
-#shopDots { position: absolute; left: 110px; right: 110px; top: 0; height: 88px; display: flex; justify-content: center; align-items: center; gap: 18px; }
-#shopDots i { width: 24px; height: 24px; border-radius: 50%; background: var(--v-surface-2); box-shadow: inset 0 0 0 4px var(--v-surface-line); transition: transform .2s; }
-#shopDots i.on { background: var(--v-accent-yellow); box-shadow: inset 0 -4px 0 var(--v-yellow-line); transform: scale(1.35); }
-#shopMullArt { display: none; position: absolute; left: 10px; top: 10px; width: 340px; height: 230px; border-radius: var(--v-r-lg); background: #dff0f5; flex-direction: column; align-items: center; justify-content: center; }
-#shopMullArt svg.pack { width: 200px; height: auto; }
-#shopMullArt .plus { position: static; margin-top: -6px; }
-#shopStage.mull #shopView { display: none; }
-#shopStage.mull #shopMullArt { display: flex; }
-#shopStats .tokens { display: flex; justify-content: center; align-items: center; gap: 8px; font: 800 48px var(--v-font); color: var(--v-ink-strong); font-variant-numeric: tabular-nums; }
-#shopStats .tokens svg.tok { width: 52px; height: 52px; flex: none; }
-#shopStats .tokens svg.arr { width: 44px; height: 44px; flex: none; margin: 0 6px; }
-#shopStats .tokens .up { color: var(--v-blue-line); }
-#shopStage.pop { animation: shopPop .4s cubic-bezier(.3, 1.6, .5, 1); }
-#shopWallet.pop { animation: shopPop .4s .1s cubic-bezier(.3, 1.6, .5, 1); }
-.shake { animation: shopShake .4s; }
-@keyframes shopPop { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
-@keyframes shopShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-10px); } 40% { transform: translateX(9px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(4px); } }
 /* the gold market: paid for in gold balls, its cards rimmed in gold; two meters say what is still missing */
-#goldWallet { right: 24px; top: 30px; display: none; border-color: var(--v-yellow-line); }
-#shop.gold #goldWallet { display: flex; } #shop.gold #shopWallet { display: none; }
-#goldWallet svg { width: 50px; height: 50px; flex: none; }
-#goldWallet .all { display: flex; align-items: center; margin-left: 12px; font-size: 30px; color: var(--v-ink-soft); } #goldWallet .all svg { width: 34px; height: 34px; }
-#shopGrid.gold { grid-template-columns: repeat(4, 1fr); }
-#shopGrid.gold .card { border-color: #8d6d2a; box-shadow: 0 6px 0 #3a2c0e; }
-#shopGrid.gold .card.sel { border-color: var(--v-blue-line); box-shadow: 0 6px 0 var(--v-blue-down); }
-#shopGrid.gold .card.equipped { border-color: var(--v-yellow-line); box-shadow: 0 6px 0 var(--v-yellow-down); }
-#shopGrid.gold .card .tag svg.gold { width: 34px; height: 34px; }
-#shopGrid.gold .card .kind { position: absolute; left: 6px; top: 6px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: rgba(0, 0, 0, .62); border: 2px solid rgba(199, 204, 213, .5); }
-#shopGrid.gold .card .kind svg { width: 28px; height: 28px; }
-#shopGrid.gold .card svg.spark { left: auto; right: 8px; }
-#shopGrid.gold .card .feat { position: absolute; left: 0; right: 0; bottom: 52px; height: 36px; display: flex; align-items: center; justify-content: center; gap: 6px; background: rgba(0, 0, 0, .7); font-size: 22px; color: #fff; }
-#shopGrid.gold .card .feat svg { width: 28px; height: 28px; flex: none; } #shopGrid.gold .card .feat svg.lk { width: 20px; height: 20px; color: #d9dee6; }
-#shopStats .meter { display: flex; align-items: center; gap: 10px; height: 60px; font: 800 26px var(--v-font); color: var(--v-ink-strong); font-variant-numeric: tabular-nums; }
-#shopStats .meter > svg { width: 48px; height: 48px; flex: none; }
-#shopStats .meter .bar { flex: 1; height: 24px; border-radius: 12px; overflow: hidden; background: var(--v-surface-2); box-shadow: inset 0 0 0 3px var(--v-surface-line); }
-#shopStats .meter .bar i { display: block; height: 100%; border-radius: 12px; background: linear-gradient(#ffe9a0, #dca63f); }
-#shopStats .meter.met .bar i { background: linear-gradient(#a5e497, var(--v-green-line)); }
-#shopStats .meter .n { min-width: 74px; text-align: right; }
-#shopAction svg.gold { width: 56px; height: 56px; }
-#goldWallet.pop { animation: shopPop .4s .1s cubic-bezier(.3, 1.6, .5, 1); }
-@media (prefers-reduced-motion: reduce) { #goldWallet.pop { animation: none; } }
 
-@media (prefers-reduced-motion: reduce) { #shopGrid .card, #shopStage.pop, #shopWallet.pop, .shake { animation: none; } #shopDots i { transition: none; } }
+ 
+
+ 
+
+ 
+
 /* ---------- 9. HANDEDNESS: a lefty gets the swing pad on the left, aim buttons on the right ---------- */
 
 /* ---------- 10. AAA LAYER: read, mulligan, banner, replay tag, wipe ---------- */
@@ -313,8 +211,6 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
   --steel: linear-gradient(#c7ccd5, #6b727e 55%, #4b515b);
   --acc0: #fff2a8; --acc1: #ffb02e; --acc2: #ff5a1a; --acc3: #b3200f;
 }
-
-#shop { background: transparent !important; }
 
  
 /* yellow faces keep dark ink */
@@ -677,6 +573,31 @@ button:focus-visible { outline: 3px solid var(--brass-300); outline-offset: 3px;
 .cont { width: 146px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 38px; font-weight: 700; } .cont.many { width: 96px; font-size: 32px; gap: 4px; }
 #profiles.active .pcard { animation: rise12 var(--t-card) var(--ease-out) backwards; }
 
+/* ---------- 10. THE SHOP AND THE GOLD MARKET (4.14, 4.15) ---------- */
+#shopTabs { position: absolute; left: 124px; top: 20px; width: 404px; height: 100px; } #shopTabs .gold { width: 40px; height: 40px; } #shopTabs .on .gold { filter: drop-shadow(0 0 0.5px var(--green-900)); }
+#shopWallet, #goldWallet { right: 24px; top: 24px; } #goldWallet, #shop.gold #shopWallet { display: none; } #shop.gold #goldWallet { display: flex; } #goldWallet > span { gap: 2px; } :is(#mapCoinsN, #shopCoinsN, #goldCoinsN) { display: inline; } .th { margin-left: .2em; }
+#shopStage { position: absolute; left: 24px; top: 136px; width: 372px; height: 540px; } #shopStage.pop, .chip.pop { animation: pop var(--t-card) var(--ease-out); } @keyframes pop { 40% { transform: scale(1.03); } } .shake { animation: shake6 .24s; }
+#shopView, #shopMullArt { position: absolute; left: 10px; top: 10px; width: 352px; height: 238px; border-radius: 16px; background: var(--green-800); } #shopMullArt { display: none; } #shopStage.mull #shopView { display: none; } #shopStage.mull #shopMullArt { display: grid; place-items: center; align-content: center; gap: 6px; color: var(--brass-200); }
+#shop.gold #shopView { height: 316px; } #shop.gold .guarded #shopView { height: 262px; }
+#shopStats { position: absolute; left: 24px; right: 24px; top: 262px; height: 150px; display: flex; flex-direction: column; justify-content: center; gap: 20px; } #shop.gold #shopStats { top: 336px; height: 82px; } #shop.gold .guarded #shopStats { top: 278px; height: 144px; gap: 14px; }
+.stat { display: flex; align-items: center; gap: 18px; height: 30px; color: var(--ink-700); } .stat .ic { width: 32px; height: 32px; } .stat .pips { flex: 1; display: flex; gap: 6px; } .stat .pips i { flex: 1; height: 14px; border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--rule-strong); } .stat .pips .on { background: var(--green-600); box-shadow: none; } .stat .pips .up { background: var(--brass-500); } .stat .pips .down { box-shadow: inset 0 0 0 2px var(--claret-500); }
+.swatches { display: flex; justify-content: center; gap: 18px; } .swatches i { width: 60px; height: 60px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--rule-strong), inset -5px -6px 12px rgba(0, 0, 0, .18), var(--e1); }
+.tokens { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 40px; font-weight: 700; } .tokens > .ic { margin: 0 6px; color: var(--ink-500); } .tokens .up { color: var(--green-600); }
+.kinds { display: flex; justify-content: space-between; } .kinds span { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--rule-strong); color: var(--ink-500); } .kinds .ic { width: 28px; height: 28px; } .kinds .on { background: var(--green-face); box-shadow: none; color: var(--brass-200); }
+.meter { display: flex; align-items: center; gap: 12px; height: 48px; font-size: 26px; font-weight: 700; } .meter > .ic, .meter > svg { width: 34px; height: 34px; } .meter .gauge { flex: 1; height: 10px; border-radius: 5px; overflow: hidden; background: rgba(94, 70, 32, .2); } .meter .gauge i { display: block; height: 100%; background: var(--brass-500); }
+#shopAction { left: 18px; right: 18px; bottom: 12px; width: 336px; height: 92px; display: flex; align-items: center; justify-content: center; gap: 18px; font-size: 48px; font-weight: 700; } #shopAction.go { --sh: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 1px #A47F3C, var(--e2); background: var(--brass-face); color: var(--green-900); } #shopAction .ic { width: 44px; height: 44px; } #shopAction.eq { --sh: inset 0 0 0 1px var(--green-900), var(--e1); background: var(--green-face); color: var(--brass-200); } #shopAction.locked { color: var(--ink-500); } #shopAction.locked .ic { width: 32px; height: 32px; }
+#shopGrid { position: absolute; left: 416px; top: 136px; width: 760px; height: 452px; display: grid; gap: 12px 10px; grid-template-columns: repeat(5, 1fr); grid-auto-rows: 214px; touch-action: pan-y; } #shopGrid.ball { grid-template-columns: repeat(6, 1fr); } #shopGrid.gold { grid-template-columns: repeat(4, 1fr); } #shopGrid.mull { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 440px; }
+.card { position: relative; display: flex; flex-direction: column; border-radius: var(--r-lg); overflow: hidden; background: var(--paper-cell); color: var(--ink-900); box-shadow: var(--e2); font-size: 28px; font-weight: 700; } #shop.active .card { animation: rise12 var(--t-card) var(--ease-out) backwards; }
+.card .thumb { display: block; width: 100%; height: 160px; background: #F5F0E1; } .card .tag { flex: 1; display: flex; align-items: center; justify-content: center; gap: 9px; border-top: 1px solid var(--rule-strong); } .card .tag .ic { color: var(--green-600); } .ball .card .tag { font-size: 24px; gap: 6px; }
+.card.poor .tag { color: var(--ink-500); } .card.equipped .tag { background: var(--green-700); border-color: var(--green-700); } .card.equipped .tag .ic { color: var(--brass-200); }
+.card.premium::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px var(--brass-400); pointer-events: none; } .card.sel { box-shadow: 0 0 0 4px var(--brass-300), 0 0 0 7px rgba(8, 18, 13, .8), var(--e2); }
+.pack .art { height: 368px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: linear-gradient(#FDFBF4, #EFE8D4); } .stack { display: flex; } .stack .tok + .tok { margin-left: -54px; } .stack .tok { filter: drop-shadow(-3px 2px 3px rgba(8, 29, 21, .35)); } .plus { font-size: 60px; font-weight: 700; line-height: 1; } .pack .tag { font-size: 36px; }
+.gold .card .thumb { background: var(--green-900); } .card .kind { position: absolute; left: 10px; top: 10px; color: var(--brass-300); } .card .kind .ic { width: 26px; height: 26px; filter: drop-shadow(0 1px 2px rgba(4, 12, 8, .7)); }
+.card.shut { background: var(--paper-cell); } .card.shut .thumb { opacity: .38; filter: saturate(.3); } .card.shut .dark { position: absolute; left: 0; right: 0; top: 0; height: 160px; background: var(--green-900); } .card.shut .thumb { position: relative; } .card .shutter { position: absolute; left: 50%; top: 50px; width: 60px; height: 60px; margin-left: -30px; display: grid; place-items: center; border-radius: 50%; background: var(--smoke-solid); color: var(--brass-300); }
+.card.shut .tag { font-size: 24px; gap: 7px; color: var(--ink-900); } .card.shut .tag .ic, .card.shut .tag svg { width: 26px; height: 26px; color: var(--ink-700); } .card .done { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--brass-500); }
+#shopPager { position: absolute; left: 416px; right: 24px; top: 588px; height: 88px; } #shopPager.one { display: none; } #shopPrev { left: 0; top: 0; } #shopNext { right: 0; top: 0; }
+#shopDots { height: 100%; display: flex; align-items: center; justify-content: center; gap: 12px; } #shopDots i { width: 12px; height: 12px; border-radius: 6px; background: rgba(251, 248, 239, .42); } #shopDots .on { width: 30px; background: var(--brass-300); }
+
 /* ---------- 9. STILL: with reduced motion everything lands at once, and nothing loops ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -865,15 +786,16 @@ button:focus-visible { outline: 3px solid var(--brass-300); outline-offset: 3px;
     </div>
   </section>
   <section class="scene panel" id="shop" aria-label="pro shop">
-    <div id="shopAwning"><svg viewBox="0 0 560 100" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><rect x="0" y="0" width="40" height="64" fill="#ef7d6d"/><rect x="40" y="0" width="40" height="64" fill="#3a3f49"/><rect x="80" y="0" width="40" height="64" fill="#ef7d6d"/><rect x="120" y="0" width="40" height="64" fill="#3a3f49"/><rect x="160" y="0" width="40" height="64" fill="#ef7d6d"/><rect x="200" y="0" width="40" height="64" fill="#3a3f49"/><rect x="240" y="0" width="40" height="64" fill="#ef7d6d"/><rect x="280" y="0" width="40" height="64" fill="#3a3f49"/><rect x="320" y="0" width="40" height="64" fill="#ef7d6d"/><rect x="360" y="0" width="40" height="64" fill="#3a3f49"/><rect x="400" y="0" width="40" height="64" fill="#ef7d6d"/><rect x="440" y="0" width="40" height="64" fill="#3a3f49"/><rect x="480" y="0" width="40" height="64" fill="#ef7d6d"/><rect x="520" y="0" width="40" height="64" fill="#3a3f49"/><path d="M0 64 a20 18 0 0 0 40 0 a20 18 0 0 0 40 0 a20 18 0 0 0 40 0 a20 18 0 0 0 40 0 a20 18 0 0 0 40 0 a20 18 0 0 0 40 0 a20 18 0 0 0 40 0 a20 18 0 0 0 40 0 a20 18 0 0 0 40 0 a20 18 0 0 0 40 0 a20 18 0 0 0 40 0 a20 18 0 0 0 40 0 a20 18 0 0 0 40 0 a20 18 0 0 0 40 0 Z" fill="#ef7d6d"/><path d="M0 64 a20 18 0 0 0 40 0 Z" fill="#c95a4c"/><path d="M40 64 a20 18 0 0 0 40 0 Z" fill="#262a31"/><path d="M80 64 a20 18 0 0 0 40 0 Z" fill="#c95a4c"/><path d="M120 64 a20 18 0 0 0 40 0 Z" fill="#262a31"/><path d="M160 64 a20 18 0 0 0 40 0 Z" fill="#c95a4c"/><path d="M200 64 a20 18 0 0 0 40 0 Z" fill="#262a31"/><path d="M240 64 a20 18 0 0 0 40 0 Z" fill="#c95a4c"/><path d="M280 64 a20 18 0 0 0 40 0 Z" fill="#262a31"/><path d="M320 64 a20 18 0 0 0 40 0 Z" fill="#c95a4c"/><path d="M360 64 a20 18 0 0 0 40 0 Z" fill="#262a31"/><path d="M400 64 a20 18 0 0 0 40 0 Z" fill="#c95a4c"/><path d="M440 64 a20 18 0 0 0 40 0 Z" fill="#262a31"/><path d="M480 64 a20 18 0 0 0 40 0 Z" fill="#c95a4c"/><path d="M520 64 a20 18 0 0 0 40 0 Z" fill="#262a31"/><rect x="0" y="0" width="560" height="10" fill="#c95a4c"/><g transform="translate(280 52)"><circle r="40" fill="#3a3f49" stroke="#a8804e" stroke-width="5"/><circle cy="4" r="27" fill="#c69334"/><circle r="27" fill="#ffd66e" stroke="#dca63f" stroke-width="4"/><circle r="16" fill="none" stroke="#fff3c4" stroke-width="4"/><path d="M0 -10 L3 -3 L10 -3 L4.5 1.5 L6.5 9 L0 4.5 L-6.5 9 L-4.5 1.5 L-10 -3 L-3 -3 Z" fill="#dca63f"/></g></svg></div>
-    <button class="btn" id="shopBack" aria-label="map"><svg class="ic" aria-hidden="true"><use href="#g-home"/></svg></button>
-    <button class="btn" id="shopTabPutters" aria-label="putters"><svg class="ic" aria-hidden="true"><use href="#g-putter"/></svg></button>
-    <button class="btn" id="shopTabBalls" aria-label="balls"><svg class="ic" aria-hidden="true"><use href="#g-ballg"/></svg></button>
-    <button class="btn" id="shopTabMull" aria-label="mulligans"><svg class="ic" aria-hidden="true"><use href="#g-rew"/></svg></button>
-    <button class="btn" id="shopTabGold" aria-label="gold ball market"><svg class="gold" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="url(#gGold)" stroke="#7E6029"/><g fill="#7E5A1C" fill-opacity=".5"><circle cx="12" cy="11" r="1.5"/><circle cx="18" cy="10" r="1.5"/><circle cx="22.5" cy="14.5" r="1.4"/><circle cx="15" cy="16" r="1.5"/><circle cx="20.5" cy="20" r="1.5"/><circle cx="9.5" cy="17" r="1.4"/><circle cx="13.5" cy="22" r="1.5"/></g></svg></button>
-    <div class="chip" id="goldWallet" aria-label="gold balls to spend, and found"><svg class="gold" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="url(#gGold)" stroke="#7E6029"/><g fill="#7E5A1C" fill-opacity=".5"><circle cx="12" cy="11" r="1.5"/><circle cx="18" cy="10" r="1.5"/><circle cx="22.5" cy="14.5" r="1.4"/><circle cx="15" cy="16" r="1.5"/><circle cx="20.5" cy="20" r="1.5"/><circle cx="9.5" cy="17" r="1.4"/><circle cx="13.5" cy="22" r="1.5"/></g></svg><span id="goldLeftN">0</span><span class="all"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 58 V6" stroke="#d9dee6" stroke-width="5" stroke-linecap="round"/><path d="M20 8 L52 18 L20 30 Z" fill="#ef7d6d"/></svg><span id="goldFoundN">0</span></span></div>
-    <div class="chip" id="shopWallet" aria-label="coins and mulligans"><svg class="coin" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="13.5" fill="#5E4620"/><circle cx="16" cy="15.5" r="13.5" fill="url(#gStar)" stroke="#8A6A30"/><circle cx="16" cy="15.5" r="10" fill="none" stroke="#FFF3CF" stroke-opacity=".75" stroke-width="1.4"/><path d="M13.5 22V9" stroke="#5E4620" stroke-width="2" stroke-linecap="round"/><path d="m13.5 9 7.5 2.7-7.5 2.8Z" fill="#5E4620"/></svg><span id="shopCoinsN">0</span><svg class="tok" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="#24573F" stroke="#D4B46C" stroke-width="1.5"/><circle cx="16" cy="16" r="10.5" fill="none" stroke="#D4B46C" stroke-dasharray="2 2.5"/><path d="M11.5 10.5V14H15M12 14a5.5 5.5 0 1 1-1 4" fill="none" stroke="#FBF8EF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="shopMullN">5</span></div>
-    <div id="shopStage" aria-label="preview">
+    <button class="btn" id="shopBack" aria-label="back"></button>
+    <div class="seg dark" id="shopTabs" role="group" aria-label="counters">
+      <button id="shopTabPutters" aria-label="putters"><svg class="ic" aria-hidden="true"><use href="#g-putter"/></svg></button>
+      <button id="shopTabBalls" aria-label="balls"><svg class="ic" aria-hidden="true"><use href="#g-ballg"/></svg></button>
+      <button id="shopTabMull" aria-label="mulligans"><svg class="ic" aria-hidden="true"><use href="#g-rew"/></svg></button>
+      <button id="shopTabGold" aria-label="gold ball market"><svg class="gold" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="url(#gGold)" stroke="#7E6029"/><g fill="#7E5A1C" fill-opacity=".5"><circle cx="12" cy="11" r="1.5"/><circle cx="18" cy="10" r="1.5"/><circle cx="22.5" cy="14.5" r="1.4"/><circle cx="15" cy="16" r="1.5"/><circle cx="20.5" cy="20" r="1.5"/><circle cx="9.5" cy="17" r="1.4"/><circle cx="13.5" cy="22" r="1.5"/></g></svg></button>
+    </div>
+    <div class="chip" id="goldWallet" aria-label="gold balls to spend, gold balls found, and coins"><svg class="gold" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="url(#gGold)" stroke="#7E6029"/><g fill="#7E5A1C" fill-opacity=".5"><circle cx="12" cy="11" r="1.5"/><circle cx="18" cy="10" r="1.5"/><circle cx="22.5" cy="14.5" r="1.4"/><circle cx="15" cy="16" r="1.5"/><circle cx="20.5" cy="20" r="1.5"/><circle cx="9.5" cy="17" r="1.4"/><circle cx="13.5" cy="22" r="1.5"/></g></svg><span><span id="goldLeftN">0</span><span class="den">/<span id="goldFoundN">0</span></span></span><i class="vr"></i><svg class="coin" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="13.5" fill="#5E4620"/><circle cx="16" cy="15.5" r="13.5" fill="url(#gStar)" stroke="#8A6A30"/><circle cx="16" cy="15.5" r="10" fill="none" stroke="#FFF3CF" stroke-opacity=".75" stroke-width="1.4"/><path d="M13.5 22V9" stroke="#5E4620" stroke-width="2" stroke-linecap="round"/><path d="m13.5 9 7.5 2.7-7.5 2.8Z" fill="#5E4620"/></svg><span id="goldCoinsN">0</span></div>
+    <div class="chip" id="shopWallet" aria-label="coins and mulligans"><svg class="coin" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="13.5" fill="#5E4620"/><circle cx="16" cy="15.5" r="13.5" fill="url(#gStar)" stroke="#8A6A30"/><circle cx="16" cy="15.5" r="10" fill="none" stroke="#FFF3CF" stroke-opacity=".75" stroke-width="1.4"/><path d="M13.5 22V9" stroke="#5E4620" stroke-width="2" stroke-linecap="round"/><path d="m13.5 9 7.5 2.7-7.5 2.8Z" fill="#5E4620"/></svg><span id="shopCoinsN">0</span><i class="vr"></i><svg class="tok" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="#24573F" stroke="#D4B46C" stroke-width="1.5"/><circle cx="16" cy="16" r="10.5" fill="none" stroke="#D4B46C" stroke-dasharray="2 2.5"/><path d="M11.5 10.5V14H15M12 14a5.5 5.5 0 1 1-1 4" fill="none" stroke="#FBF8EF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="shopMullN">0</span></div>
+    <div class="sheet" id="shopStage" aria-label="preview">
       <canvas id="shopView" aria-label="equipped"></canvas>
       <div id="shopMullArt" aria-hidden="true"></div>
       <div id="shopStats"></div>
