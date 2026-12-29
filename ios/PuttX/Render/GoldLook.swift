@@ -97,6 +97,14 @@ final class GoldModel {
         }
     }
     func parts(of node: String) -> [Part] { parts.filter { $0.node == node } }
+    /// its materials as drawn, each made once: making one takes over a millisecond, and a dragon's head has 29 parts
+    private var made: [Int: any Material] = [:]
+    func material(_ i: Int, driven: Bool, look: GoldLook) -> any Material {
+        let key = i * 2 + (driven ? 1 : 0)
+        if let m = made[key] { return m }
+        let m = look.material(mats[i], driven: driven)
+        made[key] = m; return m
+    }
 }
 
 /// a mesh rewritten in place: its corners each frame, or only how much of it is drawn

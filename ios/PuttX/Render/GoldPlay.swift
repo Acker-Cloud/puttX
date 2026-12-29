@@ -13,7 +13,7 @@ final class GoldPlay {
     private var view: GoldRigView?, crown: Entity?, flame = 0.0, clock = 0.0
     private var waiting: [HolePlay.GoldEvent] = []
     /// dressed, or nothing to dress (for `-held`)
-    var ready: Bool { view != nil || play.worn == GoldWorn() }
+    var ready: Bool { view != nil && pieces.isEmpty || play.worn == GoldWorn() }
     /// seconds since the first celebration began, or since the putt when none is worn (for `-held`)
     private(set) var since = 0.0
 
@@ -23,17 +23,24 @@ final class GoldPlay {
         guard worn != GoldWorn() else { return }
         Task { [weak self] in guard let look = await GoldLook.load() else { return }; self?.dress(look) }
     }
+    /// what is still to be made: one piece a frame, so the hole never stands still for it
+    private var pieces: [() -> Void] = []
     private func dress(_ look: GoldLook) {
-        let h = play.hole, worn = play.worn, rig = GoldRig()
+        let h = play.hole, worn = play.worn, rig = GoldRig(), shows = [worn.sink, worn.ace].compactMap { $0 }
         rig.ground = { h.groundH($0, $1) }
         let v = GoldRigView(rig, look: look); view = v; root.addChild(v.root)
+        // their meshes first, then what they dress
+        for id in [worn.flag].compactMap({ $0 }) + shows.map(GoldShowView.item) { pieces.append { _ = look.model(id) } }
         if let id = worn.flag, let flag {
-            let cup = Entity(); cup.position = SIMD3(Float(h.cup.x), Float(h.groundH(h.cup.x, h.cup.z)), Float(h.cup.z)); root.addChild(cup)
-            flame = GoldDress.flag(id, number: h.key.split(separator: "-").last.map(String.init) ?? "", stick: flag, cup: cup, hole: h, look: look)
+            pieces.append { [weak self] in
+                guard let self else { return }
+                let cup = Entity(); cup.position = SIMD3(Float(h.cup.x), Float(h.groundH(h.cup.x, h.cup.z)), Float(h.cup.z)); root.addChild(cup)
+                flame = GoldDress.flag(id, number: h.key.split(separator: "-").last.map(String.init) ?? "", stick: flag, cup: cup, hole: h, look: look)
+            }
         }
-        if worn.ball { let c = GoldDress.crown(look); crown = c; root.addChild(c) }
+        if worn.ball { pieces.append { [weak self] in let c = GoldDress.crown(look); self?.crown = c; self?.root.addChild(c) } }
         // what may play later is made now, not as the ball drops
-        for fx in [worn.sink, worn.ace].compactMap({ $0 }) { v.prepare(fx, at: GoldPlay.top(h), calm: play.reduceMotion) }
+        for fx in shows { pieces.append { [weak self] in guard let self else { return }; v.prepare(fx, at: GoldPlay.top(h), calm: play.reduceMotion) } }
     }
 
     /// the middle of the cup, level with the green
@@ -44,6 +51,7 @@ final class GoldPlay {
         let h = play.hole, b = play.ball, calm = play.reduceMotion, worn = play.worn
         if since > 0 || !waiting.isEmpty || worn.sink == nil && worn.ace == nil && play.phase != .aim { since += dt }
         guard let view else { return }
+        if !pieces.isEmpty { pieces.removeFirst()() }
         let rig = view.rig
         for e in waiting {
             switch e {

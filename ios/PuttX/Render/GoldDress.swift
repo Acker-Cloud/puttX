@@ -15,14 +15,14 @@ enum GoldDress {
         guard let m = look.model(id) else { return 0 }
         for c in Array(stick.children) { c.removeFromParent() }
         for p in m.parts(of: "stick") {
-            var mat = look.material(m.mats[p.mat], driven: false)
+            var mat = m.material(p.mat, driven: false, look: look)
             if p.cloth > 0, let t = m.mats[p.mat].map, let tex = cloth(id, t.t, number: number) { mat = clothMaterial(m.mats[p.mat], tex, back: p.cloth == 2) }
             let e = ModelEntity(mesh: p.mesh, materials: [mat]); e.transform = Transform(matrix: p.x)
             if m.mats[p.mat].transparent { GoldLook.order(e, 4) }
             stick.addChild(e)
         }
         for p in m.parts(of: "cup") {
-            let sm = m.mats[p.mat], e = ModelEntity(mesh: p.mesh, materials: [look.material(sm, driven: false)])
+            let sm = m.mats[p.mat], e = ModelEntity(mesh: p.mesh, materials: [m.material(p.mat, driven: false, look: look)])
             e.transform = Transform(matrix: p.x)
             if let hole { settle(e, p, hole) }
             if sm.transparent { GoldLook.order(e, 2) }
@@ -89,7 +89,7 @@ enum GoldDress {
     static func crown(_ look: GoldLook) -> Entity {
         let e = Entity(); e.isEnabled = false
         guard let id = Shop.shared.gold.first(where: { $0.kind == "ball" })?.id, let m = look.model(id) else { return e }
-        for p in m.parts(of: "crown") { let c = ModelEntity(mesh: p.mesh, materials: [look.material(m.mats[p.mat], driven: false)]); c.transform = Transform(matrix: p.x); e.addChild(c) }
+        for p in m.parts(of: "crown") { let c = ModelEntity(mesh: p.mesh, materials: [m.material(p.mat, driven: false, look: look)]); c.transform = Transform(matrix: p.x); e.addChild(c) }
         return e
     }
 }

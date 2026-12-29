@@ -132,11 +132,13 @@ final class GoldShowView {
     private var bits: [Bit] = []
     private static let far = BoundingBox(min: SIMD3(repeating: -2), max: SIMD3(repeating: 3))
 
+    /// the item whose show it is
+    static func item(_ fx: GoldFX) -> String { Shop.shared.gold.first { ($0.kind == "sink" || $0.kind == "ace") && $0.style == fx.rawValue }?.id ?? "" }
+
     init(_ show: GoldShow, look: GoldLook, ground: ((Double, Double) -> Double)?) {
         self.show = show; self.ground = ground
         root.position = show.at.f; root.orientation = show.lean.quat; root.isEnabled = false
-        let id = Shop.shared.gold.first { ($0.kind == "sink" || $0.kind == "ace") && $0.style == show.fx.rawValue }?.id ?? ""
-        let model = look.model(id), waves = GoldRig.waves(show.fx)
+        let model = look.model(GoldShowView.item(show.fx)), waves = GoldRig.waves(show.fx)
         var byName: [String: Entity] = [:]
         for n in show.nodes {
             let e = Entity(); var models: [ModelEntity] = [], live: GoldMesh?, swarm: Swarm?, decal: Decal?
@@ -153,7 +155,7 @@ final class GoldShowView {
                 if let l = live { models = [ModelEntity(mesh: l.resource, materials: [look.flat(.white, glow: false)])]; GoldLook.order(models[0], 4) }
             }
             for p in model?.parts(of: n.name) ?? [] {
-                let sm = model!.mats[p.mat], mat = look.material(sm, driven: n.alpha != nil), m: ModelEntity
+                let sm = model!.mats[p.mat], mat = model!.material(p.mat, driven: n.alpha != nil, look: look), m: ModelEntity
                 if n.name == "rime" || n.name == "halo" {
                     let r = p.geo.positions.map { simd_length($0) }
                     guard let d = GoldShowView.decal(Double(r.min() ?? 0), Double(r.max() ?? 1)) else { continue }
