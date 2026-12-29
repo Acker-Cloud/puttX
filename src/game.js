@@ -794,7 +794,7 @@ const worldOf = c => ((c % 100) - 1) % COURSE_STEP + 1;
 
 /* ---- 2g. progress (pure; section 3 stores it) ---- */
 /* the save's fields besides v, holes, worlds, sound and hand: loadProgress keeps these and drops anything else */
-const SAVE_FIELDS = ['phys', 'mulligans', 'lost', 'obj', 'tally', 'daily', 'ghosts', 'neon', 'players', 'coins', 'owned', 'equipped', 'firsts'];
+const SAVE_FIELDS = ['phys', 'mulligans', 'lost', 'obj', 'tally', 'daily', 'ghosts', 'neon', 'players', 'coins', 'owned', 'equipped', 'firsts', 'gold'];
 function freshProgress() { return { v: 2, holes: {}, worlds: [playable()[0] || WORLD_ORDER[0]], sound: true, hand: 'R', mulligans: 5, lost: {}, obj: {}, daily: null, neon: false }; }
 function recordHole(p, key, score, par, maxStars = 3) {
   const prev = p.holes[key];
@@ -1524,6 +1524,7 @@ function cupGroup(h, look) {
   const ferrule = new THREE.Mesh(new THREE.TorusGeometry(CUP_R - 0.003, 0.0035, 8, SEG), mat('#d8dde3', { roughness: 0.28, metalness: 0.9 }));
   ferrule.rotation.x = Math.PI / 2; ferrule.position.y = -CUT + 0.002;
   g.add(soil, liner, lip, ferrule, bottom, drain, shade, flagGroup);
+  goldFlag(flagGroup, g, n);
   return g;
 }
 function waveMat(m) {
@@ -1999,8 +2000,9 @@ function cameraGoal() {
   if (play.overview) return over();
   /* the drop: swoop in low over the lip and look down into the cup */
   if (play.phase === 'sunk' && !reducedMotion()) {
-    const [fx, fz] = play.fx.sinkFrom || h.tee, dx = h.cup[0] - fx, dz = h.cup[1] - fz, d = Math.hypot(dx, dz) || 1, cy = groundH(h, ...h.cup);
-    return { pos: new THREE.Vector3(h.cup[0] - dx / d * 0.42, cy + 0.36, h.cup[1] - dz / d * 0.42), look: new THREE.Vector3(h.cup[0], cy - 0.08, h.cup[1]) };
+    const [fx, fz] = play.fx.sinkFrom || h.tee, dx = h.cup[0] - fx, dz = h.cup[1] - fz, d = Math.hypot(dx, dz) || 1, cy = groundH(h, ...h.cup), gv = goldView();   /* a gold effect wants a step back */
+    const px = h.cup[0] - dx / d * 0.42 * gv.k, pz = h.cup[1] - dz / d * 0.42 * gv.k, py = cy + 0.36 * gv.k;
+    return { pos: new THREE.Vector3(px, gv.k > 1 ? Math.max(py, groundH(h, px, pz) + 0.3) : py, pz), look: new THREE.Vector3(h.cup[0], cy - 0.08 + gv.up, h.cup[1]) };
   }
   if (play.phase === 'replay') {
     /* low, beside the ball's path, looking across it */
@@ -2276,6 +2278,7 @@ const stageXY = e => { const r = stage.getBoundingClientRect(); return [(e.clien
 const evT = e => (e.timeStamp || performance.now()) / 1000;
 function onViewDown(e) {
   if (play.phase === 'replay') { endReplay(); return; }
+  if (goldSkip()) return;
   if (play.intro) { skipIntro(); return; }
   if (play.phase !== 'aim' || play.aimDrag || play.swing) return;
   const [x, y] = stageXY(e);
@@ -2285,6 +2288,7 @@ function onPadDown(e) {
   e.preventDefault();
   if (play.intro) skipIntro();
   if (play.phase === 'replay') { endReplay(); return; }
+  if (goldSkip()) return;
   if (play.phase !== 'aim' || play.swing || play.aimDrag || b0()) return;
   if (play.overview) setOverview(false);
   const [x, y] = stageXY(e);
@@ -2394,6 +2398,7 @@ function startHole(key, opts = {}) {
   holeDone.classList.remove('show'); shotPanel.classList.remove('show'); play.lastPath = null; holeBanner.classList.remove('show');
   setRead(false); initGhost(h); startLostSearch(h); updateMode(); partyDress(); updateMulligan(); clearTrace();
   for (const p of puffs) p.visible = false;
+  goldClear();
   syncBall(0);
   showScene('hole');
   updateHud(); drawPad();
@@ -2480,7 +2485,7 @@ function endRoll(end) {
     buzz([18, 40, 30]);
     /* the last hole of a course keeps your ball: it rattles away down the return pipe and the clubhouse bell rings */
     if (isLastHole(play.key) && (!play.practice || party.on)) { play.fx.swallow = true; sfx('bell', play.round.score === 1 ? 1 : 0); }
-    if (play.round.score === 1) { burst(new THREE.Vector3(h.cup[0], groundH(h, ...h.cup) + 0.1, h.cup[1])); sfx('fanfare'); if (!reducedMotion() && play.log.length === 1) play.fx.wantReplay = true; }
+    if (play.round.score === 1) { if (!goldAce()) { burst(new THREE.Vector3(h.cup[0], groundH(h, ...h.cup) + 0.1, h.cup[1])); sfx('fanfare'); } if (!reducedMotion() && play.log.length === 1) play.fx.wantReplay = true; }
   }
   else if (out === 'auto') { play.phase = 'auto'; play.fx.autoT = 0; play.fx.autoFrom = end === 'oob' ? play.from.slice() : [r.x, r.z]; }
   else {
@@ -2572,7 +2577,7 @@ function advance(dt) {
     stepSink(dt);
     const k = play.fx.sink;
     b.x = h.cup[0] + k.x; b.z = h.cup[1] + k.z; b.y = cy + k.y; b.vx = k.vx; b.vz = k.vz;
-    if (t > 1.45) { play.fx.sink = null; if (play.fx.wantReplay) startReplay(); else finishHole(); }
+    if (t > 1.45 + (play.fx.goldHold || 0)) { play.fx.sink = null; if (play.fx.wantReplay) startReplay(); else finishHole(); }
   }
 }
 const isLastHole = key => { const [w, n] = String(key).split('-').map(Number); return !!WORLDS[w] && n === WORLDS[w].holes.length; };
@@ -2626,8 +2631,8 @@ function stepSink(dt) {
       k.y = floor;
       if (k.vy < -0.3) {
         if (!k.floor) {
-          k.floor = true; sfx('plunk'); sinkRing(); play.fx.shake = Math.max(play.fx.shake || 0, 0.18);
-          const h = play.hole; if (!reducedMotion()) burst(new THREE.Vector3(h.cup[0], groundH(h, ...h.cup) + 0.04, h.cup[1]), 45);
+          k.floor = true; sfx('plunk'); const gold = goldSink(); if (!gold) sinkRing(); play.fx.shake = Math.max(play.fx.shake || 0, 0.18);
+          const h = play.hole; if (!gold && !reducedMotion()) burst(new THREE.Vector3(h.cup[0], groundH(h, ...h.cup) + 0.04, h.cup[1]), 45);
         }
         k.vy = -k.vy * 0.32;
       } else k.vy = 0;
@@ -3682,7 +3687,7 @@ function showTitle() {
      before the title's own hole replaces play, so a ball already in the cup keeps its result */
   if (currentScene === 'hole') leaveHole();
   const list = playable(), w = list[titleCourse % list.length], hs = WORLDS[w].holes, key = hs[hs.length - 1].key;
-  if (!play.hole || play.key !== key) startHole(key);
+  startHole(key);   /* always built afresh: the last visit may have left a celebration running or another profile's flag */
   play.phase = 'title';
   showScene('title');
   renderTitleStrip(w); renderDaily();
@@ -3999,7 +4004,8 @@ function updateFx(dt) {
   const calm = reducedMotion(), b = play.ball, rolling = play.phase === 'roll' || play.phase === 'drift';
   /* trail: a dot every 30 ms while rolling, each fading over 0.4 s */
   trailClock += dt;
-  if (!calm && rolling && !b.tube && trailClock >= trailNext && Math.hypot(b.vx, b.vz) > 0.3) {
+  goldTick(dt);
+  if (!calm && rolling && !b.tube && !progress.equipped.trail && trailClock >= trailNext && Math.hypot(b.vx, b.vz) > 0.3) {
     trailNext = trailClock + 0.03;
     const m = trailDots.find(d => !d.visible) || trailDots[0];
     m.position.set(b.x, b.y + BALL_R * 0.6, b.z); m.visible = true; m.userData.life = progress.neon ? 0.8 : 0.4;

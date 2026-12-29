@@ -74,7 +74,7 @@ srv.listen(0, '127.0.0.1', async () => {
   await tab.waitForFunction(() => window.booted === true);
   await tab.addScriptTag({ content: sceneWriter.toString() });
   await tab.evaluate(() => renderer.setPixelRatio(3));
-  const ids = await tab.evaluate(() => Object.keys(SHOP_ITEMS));
+  const ids = await tab.evaluate(() => Object.keys(SHOP_ITEMS).filter(id => !SHOP_ITEMS[id].gold));
   fs.rmSync(ART, { recursive: true, force: true });
   fs.mkdirSync(ART, { recursive: true });
   fs.writeFileSync(path.join(ART, 'Contents.json'), JSON.stringify({ info: { author: 'export-gear', version: 1 }, properties: { 'provides-namespace': false } }, null, 2) + '\n');

@@ -27,7 +27,7 @@ struct ShopView: View {
     private var ids: [String] { tab == .putter ? shop.putters.map(\.id) : tab == .ball ? shop.balls.map(\.id) : shop.packs.map(\.id) }
     private var pages: Int { max(1, (ids.count + per - 1) / per) }
     private var current: String {
-        sel[tab] ?? (tab == .mull ? "m10" : app.progress.equipped[tab == .putter ? "putter" : "ball"] ?? "")
+        sel[tab] ?? (tab == .mull ? "m10" : app.progress.coinGear(tab == .putter ? "putter" : "ball", shop: shop))
     }
 
     var body: some View {
@@ -53,7 +53,7 @@ struct ShopView: View {
             }
             .frame(width: st.s(st.w), height: st.s(st.h))
         }
-        .onAppear { for (t, k) in [(Tab.putter, "putter"), (.ball, "ball")] { let id = app.progress.equipped[k] ?? ""; sel[t] = id; page[t] = pageOf(t, id) } }
+        .onAppear { for (t, k) in [(Tab.putter, "putter"), (.ball, "ball")] { let id = app.progress.coinGear(k, shop: shop); sel[t] = id; page[t] = pageOf(t, id) } }
     }
 
     /// the preview panel's parts on a short stage: the stats give a little, the studio the rest
@@ -114,7 +114,7 @@ struct ShopView: View {
             VStack(spacing: 0) {
                 Group {
                     if tab == .mull, let pk = shop.packs.first(where: { $0.id == current }) { PackArt(n: pk.n) }
-                    else { ShopPreview(id: current, ball: app.progress.equipped["ball"] ?? "b1").id(current + (app.progress.equipped["ball"] ?? "")) }
+                    else { ShopPreview(id: current, ball: app.progress.coinGear("ball", shop: shop)).id(current + app.progress.coinGear("ball", shop: shop)) }
                 }
                 .frame(width: st.s(340), height: st.s(previewH))
                 .background(RadialGradient(colors: [Color(hex: "#6a717e"), Color(hex: "#30343d"), Color(hex: "#15171c")], center: UnitPoint(x: 0.5, y: 0.25), startRadius: 0, endRadius: st.s(260)))
@@ -131,7 +131,7 @@ struct ShopView: View {
         .shadow(color: Toy.shadow.opacity(0.3), radius: st.s(12), y: st.s(12))
     }
     @ViewBuilder private var stats: some View {
-        if tab == .putter, let it = shop.putter(current), let eq = shop.putter(app.progress.equipped["putter"] ?? "p1") {
+        if tab == .putter, let it = shop.putter(current), let eq = shop.putter(app.progress.coinGear("putter", shop: shop)) {
             VStack(spacing: st.s(8)) {
                 ForEach(0..<3, id: \.self) { k in
                     let lv = it.f[k] + 1, was = eq.f[k] + 1
@@ -282,7 +282,7 @@ struct ShopView: View {
     private func pick(_ t: Tab) {
         guard t != tab else { return }
         tab = t
-        if t != .mull { let id = app.progress.equipped[t == .putter ? "putter" : "ball"] ?? ""; sel[t] = id; page[t] = pageOf(t, id) }
+        if t != .mull { let id = app.progress.coinGear(t == .putter ? "putter" : "ball", shop: shop); sel[t] = id; page[t] = pageOf(t, id) }
     }
     private func turn(_ d: Int) {
         let to = (((page[tab] ?? 0) + d) % pages + pages) % pages

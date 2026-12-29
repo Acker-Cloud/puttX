@@ -4,7 +4,9 @@ import Testing
 
 /// the pro shop's rules against src/shop.js (export-ios writes shopgold.json from it)
 @Suite struct ShopRules {
-    struct G: Decodable { let coins: [[Coded]]; let feel: [String: Feel] }
+    struct G: Decodable { let coins: [[Coded]]; let feel: [String: Feel]; let gold: [GoldCase]; let goldFeel: [String: Feel] }
+    struct Save: Decodable { let lost: [String: Int], obj: [String: Int], holes: [String: HoleRecord], gold: [String: Int] }
+    struct GoldCase: Decodable { let save: Save; let found: Int, spent: Int, left: Int; let feats: [[Int]]; let met: [Bool] }
     enum Coded: Decodable { case i(Int), b(Bool)
         init(from d: Decoder) throws { let c = try d.singleValueContainer(); if let b = try? c.decode(Bool.self) { self = .b(b) } else { self = .i(try c.decode(Int.self)) } }
         var int: Int { if case .i(let v) = self { v } else { 0 } }
@@ -36,7 +38,112 @@ import Testing
     }
 }
 
+extension ShopRules {
+    @Test func goldSumsMatchTheWeb() {
+        let c = Catalog.shared
+        #expect(g.gold.count == 7 && shop.gold.count >= 12)
+        for k in g.gold {
+            var p = PlayerProgress(catalog: c)
+            p.lost = k.save.lost; p.obj = k.save.obj; p.holes = k.save.holes; p.gold = k.save.gold
+            #expect(p.goldFound(c) == k.found && p.goldSpent(shop) == k.spent && p.goldLeft(shop, catalog: c) == k.left)
+            #expect(shop.gold.compactMap(\.feat).map { let f = p.goldFeat($0, catalog: c); return [f.n, f.of] } == k.feats)
+            #expect(shop.gold.map { p.goldMet($0, catalog: c) } == k.met)
+        }
+    }
+    @Test func goldBuysOnceAndNeverOverspends() {
+        let c = Catalog.shared, a = shop.gold[0], b = shop.gold[1]
+        var p = PlayerProgress(catalog: c); p.coins = 9999
+        for h in c.holes(course: 1).prefix(a.price + 1) { _ = p.findLost(h.key) }
+        let coins = p.coins, lost = p.lost
+        let poor = p.buyGold(b.id, shop: shop, catalog: c), forCoins = p.buy(a.id, shop: shop)
+        #expect(!poor && !forCoins && p.gold.isEmpty)
+        let once = p.buyGold(a.id, shop: shop, catalog: c), twice = p.buyGold(a.id, shop: shop, catalog: c)
+        #expect(once && !twice)
+        #expect(p.goldLeft(shop, catalog: c) == 1 && p.lost == lost && p.coins == coins && p.equipped[a.kind] == a.id)
+        // rich, but its feat is not done
+        for h in c.allCourses.flatMap(c.holes(course:)).dropLast(60) where Catalog.number(of: h.key) != 9 { p.lost[h.key] = 1 }
+        for it in shop.gold where it.feat != nil {
+            let left = p.goldLeft(shop, catalog: c), got = p.buyGold(it.id, shop: shop, catalog: c)
+            #expect(left >= it.price && !got, Comment(rawValue: it.id))
+        }
+    }
+    @Test func goldSavesRepairAndRoundTrip() throws {
+        let a = shop.gold[0], b = shop.gold[1]
+        let json = #"{"gold":{"\#(a.id)":"free","\#(b.id)":1,"g999":4},"equipped":{"\#(a.kind)":"\#(a.id)","hat":"g1","putter":"\#(b.id)"}}"#
+        var p = try JSONDecoder().decode(PlayerProgress.self, from: Data(json.utf8)); p.repairGear(shop)
+        #expect(p.gold == [a.id: a.price, b.id: 1, "g999": 4] && p.equipped == ["putter": "p1", "ball": "b1", a.kind: a.id])
+        #expect(try JSONDecoder().decode(PlayerProgress.self, from: JSONEncoder().encode(p)).gold == p.gold)
+        for junk in ["[1,2]", "7", "null", "\"x\""] { #expect(try JSONDecoder().decode(PlayerProgress.self, from: Data("{\"gold\":\(junk)}".utf8)).gold.isEmpty) }
+    }
+    /// wearing the gold putter over a forgiving one really gives the web's feel for it, which is the starter's
+    @Test func goldPutterHasTheStartersFeel() throws {
+        let c = Catalog.shared, it = try #require(shop.gold.first { $0.kind == "putter" }), best = shop.putters.last!.id
+        var p = PlayerProgress(catalog: c); p.coins = 9999
+        for h in c.holes(course: 1) + c.holes(course: 2) + c.holes(course: 3) { _ = p.findLost(h.key) }
+        let coin = p.buy(best, shop: shop)
+        #expect(coin && shop.feel(p.equipped["putter"]!) != Feel())
+        let got = p.buyGold(it.id, shop: shop, catalog: c)
+        #expect(got && p.equipped["putter"] == it.id && shop.feel(it.id) == g.goldFeel[it.id] && g.goldFeel[it.id] == Feel())
+        // this app has no model or stats for gold gear: what it draws is the starter
+        #expect(p.coinGear("putter", shop: shop) == "p1" && p.coinGear("ball", shop: shop) == "b1")
+        p.equip(best, shop: shop)
+        #expect(p.coinGear("putter", shop: shop) == best)
+    }
+    /// a newer build's purchase: kept, counted as spent, never worn
+    @Test func aNewerBuildsReceiptIsKeptAndSpent() throws {
+        let c = Catalog.shared
+        var p = try JSONDecoder().decode(PlayerProgress.self, from: Data(#"{"gold":{"g900":7,"g901":0,"g902":2.5,"g904":9000000000000000000,"g905":9000000000000000000,"x5":3},"equipped":{"trail":"g900"}}"#.utf8))
+        #expect(p.goldSpent(shop) > 0)
+        p.repairGear(shop)
+        #expect(p.gold == ["g900": 7, "g904": 9999, "g905": 9999] && p.equipped == ["putter": "p1", "ball": "b1"])
+        p.gold = ["g900": 7]; for h in c.holes(course: 1).prefix(9) { _ = p.findLost(h.key) }
+        #expect(p.goldLeft(shop, catalog: c) == 2 && p.merged(with: PlayerProgress(catalog: c)).goldLeft(shop, catalog: c) == 2)
+    }
+    /// one bad worn item must cost that item only, never the save
+    @Test func aBadEquippedValueDoesNotLoseTheSave() throws {
+        for (bad, trail) in [(#"{"putter":7,"ball":null,"trail":"g1","sink":["g2"]}"#, true), ("5", false), ("[1]", false), ("null", false)] {
+            var p = try JSONDecoder().decode(PlayerProgress.self, from: Data(#"{"holes":{"1-1":{"best":1,"stars":3}},"coins":40,"gold":{"g1":3},"equipped":\#(bad)}"#.utf8))
+            p.repairGear(shop)
+            #expect(p.holes["1-1"]?.best == 1 && p.coins == 40 && p.gold == ["g1": 3] && p.equipped["putter"] == "p1" && p.equipped["ball"] == "b1" && (p.equipped["trail"] == "g1") == trail, Comment(rawValue: bad))
+        }
+    }
+}
+
 @Suite struct CloudMerge {
+    /// gold: receipts are united, so nothing bought is lost, refunded or paid for twice, in any order
+    @Test func goldSpendingSurvivesAnyMerge() {
+        let c = Catalog.shared, shop = Shop.shared, ids = shop.gold.map(\.id), keys = c.holes(course: 1).map(\.key)
+        var base = PlayerProgress(catalog: c); for k in keys.prefix(9) { _ = base.findLost(k) }
+        var a = base, b = base
+        let gotA = a.buyGold(ids[0], shop: shop, catalog: c)          // 3
+        #expect(a.merged(with: base).goldLeft(shop, catalog: c) == 6 && base.merged(with: a).goldLeft(shop, catalog: c) == 6)
+        let gotB = b.buyGold(ids[2], shop: shop, catalog: c)          // 8: the same nine gold balls spent again
+        #expect(gotA && gotB)
+        _ = b.findLost(keys[9])
+        let m = a.merged(with: b), n = b.merged(with: a)
+        #expect(m.gold == n.gold && m.gold == [ids[0]: 3, ids[2]: 8] && m.goldFound(c) == 10 && m.goldLeft(shop, catalog: c) == 0)
+        #expect(m.merged(with: a).merged(with: b).merged(with: base) == m)
+        // the debt is paid off by finding more, then there is gold to spend again
+        var later = m; for k in keys[10..<14] { _ = later.findLost(k) }
+        #expect(later.goldLeft(shop, catalog: c) == 3 && later.merged(with: b).goldLeft(shop, catalog: c) == 3)
+        // the same item bought on both devices is paid for once
+        var d = base; _ = d.buyGold(ids[0], shop: shop, catalog: c)
+        #expect(a.merged(with: d).goldSpent(shop) == 3)
+    }
+    /// what is owned and spent never depends on which device merges; what is worn is this device's own
+    @Test func ownershipMergesTheSameBothWaysAndWornIsLocal() {
+        let c = Catalog.shared, shop = Shop.shared
+        var a = PlayerProgress(catalog: c); a.coins = 500
+        for h in c.holes(course: 1) { _ = a.findLost(h.key) }
+        var b = a
+        let bought = [a.buyGold("g1", shop: shop, catalog: c), a.buy("p2", shop: shop), b.buyGold("g4", shop: shop, catalog: c), b.buy("b2", shop: shop)]
+        b.gold["g900"] = 2
+        #expect(bought.allSatisfy { $0 })
+        let m = a.merged(with: b), n = b.merged(with: a)
+        #expect(m.gold == n.gold && m.gold == ["g1": 3, "g4": 10, "g900": 2] && Set(m.owned) == Set(n.owned) && Set(m.owned).isSuperset(of: ["p2", "b2"]))
+        #expect(m.goldSpent(shop) == 15 && n.goldSpent(shop) == 15 && m.goldLeft(shop, catalog: c) == n.goldLeft(shop, catalog: c) && m.coins == n.coins && m.coinsSpent == n.coinsSpent)
+        #expect(m.equipped == a.equipped && n.equipped == b.equipped && m.equipped != n.equipped)
+    }
     @Test func aPurchaseIsNotRefundedByAnOlderCopy() {
         var old = PlayerProgress(catalog: Catalog.shared)
         _ = old.payFinish("1-1", score: 1, par: 3, shop: Shop.shared)   // 60 coins

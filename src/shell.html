@@ -247,13 +247,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0e12; tou
 #shopBtn:active { box-shadow: 0 2px 0 var(--v-yellow-down); }
 #shopBtn svg { width: 72%; height: 72%; }
 #shop { background: var(--v-surface); background-image: var(--v-dots); background-size: var(--v-dots-size); }
-#shopAwning { position: absolute; left: 436px; top: 0; width: 400px; height: 100px; overflow: visible; pointer-events: none; filter: drop-shadow(0 6px 0 rgba(74, 53, 35, .14)); }
+#shopAwning { position: absolute; left: 532px; top: 0; width: 304px; height: 100px; overflow: visible; pointer-events: none; filter: drop-shadow(0 6px 0 rgba(74, 53, 35, .14)); }
 #shopAwning svg { width: 100%; height: 100%; display: block; }
 #shopBack { left: 24px; top: 24px; }
 #shopTabPutters { left: 128px; top: 24px; }
 #shopTabBalls { left: 228px; top: 24px; }
 #shopTabMull { left: 328px; top: 24px; }
-#shopTabPutters.on, #shopTabBalls.on, #shopTabMull.on { background: var(--v-accent-yellow); border-color: var(--v-yellow-line); box-shadow: 0 6px 0 var(--v-yellow-down); }
+#shopTabGold { left: 428px; top: 24px; }
+#shopTabPutters.on, #shopTabBalls.on, #shopTabMull.on, #shopTabGold.on { background: var(--v-accent-yellow); border-color: var(--v-yellow-line); box-shadow: 0 6px 0 var(--v-yellow-down); }
 #shopWallet { right: 24px; top: 30px; }
 #shopStage { position: absolute; left: 24px; top: 128px; width: 372px; height: 548px; border-radius: var(--v-r-xl);
   background: var(--v-surface); border: 6px solid var(--v-surface-line); box-shadow: var(--v-shadow-card); }
@@ -326,6 +327,30 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0e12; tou
 .shake { animation: shopShake .4s; }
 @keyframes shopPop { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
 @keyframes shopShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-10px); } 40% { transform: translateX(9px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(4px); } }
+/* the gold market: paid for in gold balls, its cards rimmed in gold; two meters say what is still missing */
+#goldWallet { right: 24px; top: 30px; display: none; border-color: var(--v-yellow-line); }
+#shop.gold #goldWallet { display: flex; } #shop.gold #shopWallet { display: none; }
+#goldWallet svg { width: 50px; height: 50px; flex: none; }
+#goldWallet .all { display: flex; align-items: center; margin-left: 12px; font-size: 30px; color: var(--v-ink-soft); } #goldWallet .all svg { width: 34px; height: 34px; }
+#shopGrid.gold { grid-template-columns: repeat(4, 1fr); }
+#shopGrid.gold .card { border-color: #8d6d2a; box-shadow: 0 6px 0 #3a2c0e; }
+#shopGrid.gold .card.sel { border-color: var(--v-blue-line); box-shadow: 0 6px 0 var(--v-blue-down); }
+#shopGrid.gold .card.equipped { border-color: var(--v-yellow-line); box-shadow: 0 6px 0 var(--v-yellow-down); }
+#shopGrid.gold .card .tag svg.gold { width: 34px; height: 34px; }
+#shopGrid.gold .card .kind { position: absolute; left: 6px; top: 6px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: rgba(0, 0, 0, .62); border: 2px solid rgba(199, 204, 213, .5); }
+#shopGrid.gold .card .kind svg { width: 28px; height: 28px; }
+#shopGrid.gold .card svg.spark { left: auto; right: 8px; }
+#shopGrid.gold .card .feat { position: absolute; left: 0; right: 0; bottom: 52px; height: 36px; display: flex; align-items: center; justify-content: center; gap: 6px; background: rgba(0, 0, 0, .7); font-size: 22px; color: #fff; }
+#shopGrid.gold .card .feat svg { width: 28px; height: 28px; flex: none; } #shopGrid.gold .card .feat svg.lk { width: 20px; height: 20px; color: #d9dee6; }
+#shopStats .meter { display: flex; align-items: center; gap: 10px; height: 60px; font: 800 26px var(--v-font); color: var(--v-ink-strong); font-variant-numeric: tabular-nums; }
+#shopStats .meter > svg { width: 48px; height: 48px; flex: none; }
+#shopStats .meter .bar { flex: 1; height: 24px; border-radius: 12px; overflow: hidden; background: var(--v-surface-2); box-shadow: inset 0 0 0 3px var(--v-surface-line); }
+#shopStats .meter .bar i { display: block; height: 100%; border-radius: 12px; background: linear-gradient(#ffe9a0, #dca63f); }
+#shopStats .meter.met .bar i { background: linear-gradient(#a5e497, var(--v-green-line)); }
+#shopStats .meter .n { min-width: 74px; text-align: right; }
+#shopAction svg.gold { width: 56px; height: 56px; }
+#goldWallet.pop { animation: shopPop .4s .1s cubic-bezier(.3, 1.6, .5, 1); }
+@media (prefers-reduced-motion: reduce) { #goldWallet.pop { animation: none; } }
 #doneCoins { left: 160px; bottom: 48px; width: 150px; height: 68px; padding: 0 8px; justify-content: center; gap: 4px; font-size: 36px; opacity: 0; }
 #doneCoins svg.coin { width: 38px; height: 38px; flex: none; }
 #doneCoins.pop { opacity: 1; animation: popIn .4s .6s cubic-bezier(.3, 1.6, .5, 1) both; }
@@ -852,6 +877,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0e12; tou
     <button class="btn" id="shopTabPutters" aria-label="putters"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M44 6 L26 46" stroke="#8a7360" stroke-width="5" stroke-linecap="round"/><path d="M42 10 L46 2" stroke="#4a3826" stroke-width="8" stroke-linecap="round"/><rect x="8" y="44" width="30" height="12" rx="4" fill="#9aa3ad" stroke="#6f7881" stroke-width="3"/><circle cx="50" cy="50" r="7" fill="#fffdf7" stroke="#e6d2ab" stroke-width="3"/></svg></button>
     <button class="btn" id="shopTabBalls" aria-label="balls"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="24" fill="#fffdf7" stroke="#e6d2ab" stroke-width="4"/><path d="M9 36 H55" stroke="#ffd66e" stroke-width="8"/><path d="M32 13 L34.5 19 L41 19 L36 23 L38 29 L32 25.5 L26 29 L28 23 L23 19 L29.5 19 Z" fill="#ef7d6d"/></svg></button>
     <button class="btn" id="shopTabMull" aria-label="mulligans"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 22 A18 18 0 1 1 14 40" fill="none" stroke="#4a94b5" stroke-width="7" stroke-linecap="round"/><path d="M8 12 L18 24 L30 16" fill="none" stroke="#4a94b5" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="32" r="6" fill="#6fc0df"/></svg></button>
+    <button class="btn" id="shopTabGold" aria-label="gold ball market"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 24 L20 32 L32 10 L44 32 L56 24 L51 44 H13 Z" fill="#ffe39a" stroke="#7a5210" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="46" r="14" fill="#7a5210"/><circle cx="32" cy="43" r="14" fill="#ffd66e" stroke="#7a5210" stroke-width="3"/><circle cx="27" cy="39" r="2" fill="#b98524"/><circle cx="35" cy="38" r="2" fill="#b98524"/><circle cx="31" cy="45" r="2" fill="#b98524"/><circle cx="38" cy="45" r="2" fill="#b98524"/></svg></button>
+    <div class="chip" id="goldWallet" aria-label="gold balls to spend, and found"><svg class="gold" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="22" fill="#c69334"/><circle cx="32" cy="30" r="22" fill="#ffd66e" stroke="#dca63f" stroke-width="4"/><circle cx="25" cy="24" r="3" fill="#dca63f"/><circle cx="37" cy="22" r="3" fill="#dca63f"/><circle cx="31" cy="33" r="3" fill="#dca63f"/><circle cx="41" cy="34" r="3" fill="#dca63f"/><circle cx="23" cy="36" r="3" fill="#dca63f"/></svg><span id="goldLeftN">0</span><span class="all"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 58 V6" stroke="#d9dee6" stroke-width="5" stroke-linecap="round"/><path d="M20 8 L52 18 L20 30 Z" fill="#ef7d6d"/></svg><span id="goldFoundN">0</span></span></div>
     <div class="chip" id="shopWallet" aria-label="coins and mulligans"><svg class="coin" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="35" r="26" fill="#c69334"/><circle cx="32" cy="30" r="26" fill="#ffd66e" stroke="#dca63f" stroke-width="4"/><circle cx="32" cy="30" r="16" fill="none" stroke="#fff3c4" stroke-width="4"/><path d="M32 20 L35 27 L42 27 L36.5 31.5 L38.5 39 L32 34.5 L25.5 39 L27.5 31.5 L22 27 L29 27 Z" fill="#dca63f"/></svg><span id="shopCoinsN">0</span><svg class="tok" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="35" r="26" fill="#3f83a2"/><circle cx="32" cy="30" r="26" fill="#6fc0df" stroke="#4a94b5" stroke-width="4"/><path d="M24 22 A12 12 0 1 1 21 36" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><path d="M17 15 L24 23 L32 18" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="shopMullN">5</span></div>
     <div id="shopStage" aria-label="preview">
       <canvas id="shopView" aria-label="equipped"></canvas>
