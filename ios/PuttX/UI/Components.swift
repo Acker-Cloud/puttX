@@ -17,36 +17,6 @@ struct IconButton: View {
     }
 }
 
-struct BackButton: View {
-    let action: () -> Void
-    var body: some View { IconButton(symbol: "arrow.uturn.backward", label: "back", action: action) }
-}
-
-struct SoundButton: View {
-    @Environment(AppModel.self) private var app
-    var body: some View {
-        IconButton(symbol: app.progress.sound ? "speaker.wave.2.fill" : "speaker.slash.fill", kind: app.progress.sound ? .plain : .locked,
-                   label: app.progress.sound ? "sound on" : "sound off") { app.toggleSound() }
-    }
-}
-
-/// the player's coins
-struct Wallet: View {
-    @Environment(AppModel.self) private var app
-    @Environment(\.stage) private var st
-    /// a full HUD chip, as the web's #mapWallet: the coin and the count on a 76 px card
-    var body: some View {
-        HStack(spacing: st.s(10)) {
-            Glyph.coin.image.resizable().scaledToFit().frame(width: st.s(48), height: st.s(48))
-            Text("\(app.progress.coins)").font(Toy.font(44, st)).foregroundStyle(Toy.inkStrong)
-        }
-        .padding(.leading, st.s(14)).padding(.trailing, st.s(22))
-        .frame(height: st.s(76))
-        .toyCard(st, radius: Toy.rLg)
-        .accessibilityElement(children: .ignore).accessibilityLabel("\(app.progress.coins) coins")
-    }
-}
-
 /// a golf ball as the web draws it on a profile card: a band, a mark, a shine
 struct BallIcon: View {
     var base = Color(hex: "#fffdf7"), band = Toy.yellow, mark = Toy.red
@@ -69,33 +39,17 @@ struct BallIcon: View {
     }
 }
 
-/// a sky to stand a scene on
-struct SkyBackground: View {
-    var colors: [Color]
-    var body: some View { LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom).ignoresSafeArea() }
-}
-
-/// a top bar: back on the left, extras on the right, inside the safe area
-struct TopBar<Left: View, Right: View>: View {
-    @Environment(\.stage) private var st
-    @ViewBuilder var left: Left
-    @ViewBuilder var right: Right
-    var body: some View {
-        HStack(alignment: .top, spacing: st.s(18)) { left; Spacer(minLength: 0); right }
-            .padding(.horizontal, st.s(28)).padding(.top, st.s(22))
-    }
-}
-
-/// enters with a little pop; still when the player asks for reduced motion
+/// comes in with a fade and a 12 px rise (260 ms, no bounce); at once under reduced motion
 struct PopIn: ViewModifier {
     var delay: Double = 0
     @State private var shown = false
+    @Environment(\.stage) private var st
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func body(content: Content) -> some View {
         content
-            .scaleEffect(shown || reduceMotion ? 1 : 0.6)
             .opacity(shown || reduceMotion ? 1 : 0)
-            .onAppear { withAnimation(.spring(response: 0.35, dampingFraction: 0.55).delay(delay)) { shown = true } }
+            .offset(y: shown || reduceMotion ? 0 : st.s(12))
+            .onAppear { withAnimation(Club.ease(Club.card)?.delay(delay)) { shown = true } }
     }
 }
 extension View { func popIn(_ delay: Double = 0) -> some View { modifier(PopIn(delay: delay)) } }

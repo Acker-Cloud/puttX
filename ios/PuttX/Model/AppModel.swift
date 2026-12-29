@@ -93,6 +93,7 @@ final class AppModel {
         // leaving the holes and the card ends a party
         switch r { case .hole, .card: break; default: party = nil }
         switch r { case .hole, .map, .card: break; default: practice = false }
+        switch r { case .map(let c), .card(let c): lastCourse = c; case .hole(let k): lastCourse = Catalog.course(of: k); default: break }
         if case .hole(let key) = r, let h = catalog.hole(key) {
             let c = Catalog.course(of: key), lk = look(c), p = HolePlay(hole: h, look: lk)
             // the hole's sound: its borders, its world's birds and crickets, water or wind, the bell at the end
@@ -133,6 +134,9 @@ final class AppModel {
     var party: Party?
     /// two or more chosen in the options: starting a course tees off a party
     var isParty: Bool { progress.players > 1 }
+    /// the options sheet, over home, the worlds or the map
+    var optionsOpen = false
+    func showOptions() { withAnimation(Club.ease(Club.state)) { optionsOpen = true } }
     func setPlayers(_ n: Int) { progress.players = min(4, max(1, n)); save() }
     func startParty(_ n: Int, course c: Int) {
         party = Party(n: n, course: c)
@@ -182,7 +186,7 @@ final class AppModel {
         if party != nil || play.practice {
             if play.practice { return HoleRecord(best: score, stars: Scoring.stars(score, h.par)) }
             // nothing is saved in a party
-            withAnimation(.spring(response: 0.3)) { party!.finish(h.key, score: score) }
+            withAnimation(Club.ease(Club.state)) { party!.finish(h.key, score: score) }
             return HoleRecord(best: score, stars: 0)
         }
         // a daily hole on a course not reached yet counts only for itself: no record, ghost or first clear
@@ -194,7 +198,8 @@ final class AppModel {
             won = progress.payFinish(h.key, score: score, par: h.par, shop: Shop.shared)
         }
         let bits = Goals.bits(score: score, par: h.par, touched: play.touched, auto: play.round.auto, lostFound: progress.lost[h.key] != nil || play.lostDone())
-        let g = progress.finishGoals(h.key, bits: bits)
+        let tokens = progress.mulligans, g = progress.finishGoals(h.key, bits: bits)
+        play.tokenWon = progress.mulligans > tokens
         play.goals = (g.all, g.fresh)
         won += g.coins
         // the daily is credited to the day it was started on, even past midnight
@@ -207,6 +212,16 @@ final class AppModel {
         if counts { GameCenter.holeBanked(h.key, score: score, progress: progress, catalog: catalog) }
         return rec
     }
+    /// the hole the player would carry on with; all done, the first tee of the course they were last on
+    var carryOn: String { progress.nextHole(catalog: catalog) ?? "\(lastCourse)-1" }
+    /// home's brass row: carry on, alone or as a party on that course; a new player picks a profile first
+    func playOn() {
+        if !progress.started { go(.profiles) } else if isParty { startParty(progress.players, course: Catalog.course(of: carryOn)) } else { go(.hole(carryOn)) }
+    }
+    @ObservationIgnored private var lastCourse = 1
+    /// gold balls found
+    var goldBalls: Int { progress.lost.count }
+    func finished(course c: Int) -> Bool { catalog.holes(course: c).allSatisfy { progress.holes[$0.key] != nil } }
     func next(after key: String) -> Route {
         if let n = catalog.nextKey(key) { return .hole(n) }
         let c = Catalog.course(of: key)
@@ -240,6 +255,15 @@ final class AppModel {
         }
     }
 
+    /// a party of the chosen size on a hole, with the first `n` players already in
+    private func partyShot(_ key: String, upTo n: Int) {
+        let c = Catalog.course(of: key), size = max(2, progress.players)
+        var p = Party(n: size, course: c)
+        for h in catalog.holes(course: c).prefix(Catalog.number(of: key) - 1) { for k in 0..<size { p.scores[h.key, default: [:]][k] = h.par + (k + Catalog.number(of: h.key)) % 3 - 1 } }
+        party = p; go(.hole(key)); play?.skipIntro()
+        for k in 0..<min(n, size) where party?.board == nil { party?.passing = nil; party?.finish(key, score: max(1, (play?.hole.par ?? 3) + [-1, 1, 0, 2][k])) }
+    }
+
     /// `-route map:5` / `-route hole:5-3` / `-route done:5-3` (the solver plays it in) / `-route card:1`, and `-demo` for a profile with every course
     /// played: how CI takes a screenshot of every scene (the web's ?hole= and ?map)
     private func applyLaunchArguments() {
@@ -256,7 +280,28 @@ final class AppModel {
             p.neon = neonShot
             progress = p
             save()
+        } else if args.contains("-mid") {
+            // part of the way: world 1 and course 2 done, seven holes of course 12, some lost balls, coins and a streak
+            var p = PlayerProgress(catalog: catalog)
+            for (c, n) in [(1, 18), (11, 18), (21, 18), (2, 18), (12, 7)] {
+                for h in catalog.holes(course: c).prefix(n) {
+                    let i = Catalog.number(of: h.key)
+                    p.record(h.key, score: h.key == "12-6" ? 1 : max(2, h.par + [0, -1, 0, 1, 0, 0, 2, -1][i % 8]), par: h.par, catalog: catalog)
+                    if i % 2 == 1 { p.lost[h.key] = 1 }
+                }
+            }
+            p.coins = 1240
+            p.tally = ["birdie": 14, "eagle": 2, "ace": 1]
+            p.daily = DailyRecord(d: Daily.yesterday(), best: 3, streak: 11)
+            p.neon = neonShot
+            progress = p
+            save()
         } else if neonShot { progress.neon = true }
+        // `-players 3`: how many play; `-hand L`: which hand putts
+        if let i = args.firstIndex(of: "-players"), i + 1 < args.count { setPlayers(Int(args[i + 1]) ?? 1) }
+        if let i = args.firstIndex(of: "-hand"), i + 1 < args.count { setHand(args[i + 1]) }
+        // `-options`: the options sheet, open over the scene
+        optionsOpen = args.contains("-options")
         guard let i = args.firstIndex(of: "-route"), i + 1 < args.count else { return }
         let parts = args[i + 1].split(separator: ":", maxSplits: 1).map(String.init)
         let arg = parts.count > 1 ? parts[1] : ""
@@ -270,6 +315,15 @@ final class AppModel {
         case "done": go(.hole(arg.isEmpty ? "1-1" : arg)); play?.autoSol = true
         case "soak": soak = true; go(.hole(arg.isEmpty ? "1-1" : arg))
         case "shop": go(.shop)
+        // pass and play, mid-round: `pass:12-7` (the third player is up), `board:12-7` (all in), `partycard:12`, `tiecard:12`
+        case "pass", "board": partyShot(arg.isEmpty ? "1-1" : arg, upTo: parts[0] == "pass" ? 2 : 4)
+        case "partycard", "tiecard":
+            let c = Int(arg) ?? 1, holes = catalog.holes(course: c)
+            var p = Party(n: max(2, progress.players), course: c)
+            for (i, h) in holes.enumerated() {
+                for k in 0..<p.n { p.scores[h.key, default: [:]][k] = max(1, h.par + (parts[0] == "tiecard" ? [0, 0, 1, 1][k] : [[0, 1, -1, 1][(i + k) % 4], [0, 0, 1, -1][(i + 1) % 4], [1, 0, 1, 0, -1][i % 5], [1, 1, 0, 1, 2][i % 5]][k])) }
+            }
+            party = p; go(.card(c))
         default: break
         }
     }

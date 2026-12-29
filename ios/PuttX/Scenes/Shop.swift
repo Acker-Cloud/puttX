@@ -33,7 +33,7 @@ struct ShopView: View {
     var body: some View {
         ZStack {
             // the shop stands out in the first world, under its striped awning
-            WorldScene(look: app.look(TitleWorld.today), horizon: 0.82).ignoresSafeArea()
+            RoomDye(room: Club.room(0))
             ZStack(alignment: .topLeading) {
                 Color.clear
                 awning.frame(width: st.s(400), height: st.s(100)).offset(x: st.s(436))
@@ -326,19 +326,9 @@ struct Shake: GeometryEffect {
     }
 }
 
-/// a mulligan token: a blue coin with the take-back arrow
+/// a mulligan token: the club's green chip, filling its frame
 struct Token: View {
-    var body: some View {
-        Canvas { ctx, s in
-            let k = s.width / 64
-            ctx.fill(Path(ellipseIn: CGRect(x: 6 * k, y: 9 * k, width: 52 * k, height: 52 * k)), with: .color(Toy.blueDown))
-            let face = Path(ellipseIn: CGRect(x: 6 * k, y: 4 * k, width: 52 * k, height: 52 * k))
-            ctx.fill(face, with: .color(Toy.blue)); ctx.stroke(face, with: .color(Toy.blueLine), lineWidth: 4 * k)
-            var c = ctx; c.translateBy(x: 16 * k, y: 14 * k); c.scaleBy(x: 0.5, y: 0.5)
-            ExtraIcon.mulligan.draw(c, k)
-        }
-        .aspectRatio(1, contentMode: .fit)
-    }
+    var body: some View { Canvas { ctx, s in Money(.token).draw(ctx, s.width / 32) }.aspectRatio(1, contentMode: .fit) }
 }
 /// a stack of tokens for a pack card: more tokens for a bigger pack, and its count
 struct PackArt: View {
