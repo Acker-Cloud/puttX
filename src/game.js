@@ -2077,6 +2077,83 @@ function renderFrame(dt) {
   renderer.render(scene, camera);
 }
 
+/* ---- 5a9. the hero picture ----
+   One course as a photograph: the lens low behind the ball, the flag, and what stands beyond it, with a
+   warm low sun and a real depth of field. Each step draws the hole once from another point of the lens and
+   adds it up, so the picture comes into focus as the steps go by. The menus' windows, home and the iOS
+   stills (scripts/export-stills.cjs) are all this one shot. */
+/* course: [hole, turned by eighths of a half turn off the line from tee to cup] */
+const HERO_AT = { 1: ['1-3', -1], 2: ['2-1', -1], 3: ['3-5', 0], 4: ['4-10', -1], 5: ['5-15', 2], 6: ['6-2', 1], 7: ['7-1', 1], 8: ['8-7', 2], 9: ['9-8', 1], 10: ['10-8', 0],
+  11: ['11-2', 0], 12: ['12-7', 0], 13: ['13-17', 0], 14: ['14-7', 1], 15: ['15-5', 1], 16: ['16-12', 1], 17: ['17-6', 1], 18: ['18-12', 0], 19: ['19-13', 2], 20: ['20-1', 1],
+  21: ['21-12', 0], 22: ['22-7', 0], 23: ['23-15', -1], 24: ['24-16', 0], 25: ['25-11', 1], 26: ['26-4', 1], 27: ['27-1', -1], 28: ['28-2', 1], 29: ['29-17', -2], 30: ['30-13', 1],
+  98: ['98-14', -1], 99: ['99-7', 0] };
+/* wide: half the picture's width at one metre. shadow: the sun's map, for a print */
+function heroStart(c, w, h, { n = 24, wide = 0.461, lens = 0.024, shadow = 0 } = {}) {
+  const [key, turn] = HERO_AT[c], hole = holeAt(key), look = lookOf(c), [cx, cz] = hole.cup, cy = groundH(hole, cx, cz);
+  play.hole = hole; buildHoleScene(hole);
+  const a = Math.atan2(cx - hole.tee[0], cz - hole.tee[1]) + turn * Math.PI / 8, fx = Math.sin(a), fz = Math.cos(a);
+  /* the ball lies short of the cup and right of it; a plain flag flies to the left */
+  const bx = cx - fx * 0.6 - fz * 0.3, bz = cz - fz * 0.6 + fx * 0.3, by = groundH(hole, bx, bz);
+  ballMesh.position.set(bx, by + BALL_R, bz); ballMesh.rotation.set(0.5, a + 0.6, 0.25);
+  ballShadow.position.set(bx, by + 0.002, bz); ballShadow.scale.setScalar(1); ballShadow.material.opacity = 1;
+  flagGroup.rotation.y = a + 0.2;
+  if (!(progress.equipped || {}).flag) { const plain = flagTexture(look.flag, ''); flagGroup.traverse(o => { if (o.isMesh && o.geometry.type === 'PlaneGeometry' && o.material.map) { o.material.map.dispose(); o.material.map = plain; } }); }
+  /* late sun over the left shoulder, its shadow box round the green */
+  const el = look.night ? 0.6 : 0.42, sa = a + 2.4, dir = new THREE.Vector3(Math.sin(sa) * Math.cos(el), Math.sin(el), Math.cos(sa) * Math.cos(el));
+  sun.target.position.set(cx, cy, cz); sun.position.copy(sun.target.position).addScaledVector(dir, 12); sun.updateMatrixWorld(); sun.target.updateMatrixWorld();
+  Object.assign(sun.shadow.camera, { left: -3.2, right: 3.2, top: 3.2, bottom: -3.2, near: 0.5, far: 26 }); sun.shadow.camera.updateProjectionMatrix();
+  if (shadow && sun.shadow.mapSize.x !== shadow) { sun.shadow.mapSize.set(shadow, shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  if (!look.night) { sun.intensity = 4.6; sun.color.set(0xffd2a0); scene.environmentIntensity = 0.8; SKY.sunDir.value.copy(dir); SKY.disc.value = 0; SKY.sunCol.value.set(0xffd9a8); }
+  const NEAR = 0.03, pos = new THREE.Vector3(cx - fx * 3, cy + 0.3, cz - fz * 3), at = new THREE.Vector3(cx, cy + 0.27, cz), focus = (pos.distanceTo(ballMesh.position) + 3) / 2;
+  const cam = new THREE.PerspectiveCamera(30, w / h, NEAR, 160), turnM = new THREE.Matrix4().lookAt(pos, at, new THREE.Vector3(0, 1, 0)), right = new THREE.Vector3().setFromMatrixColumn(turnM, 0), up = new THREE.Vector3().setFromMatrixColumn(turnM, 1);
+  cam.quaternion.setFromRotationMatrix(turnM);
+  const one = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }), sum = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false });
+  const VS = 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }', plain = { vertexShader: VS, depthTest: false, depthWrite: false };
+  const add = new THREE.ShaderMaterial(Object.assign({ uniforms: { t: { value: one.texture }, k: { value: 1 / n } }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+    fragmentShader: 'uniform sampler2D t; uniform float k; varying vec2 vU; void main() { gl_FragColor = vec4( min( texture2D( t, vU ).rgb, vec3( 24.0 ) ) * k, 1.0 ); }' }, plain));
+  /* the light gathers, then blooms a little where it is brightest */
+  const out = new THREE.ShaderMaterial(Object.assign({ uniforms: { t: { value: sum.texture }, k: { value: 1 }, px: { value: new THREE.Vector2(1 / w, 1 / h).multiplyScalar(w / 1912) } },
+    fragmentShader: `uniform sampler2D t; uniform float k; uniform vec2 px; varying vec2 vU;
+      void main() {
+        vec3 c = texture2D( t, vU ).rgb * k, b = vec3( 0.0 ); float s = 0.0;
+        for ( int i = 0; i < 48; i ++ ) {
+          float f = float( i ) + 0.5, r = sqrt( f / 48.0 ) * 70.0, a = f * 2.39996, g = exp( - r * r / 2600.0 );
+          vec3 q = texture2D( t, vU + vec2( cos( a ), sin( a ) ) * r * px ).rgb * k;
+          b += q * smoothstep( 1.6, 3.2, dot( q, vec3( 0.3333 ) ) ) * g; s += g;
+        }
+        gl_FragColor = vec4( c + b / s * 0.3, 1.0 );
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` }, plain));
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), add), flat = new THREE.Scene(), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  quad.frustumCulled = false; flat.add(quad);
+  /* only the hole, the ball and the light: no putter, aim line or effects */
+  const clean = f => { const hid = scene.children.filter(o => o.visible && !o.isLight && ![skyDome, holeGroup, ballMesh, ballShadow].includes(o)), was = [ballMesh.visible, ballShadow.visible]; for (const o of hid) o.visible = false; ballMesh.visible = ballShadow.visible = true; f(); for (const o of hid) o.visible = true; [ballMesh.visible, ballShadow.visible] = was; };
+  let i = 0;
+  return {
+    get done() { return i >= n; },
+    /* one more look through the lens; false once the picture is whole */
+    step() {
+      if (i >= n) return false;
+      const r = Math.sqrt(i / n) * lens, t = i * 2.39996, ox = Math.cos(t) * r, oy = Math.sin(t) * r, hw = NEAR * wide, hh = hw * h / w;
+      const sx = -ox * NEAR / focus + ((i * 0.7548 + 0.5) % 1 - 0.5) * 2 * hw / w, sy = -oy * NEAR / focus + ((i * 0.5698 + 0.5) % 1 - 0.5) * 2 * hh / h;
+      cam.position.copy(pos).addScaledVector(right, ox).addScaledVector(up, oy);
+      cam.projectionMatrix.makePerspective(sx - hw, sx + hw, sy + hh, sy - hh, NEAR, 160); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.updateMatrixWorld(true);
+      skyDome.position.copy(cam.position);
+      const auto = renderer.autoClear, clear = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
+      clean(() => { renderer.setRenderTarget(one); renderer.render(scene, cam); });
+      renderer.setRenderTarget(sum);
+      if (!i) { renderer.setClearColor(0, 0); renderer.clear(); renderer.setClearColor(clear, ca); }
+      renderer.autoClear = false; quad.material = add; renderer.render(flat, eye);
+      renderer.setRenderTarget(null); renderer.autoClear = auto;
+      return ++i < n;
+    },
+    /* what there is so far, on the canvas */
+    draw() { const ex = renderer.toneMappingExposure; out.uniforms.k.value = n / Math.max(1, i); quad.material = out; renderer.toneMappingExposure = 1.2; renderer.render(flat, eye); renderer.toneMappingExposure = ex; },
+    end() { one.dispose(); sum.dispose(); add.dispose(); out.dispose(); quad.geometry.dispose(); }
+  };
+}
+
 /* ---- 5b. course looks ---- */
 /* Each courses/cNN.look.js sets WORLD_LOOK[n] here (scripts/build.cjs inlines them). */
 /* @@COURSES_LOOK@@ */
@@ -3420,27 +3497,18 @@ const hexA = (hex, a = 1) => { const v = parseInt(hex.slice(1), 16); return `rgb
    Taken with the game's own renderer, one at a time and only while a menu is up, kept in memory and in
    IndexedDB for this build. Until one exists its window shows the room and the world's emblem. */
 const STILL_W = 720, STILL_H = 420, STILL_SCENES = ['worlds', 'world', 'map'];
-/* course: [hole, yaw off the aim, distance and height as shares of half the hole] */
-const SHOT_AT = { 1: ['1-18', 0.5, 0.5, 0.34], 12: ['12-8', 0.62, 0.5, 0.3], 3: ['3-18', 0.55, 0.42, 0.3], 4: ['4-18', 0.6, 0.6, 0.33], 5: ['5-18', 0.62, 0.6, 0.36],
-  6: ['6-18', 0.55, 0.62, 0.42], 7: ['7-18', 0.75, 0.5, 0.28], 8: ['8-18', 0.5, 0.52, 0.32], 9: ['9-18', 0.6, 0.62, 0.4], 10: ['10-18', 0.6, 0.62, 0.42], 28: ['28-5', 0.6, 0.55, 0.34] };
-const windowOf = w => w === 2 ? 12 : w;   /* the course whose photograph stands for its world */
+const windowOf = w => w;   /* the course whose photograph stands for its world */
 const stills = new Map();
 let stillWant = [], stillTimer = 0, stillTouch = -1e9, stillDb = null;
 const courseStill = c => stills.get(c) || null;
 function shootStill(c) {
-  const [key, yaw, far, up] = SHOT_AT[c] || [c + '-' + WORLDS[c].holes.length, 0.6, 0.55, 0.34], h = holeAt(key), B = holeBounds(h), e = B.ext;
-  const d = Math.max(2.6, e * far), a = teeAim(h) * Math.PI / 180 + yaw, was = { hole: play.hole, neon: progress.neon };
-  play.hole = h; progress.neon = false;   /* the windows are always daylight */
-  buildHoleScene(h);
-  const hid = scene.children.filter(o => o.visible && !o.isLight && o !== skyDome && o !== holeGroup);
-  for (const o of hid) o.visible = false;
-  const cam = new THREE.PerspectiveCamera(camera.fov, STILL_W / STILL_H, 0.05, 160);
-  cam.position.set(B.cx - Math.sin(a) * d, 0.9 + e * up, B.cz - Math.cos(a) * d); cam.lookAt(B.cx, 0, B.cz);
-  skyDome.position.copy(cam.position);
-  const shot = document.createElement('canvas'), pic = document.createElement('canvas'), w = Math.min(1200, STILL_W / renderer.getPixelRatio());
-  studioDraw(shot, scene, cam, w, w * STILL_H / STILL_W);
-  pic.width = STILL_W; pic.height = STILL_H; pic.getContext('2d').drawImage(shot, 0, 0, STILL_W, STILL_H);
-  for (const o of hid) o.visible = true;
+  const was = { hole: play.hole, neon: progress.neon }, pic = document.createElement('canvas'), pr = renderer.getPixelRatio();
+  progress.neon = false;   /* the windows are always daylight */
+  const H = heroStart(c, STILL_W, STILL_H, { n: 20, wide: 0.39 });
+  while (H.step());
+  renderer.setPixelRatio(1); renderer.setSize(STILL_W, STILL_H, false); H.draw();
+  pic.width = STILL_W; pic.height = STILL_H; pic.getContext('2d').drawImage(view, 0, 0);
+  H.end(); renderer.setPixelRatio(pr); renderer.setSize(1200, 700, false);
   play.hole = was.hole; progress.neon = was.neon;
   return pic;
 }
