@@ -339,7 +339,8 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; bo
 .card.sel { --sh: inset 0 0 0 4px var(--world); }
 .pack { --ic: 40px; } .pack .art { position: absolute; left: 0; right: 0; top: 0; bottom: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 56px; } .stack { --ic: 88px; display: flex; } .stack .tok + .tok { margin-left: -56px; } .stack .tok { filter: drop-shadow(-4px 3px 4px rgba(0, 0, 0, .45)); } .plus { font-size: 100px; } .pack .tag { height: 104px; }
 .gold .card { background: #16181C; } .card .kind { position: absolute; left: 12px; top: 12px; } .card .kind .ic { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .8)); }
-.card.shut .thumb { opacity: .34; filter: saturate(.3); } .card .shutter { position: absolute; left: 50%; top: 45px; width: 64px; height: 64px; margin-left: -32px; display: grid; place-items: center; border-radius: var(--r-plate); background: var(--glass-solid); }
+.card .thumb { transition: opacity .2s; } .card.shut .thumb { opacity: .34; filter: saturate(.3); } .card .shutter { position: absolute; left: 50%; top: 45px; width: 64px; height: 64px; margin-left: -32px; display: grid; place-items: center; border-radius: var(--r-plate); background: var(--glass-solid); }
+.card .thumb.wait { opacity: 0; }
 .card .done { position: absolute; z-index: 1; left: 0; bottom: 0; height: 6px; background: var(--earned); }
 #shopPager { left: 456px; } #shopPager.one { display: none; } #shopPager > button { flex: none; width: 104px; } #shopPrev::before { display: none; }
 #shopDots { gap: 4px; } #shopDots i { flex: none; width: 40px; height: 8px; border-radius: 2px; background: rgba(255, 255, 255, .22); transform: skewX(-9deg); } #shopDots .on { background: var(--accent); }

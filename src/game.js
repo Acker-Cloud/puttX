@@ -1013,7 +1013,7 @@ const lookOf = w => {
     sand: '#5b2a8f', ice: '#1fd4ff', mud: '#3b1d55', fast: '#d13bff', water: '#2a4dff', push: '#ffb02e', tube: '#b6ff2e', flag: '#ff3df2' });
 };
 /* what the player has equipped; the pro shop fills these in (see applyGear) */
-const GEAR = { ball: { base: '#fffdf7', band: '#ffd66e', mark: '#ef7d6d' }, putter: { head: '#c9ced6', metal: 0.85, shaft: '#d9dde3', grip: '#4a3826', shape: 'blade' } };
+const GEAR = { putter: { style: 'heelblade', head: '#c9ced6', shaft: 'steel', grip: '#26282d' } };
 let ballShadow = null, renderer = null, hemi = null, scene, camera, sun, holeGroup = null, ballMesh, flagGroup, moverMeshes = [], flowTex = [];
 const camNow = { pos: null, look: null };
 const play = { key: null, hole: null, round: null, ball: null, phase: 'idle', time: 0, from: null, t0: 0, aim: 0, swing: null, aimDrag: null,
@@ -1038,8 +1038,7 @@ function initRenderer() {
   sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.01;
   scene.add(sun, sun.target);
   initSky();
-  ballMesh = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 24), (() => { const d = texOf(dimpleNormalCanvas(), false); d.wrapT = THREE.ClampToEdgeWrapping; d.userData.keep = true;
-    return new THREE.MeshPhysicalMaterial({ map: ballTexture(GEAR.ball), normalMap: d, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.45, clearcoat: 1, clearcoatRoughness: 0.07, clearcoatNormalMap: d, clearcoatNormalScale: new THREE.Vector2(0.6, 0.6) }); })());
+  ballMesh = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 24), new THREE.MeshPhysicalMaterial({ roughness: 0.45, clearcoat: 1, clearcoatRoughness: 0.07, normalScale: new THREE.Vector2(0.9, 0.9), clearcoatNormalScale: new THREE.Vector2(0.6, 0.6) }));
   ballMesh.castShadow = true;
   scene.add(ballMesh);
   /* a soft contact shadow under the ball: the sun's shadow map is too coarse to ground a 5 cm ball */
@@ -1275,16 +1274,6 @@ function fitSun(h) {
   const half = Math.max(x1 - x0, y1 - y0) / 2, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
   Object.assign(cam, { left: mx - half, right: mx + half, bottom: my - half, top: my + half, near: Math.max(0.1, -z1 - 0.5), far: -z0 + 0.5 });
   cam.updateProjectionMatrix();
-}
-/* a toy ball with a band and a star, so the roll reads; colours come from the equipped ball */
-function ballTexture(b) {
-  return canvasTex(256, 128, x => {
-    x.fillStyle = b.base; x.fillRect(0, 0, 256, 128);
-    x.fillStyle = b.band; x.fillRect(0, 54, 256, 20);
-    x.fillStyle = b.mark; x.beginPath();
-    for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 9 : 20; x.lineTo(64 + Math.cos(a) * r, 30 + Math.sin(a) * r); }
-    x.fill();
-  });
 }
 /* dimples: 336 of them spread evenly on a Fibonacci sphere (no pinching at the poles), baked to a
    normal map in the sphere's own UVs; the clear urethane topcoat follows them too */
@@ -2201,7 +2190,7 @@ const FEEL_BASE = { sweet: 0.18, tempoDead: 0.22, tempoK: 0.18, pathK: 0.5, toeL
 const FEEL = Object.assign({}, FEEL_BASE);
 const AIM_DEG_PX = 0.12, NUDGE_DEG = 0.25;
 const PUTTER_SCALE = 0.83;   /* the club shrank with the ball; it is built full size and scaled */
-const PUTTER_BACK_M = 0.36, PUTTER_GAP = 0.006, HEAD_W = 0.17, HEAD_D = 0.052, HEAD_H = 0.042, AIM_LEN = 1.8, AIM_POWER = 0.5;
+const PUTTER_BACK_M = 0.36, PUTTER_GAP = 0.006, HEAD_W = 0.17, HEAD_D = 0.062, AIM_LEN = 1.8, AIM_POWER = 0.5;
 let loopPaused = false, lastNow = 0, simAcc = 0, aimGroup = null, aimLine = null, aimRing = null, putter = null;
 
 /* pure: a pad gesture's samples [{t, x, y}] (first = the touch) -> the stroke, or null (no contact) */
@@ -2308,20 +2297,7 @@ function hideAim() { if (aimGroup) aimGroup.visible = false; }
 
 /* ---- the putter ---- */
 function buildPutter(gear) {
-  const g = new THREE.Group(), metal = { roughness: 0.3, metalness: gear.metal };
-  const headGeo = gear.shape === 'mallet' ? new THREE.CylinderGeometry(HEAD_D * 0.9, HEAD_D * 0.9, HEAD_W, 24, 1, false, 0, Math.PI) : new THREE.BoxGeometry(HEAD_W, HEAD_H, HEAD_D);
-  const head = new THREE.Mesh(headGeo, mat(gear.head, metal));
-  if (gear.shape === 'mallet') { head.rotation.z = Math.PI / 2; head.rotation.y = Math.PI / 2; }
-  head.position.set(0, HEAD_H / 2, -HEAD_D / 2); head.castShadow = true; head.name = 'head';
-  const line = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.002, HEAD_D * 0.7), mat('#ffffff', { roughness: 0.5 })); line.position.set(0, HEAD_H + 0.001, -HEAD_D / 2);
-  /* the shaft rises from the heel toward the player's hands, who stands to the side of the line (local +x) */
-  const shaft = new THREE.Group(); shaft.position.set(HEAD_W * 0.36, HEAD_H, -HEAD_D * 0.5); shaft.rotation.x = 0.12; shaft.rotation.z = -0.2;
-  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.62, 10), mat(gear.shaft, metal)); rod.position.y = 0.31;
-  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.012, 0.2, 12), mat(gear.grip, { roughness: 0.9 })); grip.position.y = 0.56;
-  rod.castShadow = grip.castShadow = true;
-  shaft.add(rod, grip);
-  g.add(head, line, shaft);
-  g.visible = false;
+  const g = shine(buildClub(gear)); g.visible = false;
   /* a left-hander stands on the other side of the line: mirror the whole club */
   g.scale.set((progress.hand === 'L' ? -1 : 1) * PUTTER_SCALE, PUTTER_SCALE, PUTTER_SCALE);
   return g;
@@ -3486,7 +3462,7 @@ function tickNight(dt, t) {
     ballHalo.scale.setScalar(BALL_R * 12); ballMesh.add(ballHalo);
   }
   ballHalo.visible = on;
-  ballMesh.material.emissive.set(on ? 0x9a9ab0 : 0x000000);
+  if (!ballMesh.material.emissiveMap) ballMesh.material.emissive.set(on ? 0x9a9ab0 : 0x000000);   /* a skin that glows brings its own light */
   neonBeat(on && currentScene === 'hole');
   if (!on || reducedMotion()) return;
   /* everything breathes on the beat */
