@@ -1,11 +1,10 @@
 /* course 12, desert canyon deep: the world 2 canyon, more intricate. Mesas stacked in tiers, mine-shaft
-   tubes, switchback ramps, sliding gates over the drops, dust devils, flash floods and tumbleweeds.
+   tubes, switchback ramps, a geyser, a great kiva, dust devils, flash floods and tumbleweeds.
    Each hole's `sol` is printed by `PUTTX_ONLY=12 node scripts/solve.cjs --hole 12-K`. */
 const C12_CACTUS = (x, z, r = 0.09) => ({ x, z, r, top: 0.34, look: 'cactus' });
 const C12_ROCK = (x, z, r = 0.14) => ({ x, z, r, top: 0.2, look: 'rock' });
 const C12_WEED = (ax, az, bx, bz, period, phase = 0, r = 0.17) => ({ kind: 'slide', ax, az, bx, bz, r, period, phase, look: 'weed' });
 const C12_PEG = (x, z) => ({ x, z, r: 0.08, top: 0.3, look: 'cactus' });
-const C12_GATE = (ax, az, bx, bz, len, ang, period, phase = 0) => ({ kind: 'gate', ax, az, bx, bz, len, ang, period, phase });
 registerWorld(12, { holes: [
   /* 1. two ramps up the mesa: the wide one on the right, the narrow one on the left */
   { par: 2, sol: [[23,1,0]], tee: [0, 0.5], cup: [-0.3, 5.6], shape: rect(-1, 0, 1, 6.5),
@@ -25,16 +24,17 @@ registerWorld(12, { holes: [
       { a: [-0.86, 4.0], b: [-0.95, 5.1], dir: 0, keep: 0.4, add: 0.3 }],
     zones: [{ surf: 'sand', poly: rect(0.6, 5.9, 1.3, 7.0) }],
     posts: [C12_CACTUS(0.9, 7.7), C12_ROCK(0.35, 6.1, 0.13)] },
-  /* 3. the mine shaft or the ramp: a tube up through the mesa face, or the long way round on the left */
-  { par: 3, sol: [[0,0.8,0],[26,0.64,0]], tee: [0, 0.5], cup: [1.6, 6.8], aim0: 10,
-    shape: rect(-1, 0, 2.6, 7.5),
-    inner: [[[0.8, 1.3], [0.8, 3.8]]],
-    ramps: [{ x0: 0.8, z0: 1.8, x1: 2.6, z1: 3.8, axis: 'z', h0: 0, h1: 0.4 }],
-    tiers: [{ poly: rect(-1.1, 3.8, 2.7, 7.6), h: 0.4 }],
-    tubes: [{ a: [-0.1, 3.2], b: [0.3, 4.6], dir: 0, keep: 0.6, add: 0.4 }],
-    zones: [{ surf: 'sand', poly: rect(-1, 5.6, 0.2, 6.2) }],
-    movers: [C12_WEED(2.2, 5.4, 0.9, 5.4, 2.6)],
-    posts: [C12_CACTUS(1.0, 6.5), C12_CACTUS(2.2, 6.3), C12_ROCK(0.45, 2.4)] },
+  /* 3. the geyser: putt up the cone into the crater and the vent spouts the ball out on the mesa. Too soft and the cone
+     sheds it. The ramp on the right is the plain way up, but it comes out behind the wall, in the sand */
+  { par: 3, sol: [[344,1,0],[0,0.2,0]], tee: [0, 0.5], cup: [0.3, 7.75], aim0: 0, shape: rect(-1.7, 0, 1.7, 8.4),
+    inner: [[[-0.9, 4.1], [-0.9, 5.34]], [[-0.9, 6.75], [-0.9, 5.4], [1.7, 5.4]]],
+    tiers: [{ poly: rect(-1.8, 5.4, 1.8, 8.5), h: 0.3 }],
+    ramps: [{ x0: -1.8, z0: 4.2, x1: -0.9, z1: 5.4, axis: 'z', h0: 0, h1: 0.3 }],
+    bumps: [{ x: 0.2, z: 3.3, r: 0.8, h: 0.42 }, { x: 0.3, z: 7.75, r: 0.45, h: -0.05 }],
+    drains: [{ x: 0.2, z: 3.3, r: 0.3, depth: 0.08, flat: 0.14 }],
+    tubes: [{ a: [0.2, 3.3], b: [1.2, 5.9], dir: 0, keep: 0, add: 1 }],
+    zones: [{ surf: 'sand', poly: rect(0.7, 4.3, 1.7, 5.4) }, { surf: 'sand', poly: rect(-1.7, 7.85, -0.7, 8.4) }],
+    posts: [C12_CACTUS(-0.45, 7.05), C12_CACTUS(0.6, 7.05), C12_ROCK(-1.2, 2.6, 0.12)] },
   /* 4. long green: the dry wash, a twelve metre green that bends left round a long low ridge. The whole wash
      leans left and climbs gently; a swale guards the front of the cup shelf */
   { par: 3, sol: [[2,0.87,0]], tee: [0, 0.5], cup: [2.6, 10.4], aim0: 10,
@@ -156,28 +156,27 @@ registerWorld(12, { holes: [
     zones: [{ surf: 'sand', poly: rect(0.5, 6.6, 1.0, 7.2) }],
     movers: [C12_WEED(-0.15, 2.8, 0.15, 2.8, 1.8, 0, 0.12), C12_WEED(1.0, 4.4, 1.0, 5.4, 2.2, 0.8, 0.12)],
     posts: [C12_CACTUS(2.2, 4.2), C12_CACTUS(1.75, 5.2)] },
-  /* 17. the twin floods: over the plank or the kicker, onto the island, then the shaft or the second kicker over
-     the far river to the green behind the wall */
-  { par: 4, crazy: true, sol: [[0,0.95,0]], tee: [0, 0.5], cup: [-0.8, 9.0], shape: rect(-1.6, 0, 1.6, 10),
-    inner: [[[-1.6, 8.1], [-0.2, 8.1]]],
-    ramps: [{ x0: -0.4, z0: 1.8, x1: 0.4, z1: 2.7, axis: 'z', h0: 0, h1: 0.22 }, { x0: -0.3, z0: 5.2, x1: 0.3, z1: 6.1, axis: 'z', h0: 0, h1: 0.22 }],
-    tubes: [{ a: [0.9, 5.6], b: [0.9, 7.4], dir: 0, keep: 0.5, add: 0.3 }],
-    zones: [{ surf: 'fast', poly: rect(-0.4, 1.8, 0.4, 2.7) }, { surf: 'fast', poly: rect(-0.3, 5.2, 0.3, 6.1) },
-      { surf: 'water', poly: rect(-1.1, 2.8, 1.6, 3.6) }, { surf: 'water', poly: rect(-1.6, 6.2, 1.6, 6.9) }, { surf: 'fast', poly: rect(-1.6, 2.7, -1.1, 3.7) }],
-    bumps: [{ x: 0.3, z: 8.8, r: 0.4, h: 0.15 }],
-    movers: [C12_WEED(-1.2, 4.4, 1.2, 4.4, 2.6)],
-    posts: [C12_CACTUS(1.1, 1.4), C12_CACTUS(-1.0, 5.0), C12_CACTUS(-1.3, 9.6)] },
-  /* 18. the grand descent: high deck, gate at the ramp foot, the mid mesa with two tumbleweeds, the shaft or the
-     gated drop to the dunes, then up to the summit green */
-  { par: 5, crazy: true, sol: [[4,0.76,0]], tee: [0, 0.5], cup: [-0.6, 11.3],
-    shape: [[-0.8, 0], [0.8, 0], [0.8, 3.5], [2, 3.5], [2, 12], [-2, 12], [-2, 3.5], [-0.8, 3.5]],
-    inner: [[[-2, 6.3], [0.1, 6.3]], [[0.9, 6.3], [2, 6.3]]],
-    ramps: [{ x0: -0.9, z0: 2.5, x1: 0.9, z1: 3.5, axis: 'z', h0: 0.44, h1: 0.27 }, { x0: -2.1, z0: 9.2, x1: 0.2, z1: 10, axis: 'z', h0: 0.05, h1: 0.3 }],
-    tiers: [{ poly: rect(-0.9, -0.1, 0.9, 2.5), h: 0.44 }, { poly: rect(-2.1, 3.5, 2.1, 6.3), h: 0.27 }, { poly: rect(-2.1, 6.3, 2.1, 9.2), h: 0.05 },
-      { poly: rect(-2.1, 10, 2.1, 12.1), h: 0.3 }],
-    bumps: [{ x: 0.9, z: 7.6, r: 0.45, h: 0.2 }, { x: -1.0, z: 8.0, r: 0.4, h: 0.16 }],
-    tubes: [{ a: [-1.5, 5.6], b: [-1.5, 7.0], dir: 15, keep: 0.5, add: 0.35 }],
-    zones: [{ surf: 'sand', poly: rect(0.8, 10, 2, 10.6) }, { surf: 'sand', poly: rect(-2, 11.5, -1.2, 12) }],
-    movers: [C12_WEED(-1.0, 4.3, 1.4, 4.3, 2.8), C12_WEED(1.4, 5.5, -0.6, 5.5, 2.4, 1.2, 0.15), C12_GATE(0.35, 6.3, 1.25, 6.3, 0.3, 90, 2.8)],
-    posts: [C12_CACTUS(0.2, 11.0), C12_CACTUS(1.3, 11.5), C12_ROCK(-0.5, 9.0, 0.13)] },
+  /* 17. the rope bridges: three planks over the gorge. The thinnest one runs straight at the ramp up the mesa; the middling
+     one on the left ends in a blind yard, the broad one on the right goes round by the side ramp. The cup is behind the spur */
+  { par: 3, sol: [[0,0.92,0],[22,0.88,0]], crazy: true, tee: [0, 0.5], cup: [1.5, 8.75], aim0: 0,
+    floors: [rect(-1.5, 0, 1.2, 2.2), rect(-0.11, 2.15, 0.11, 4.05), rect(0.65, 2.15, 1.05, 4.05), rect(-1.4, 2.15, -0.75, 4.05), rect(-2.4, 4, 2.4, 9.4)],
+    walls: [[[1.2, 2.2], [1.2, 0], [-1.5, 0], [-1.5, 2.2]], [[-2.4, 4], [-2.4, 9.4], [2.4, 9.4], [2.4, 4]],
+      [[-0.55, 4.1], [-0.55, 5.9]], [[0.55, 4.1], [0.55, 6.4], [2.4, 6.4]], [[-1.7, 7.1], [-0.3, 7.1]], [[0.3, 7.1], [2.4, 7.1]], [[0.75, 8.1], [2.4, 8.1]]],
+    ramps: [{ x0: -0.3, z0: 5.9, x1: 0.3, z1: 7.1, axis: 'z', h0: 0, h1: 0.3 }, { x0: -2.5, z0: 5.9, x1: -1.7, z1: 7.1, axis: 'z', h0: 0, h1: 0.3 }],
+    tiers: [{ poly: rect(-2.5, 7.1, 2.5, 9.5), h: 0.3 }],
+    zones: [{ surf: 'sand', poly: rect(1.3, 5.6, 2.4, 6.4) }],
+    posts: [C12_CACTUS(0.35, 8.9), C12_CACTUS(-1.2, 8.7)] },
+  /* 18. the great kiva (4 parts). Through the sliding stone door, off the high deck and into the plaza, where the kiva spins
+     the ball down to a shaft under the wall: it comes out just short of the ford. Miss it and it is the long stair on the
+     right. Then over the flash flood by the ford to the cup */
+  { par: 4, sol: [[0,0.72,0],[214,0.84,0]], crazy: true, tee: [0.36, 0.5], cup: [-1, 10.45], aim0: 0,
+    shape: [[-0.8, 0], [0.8, 0], [0.8, 2.6], [2, 2.6], [2, 11.4], [-2, 11.4], [-2, 2.6], [-0.8, 2.6]],
+    inner: [[[-0.8, 2.6], [0.12, 2.6]], [[0.6, 2.6], [0.8, 2.6]], [[-1.2, 6.4], [2, 6.4]]],
+    tiers: [{ poly: rect(-0.9, -0.1, 0.9, 2.6), h: 0.45 }, { poly: rect(-2.1, 2.6, 2.1, 6.4), h: 0.3 }],
+    ramps: [{ x0: -2.1, z0: 6.4, x1: -1.2, z1: 7.6, axis: 'z', h0: 0.3, h1: 0 }],
+    drains: [{ x: -0.45, z: 4.6, r: 1.1, depth: 0.25, flat: 0.14 }],
+    tubes: [{ a: [-0.45, 4.6], b: [1.2, 7.4], dir: 270, keep: 0, add: 1.15 }],
+    movers: [{ kind: 'gate', ax: -0.3, az: 2.4, bx: 0.36, bz: 2.4, len: 0.27, ang: 90, period: 2.6, phase: 0 }],
+    zones: [{ surf: 'water', poly: rect(-0.78, 8.2, 2, 8.9) }, { surf: 'water', poly: rect(-2, 8.2, -1.44, 8.9) }, { surf: 'fast', poly: rect(-1.44, 8.1, -0.78, 9) }, { surf: 'sand', poly: rect(-2, 10.8, -1.5, 11.4) }],
+    posts: [C12_CACTUS(1.3, 3.8), C12_CACTUS(0.3, 10.7), C12_ROCK(-1.15, 9.55, 0.14)] },
 ] });

@@ -17,6 +17,9 @@ function c21Chute(z0, L, A, w) {
   return { pts, left: edge(1), right: edge(-1) };
 }
 const c21Run = c21Chute(1.5, 6.6, 0.7, 0.42);
+/* one checkpoint of hole 10: a girder across the lane at z with a doorway, and the boom that slides along in front of it */
+const c21Door = z => [[[-0.8, z], [0.13, z]], [[0.61, z], [0.8, z]]];
+const c21Boom = (z, phase) => ({ kind: 'gate', ax: -0.44, az: z - 0.2, bx: 0.37, bz: z - 0.2, len: 0.2, ang: 90, period: 4, phase, look: 'boom' });
 registerWorld(21, { holes: [
   /* 1: the chicane. Two angled girders turn the ball through the S: one firm putt off both boards runs up the cup
      lane, a soft one dies in the bend, and a hump guards the cup with a dirt pocket behind it */
@@ -90,16 +93,14 @@ registerWorld(21, { holes: [
     bumps: [...c21Run.pts.slice(1).map(([x, z], i) => ({ x, z, r: 0.3, h: -0.01 * Math.min(5, 33 - i) })), { x: 0.4, z: 9.3, r: 0.45, h: 0.1 }],
     zones: [{ surf: 'sand', poly: [[1.7, 1.5], ...c21Run.left, [1.7, 8.1]] }, { surf: 'sand', poly: [[-1.7, 1.5], ...c21Run.right, [-1.7, 8.1]] },
             { surf: 'sand', poly: rect(-1.7, 9.9, -0.9, 10.6) }] },
-  /* 10: scaffold switchback (3 parts). Left ramp, the pipe or the top crossing, the middle ramp the wrong way, the top deck */
-  { par: 4, sol: [[12,0.84,0],[0,0.76,0]], tee: [-1.06, 0.5], cup: [1.06, 6.1], aim0: 0, shape: rect(-1.6, 0, 1.6, 7),
-    inner: [[[-0.53, 0], [-0.53, 5.6]], [[0.53, 1.4], [0.53, 7]]],
-    tiers: [{ poly: rect(-1.6, 4, -0.53, 7), h: 0.2 }, { poly: rect(-0.53, 5, 0.53, 7), h: 0.2 },
-            { poly: rect(-0.53, 0, 0.53, 3), h: 0.4 }, { poly: rect(0.53, 0, 1.6, 7), h: 0.4 }],
-    ramps: [{ x0: -1.6, z0: 2, x1: -0.53, z1: 4, axis: 'z', h0: 0, h1: 0.2 },
-            { x0: -0.53, z0: 3, x1: 0.53, z1: 5, axis: 'z', h0: 0.4, h1: 0.2 }],
-    tubes: [{ a: [-1.06, 6.5], b: [1.06, 2.2], dir: 90 }],
-    zones: [{ push: [0, -0.6], poly: rect(-0.53, 3, 0.53, 5) }, { surf: 'sand', poly: rect(1.1, 3, 1.6, 4.2) }],
-    bumps: [{ x: 0.95, z: 4.9, r: 0.3, h: 0.08 }] },
+  /* 10: the green wave (4 parts). Three boom gates open one after another: a firm straight putt on the beat runs all three,
+     dropping a step at each. The site track on the left is always open but doglegs twice. Then round the last girder to the cup */
+  { par: 3, sol: [[2,0.72,0],[26,1,0]], tee: [0.37, 0.5], cup: [-0.45, 8.1], aim0: 0, shape: rect(-0.8, 0, 2, 9.4),
+    tiers: [{ poly: rect(-0.9, -0.1, 2.1, 2.7), h: 0.24 }, { poly: rect(-0.9, 2.7, 2.1, 4.5), h: 0.16 }, { poly: rect(-0.9, 4.5, 2.1, 6.3), h: 0.08 }],
+    inner: [[[-0.8, 7.6], [1.15, 7.6]], [[0.8, 1.5], [0.8, 6.6]], [[2, 3], [1.4, 3]], [[0.8, 5], [1.4, 5]], ...c21Door(2.6), ...c21Door(4.4), ...c21Door(6.2)],
+    movers: [c21Boom(2.6, 5.59), c21Boom(4.4, 4.76), c21Boom(6.2, 3.87)],
+    zones: [{ surf: 'sand', poly: rect(1.4, 5.6, 2, 6.6) }],
+    bumps: [{ x: 0.5, z: 8.6, r: 0.4, h: 0.1 }] },
   /* 11: pipe chain (4 parts). Three lanes joined by gaps or pipes, then the jib guarding the cup */
   { par: 4, crazy: true, sol: [[28,0.86,0],[164,1,0],[215,0.95,0],[24,0.92,0]], tee: [-1.6, 0.5], cup: [1.6, 7.8], aim0: 0, shape: rect(-2.4, 0, 2.4, 9),
     inner: [[[-0.8, 0], [-0.8, 8.2]], [[0.8, 0.8], [0.8, 9]]],
@@ -121,17 +122,15 @@ registerWorld(21, { holes: [
     tiers: [{ poly: rect(-1.6, 0, 1.6, 7.5), h: 0, sz: 0.012 }, { poly: rect(-1.6, 8.7, 4.6, 12.6), h: 0.2, sx: -0.012 }],
     ramps: [{ x0: -1.6, z0: 7.5, x1: 1.6, z1: 8.7, axis: 'z', h0: 0.09, h1: 0.2 }],
     bumps: [{ x: 0.9, z: 3.5, r: 1.5, h: 0.14 }, { x: -0.4, z: 11, r: 1.2, h: 0.12 }, { x: 2.2, z: 10.2, r: 0.9, h: -0.06 }] },
-  /* 14: deck relay (4 parts). Ramp to the deck, the side boom, the guarded chute or the pipe, then the belt pocket */
-  { par: 4, sol: [[0,0.92,0],[278,0.84,0],[32,0.93,0]], tee: [0.8, 0.5], cup: [0.9, 9.6], aim0: 0, shape: rect(-1.6, 0, 1.6, 10.4),
-    tiers: [{ poly: rect(-1.6, 3.2, 1.6, 6.2), h: 0.35 }],
-    ramps: [{ x0: 0.4, z0: 2, x1: 1.2, z1: 3.2, axis: 'z', h0: 0, h1: 0.35 }],
-    inner: [[[1.6, 3.2], [1.2, 3.2]], [[0.4, 3.2], [-1.6, 3.2]], [[0, 3.2], [0, 4.5]], [[0, 5.1], [0, 6.2]],
-            [[1.6, 6.2], [1.2, 6.2]], [[0.6, 6.2], [-1.6, 6.2]], [[1.6, 8.6], [-0.4, 8.6]]],
-    movers: [{ kind: 'gate', ax: 0, az: 4.2, bx: 0, bz: 4.8, len: 0.3, ang: 0, period: 2.8, look: 'boom' },
-             { kind: 'gate', ax: 0.3, az: 6.2, bx: 0.9, bz: 6.2, len: 0.3, ang: 90, period: 2.4, phase: 0.6, look: 'boom' }],
-    tubes: [{ a: [-0.8, 5.6], b: [-1, 9.1], dir: 90 }],
-    zones: [{ push: [-1.2, 0], poly: rect(-1.6, 7, 1.6, 7.8) }, { surf: 'sand', poly: rect(-1.6, 9.9, -0.2, 10.4) }],
-    bumps: [{ x: -0.5, z: 1.4, r: 0.35, h: 0.1 }] },
+  /* 14: the tower road (4 parts). The road climbs round the outside of the tower, a leg at a time, and the angled boards
+     turn a firm putt round the corners. Go all the way round to walk in at the top, or take the steep slot half way */
+  { par: 4, sol: [[350,0.92,0],[192,0.88,0]], tee: [-1.6, 0.5], cup: [-0.8, 3.7], aim0: 0, shape: [[-2, 0], [-1.2, 0], [-1.2, 1.6], [2, 1.6], [2, 5.6], [-2, 5.6]],
+    inner: [[[-1.2, 1.6], [-1.2, 2.4]], [[-2, 5.1], [-1.5, 5.6]], [[1.5, 5.6], [2, 5.1]], [[2, 2.1], [1.5, 1.6]], [[-1.2, 2.4], [-1.2, 4.8], [0.5, 4.8]], [[0.87, 4.8], [1.2, 4.8], [1.2, 2.4], [0, 2.4]]],
+    tiers: [{ poly: rect(-2, 4.8, -1.2, 5.7), h: 0.08 }, { poly: rect(1.2, 4.8, 2.1, 5.7), h: 0.16 }, { poly: rect(1.2, 1.5, 2.1, 2.4), h: 0.24 }, { poly: rect(-1.2, 2.4, 1.2, 4.8), h: 0.32 }, { poly: rect(-1.2, 1.5, 0, 2.4), h: 0.32 }],
+    ramps: [{ x0: -2.1, z0: 2.4, x1: -1.2, z1: 4.8, axis: 'z', h0: 0, h1: 0.08 }, { x0: -1.2, z0: 4.8, x1: 1.2, z1: 5.7, axis: 'x', h0: 0.08, h1: 0.16 },
+      { x0: 1.2, z0: 2.4, x1: 2.1, z1: 4.8, axis: 'z', h0: 0.24, h1: 0.16 }, { x0: 0, z0: 1.5, x1: 1.2, z1: 2.4, axis: 'x', h0: 0.32, h1: 0.24 },
+      { x0: 0.5, z0: 3.9, x1: 0.87, z1: 4.8, axis: 'z', h0: 0.32, h1: 0.14 }],
+    zones: [{ surf: 'fast', poly: rect(-2, 4.8, -1.2, 5.6) }, { surf: 'fast', poly: rect(1.2, 4.8, 2, 5.6) }, { surf: 'fast', poly: rect(1.2, 1.6, 2, 2.4) }] },
   /* 15: pipe ladder (3 parts). Two ramps up two decks, or a pipe from each level straight to the top, then the jib */
   { par: 4, sol: [[210,0.92,0],[0,0.24,0]], tee: [0, 0.5], cup: [0.9, 8.4], shape: c21Box(-1.6, 0, 1.6, 9, [3, 6]),
     tiers: [{ poly: rect(-1.6, 3, 1.6, 6), h: 0.22 }, { poly: rect(-1.6, 6, 1.6, 9), h: 0.44 }],

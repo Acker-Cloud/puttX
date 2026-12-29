@@ -8,6 +8,8 @@ const V26_MUD = poly => ({ surf: 'mud', poly });
 const V26_COL = (x, z, r = 0.12) => ({ x, z, r, top: 0.3, look: 'basalt' });
 const V26_ROCK = (ax, az, bx, bz, period, phase = 0, r = 0.18) => ({ kind: 'slide', ax, az, bx, bz, r, period, phase, look: 'boulder' });
 const V26_GATE = (ax, az, bx, bz, len, ang, period, phase = 0) => ({ kind: 'gate', ax, az, bx, bz, len, ang, period, phase, look: 'basalt' });
+/* points on a circle, from angle a0 to a1 in degrees (0 is +z, 90 is +x) */
+const V26_ARC = (cx, cz, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + dsin(a) * r, cz + dcos(a) * r]; });
 registerWorld(26, { holes: [
   /* 1: off the rim deck through the gap, past the cone, into the crater (3 stages) */
   { par: 3, sol: [[324.25,1,0]], tee: [0.5, 0.6], cup: [0.4, 6.8], aim0: 345, shape: rect(-1.2, 0, 1.2, 7.8),
@@ -44,14 +46,10 @@ registerWorld(26, { holes: [
     drains: [{ x: 2.3, z: 5.8, r: 1.5, depth: 0.3, flat: 0.11 }, { x: 2.3, z: 2, r: 1.4, depth: 0.3, flat: 0.11 }, { x: 5.4, z: 4.2, r: 1.5, depth: 0.32 }],
     tubes: [{ a: [2.3, 5.8], b: [1.4, 0.5], dir: 0, keep: 0, add: 1.45 }, { a: [2.3, 2], b: [6.4, 0.6], dir: 0, keep: 0, add: 1.6 }],
     zones: [{ surf: 'fast', poly: rect(-0.4, 1.6, 0.4, 3.2) }] },
-  /* 6: switchback up the crater wall: three legs, two ramps, ash on the middle leg (3 stages) */
-  { par: 4, sol: [[30,0.92,0.5],[294,0.92,0]], tee: [0, 0.5], cup: [1.1, 7.3], shape: rect(-1.8, 0, 1.8, 8.2),
-    inner: [[[-1.8, 2.7], [1, 2.7]], [[-1, 5.4], [1.8, 5.4]]],
-    tiers: [{ poly: rect(-1.9, 2.7, 1.9, 5.4), h: 0.18 }, { poly: rect(-1.9, 5.4, 1.9, 8.3), h: 0.36 }],
-    ramps: [{ x0: 1, z0: 2.2, x1: 1.8, z1: 3.2, axis: 'z', h0: 0, h1: 0.18 }, { x0: -1.8, z0: 4.9, x1: -1, z1: 5.9, axis: 'z', h0: 0.18, h1: 0.36 }],
-    movers: [V26_ROCK(0.2, 3.1, 0.2, 5, 2.6)],
-    posts: [V26_COL(0.2, 6.6), V26_COL(-0.4, 7.3)],
-    zones: [{ surf: 'sand', poly: rect(-0.6, 2.75, -0.2, 5.35) }, V26_LAVA(rect(-1.8, 0, -1.2, 1.2)), V26_LAVA(rect(0.3, 7.85, 1.8, 8.2))] },
+  /* 6: the rim road: ride the big wall all the way round the crater, or dare the bare basalt beam straight across the lava to the flag (crazy) */
+  { par: 3, crazy: true, sol: [[4,0.36,0],[76,0.16,0]], tee: [0.35, 0.5], cup: [1.4, 3.4], aim0: 0,
+    shape: [[-2.1, 0], [1.2, 0], ...V26_ARC(0, 4.6, 2.1, 145, -90, 24)],
+    zones: [V26_LAVA(rect(-1.3, 1.0, 0.2, 2.6)), V26_LAVA(rect(0.5, 1.0, 1.6, 2.6)), V26_LAVA(rect(-1.3, 2.6, -0.1, 4.6)), V26_LAVA(V26_ARC(0, 4.6, 1.25, 0, 360, 30))] },
   /* 7: the rim walk: a bare basalt mesa over the lava, no rails; bank off the one board round the corner and stop it on the pad */
   { par: 2, sol: [[356,0.72,0]], tee: [0.2, 0.5], cup: [2.4, 3.3], aim0: 355, shape: rect(-1.6, -0.6, 4, 5.6),
     tiers: [{ poly: rect(-0.6, -0.65, 0.6, 4.6), h: 0.3 }, { poly: rect(0.6, 2.8, 3, 4.6), h: 0.3 }],
@@ -68,13 +66,13 @@ registerWorld(26, { holes: [
   { par: 3, sol: [[26,0.97,0]], tee: [0, 0.5], cup: [-1.2, 12.8], shape: rect(-2.5, 0, 2.5, 13.8),
     tiers: [{ poly: rect(-2.6, -0.1, 2.6, 13.9), h: 0.2, sx: 0.02, sz: 0.004 }],
     bumps: [{ x: 1.4, z: 4.5, r: 2.5, h: 0.18 }, { x: -1.5, z: 8, r: 2, h: -0.12 }, { x: 1, z: 11, r: 1.5, h: 0.1 }] },
-  /* 10: the gated drop: a basalt gate slides across the gap off the deck, then the boulder lane (3 stages) */
-  { par: 4, sol: [[315,0.92,0],[10,0.48,0]], tee: [0, 0.5], cup: [-0.7, 8.2], shape: rect(-1.4, 0, 1.4, 9.2),
-    tiers: [{ poly: rect(-1.5, -0.1, 1.5, 3.8), h: 0.36 }],
-    inner: [[[-1.4, 3.8], [-0.4, 3.8]], [[0.4, 3.8], [1.4, 3.8]]],
-    movers: [V26_GATE(-0.84, 3.4, 0.84, 3.4, 0.3, 90, 3.2), V26_ROCK(-0.9, 6, 0.9, 6, 2.6, 0.5)],
-    bumps: [{ x: 0.6, z: 4.8, r: 0.45, h: 0.2 }, ...V26_CRATER(-0.7, 8.2, 0.85)],
-    zones: [V26_LAVA(rect(0.3, 7, 1.4, 7.5)), V26_MUD(rect(-1.4, 4.4, -0.7, 5)), V26_LAVA(rect(-1.4, 8.9, 0.2, 9.2))] },
+  /* 10: the leap: off the kicker over the lava into the sunken pit, where the steep back bank gives an overhit ball back; or walk it round the ash causeway (3 stages) */
+  { par: 2, sol: [[10,1,0]], tee: [0, 0.5], cup: [1.75, 5.7], aim0: 0,
+    shape: [[-1.3, 0], [2.2, 0], [2.2, 4.3], [2.2, 6.0], [2.2, 7.4], [-1.3, 7.4], [-1.3, 6.0], [-1.3, 4.3]],
+    inner: [[[1.4, 1.2], [1.4, 4.3]]],
+    ramps: [{ x0: -0.6, z0: 2.4, x1: 0.6, z1: 3.3, axis: 'z', h0: 0, h1: 0.27 }, { x0: -1.3, z0: 6.0, x1: 2.2, z1: 7.4, axis: 'z', h0: -0.08, h1: 0.34 }],
+    tiers: [{ poly: rect(-1.4, 4.3, 2.3, 7.5), h: -0.08 }],
+    zones: [V26_LAVA(rect(-1.3, 3.3, 1.4, 4.3)), V26_LAVA(rect(-1.3, 2.4, -0.6, 3.3)), V26_MUD(rect(1.45, 2.4, 2.2, 3.0))], posts: [V26_COL(1.35, 5.4)] },
   /* 11: two crater mouths on the shelf: one tube drops beside the cup, the other back to the tee (3 stages) */
   { par: 4, sol: [[331.25,1,0]], tee: [0, 0.5], cup: [0.8, 8.4], aim0: 0, shape: rect(-1.5, 0, 1.5, 9.2),
     ramps: [{ x0: -1.5, z0: 1.6, x1: 1.5, z1: 2.6, axis: 'z', h0: 0, h1: 0.24 }],

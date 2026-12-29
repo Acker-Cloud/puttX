@@ -61,6 +61,22 @@ function j3Boulder(m) {
   moss.scale.set(1, 0.4, 1); moss.position.y = m.r * 0.82; g.add(moss);
   return g;
 }
+/* the river turtle: a round, ridged shell the size of the sim's disc (the group sits m.r above the ground),
+   with the head held up on its neck above ball height */
+function j3Turtle(m) {
+  const g = new THREE.Group(), r = m.r, shell = mat('#8a6236', { roughness: 0.7 }), plate = mat('#c79a4b', { roughness: 0.7 }), skin = mat('#74c465', { roughness: 0.8 });
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.94, r * 0.7, 24), shell); rim.position.y = -r * 0.65; rim.castShadow = true;
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(r * 0.98, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), shell); dome.scale.y = 0.72; dome.position.y = -r * 0.32; dome.castShadow = true;
+  g.add(rim, dome);
+  for (let i = 0; i < 7; i++) {
+    const a = i * Math.PI / 3, d = i < 6 ? r * 0.58 : 0, p = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.2, r * 0.25, 0.02, 6), plate);
+    p.position.set(Math.sin(a) * d, i < 6 ? r * 0.27 : r * 0.4, Math.cos(a) * d); if (i < 6) p.rotation.set(Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.5); g.add(p);
+  }
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.17, r * 0.2, r * 1.0, 10), skin); neck.position.set(0, r * 0.5, r * 0.72);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(r * 0.32, 14, 10), skin); head.scale.z = 1.3; head.position.set(0, r * 1.05, r * 0.86); head.castShadow = true; g.add(neck, head);
+  for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(r * 0.08, 8, 6), mat('#2a2118')); e.position.set(s * r * 0.22, r * 1.18, r * 1.08); g.add(e); }
+  return g;
+}
 /* a stepped temple far beyond the far end of the hole, and a few drifting fireflies */
 function j3Temple() {
   const g = new THREE.Group(), stone = mat('#9aa089', { roughness: 0.95 }), moss = mat('#5f9a4e', { roughness: 1 });
@@ -98,15 +114,33 @@ function j3Tidy(group, h, make) {
     if (fits(o)) group.add(o); else disposeGroup(o);
   }
 }
+/* the grid-built zone meshes step along a slanted edge, so every pool that is not a plain rectangle gets a stone
+   kerb: a thin flat strip along each edge, with a round cobble at each corner */
+function j3Kerbs(group, h) {
+  const stone = mat('#9aa089', { roughness: 0.95, side: THREE.DoubleSide }), W = 0.035, pos = [], idx = [];
+  const y = (x, z) => groundH(h, x, z) + 0.008, tri = (...p) => { const b = pos.length / 3; for (const [x, z] of p) pos.push(x, y(x, z), z); for (let i = 1; i + 1 < p.length; i++) idx.push(b, b + i, b + i + 1); };
+  for (const zn of h.zones) {
+    if (zn.surf !== 'water' || zn.poly.length <= 4) continue;
+    zn.poly.forEach((p, i) => {
+      const q = zn.poly[(i + 1) % zn.poly.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / L * W, nz = (q[0] - p[0]) / L * W;
+      tri([p[0] + nx, p[1] + nz], [q[0] + nx, q[1] + nz], [q[0] - nx, q[1] - nz], [p[0] - nx, p[1] - nz]);
+      tri(...Array.from({ length: 10 }, (_, k) => [p[0] + Math.sin(k * Math.PI / 5) * W, p[1] + Math.cos(k * Math.PI / 5) * W]));
+    });
+  }
+  if (!pos.length) return;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  for (let i = 0, n = g.attributes.normal; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
+  const m = new THREE.Mesh(g, stone); m.receiveShadow = true; group.add(m);
+}
 WORLD_LOOK[3] = {
   felt: '#2f6e3a', wall: '#9aa089', ground: '#4a5e2e', sky: ['#8fcfc2', '#f4f0cc'], fog: true, flag: '#ffd66e', icon: J3_LEAF_SVG,
-  mud: '#5b4630', water: '#2f86c8', skirt: '#6f6f5c', tube: '#ffd66e', sand: '#8a6236',
+  mud: '#5b4630', water: '#2f86c8', push: '#2f8f88', skirt: '#6f6f5c', tube: '#ffd66e', sand: '#8a6236',
   jingle: [392, 523, 659, 587, 784],
   prop: r => { const k = r(), o = k < 0.4 ? j3Palm(r) : k < 0.8 ? j3Fern(r) : j3Ruin(r); o.userData.prop = true; return o; },
   post: p => p.look === 'idol' ? j3Idol(p) : defaultPost(p, lookOf(3)),
-  mover: m => m.look === 'boulder' ? j3Boulder(m) : defaultMover(m, lookOf(3)),
+  mover: m => m.look === 'boulder' ? j3Boulder(m) : m.look === 'turtle' ? j3Turtle(m) : defaultMover(m, lookOf(3)),
   decor(group, h) {
-    j3Tidy(group, h, lookOf(3).prop);
+    j3Tidy(group, h, lookOf(3).prop); j3Kerbs(group, h);
     const B = holeBounds(h), t = j3Temple();
     t.position.set(B.cx, -0.05, B.z1 + 7); t.rotation.y = Math.PI; group.add(t);
     const n = 40, pos = new Float32Array(n * 3), r = rng32(33);

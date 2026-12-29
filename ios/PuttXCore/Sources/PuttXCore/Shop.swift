@@ -16,6 +16,13 @@ public struct ShopBall: Sendable, Codable, Identifiable {
     public let base: String, band: String, mark: String, pat: String
     public let rough: Double?, metal: Double?, glow: Double?, pulse: Int?
 }
+/// the gold market: looks paid for in gold balls (the hidden lost balls); `feat` must be done as well
+public struct ShopGold: Sendable, Codable, Identifiable {
+    /// kind ace (holes with a best of 1), goals (holes with all three goals), course or world (one of them swept)
+    public struct Feat: Sendable, Codable { public let kind: String, n: Int? }
+    public let id: String, kind: String, style: String, price: Int
+    public let feat: Feat?
+}
 public struct ShopPack: Sendable, Codable, Identifiable { public let id: String, n: Int, price: Int }
 
 public final class Shop: Sendable {
@@ -26,11 +33,12 @@ public final class Shop: Sendable {
     public let putters: [ShopPutter]
     public let balls: [ShopBall]
     public let packs: [ShopPack]
+    public let gold: [ShopGold]
 
-    private struct File: Codable { let coin: Coin; let premium: Int; let starter: [String: String]; let putters: [ShopPutter]; let balls: [ShopBall]; let packs: [ShopPack] }
+    private struct File: Codable { let coin: Coin; let premium: Int; let starter: [String: String]; let putters: [ShopPutter]; let balls: [ShopBall]; let packs: [ShopPack]; let gold: [ShopGold] }
     public init(json: Data) throws {
         let f = try JSONDecoder().decode(File.self, from: json)
-        coin = f.coin; premium = f.premium; starter = f.starter; putters = f.putters; balls = f.balls; packs = f.packs
+        coin = f.coin; premium = f.premium; starter = f.starter; putters = f.putters; balls = f.balls; packs = f.packs; gold = f.gold
     }
     public static let shared: Shop = {
         let u = Bundle.module.url(forResource: "shop", withExtension: "json")!
@@ -39,6 +47,7 @@ public final class Shop: Sendable {
 
     public func putter(_ id: String) -> ShopPutter? { putters.first { $0.id == id } }
     public func ball(_ id: String) -> ShopBall? { balls.first { $0.id == id } }
+    public func gold(_ id: String) -> ShopGold? { gold.first { $0.id == id } }
     public func price(_ id: String) -> Int? { putter(id)?.price ?? ball(id)?.price }
 
     /// coins for one finished hole: 5, 10 a stroke under par, 25 for an ace, 10 the first time
@@ -67,8 +76,16 @@ extension PlayerProgress {
         var seen = Set<String>(), list: [String] = []
         for id in [sp, sb] + owned where shop.price(id) != nil && seen.insert(id).inserted { list.append(id) }
         owned = list
-        if !(equipped["putter"].map { owned.contains($0) && shop.putter($0) != nil } ?? false) { equipped["putter"] = sp }
-        if !(equipped["ball"].map { owned.contains($0) && shop.ball($0) != nil } ?? false) { equipped["ball"] = sb }
+        // gold receipts: 1 to the list price, anything odd was bought at the list price. An id this version
+        // does not know is a newer build's purchase: kept, and still spent, so no older build erases or refunds it
+        gold = gold.reduce(into: [:]) { out, r in
+            if let g = shop.gold(r.key) { out[r.key] = r.value >= 1 ? Swift.min(r.value, g.price) : g.price }
+            else if PlayerProgress.isGoldId(r.key) && r.value >= 1 { out[r.key] = Swift.min(r.value, PlayerProgress.goldMax) }
+        }
+        for (slot, id) in equipped where !["putter", "ball"].contains(slot) && !(gold[id] != nil && shop.gold(id)?.kind == slot) { equipped[slot] = nil }
+        func worn(_ slot: String) -> Bool { equipped[slot].map { gold[$0] != nil && shop.gold($0)?.kind == slot } ?? false }
+        if !worn("putter") && !(equipped["putter"].map { owned.contains($0) && shop.putter($0) != nil } ?? false) { equipped["putter"] = sp }
+        if !worn("ball") && !(equipped["ball"].map { owned.contains($0) && shop.ball($0) != nil } ?? false) { equipped["ball"] = sb }
         coins = Swift.max(0, Swift.min(PlayerProgress.coinMax, coins))
     }
     /// a finished hole's coins (onHoleFinished): the first-clear bonus once per hole
@@ -88,6 +105,7 @@ extension PlayerProgress {
         return true
     }
     public mutating func equip(_ id: String, shop: Shop) {
+        if gold[id] != nil, let g = shop.gold(id) { equipped[g.kind] = id; return }
         guard owned.contains(id) else { return }
         if shop.putter(id) != nil { equipped["putter"] = id } else if shop.ball(id) != nil { equipped["ball"] = id }
     }
@@ -95,6 +113,46 @@ extension PlayerProgress {
     public mutating func buyPack(_ id: String, shop: Shop) -> Bool {
         guard let p = shop.packs.first(where: { $0.id == id }), coins >= p.price else { return false }
         coins -= p.price; coinsSpent += p.price; mulligans = Swift.min(9999, mulligans + p.n)
+        return true
+    }
+
+    /// the putter or ball this app can draw: the worn one, or the starter while a gold one is worn
+    public func coinGear(_ slot: String, shop: Shop) -> String {
+        if let id = equipped[slot], slot == "putter" ? shop.putter(id) != nil : shop.ball(id) != nil { return id }
+        return shop.starter[slot] ?? (slot == "putter" ? "p1" : "b1")
+    }
+
+    // MARK: the gold market (src/shop.js): `lost` is what was found and never goes down, `gold` holds a
+    // receipt for each item bought, and what is left to spend is the difference
+    public func goldFound(_ c: Catalog) -> Int { lost.filter { $0.value == 1 && c.hole($0.key) != nil }.count }
+    public func goldSpent(_ shop: Shop) -> Int {
+        gold.reduce(0) { $0 + (shop.gold($1.key) != nil || PlayerProgress.isGoldId($1.key) ? Swift.max(0, Swift.min(PlayerProgress.goldMax, $1.value)) : 0) }
+    }
+    /// a gold item's id, known to this build or not: g and a number
+    static func isGoldId(_ id: String) -> Bool { id.utf8.count > 1 && id.utf8.first == 103 && id.utf8.dropFirst().allSatisfy { (48...57).contains($0) } }
+    static let goldMax = 9999
+    /// two devices that both spent the same gold balls can owe more than was found: 0 left, never less
+    public func goldLeft(_ shop: Shop, catalog c: Catalog) -> Int { Swift.max(0, goldFound(c) - goldSpent(shop)) }
+    /// how far along a feat is; for a course or a world, the best one's count and which it is
+    public func goldFeat(_ feat: ShopGold.Feat, catalog c: Catalog) -> (n: Int, of: Int, course: Int?) {
+        let want = feat.n ?? 0
+        if feat.kind == "ace" { return (Swift.min(want, holes.filter { $0.value.best == 1 && c.hole($0.key) != nil }.count), want, nil) }
+        if feat.kind == "goals" { return (Swift.min(want, obj.filter { $0.value == 7 && c.hole($0.key) != nil }.count), want, nil) }
+        var best: (n: Int, of: Int, course: Int?)?
+        for w in c.playableWorlds {
+            for cs in feat.kind == "world" ? [c.courses(ofWorld: w)] : c.courses(ofWorld: w).map({ [$0] }) {
+                let hs = cs.flatMap(c.holes(course:)), n = hs.filter { lost[$0.key] == 1 || (obj[$0.key] ?? 0) & 4 != 0 }.count
+                if best == nil || Double(n) / Double(hs.count) > Double(best!.n) / Double(best!.of) { best = (n, hs.count, cs[0]) }
+            }
+        }
+        return best ?? (0, 1, nil)
+    }
+    public func goldMet(_ g: ShopGold, catalog c: Catalog) -> Bool { g.feat.map { let f = goldFeat($0, catalog: c); return f.n >= f.of } ?? true }
+    /// buy (and wear) a gold item; short of gold balls or of its feat nothing changes
+    public mutating func buyGold(_ id: String, shop: Shop, catalog c: Catalog) -> Bool {
+        guard let g = shop.gold(id), gold[id] == nil, goldLeft(shop, catalog: c) >= g.price, goldMet(g, catalog: c) else { return false }
+        gold[id] = g.price
+        equip(id, shop: shop)
         return true
     }
 }

@@ -18,6 +18,14 @@
     bob.position.y = p.r * 3.3; bob.name = 'bob';
     g.add(body, eye, pupil, ant, bob); g.name = 'alien'; return g;
   };
+  /* a banded planet with a ring, standing in its own gravity well; the ring rides above the ball */
+  const planetPost = p => {
+    const g = new THREE.Group(), base = new THREE.Mesh(new THREE.CylinderGeometry(p.r, p.r, 0.2, 40), mat('#6a5f9e', { roughness: 0.8 })); base.position.y = 0.1; base.castShadow = true;
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(p.r, 32, 20), mat('#f2a65a', { roughness: 0.7 })); ball.position.y = 0.2 + p.r * 0.55; ball.castShadow = true;
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(p.r * 0.985, p.r * 0.1, 8, 40), mat('#d9785f', { roughness: 0.7 })); belt.rotation.x = Math.PI / 2; belt.position.y = ball.position.y;
+    const band = new THREE.Mesh(new THREE.TorusGeometry(p.r * 1.45, p.r * 0.09, 6, 48), mat('#ffd66e', { roughness: 0.5 })); band.rotation.set(Math.PI / 2 - 0.35, 0.15, 0); band.position.y = ball.position.y + 0.05; band.scale.z = 0.4;
+    g.add(base, ball, belt, band); return g;
+  };
   const asteroid = m => {
     const g = new THREE.Group(), r = rng32(Math.round(m.ax * 100 + m.az * 10) + 3);
     const geo = new THREE.IcosahedronGeometry(m.r, 1), a = geo.attributes.position;
@@ -72,7 +80,7 @@
     skirt: '#3b3366', push: '#4f8fb8', tube: '#6fc0df',
     jingle: [392, 587, 784, 587, 1175],
     prop,
-    post: p => p.look === 'alien' ? alien(p) : defaultPost(p, lookOf(8)),
+    post: p => p.look === 'alien' ? alien(p) : p.look === 'planet' ? planetPost(p) : defaultPost(p, lookOf(8)),
     mover: m => m.look === 'asteroid' ? asteroid(m) : m.look === 'airlock' ? airlock(m) : m.look === 'satellite' ? satellite(m) : defaultMover(m, lookOf(8)),
     decor(group, h) {
       const n = 900, pos = new Float32Array(n * 3), r = rng32(8), B = holeBounds(h);

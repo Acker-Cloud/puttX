@@ -53,14 +53,17 @@
       ramps: [{ x0: -0.5, z0: 1.2, x1: 0.5, z1: 3, axis: 'z', h0: 0.4, h1: 0.2 }, { x0: 1, z0: 1.6, x1: 2, z1: 3.4, axis: 'z', h0: 0, h1: 0.2 }],
       bumps: [{ x: 2.8, z: 0.4, r: 0.5, h: -0.12 }],
       posts: [ALIEN(1.5, 0.1), ALIEN(0.75, 3.9)] },
-    /* 5. airlocks guard the jump: time two doors, launch to the crater deck, drop to the green */
-    { par: 4, sol: [[140,0.84,0],[0,0.6,0]], tee: [0, 0.5], cup: [-0.6, 9.2],
-      floors: [rect(-0.6, 0, 0.6, 4.6), rect(-1.6, 5.6, 1, 8.2), rect(-1.6, 8.2, 0.4, 10)],
-      walls: [...box(-0.6, 0, 0.6, 4.6, 'n'), [[-1.6, 8.2], [-1.6, 5.6]], [[1, 5.6], [1, 8.2], [0.4, 8.2], [0.4, 10], [-1.6, 10], [-1.6, 8.2]]],
-      tiers: [DECK(-1.6, 5.6, 1, 8.2, 0.25, 0)],
-      ramps: [{ x0: -0.6, z0: 3.8, x1: 0.6, z1: 4.6, axis: 'z', h0: 0, h1: 0.4 }],
-      bumps: [{ x: -0.3, z: 6.9, r: 0.5, h: -0.18 }, { x: -0.6, z: 9.2, r: 0.5, h: -0.1 }],
-      movers: [LOCK(0, 1.7, 1.25, 1.7, 0.62, 90, 2.6), LOCK(0, 3.0, -1.25, 3.0, 0.62, 90, 3.2, 1.5)] },
+    /* 5. the reactor pit: the walkway winds down four sides round the open core. Tip the ball straight in from
+       the top, or ride the walkway down for a softer way in; then between the rods into the core, which
+       drops it on the control deck */
+    { par: 3, sol: [[228,0.6875,0],[0,0.3125,0]], tee: [-1.6, 0.4], cup: [4.8, 3.1], aim0: 0,
+      floors: [[[-2, 0], [2, 0], [2, 3.5], [1.5, 4], [-1.5, 4], [-2, 3.5]], rect(2.9, 0.4, 5.4, 3.7)],
+      walls: [ring([[-2, 0], [-1.2, 0], [0, 0], [2, 0], [2, 3.5], [1.5, 4], [-1.5, 4], [-2, 3.5]]), ring(rect(2.9, 0.4, 5.4, 3.7))],
+      tiers: [{ poly: rect(-2.12, -0.12, -1.2, 4.12), h: 0.44 }, { poly: rect(1.2, 3.1, 2.12, 4.12), h: 0.3 }, { poly: rect(1.2, -0.12, 2.12, 0.9), h: 0.15 }],
+      ramps: [{ x0: -1.2, z0: 3.2, x1: 1.2, z1: 4.12, axis: 'x', h0: 0.44, h1: 0.3 }, { x0: 1.2, z0: 0.9, x1: 2.12, z1: 3.1, axis: 'z', h0: 0.15, h1: 0.3 }, { x0: 0, z0: -0.12, x1: 1.2, z1: 0.8, axis: 'x', h0: 0, h1: 0.15 }],
+      bumps: [{ x: 4.8, z: 3.1, r: 0.4, h: -0.05 }],
+      posts: [ALIEN(0.42, 2.42), ALIEN(-0.42, 1.58), ALIEN(-0.42, 2.42), ALIEN(0.42, 1.58), ALIEN(4.2, 2.3)],
+      tubes: [{ a: [0, 2], b: [3.4, 0.85], dir: 45, keep: 0.3, add: 0.6 }] },
     /* 6. the event horizon: up the chute, round the banked turn into the gravity well, teleport
        into the first black hole, spiral down to its core, teleport again into the second black
        hole and spiral round and round into the cup */
@@ -132,19 +135,20 @@
       inner: [[[-1.5, 4.8], [-1, 4.8]], [[-0.3, 4.8], [1.5, 4.8]]],
       zones: [{ push: [1.1, 0], poly: rect(-1.5, 2.4, 1.5, 4.4) }, { push: [1.1, 0], poly: rect(-1.5, 5.2, 1.5, 7.2) }],
       bumps: [{ x: -0.7, z: 8.2, r: 0.45, h: -0.06 }] },
-    /* 14. reactor descent: high deck, crater deck, tube or drop to the rock garden, then jump to the green */
-    { par: 4, sol: [[26,0.92,0.5],[356,0.8,0.5]], tee: [0, 0.5], cup: [4.8, 8.4],
-      floors: [rect(-0.6, 0, 0.6, 2.4), rect(-1.6, 2.8, 1.6, 5.6), rect(-0.2, 6.4, 3, 8.6), rect(3.6, 6.4, 5.6, 9.4)],
-      walls: [...box(-0.6, 0, 0.6, 2.4, 'n'), [[0.2, 5.6], [-1.6, 5.6], [-1.6, 2.8], [1.6, 2.8], [1.6, 5.6]], [[3, 7.4], [3, 6.4], [-0.2, 6.4], [-0.2, 8.6], [3, 8.6]],
-        ...box(3.6, 6.4, 5.6, 9.4, 'w')],
-      tiers: [DECK(-0.6, 0, 0.6, 2.4, 0.7), DECK(-1.6, 2.8, 1.6, 5.6, 0.3), DECK(3.6, 6.4, 5.6, 9.4, 0.1)],
-      ramps: [{ x0: 2.2, z0: 7.4, x1: 3, z1: 8.6, axis: 'x', h0: 0, h1: 0.22 }],
-      bumps: [{ x: -0.6, z: 4.3, r: 0.5, h: -0.2 }, { x: 0.7, z: 3.9, r: 0.45, h: -0.2 }, { x: 4.4, z: 7.6, r: 0.45, h: -0.15 }],
-      posts: [ALIEN(5.1, 7.4)],
-      tubes: [{ a: [-1.15, 5.15], b: [1.6, 6.85], dir: 0, keep: 0.5, add: 0.2 }],
-      movers: [ROCK(0.25, 7.6, 1.85, 7.6, 2.6, 0, 0.15)] },
+    /* 14. reactor pinball: up the plunger lane, round the hood and down through the bumpers into the drain dish between
+       the flippers; it drops you on the launch deck for the jump to the cup. Too soft and it rolls back */
+    { par: 4, crazy: true, sol: [[0,0.8,0],[18,0.8,0]], tee: [1.6, 0.5], cup: [-4.6, 5.4], aim0: 0,
+      floors: [[[-2, 0], [2, 0], [2, 4.9], [1.6, 5.5], [1.0, 5.8], [-1.0, 5.8], [-1.6, 5.5], [-2, 4.9]], rect(-4.7, 0, -3.1, 3.2), rect(-5.2, 3.6, -2.8, 6.6)],
+      walls: [ring([[-2, 0], [2, 0], [2, 1.2], [2, 2.7], [2, 4.0], [2, 4.9], [1.6, 5.5], [1.0, 5.8], [-1.0, 5.8], [-1.6, 5.5], [-2, 4.9], [-2, 4.0], [-2, 2.7], [-2, 1.2]]),
+        [[1.2, 0], [1.2, 1.2], [1.2, 2.7], [1.2, 4.0]], [[-2, 2.5], [-0.9, 1.5]], [[1.2, 2.5], [0.1, 1.5]], ...box(-4.7, 0, -3.1, 3.2, 'n'), ...box(-5.2, 3.6, -2.8, 6.6, 's')],
+      tiers: [{ poly: rect(-2.12, 1.2, 2.12, 5.92), h: -0.276, sz: 0.23 }],
+      ramps: [{ x0: -4.7, z0: 2.4, x1: -3.1, z1: 3.2, axis: 'z', h0: 0, h1: 0.14 }],
+      bumps: [{ x: -4.6, z: 5.4, r: 0.4, h: -0.03 }],
+      drains: [{ x: -0.4, z: 0.6, r: 0.5, depth: 0.07, flat: 0.13 }],
+      posts: [ALIEN(-0.4, 4.3, 1.4), ALIEN(-1.15, 3.7, 1.4), ALIEN(0.35, 3.7, 1.4), ALIEN(-0.4, 3.0, 1.4), ALIEN(-3.9, 4.9)],
+      tubes: [{ a: [-0.4, 0.6], b: [-3.9, 0.5], dir: 0, keep: 0, add: 0.9 }] },
     /* 15. the tube ladder: slip the airlock to the first tube, dodge the satellite to the second, launch to the green */
-    { par: 4, crazy: true, sol: [[2,1,1],[0,0.52,0],[28,0.96,0]], tee: [0, 0.4], cup: [4.5, 5.6],
+    { par: 4, crazy: true, sol: [[340,0.84,0.5],[102,0.92,0]], tee: [0, 0.4], cup: [4.5, 5.6],
       floors: [rect(-0.4, 0, 0.4, 3), rect(1.4, 0, 3, 2.6), rect(3.6, 0, 5.4, 3.4), rect(3.2, 4.2, 5.8, 6.6)],
       walls: [ring(rect(-0.4, 0, 0.4, 3)), ring(rect(1.4, 0, 3, 2.6)), ...box(3.6, 0, 5.4, 3.4, 'n'), ...box(3.2, 4.2, 5.8, 6.6, 's')],
       tiers: [DECK(3.6, 0, 5.4, 3.4, 0.3), DECK(3.2, 4.2, 5.8, 6.6, 0.1, 0)],
@@ -152,7 +156,7 @@
       bumps: [{ x: 4.5, z: 5.6, r: 0.45, h: -0.12 }],
       posts: [ALIEN(3.9, 5.9), ALIEN(5.1, 5.3)],
       tubes: [{ a: [0, 2.6], b: [2.2, 0.45], dir: 0 }, { a: [2.2, 2.2], b: [4.5, 0.45], dir: 0, keep: 0.6 }],
-      movers: [LOCK(0, 1.8, 1.0, 1.8, 0.45, 90, 2.8), SAT(2.2, 1.35, 0.4, 1.4)] },
+      movers: [LOCK(0.17, 1.8, 0.84, 1.8, 0.4, 90, 2.8), SAT(2.2, 1.35, 0.4, 1.4)] },
     /* 16. airlock gauntlet: jump past the door at the lip, cross the asteroid bridge, then the tube or the long drop */
     { par: 4, sol: [[194,0.92,0.5],[24,0.76,0]], tee: [0, 0.5], cup: [2.6, 8.6],
       floors: [rect(-0.6, 0, 0.6, 3), rect(-1.4, 3.6, 1.4, 5.2), rect(-0.4, 5.2, 0.4, 7.6), rect(-1.2, 7.6, 3.4, 9.6)],

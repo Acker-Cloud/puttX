@@ -177,12 +177,30 @@ function shopData() {
   const src = fs.readFileSync(path.join(ROOT, 'src/shop.js'), 'utf8');
   const g = fs.readFileSync(path.join(ROOT, 'src/game.js'), 'utf8'), base = g.slice(g.indexOf('const FEEL_BASE'), g.indexOf(';', g.indexOf('const FEEL_BASE')) + 1);
   const body = src.slice(src.indexOf('const COIN ='), src.indexOf('/* ---- save repair'));
-  return new Function('clamp', base + body + '\nreturn { COIN, COIN_MAX, coinsFor, PUTTERS, BALLS, PACKS, MULL_START, MULL_MAX, PREMIUM, STARTER, feelOf, FEEL_BASE };')((v, a, b) => Math.min(b, Math.max(a, v)));
+  return new Function('clamp', 'holeAt', 'coursesOf', 'playable', 'WORLDS', base + body + '\nreturn { COIN, COIN_MAX, coinsFor, PUTTERS, BALLS, PACKS, MULL_START, MULL_MAX, PREMIUM, STARTER, feelOf, FEEL_BASE, GOLD, goldFound, goldSpent, goldLeft, goldFeat, goldMet };')((v, a, b) => Math.min(b, Math.max(a, v)), S.holeAt, S.coursesOf, S.playable, S.WORLDS);
 }
 const SHOP = shopData();
 const shopJson = JSON.stringify({ v: 1, coin: SHOP.COIN, coinMax: SHOP.COIN_MAX, premium: SHOP.PREMIUM, starter: SHOP.STARTER,
-  putters: SHOP.PUTTERS.map(({ kind, ...p }) => p), balls: SHOP.BALLS.map(({ kind, ...b }) => b), packs: SHOP.PACKS }, null, 1) + '\n';
-const shopGolden = () => JSON.stringify({ v: 1,
+  putters: SHOP.PUTTERS.map(({ kind, ...p }) => p), balls: SHOP.BALLS.map(({ kind, ...b }) => b), packs: SHOP.PACKS,
+  gold: SHOP.GOLD.map(({ id, kind, style, price, feat }) => ({ id, kind, style, price, feat })) }, null, 1) + '\n';
+/* the gold market's sums (found, spent, left, every feat) on a spread of saves, fixed by a seed */
+function goldCases() {
+  const keys = S.allCourses().flatMap(c => S.WORLDS[c].holes.map(h => h.key)), out = [];
+  let x = 7; const rnd = () => (x = x * 48271 % 2147483647) / 2147483647;
+  for (const [pl, po, pa, pg] of [[0, 0, 0, 0], [0.05, 0.02, 0.01, 0.1], [0.4, 0.3, 0.02, 0.3], [0.8, 0.5, 0.05, 0.5], [0.97, 0.9, 0.08, 0.8], [1, 1, 1, 1], [0.1, 0, 0, 1]]) {
+    const p = { lost: { '777-1': 1 }, obj: { '777-1': 7 }, holes: { '777-1': { best: 1, stars: 3 } }, gold: {} };
+    for (const k of keys) {
+      if (rnd() < pl) p.lost[k] = 1;
+      if (rnd() < po) p.obj[k] = 1 + Math.floor(rnd() * 7);
+      if (rnd() < 0.8) p.holes[k] = { best: rnd() < pa ? 1 : 3, stars: 2 };
+    }
+    for (const g of SHOP.GOLD) if (rnd() < pg) p.gold[g.id] = 1 + Math.floor(rnd() * g.price);
+    if (pg > 0.2) p.gold.g900 = 7;   /* a newer build's item */
+    out.push({ save: p, found: SHOP.goldFound(p), spent: SHOP.goldSpent(p), left: SHOP.goldLeft(p), feats: SHOP.GOLD.filter(g => g.feat).map(g => { const f = SHOP.goldFeat(p, g.feat); return [f.n, f.of]; }), met: SHOP.GOLD.map(g => SHOP.goldMet(p, g)) });
+  }
+  return out;
+}
+const shopGolden = () => JSON.stringify({ v: 1, gold: goldCases(), goldFeel: Object.fromEntries(SHOP.GOLD.filter(g => g.kind === 'putter').map(g => [g.id, SHOP.feelOf(g.id)])),
   coins: [1, 2, 3, 4, 5, 6, 9].flatMap(s => [2, 3, 4, 5].flatMap(par => [true, false].map(first => [s, par, first, SHOP.coinsFor(s, par, first)]))),
   feel: Object.fromEntries(SHOP.PUTTERS.map(p => [p.id, SHOP.feelOf(p.id)])) }) + '\n';
 const SHOP_OUT = path.join(ROOT, 'ios/PuttXCore/Sources/PuttXCore/Resources/shop.json');

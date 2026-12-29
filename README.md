@@ -18,8 +18,8 @@ Play at **https://zacker3310.github.io/puttX/**.
 - **Against the rail?** Real mini golf lets you move it out a putter head. PuttX does it for you.
 - **The Classic:** a real Putt-Putt style course next to the bonus nine: green carpet, aluminium rails,
   eighteen par 2s.
-- **Friends:** the three balls on a course map start pass and play for 2 to 4 players, with a crown for each
-  hole's best and a scorecard at the end.
+- **Friends:** pick 1 to 4 players in the options (the gear, or the three balls on a course map). With two or
+  more, a course tees off as pass and play: a crown for each hole's best, a scorecard and a rematch.
 - Coins from every hole buy putters (more forgiving) and balls (pure style) in the pro shop.
 
 ## For grown-ups

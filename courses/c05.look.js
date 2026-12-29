@@ -75,6 +75,26 @@ WORLD_LOOK[5] = (() => {
     const cap = shade(new THREE.Mesh(new THREE.ConeGeometry(r * 0.66, 0.2, 16), red)); cap.position.y = top + 0.34;
     g.add(deck, lamp, cap); return g;
   }
+  /* a ship's mast: a pole of true radius with an iron foot, a crow's nest and a pennant, all well above the ball */
+  function mast(p) {
+    const g = new THREE.Group(), top = p.top || 1.3;
+    const pole = shade(new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.6, p.r, top, 14), mat(WOOD_DARK, { roughness: 0.8 }))); pole.position.y = top / 2;
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 1.02, p.r * 1.02, 0.05, 14), mat(IRON, { roughness: 0.5 })); foot.position.y = 0.025;
+    const nest = shade(new THREE.Mesh(new THREE.CylinderGeometry(p.r * 1.9, p.r * 1.4, 0.13, 14), mat(WOOD, { roughness: 0.7 }))); nest.position.y = top * 0.78;
+    const pennant = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.3, 3), mat('#ef7d6d', { roughness: 0.8 })); pennant.rotation.z = -Math.PI / 2; pennant.scale.z = 0.12; pennant.position.set(0.17, top - 0.08, 0);
+    g.add(pole, foot, nest, pennant); return g;
+  }
+  /* the kraken's arms, rearing out of the sea round its arena: each one a tapering, curling string of round segments */
+  function krakenArm(lean) {
+    const g = new THREE.Group(), skin = mat('#8d4a6b', { roughness: 0.6 }), pale = mat('#e6b8a8', { roughness: 0.7 });
+    let x = 0, y = -0.12, a = 0.15;
+    for (let i = 0; i < 13; i++) {
+      const r = 0.15 * (1 - i / 15), s = shade(new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), skin)); s.position.set(x, y, 0); g.add(s);
+      if (i > 1 && i % 2) { const cup = new THREE.Mesh(new THREE.SphereGeometry(r * 0.42, 8, 6), pale); cup.position.set(x - Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.8, 0); g.add(cup); }
+      x += Math.sin(a) * r * 1.15 * lean; y += Math.cos(a) * r * 1.15; a += i < 5 ? 0.02 : 0.42;
+    }
+    return g;
+  }
   function cannonball(m) {
     const g = new THREE.Group();
     const s = shade(new THREE.Mesh(new THREE.SphereGeometry(m.r, 22, 14), mat('#3b3b46', { roughness: 0.35, metalness: 0.35 })));
@@ -177,11 +197,14 @@ WORLD_LOOK[5] = (() => {
     sand: '#a37440', water: '#2aa7b8', skirt: '#8a6538', mud: '#5b4630', ice: '#2f7ea6', fast: '#3f5f86', push: '#e9a23b',
     jingle: [392, 523, 659, 523, 784],
     prop: r => r() < 0.75 ? island(r) : floater(r),
-    post: (p, look) => p.look === 'barrel' ? barrel(p.r, p.top || 0.26, (p.e || 0) > 1 ? '#ef7d6d' : IRON) : p.look === 'anchor' ? anchor(p) : p.look === 'peg' ? bollard(p) : p.look === 'skull' ? skullRock(p) : p.look === 'tower' ? tower(p) : p.look === 'lighthouse' ? lighthouse(p) : defaultPost(p, look),
+    post: (p, look) => p.look === 'barrel' ? barrel(p.r, p.top || 0.26, (p.e || 0) > 1 ? '#ef7d6d' : IRON) : p.look === 'anchor' ? anchor(p) : p.look === 'peg' ? bollard(p) : p.look === 'skull' ? skullRock(p) : p.look === 'mast' ? mast(p) : p.look === 'tower' ? tower(p) : p.look === 'lighthouse' ? lighthouse(p) : defaultPost(p, look),
     mover: (m, look) => m.look === 'cannon' ? cannonball(m) : m.look === 'bridge' ? drawbridge(m) : m.look === 'wheel' ? shipWheel(m) : m.look === 'capstan' ? capstan(m) : defaultMover(m, look),
     decor(group, h) {
       const B = holeBounds(h), s = ship();
       s.position.set(B.x1 + 3.2, -0.05, B.z1 + 2.2); s.rotation.y = 0.5; group.add(s); group.userData.ship = s;
+      if (h.kraken) for (const deg of [58, 112, 180 + 68, 180 + 122]) {
+        const a = deg * Math.PI / 180, arm = krakenArm(1); arm.position.set(h.cup[0] + Math.sin(a) * 2.75, 0, h.cup[1] + Math.cos(a) * 2.75); arm.rotation.y = a - Math.PI / 2; arm.scale.setScalar(1.35); group.add(arm);
+      }
       /* scenery stays tidy: no prop touching another, the ship, or the camera's view from the tee */
       const floats = [], kept = [], a0 = (h.aim0 !== undefined ? h.aim0 : Math.atan2(h.cup[0] - h.tee[0], h.cup[1] - h.tee[1]) * 180 / Math.PI) * Math.PI / 180;
       const camX = h.tee[0] - Math.sin(a0) * 1.8, camZ = h.tee[1] - Math.cos(a0) * 1.8;

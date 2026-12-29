@@ -5,6 +5,11 @@ const J13_ROCK = (ax, az, bx, bz, period, phase = 0, r = 0.17) => ({ kind: 'slid
 const J13_DOOR = (ax, az, bx, bz, len, ang, period, phase = 0) => ({ kind: 'gate', ax, az, bx, bz, len, ang, period, phase, look: 'door' });
 const J13_WATER = poly => ({ surf: 'water', poly });
 const J13_MUD = poly => ({ surf: 'mud', poly });
+/* a curved wall: n straight pieces round (cx, cz) from heading a0 to a1 degrees (0 is +z, 90 is +x) */
+const J13_ARC = (cx, cz, r, a0, a1, n = 6) => Array.from({ length: n + 1 }, (_, i) => {
+  const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180;
+  return [+(cx + dsin(a) * r).toFixed(3), +(cz + dcos(a) * r).toFixed(3)];
+});
 registerWorld(13, { holes: [
   /* 1: two stone bridges over the stream, then the temple step up to the cup */
   { par: 3, sol: [[5.75,0.69,0]], tee: [0, 0.5], cup: [0.5, 6.3], shape: rect(-1, 0, 1, 7),
@@ -64,24 +69,22 @@ registerWorld(13, { holes: [
     zones: [{ push: [0, -1.2], poly: rect(3.55, 1.25, 4.15, 3.2) }],
     tubes: [{ a: [0, 3.4], b: [1.25, 3.68], dir: 90, keep: 0, add: 2.0 }, { a: [3.95, 0.85], b: [0.95, -0.6], dir: 10, keep: 0, add: 1.4 }],
     drains: [{ x: 2.0, z: 0.7, r: 1.0, depth: 0.3 }] },
-  /* 10: the spinning idol: time the putt past its stone arm, through the temple door, off the ledge and off the carved corner to the cup */
-  { par: 2, sol: [[0,0.96,0]], tee: [0.55, 0.5], cup: [-0.6, 5.6], aim0: 0,
-    shape: [[0.1, 0], [1.0, 0], [1.0, 5.5], [0, 6.34], [-1.0, 6.34], [-1.0, 1.8], [0.1, 1.8]],
-    tiers: [{ poly: [[0.1, 0], [1.0, 0], [1.0, 3.8], [-1.0, 3.8], [-1.0, 1.8], [0.1, 1.8]], h: 0.2 }],
-    inner: [[[-1.0, 3.8], [0.3, 3.8]], [[0.8, 3.8], [1.0, 3.8]]],
-    movers: [{ kind: 'spin', x: 0, z: 2.8, len: 0.65, w: 0.9, phase: 0, blades: 1, look: 'arms' }] },
+  /* 10: the swinging stones: time a putt down the causeway between the pools while three stones swing across it in a wave, or creep round the muddy ledge */
+  { par: 3, sol: [[176,0.96,0],[68,0.76,0]], tee: [-0.4, 0.5], cup: [-0.5, 6.6], aim0: 6,
+    shape: [[-1.2, 0], [1.8, 0], [1.8, 7.4], [-1.2, 7.4]],
+    zones: [J13_WATER(rect(-1.2, 1.7, -0.3, 4.9)), J13_WATER(rect(0.3, 1.7, 0.95, 4.9)), J13_MUD(rect(0.95, 3.0, 1.8, 3.3))],
+    movers: [{ kind: 'slide', ax: -0.8, az: 2.3, bx: 0.8, bz: 2.3, r: 0.14, period: 2.8, phase: 0, look: 'swing' }, { kind: 'slide', ax: -0.8, az: 3.3, bx: 0.8, bz: 3.3, r: 0.17, period: 2.8, phase: 1.2, look: 'swing' }, { kind: 'slide', ax: -0.8, az: 4.3, bx: 0.8, bz: 4.3, r: 0.14, period: 2.8, phase: 2.4, look: 'swing' }], posts: [J13_IDOL(-0.2, 5.8)] },
   /* 11: the long climb, a long green: a broad lawn rising away and leaning left, a big ridge, a swale, a mound guarding the back tier */
   { par: 3, sol: [[12,0.96,0]], tee: [0, 0.5], cup: [1.0, 12.4], shape: rect(-2, 0, 2, 13.6),
     tiers: [{ poly: rect(-2, 0, 2, 9), h: 0, sz: 0.012, sx: -0.006 }, { poly: rect(-2, 9, 2, 13.6), h: 0.108, sx: -0.006 }],
     bumps: [{ x: -0.8, z: 4.0, r: 1.8, h: 0.14 }, { x: 1.0, z: 7.5, r: 1.2, h: -0.08 }, { x: -0.6, z: 11.0, r: 1.0, h: 0.07 }] },
-  /* 12: the whirlpool: up the stair, round and round the cenote bowl, down its drain and out of the pipe on the lower green by the cup */
-  { par: 2, sol: [[16,0.68,0]], tee: [0, 0.5], cup: [-0.565, 7.85], aim0: 0,
-    floors: [[[-0.4, 0], [0.4, 0], [0.4, 3.6], [0.35, 4.1], [0.216, 4.6], [-0.15, 4.966], [-0.65, 5.1], [-1.15, 4.966], [-1.516, 4.6], [-1.65, 4.1], [-1.516, 3.6], [-1.15, 3.234], [-0.65, 3.1], [-0.4, 3.1]], rect(-1.55, 5.4, 0.25, 8.6)],
-    walls: [ring([[-0.4, 0], [0.4, 0], [0.4, 3.6], [0.35, 4.1], [0.216, 4.6], [-0.15, 4.966], [-0.65, 5.1], [-1.15, 4.966], [-1.516, 4.6], [-1.65, 4.1], [-1.516, 3.6], [-1.15, 3.234], [-0.65, 3.1], [-0.4, 3.1]]), ring(rect(-1.55, 5.4, 0.25, 8.6))],
-    tiers: [{ poly: [[-0.4, 2.8], [0.4, 2.8], [0.4, 3.6], [0.35, 4.1], [0.216, 4.6], [-0.15, 4.966], [-0.65, 5.1], [-1.15, 4.966], [-1.516, 4.6], [-1.65, 4.1], [-1.516, 3.6], [-1.15, 3.234], [-0.65, 3.1], [-0.4, 3.1]], h: 0.3 }],
-    ramps: [{ x0: -0.4, z0: 1.4, x1: 0.4, z1: 2.8, axis: 'z', h0: 0, h1: 0.3 }],
-    drains: [{ x: -0.65, z: 4.1, r: 1.5, depth: 0.3, flat: 0.1 }],
-    tubes: [{ a: [-0.65, 4.1], b: [-0.65, 5.75], dir: 0, keep: 0.2, add: 1.0 }] },
+  /* 12: the sleeping serpent: drop off its tail and ride the rail round and round its coils; the pace decides how deep you get, and a boulder rolls across the way in to the heart */
+  { par: 2, sol: [[12,1,2],[4,0.4,0]], tee: [-0.24, 0.5], cup: [1.6, 3.0], aim0: 0,
+    shape: [[-0.4, 0], [0.4, 0], ...J13_ARC(1.6, 3, 1.2, 270, 90, 14), ...J13_ARC(1.2, 3, 1.6, 90, -90, 18)],
+    tiers: [{ poly: rect(-0.5, -0.1, 0.4, 1.0), h: 0.3 }], ramps: [{ x0: -0.5, z0: 1.0, x1: 0.4, z1: 2.4, axis: 'z', h0: 0.3, h1: 0 }],
+    bumps: [{ x: 1.6, z: 3.0, r: 1.4, h: -0.08 }], zones: [{ surf: 'fast', poly: [[-0.4, 2.4], [0.4, 2.4], ...J13_ARC(1.2, 3, 0.8, -90, 90, 12), ...J13_ARC(1.2, 3, 1.6, 90, -90, 18)] }, { surf: 'fast', poly: [...J13_ARC(1.6, 3, 1.2, 270, 90, 14), ...J13_ARC(1.6, 3, 0.4, 90, 270, 8)] }],
+    movers: [{ kind: 'slide', ax: 0.62, az: 3.05, bx: 0.94, bz: 3.05, r: 0.1, period: 2.8, phase: 0, look: 'boulder' }],
+    inner: [[...J13_ARC(1.2, 3, 0.8, -90, 90, 12), ...J13_ARC(1.6, 3, 0.4, 90, 270, 8).slice(1)]] },
   /* 13: the stone door slides across the only gap in the temple wall; drop through, cross the bridge; or the tunnel */
   { par: 4, crazy: true, sol: [[0.5,0.68,1]], tee: [0, 0.5], cup: [-0.5, 7.6], shape: rect(-1.2, 0, 1.2, 8.4),
     tiers: [{ poly: rect(-1.2, 0, 1.2, 3.0), h: 0.4 }],
@@ -113,14 +116,13 @@ registerWorld(13, { holes: [
     inner: [[[0, 1.4], [0, 3.2]]],
     tiers: [{ poly: [[-1, 1.4], [0, 1.4], [0, 3.2], [1, 3.2], [0.966, 3.459], [0.866, 3.7], [0.707, 3.907], [0.5, 4.066], [0.259, 4.166], [0, 4.2], [-0.259, 4.166], [-0.5, 4.066], [-0.707, 3.907], [-0.866, 3.7], [-0.966, 3.459], [-1, 3.2]], h: 0.23, sx: -0.05 }],
     ramps: [{ x0: 0, z0: -0.4, x1: 1, z1: 3.2, axis: 'z', h0: 0, h1: 0.18 }] },
-  /* 17: the leap of faith: hit it hard up the launch ramp and fly the crocodile pool onto the rising green, or take the muddy path round */
-  { par: 3, crazy: true, sol: [[4,0.96,0]], tee: [0, 0.5], cup: [1.2, 7.4],
-    shape: rect(-0.6, 0, 1.6, 8.0),
-    inner: [[[0.6, 1.2], [0.6, 3.3]]],
-    ramps: [{ x0: -0.6, z0: 1.6, x1: 0.6, z1: 2.6, axis: 'z', h0: 0, h1: 0.2 }, { x0: -0.6, z0: 3.3, x1: 1.6, z1: 6.3, axis: 'z', h0: 0, h1: 0.3 }],
-    tiers: [{ poly: rect(-0.6, 6.3, 1.6, 8.0), h: 0.3 }],
-    zones: [J13_WATER(rect(-0.6, 2.6, 0.6, 3.3)), J13_MUD(rect(0.6, 1.8, 1.6, 2.7))],
-    bumps: [{ x: 0.2, z: 7.0, r: 0.8, h: 0.12 }, { x: 1.2, z: 6.0, r: 0.6, h: 0.06 }] },
+  /* 17: the crocodile pits: off the ledge into a field of eight pools; thread the narrow necks straight through or bank round the edge, then climb the stair to the altar */
+  { par: 3, crazy: true, sol: [[2,0.8,0],[58,0.72,0]], tee: [0, 0.5], cup: [-0.6, 7.5], aim0: 0,
+    shape: [[-0.7, 0], [0.7, 0], [0.7, 1.5], [1.5, 1.5], [1.5, 8.4], [-1.5, 8.4], [-1.5, 1.5], [-0.7, 1.5]],
+    tiers: [{ poly: rect(-1.5, 0, 1.5, 1.5), h: 0.25 }, { poly: rect(-1.5, 6.4, 1.5, 8.4), h: 0.2 }],
+    ramps: [{ x0: 0.15, z0: 5.6, x1: 0.75, z1: 6.4, axis: 'z', h0: 0, h1: 0.2 }],
+    zones: [J13_WATER(J13_ARC(-0.3, 2.9, 0.25, 0, 330, 11)), J13_WATER(J13_ARC(0.66, 2.9, 0.25, 0, 330, 11)), J13_WATER(J13_ARC(-1, 3.1, 0.25, 0, 330, 11)), J13_WATER(J13_ARC(-0.24, 3.95, 0.25, 0, 330, 11)), J13_WATER(J13_ARC(0.72, 3.95, 0.25, 0, 330, 11)), J13_WATER(J13_ARC(-0.17, 5, 0.25, 0, 330, 11)), J13_WATER(J13_ARC(0.79, 5, 0.25, 0, 330, 11)), J13_WATER(J13_ARC(-0.95, 4.6, 0.25, 0, 330, 11))],
+    posts: [J13_IDOL(0, 7.35)] },
   /* 18: the sun temple: two stairs, the stone door before the idol's mouth, then jump the river to the boulder green */
   { par: 5, crazy: true, sol: [[240,1,0],[302,0.8,0],[0,0.68,0]], tee: [0, 0.5], cup: [0.3, 9.8], shape: rect(-1.5, 0, 1.5, 10.4),
     ramps: [{ x0: 0.8, z0: 2.0, x1: 1.5, z1: 2.8, axis: 'z', h0: 0, h1: 0.2 }, { x0: -1.5, z0: 4.3, x1: -0.8, z1: 5.0, axis: 'z', h0: 0.2, h1: 0.4 },

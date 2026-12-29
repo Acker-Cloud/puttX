@@ -13,7 +13,7 @@ final class PlayProps {
     let root = Entity()
     let ball: ModelEntity
     private let shadow: ModelEntity
-    private let putter = Entity()
+    let putter = Entity()
     private let ribbon = ModelEntity()
     private let ring = ModelEntity()
     private var ribbonKey = ""
@@ -88,7 +88,7 @@ final class PlayProps {
     func update(_ play: HolePlay, now: CFTimeInterval) {
         let h = play.hole, b = play.ball
         // the ball, turned by its own spin over the sim time that passed; a resting ball does not turn
-        let visible = b.tube == nil && play.phase != .done
+        let visible = b.tube == nil && play.phase != .done && !play.swallowed
         ball.isEnabled = visible
         let simDt = min(0.1, max(0, play.time - (lastSimTime ?? play.time)))
         lastSimTime = play.time
@@ -151,11 +151,11 @@ final class PlayProps {
     }
     /// the equipped gear from the pro shop: its putter (head and all) and its ball's skin
     func wear(putter id: String, ball bid: String, tint: String? = nil) {
-        if let p = Gear.putter(id) {
+        if let p = Gear.putter(id) ?? Gear.putter("p1") {
             for c in Array(putter.children) { c.removeFromParent() }
             for c in Array(p.children) { putter.addChild(c) }
         }
-        if var m = Gear.ballMaterial(bid) {
+        if var m = Gear.ballMaterial(bid) ?? Gear.ballMaterial("b1") {
             if let t = tint, var p = m as? PhysicallyBasedMaterial { p.baseColor.tint = UIColor(Color(hex: t)); m = p }
             ball.model?.materials = [m]
         }

@@ -25,16 +25,18 @@ registerWorld(14, { holes: [
     tiers: [{ poly: rect(-2, 0, 2, 4.2), h: 0, sx: -0.012 }, { poly: rect(-2, 5.4, 2, 10.5), h: 0.13, sx: 0.012 }],
     ramps: [{ x0: -2, z0: 4.2, x1: 2, z1: 5.4, axis: 'z', h0: 0, h1: 0.13 }],
     bumps: [{ x: 0.9, z: 2.6, r: 1.3, h: 0.12 }, { x: -0.4, z: 7.6, r: 1.2, h: -0.09 }, { x: 1.2, z: 8.8, r: 1.0, h: 0.07 }] },
-  /* 3. ice cave: the cave cuts under the snowbank and fires you at the ramp, or go round by the gap */
-  { par: 3, sol: [[316,0.96,0],[4,0.36,0]], tee: [0, 0.5], cup: [-1.0, 5.8], aim0: 330, shape: rect(-1.6, 0, 1.6, 6.6), inner: [[[-1.6, 3.2], [0.9, 3.2]]],
-    tubes: [{ a: [-1.0, 2.5], b: [-0.2, 3.7], dir: 330 }], posts: [C14_MAN(-0.4, 1.5)],
-    tiers: [{ poly: rect(-1.6, 5.2, 1.6, 6.6), h: 0.2 }], ramps: [{ x0: -1.6, z0: 4.5, x1: 0.2, z1: 5.2, axis: 'z', h0: 0, h1: 0.2 }],
-    zones: [{ surf: 'ice', poly: rect(-1.6, 3.2, 1.6, 4.5) }] },
-  /* 4. lift line: beat the lift bar through the gap, slip between the snowballs, climb to the deck */
-  { par: 3, sol: [[182,0.96,0.5]], tee: [0, 0.5], cup: [-0.35, 6.9], shape: rect(-1, 0, 1, 7.8), inner: [[[-1, 2.4], [-0.3, 2.4]], [[0.3, 2.4], [1, 2.4]]],
-    movers: [C14_LIFT(-0.44, 2.7, 0.44, 2.7, 0.35, 90, 3.0), C14_BALL(-0.6, 4.2, 0.6, 4.2, 2.8, 1)],
-    zones: [{ surf: 'fast', poly: rect(-1, 3.0, 1, 5.0) }],
-    ramps: [{ x0: -1, z0: 5.0, x1: 1, z1: 5.9, axis: 'z', h0: 0, h1: 0.25 }], tiers: [{ poly: rect(-1, 5.9, 1, 7.8), h: 0.25 }], posts: [C14_MAN(0.3, 6.6)] },
+  /* 3. the curling sheet: the whole sheet leans, so start the ball wide and let it curl round the guard stones into the house; every line has its own pace, and open water waits behind the
+     house on the high side */
+  { par: 2, sol: [[14,1,0]], tee: [0, 0.6], cup: [0.35, 6.6], aim0: 0, shape: [[-0.9, 0], [0.9, 0], [1.3, 1.4], [1.3, 8.0], [-1.3, 8.0], [-1.3, 1.4]],
+    tiers: [{ poly: rect(-1.4, -0.1, 1.4, 8.1), h: 0.05, sx: -0.03 }],
+    zones: [{ surf: 'water', poly: rect(-1.3, 7.45, 0.45, 8.0) }, { surf: 'ice', poly: rect(-1.3, 1.6, 1.3, 5.4) }],
+    posts: [{ x: 0.2, z: 4.3, r: 0.13, look: 'stone' }, { x: -0.35, z: 4.8, r: 0.13, look: 'stone' }, { x: 0.55, z: 4.75, r: 0.13, look: 'stone' }, { x: 0.0, z: 6.05, r: 0.13, look: 'stone' }] },
+  /* 4. the snowflake mill: time the turning blades and take the door and ramp straight to the cup deck, or go round by the icy side aisle and its longer ramp */
+  { par: 3, sol: [[358.75,0.78,1]], tee: [0, 0.5], cup: [-0.75, 6.75], aim0: 0, shape: [[-1.3, 0], [1.3, 0], [1.3, 1.2], [1.9, 1.8], [1.9, 7.4], [-1.3, 7.4]],
+    inner: [[[-1.3, 3.6], [-0.3, 3.6]], [[0.3, 3.6], [1.1, 3.6], [1.1, 5.6]]],
+    ramps: [{ x0: -0.3, z0: 3.6, x1: 0.3, z1: 4.6, axis: 'z', h0: 0, h1: 0.25 }, { x0: 1.1, z0: 4.4, x1: 1.9, z1: 5.6, axis: 'z', h0: 0, h1: 0.25 }],
+    tiers: [{ poly: rect(-1.3, 4.6, 1.1, 5.6), h: 0.25 }, { poly: rect(-1.3, 3.6, -0.3, 4.6), h: 0.25 }, { poly: rect(0.3, 3.6, 1.1, 4.6), h: 0.25 }, { poly: rect(-1.3, 5.6, 1.9, 7.4), h: 0.25 }],
+    movers: [{ kind: 'spin', x: 0.42, z: 2.6, len: 0.5, w: 2, phase: 0.4, blades: 2, look: 'flake' }], posts: [C14_MAN(-0.4, 6.05, 0.14)], zones: [{ surf: 'ice', poly: rect(1.1, 2.4, 1.9, 4.4) }] },
   /* 5. three terraces: drop through the gap in each snow fence, terrace by terrace, to the cup */
   { par: 3, sol: [[345.5,0.9,0]], tee: [0.6, 0.5], cup: [-0.5, 6.3], shape: rect(-1.2, 0, 1.2, 7.2),
     inner: [[[-1.2, 2.2], [-0.2, 2.2]], [[0.45, 2.2], [1.2, 2.2]], [[-0.4, 4.6], [1.2, 4.6]]],

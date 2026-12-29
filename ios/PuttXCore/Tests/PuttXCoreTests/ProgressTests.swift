@@ -30,6 +30,32 @@ import Testing
         #expect(p.holes["1-1"]?.best == 2 && p.sound && p.coins == 0)
     }
 
+    @Test func playerCountIsKeptAndRepaired() throws {
+        func load(_ players: String) throws -> Int { try JSONDecoder().decode(PlayerProgress.self, from: Data(#"{"v":2,"holes":{},"worlds":[1]\#(players)}"#.utf8)).players }
+        for n in 1...4 { #expect(try load(",\"players\":\(n)") == n) }
+        for bad in ["", ",\"players\":0", ",\"players\":5", ",\"players\":-1", ",\"players\":2.5", ",\"players\":\"3\"", ",\"players\":null"] { #expect(try load(bad) == 1, "\(bad)") }
+        var p = PlayerProgress(catalog: cat); p.players = 4
+        #expect(try JSONDecoder().decode(PlayerProgress.self, from: JSONEncoder().encode(p)).players == 4)
+    }
+
+    /// Ghosts are putt inputs: ones from before the holes were rebuilt (phys 3) go, bests and stars stay.
+    @Test func ghostsFromBeforeTheRebuildGo() throws {
+        func load(_ phys: Int) throws -> PlayerProgress {
+            try JSONDecoder().decode(PlayerProgress.self, from: Data(#"{"v":2,"phys":\#(phys),"holes":{"1-1":{"best":2,"stars":2}},"worlds":[1],"ghosts":{"1-1":[[0,0.5,0],[0,0.5,0]]}}"#.utf8))
+        }
+        let old = try load(3), now = try load(PlayerProgress.physVersion)
+        #expect(old.ghosts.isEmpty && old.holes["1-1"]?.best == 2 && old.holes["1-1"]?.stars == 2)
+        #expect(now.ghosts.count == 1)
+    }
+
+    /// a profile that has only played parties is not an empty slot
+    @Test func aPartyOnlyProfileCountsAsStarted() {
+        var p = PlayerProgress(catalog: cat)
+        #expect(!p.started)
+        p.players = 4; #expect(p.started)
+        p.players = 1; p.record("1-1", score: 2, par: 2, catalog: cat); #expect(p.started)
+    }
+
     @Test func mergeKeepsTheBestOfBoth() {
         var a = PlayerProgress(catalog: cat), b = PlayerProgress(catalog: cat)
         a.record("1-1", score: 4, par: 3, catalog: cat); b.record("1-1", score: 2, par: 3, catalog: cat)

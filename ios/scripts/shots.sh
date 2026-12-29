@@ -25,25 +25,35 @@ for spec in "ipad|iPad Pro 13" "iphone|iPhone 1[6-9] Pro\$"; do
   lim 300 xcrun simctl bootstatus "$dev" -b >/dev/null || { say "$tag: boot timed out"; fails=$((fails+1)); continue; }
   say "$tag: installing"
   lim 120 xcrun simctl install "$dev" "$APP" || { say "$tag: install failed"; fails=$((fails+1)); continue; }
+  # the first launch on a cold simulator can outlast any sane limit: spend it here, on no route
+  say "$tag: warming up"
+  lim 180 xcrun simctl launch "$dev" "$BUNDLE" -demo -route title >/dev/null || say "$tag: warm-up launch timed out"
+  sleep 10
   for spec in "${ROUTES[@]}"; do
     r="${spec%%|*}"; extra=""; [ "$spec" != "$r" ] && extra="${spec#*|}"
     lim 20 xcrun simctl terminate "$dev" "$BUNDLE" 2>/dev/null || true
     say "$tag: $r $extra"
     # shellcheck disable=SC2086
-    lim 60 xcrun simctl launch "$dev" "$BUNDLE" -demo -route "$r" $extra >/dev/null || { say "$tag: launch $r failed"; fails=$((fails+1)); continue; }
+    lim 60 xcrun simctl launch "$dev" "$BUNDLE" -demo -route "$r" $extra >/dev/null || {
+      say "$tag: launch $r timed out, once more"
+      lim 20 xcrun simctl terminate "$dev" "$BUNDLE" 2>/dev/null || true
+      # shellcheck disable=SC2086
+      lim 120 xcrun simctl launch "$dev" "$BUNDLE" -demo -route "$r" $extra >/dev/null || { say "$tag: launch $r failed"; fails=$((fails+1)); continue; }
+    }
     # a cold launch on CI can take a while: retake until the frame is not the plain launch screen
     f="$OUT/$tag-${r//:/-}${extra:+-${extra##* }}.png"
     # a hole compiles its custom shaders on first draw: give it longer
     waits="6 5 8"; [ "${r%%:*}" = "hole" ] && waits="12 6 8"
     for wait in $waits; do
       sleep $wait
-      lim 30 xcrun simctl io "$dev" screenshot "$f" >/dev/null || { say "$tag: screenshot $r failed"; break; }
+      lim 30 xcrun simctl io "$dev" screenshot "$f" >/dev/null || { say "$tag: screenshot $r failed"; continue; }
       python3 -c "
 import sys,zlib
 d=open(sys.argv[1],'rb').read()
 sys.exit(0 if len(d) > 150000 else 1)" "$f" && break
       say "$tag: $r still launching"
     done
+    [ -s "$f" ] || { say "$tag: no screenshot of $r"; fails=$((fails+1)); }
   done
   lim 60 xcrun simctl shutdown "$dev" || true
 done

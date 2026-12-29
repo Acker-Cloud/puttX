@@ -58,6 +58,7 @@ struct ProfilesView: View {
     @State private var armed = 0
     @State private var shakes = 0
     @State private var disarm: Task<Void, Never>?
+    @State private var settings = false
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -68,11 +69,12 @@ struct ProfilesView: View {
             }
             .padding(.top, st.s(130))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            if settings { SettingsPanel { withAnimation(.spring(response: 0.3)) { settings = false } }.transition(.opacity) }
         }
     }
 
     @ViewBuilder private func profile(_ n: Int) -> some View {
-        let p = app.load(n), used = !(p?.holes.isEmpty ?? true)
+        let p = app.load(n), used = p?.started ?? false
         // the card fills what the stage has under the top bar, above its buttons; the ball takes what is left
         let cardH = min(420, st.h - 130 - 88 - 22 - 30), ball = max(56, min(120, cardH - 230))
         VStack(spacing: st.s(22)) {
@@ -108,8 +110,13 @@ struct ProfilesView: View {
                         .modifier(Shake(n: armed == n ? shakes : 0))
                         .accessibilityLabel("erase profile \(n)")
                     if let p, let next = p.nextHole(catalog: app.catalog) {
-                        Button { app.useSlot(n); app.go(.hole(next)) } label: {
-                            HStack(spacing: st.s(6)) { Image(systemName: "play.fill"); Text("\(Catalog.number(of: next))") }
+                        // a profile set to two or more says so, and carries on by teeing that course off as a party
+                        if p.players > 1 { PlayersButton(n: p.players) { app.useSlot(n); withAnimation(.spring(response: 0.3)) { settings = true } } }
+                        Button {
+                            app.useSlot(n)
+                            if app.isParty { app.startParty(app.progress.players, course: Catalog.course(of: next)) } else { app.go(.hole(next)) }
+                        } label: {
+                            HStack(spacing: st.s(6)) { Image(systemName: "play.fill"); Text("\(p.players > 1 ? 1 : Catalog.number(of: next))") }
                         }
                         .buttonStyle(ToyButtonStyle(kind: .go, size: CGSize(width: 130, height: 88)))
                         .accessibilityLabel("carry on with profile \(n)")
@@ -158,7 +165,8 @@ struct WorldsView: View {
                 // the pro shop
                 Button { app.go(.shop) } label: { ShopGlyph().frame(width: st.s(62), height: st.s(62)) }
                     .buttonStyle(ToyButtonStyle(kind: .yellow)).accessibilityLabel("pro shop")
-                IconButton(symbol: "gearshape.fill", label: "settings") { withAnimation(.spring(response: 0.3)) { settings = true } }
+                let gear = IconButton(symbol: "gearshape.fill", label: app.isParty ? "settings, \(app.progress.players) players" : "settings") { withAnimation(.spring(response: 0.3)) { settings = true } }
+                if app.isParty { gear.modifier(PlayerCount(n: app.progress.players)) } else { gear }
             }
             .padding(.horizontal, st.s(24)).padding(.top, st.s(24))
             if settings { SettingsPanel { withAnimation(.spring(response: 0.3)) { settings = false } }.transition(.opacity) }
@@ -352,7 +360,7 @@ struct MapView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.stage) private var st
     let course: Int
-    @State private var picking = false
+    @State private var settings = false
 
     var body: some View {
         let look = app.look(course), holes = app.catalog.holes(course: course)
@@ -369,24 +377,23 @@ struct MapView: View {
                 BackButton { app.go(app.catalog.isExtra(course) ? .worlds : .world(app.catalog.world(of: course))) }
                 badge
                 // lost balls found on this course
-                HStack(spacing: st.s(8)) {
+                if !app.isParty { HStack(spacing: st.s(8)) {
                     ExtraIconView(icon: .goldBall).frame(width: st.s(48), height: st.s(48))
                     Text("\(holes.filter { app.progress.lost[$0.key] != nil }.count)/\(holes.count)").font(Toy.font(34, st)).foregroundStyle(Toy.inkStrong)
                 }
                 .padding(.leading, st.s(12)).padding(.trailing, st.s(20)).frame(height: st.s(76)).toyCard(st, radius: Toy.rLg)
-                .accessibilityElement(children: .ignore).accessibilityLabel("lost balls found, \(holes.filter { app.progress.lost[$0.key] != nil }.count) of \(holes.count)")
+                .accessibilityElement(children: .ignore).accessibilityLabel("lost balls found, \(holes.filter { app.progress.lost[$0.key] != nil }.count) of \(holes.count)") }
                 Spacer()
                 if app.open(course: course) {
-                    // pass and play, then practice (a target: nothing counts, every hole open), as on the web
-                    Button { withAnimation(.spring(response: 0.3)) { picking = true } } label: { PartyGlyph().frame(width: st.s(64), height: st.s(64)) }
-                        .buttonStyle(ToyButtonStyle()).accessibilityLabel("pass and play")
-                    Button { withAnimation { app.practice.toggle() } } label: { ExtraIconView(icon: .target).frame(width: st.s(56), height: st.s(56)) }
+                    // who is playing (it opens the options), then practice (a target: nothing counts, every hole open), as on the web
+                    PlayersButton(n: app.progress.players) { withAnimation(.spring(response: 0.3)) { settings = true } }
+                    if !app.isParty { Button { withAnimation { app.practice.toggle() } } label: { ExtraIconView(icon: .target).frame(width: st.s(56), height: st.s(56)) }
                         .buttonStyle(ToyButtonStyle(kind: app.practice ? .yellow : .plain))
-                        .accessibilityLabel("practice").accessibilityAddTraits(app.practice ? .isSelected : [])
+                        .accessibilityLabel("practice").accessibilityAddTraits(app.practice ? .isSelected : []) }
                 }
             }
             .padding(.horizontal, st.s(24)).padding(.top, st.s(24))
-            if picking { PartyPick(course: course) { withAnimation { picking = false } }.transition(.opacity) }
+            if settings { SettingsPanel { withAnimation(.spring(response: 0.3)) { settings = false } }.transition(.opacity) }
         }
     }
 
@@ -403,10 +410,12 @@ struct MapView: View {
     }
 
     private func node(_ h: Hole, _ i: Int) -> some View {
-        let rec = app.progress.holes[h.key], crazy = h.data.crazy
-        let open = app.unlocked(h.key) || (app.practice && app.open(course: course))
-        let kind: ToyKind = open ? (rec == nil ? .go : .plain) : .locked
-        return Button { if open { app.go(.hole(h.key)) } } label: {
+        // a party plays the whole course from the first tee: no locks, stars or bests, and any hole tees it off
+        let many = app.isParty && app.open(course: course)
+        let rec = many ? nil : app.progress.holes[h.key], crazy = h.data.crazy
+        let open = many || app.unlocked(h.key) || (app.practice && app.open(course: course))
+        let kind: ToyKind = open ? (rec == nil && !(many && i > 0) ? .go : .plain) : .locked
+        return Button { if many { app.startParty(app.progress.players, course: course) } else if open { app.go(.hole(h.key)) } } label: {
             Text("\(i + 1)").font(Toy.font(40, st)).foregroundStyle(open ? (rec == nil ? .white : Toy.inkStrong) : Toy.inkSoft)
                 .frame(width: st.s(88), height: st.s(88))
                 .background(ZStack { Circle().fill(kind.face); Gloss(shape: Circle()).padding(st.s(5)) })
@@ -414,6 +423,7 @@ struct MapView: View {
                 .background(Circle().fill(kind.down).offset(y: st.s(6)))
                 .shadow(color: Toy.shadow.opacity(0.28), radius: st.s(6), y: st.s(8))
                 .overlay(alignment: .top) {
+                    if many && i == 0 { HStack(spacing: st.s(2)) { ForEach(0..<app.progress.players, id: \.self) { PartyBall(p: $0, size: st.s(28)) } }.fixedSize().offset(y: -st.s(34)) }
                     if let rec { HStack(spacing: st.s(2)) { ForEach(0..<3) { k in StarView(on: k < rec.stars).frame(width: st.s(22)) } }.offset(y: -st.s(28)) }
                 }
                 .overlay(alignment: .bottom) {
@@ -427,7 +437,7 @@ struct MapView: View {
     }
 }
 
-/// settings (src/shell.html #settings): sound, neon night, and which hand putts, over a scrim
+/// settings (src/shell.html #settings): how many play, sound, neon night, and which hand putts, over a scrim
 struct SettingsPanel: View {
     @Environment(AppModel.self) private var app
     @Environment(\.stage) private var st
@@ -435,7 +445,9 @@ struct SettingsPanel: View {
     var body: some View {
         ZStack {
             Toy.scrim.ignoresSafeArea().onTapGesture(perform: close)
-            HStack(spacing: st.s(24)) {
+            VStack(spacing: st.s(30)) {
+              PlayersSegment()
+              HStack(spacing: st.s(18)) {
                 SoundButton()
                 IconButton(symbol: "moon.stars.fill", kind: app.progress.neon ? .blue : .plain, label: "neon night") { app.toggleNeon() }
                 IconButton(symbol: "hand.raised.fill", kind: app.progress.hand == "R" ? .yellow : .plain, label: "right handed") { app.setHand("R") }
@@ -443,6 +455,7 @@ struct SettingsPanel: View {
                     .buttonStyle(ToyButtonStyle(kind: app.progress.hand == "L" ? .yellow : .plain))
                     .accessibilityLabel("left handed")
                 IconButton(symbol: "xmark", kind: .go, label: "close", action: close)
+              }
             }
             .padding(st.s(36))
             .background(Dots())

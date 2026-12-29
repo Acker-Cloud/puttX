@@ -40,13 +40,14 @@ registerWorld(17, { holes: [
     zones: [C17_MOAT(rect(-1.5, 2.4, 0.9, 3.4)), C17_MOAT(rect(-0.9, 5.0, 1.5, 6.0))],
     posts: [C17_GARG(-0.1, 6.7)],
     movers: [C17_MILL(0, 4.2, 0.5, 1.5, 0)] },
-  /* 7: the drop deck: through the portcullis and leap to the crypt green, or take the left passage down */
-  { par: 3, sol: [[-0.5,0.96,0.5]], tee: [0, 0.5], cup: [-0.7, 7.3], floors: [rect(-0.9, 0, 0.9, 3.2), rect(-1.4, 4.0, 1.4, 8)],
-    tiers: [{ poly: rect(-0.9, 0, 0.9, 3.2), h: 0.35 }],
-    walls: [[[-0.25, 3.2], [-0.9, 3.2], [-0.9, 0], [0.9, 0], [0.9, 3.2], [0.25, 3.2]], [[-0.5, 4.0], [-1.4, 4.0], [-1.4, 8], [1.4, 8], [1.4, 4.0], [0.5, 4.0]]],
-    tubes: [{ a: [0.6, 2.7], b: [1.0, 4.6], dir: 0 }, { a: [-0.6, 2.7], b: [-0.6, 0.5], dir: 0 }],
-    bumps: [{ x: 0.3, z: 5.6, r: 0.5, h: 0.22 }],
-    movers: [C17_GATE(0, 3.2, 0.48, 3.2, 0.25, 2.8, 0), C17_MILL(-0.2, 6.4, 0.45, 1.5, 0)] },
+  /* 7: the hall of mirrors: a diamond keep in a diamond hall. Hit one face of the keep and the boards pass
+     the ball round behind it, past the ghost that walks each side, to the foot of the vault; then up into it */
+  { par: 2, sol: [[314,1,1],[0,0.28,0]], tee: [0, 0.5], cup: [0.1, 6.8], aim0: 0,
+    shape: [[-0.6, 0], [0.6, 0], [0.6, 2.8], [2.0, 4.2], [2.0, 5.02], [1.12, 5.9], [0.4, 5.9], [0.4, 7.1], [-0.4, 7.1], [-0.4, 5.9], [-1.12, 5.9], [-2.0, 5.02], [-2.0, 4.2], [-0.6, 2.8]],
+    inner: [ring([[0, 3.3], [0.9, 4.2], [0, 5.0], [-0.9, 4.2]])],
+    ramps: [{ x0: -2.12, z0: 4.3, x1: 2.12, z1: 4.9, axis: 'z', h0: 0.12, h1: 0 }, { x0: -0.52, z0: 6.0, x1: 0.52, z1: 6.4, axis: 'z', h0: 0, h1: 0.08 }],
+    tiers: [{ poly: rect(-2.12, -0.12, 2.12, 4.3), h: 0.12 }, { poly: rect(-0.52, 6.4, 0.52, 7.22), h: 0.08 }],
+    movers: [C17_GHOST(-1.62, 5.0, -1.2, 4.7, 2.2, 0), C17_GHOST(1.62, 5.0, 1.2, 4.7, 2.6, 0)] },
   /* 8: the ballroom lawn: a long kidney of a green that leans toward the tall glass, a hollow to
      cross and a broad hump before the cup */
   { par: 3, sol: [[344.75,0.96,0]], tee: [0, 0.5], cup: [1.1, 10.2], shape: [[-1.2, 0], [1.2, 0], [1.6, 3.0], [0.9, 6.0], [2.4, 8.5], [2.4, 11.2], [-0.4, 11.2], [-0.8, 7.5], [-1.6, 4.0]],
@@ -84,13 +85,15 @@ registerWorld(17, { holes: [
     tubes: [{ a: [-1.85, 3.0], b: [0, 4.4], dir: 180 }],
     posts: [C17_GARG(1.05, 5.6)],
     movers: [C17_GHOST(-0.35, 2.6, 0.35, 2.6, 2.0, 0)] },
-  /* 13: high road or low road: straight up the stair and along the rampart, off the angled buttress
-     and down onto the green; or the brave line, across the narrow slanting drawbridge at the flag */
-  { par: 2, crazy: true, sol: [[18,0.56,0]], tee: [-1.1, 0.4], cup: [0.72, 6.1], aim0: 0, shape: rect(-1.5, 0, 1.5, 8.4),
-    ramps: [{ x0: -1.5, z0: 2.4, x1: -0.7, z1: 3.4, axis: 'z', h0: 0, h1: 0.3 }],
-    tiers: [{ poly: rect(-1.5, 3.4, -0.7, 6.8), h: 0.3 }],
-    inner: [[[-0.7, 2.4], [-0.7, 5.2]], [[-1.5, 6.0], [-0.7, 6.8]]],
-    zones: [C17_MOAT([[-0.048, 3.2], [1.5, 3.2], [1.5, 5.0], [0.527, 5.0]]), C17_MOAT([[-0.7, 3.2], [-0.364, 3.2], [0.211, 5.0], [-0.7, 5.0]])] },
+  /* 13: the living chessboard: two rooks patrol their ranks and a row of pawns guards the king's square;
+     thread two pawns for the bold line, or go round by the edge file and bank back along the last rank */
+  { par: 3, sol: [[6,0.64,0]], tee: [0, 0.5], cup: [0.2, 4.7], aim0: 0,
+    shape: [[-0.6, 0], [0.6, 0], [0.6, 2.0], [1.6, 2.0], [1.6, 5.6], [-1.6, 5.6], [-1.6, 2.0], [-0.6, 2.0]],
+    ramps: [{ x0: -0.72, z0: 1.3, x1: 0.72, z1: 2.0, axis: 'z', h0: 0, h1: 0.12 }],
+    tiers: [{ poly: rect(-1.72, 2.0, 1.72, 5.72), h: 0.12 }],
+    zones: Array.from({ length: 36 }, (_, k) => { const r = k >> 2, x = -1.6 + 0.8 * (k & 3) + 0.4 * (r & 1), z = 2.0 + 0.4 * r; return { surf: 'fast', poly: rect(x, z, x + 0.4, z + 0.4) }; }),
+    posts: [-1.0, -0.6, -0.2, 0.2, 0.6, 1.0].map(x => ({ x, z: 4.2, r: 0.15, top: 0.3, look: 'pawn' })),
+    movers: [{ kind: 'slide', ax: -1.0, az: 2.6, bx: 1.0, bz: 2.6, r: 0.15, period: 3.4, phase: 0, look: 'rook' }, { kind: 'slide', ax: 1.0, az: 3.4, bx: -1.0, bz: 3.4, r: 0.15, period: 2.8, phase: 0.8, look: 'rook' }] },
   /* 14: the secret library: four rooms, eight passages, only four of them go forward */
   { par: 4, crazy: true, sol: [[8,0.88,0],[194,0.88,0],[4,1,0]], tee: [0.8, 0.5], cup: [-0.5, 0.7], aim0: 0, shape: rect(-1.6, 0, 1.6, 7.2),
     inner: [[[0, 0], [0, 7.2]], [[-1.6, 3.6], [1.6, 3.6]]],

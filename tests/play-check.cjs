@@ -138,6 +138,14 @@ const { check, done, open, fresh, visibleLetters } = require('./lib.cjs');
   check('no room behind the ball: the putter hides instead of clipping the wall', clip.noRoom === false, JSON.stringify(clip));
   check('the aim line traces the ball: it bounces off a wall and never goes through it', clip.bounce && clip.inside, JSON.stringify(clip));
 
+  /* the aim arrow is a gauge: short at a touch of backswing, its whole length at a full one, whole again at rest */
+  const reach = await page.evaluate(() => {
+    startHole('97-1'); loopPaused = true; play.aim = 0;
+    const len = back => { play.swing = back === null ? null : { sx: 0, sy: 0, x: 0, back }; renderFrame(0.016); const P = aimLine.geometry.attributes.position, n = aimLine.userData.n; return P.getZ(n * 2 + 2) - play.ball.z; };
+    const out = [null, 0, 60, 120, 180, 240, 320].map(len); play.swing = null; return out;
+  });
+  check('the aim arrow grows with the backswing', Math.abs(reach[6] - reach[0]) < 0.03 && Math.abs(reach[5] - reach[0]) < 0.03 && reach.slice(1, 5).every((v, i) => v < reach[i + 2] - 0.1) && reach[1] < reach[0] * 0.4, JSON.stringify(reach));
+
   /* 7. live loop == pure simulation, with ragged frames and a long background gap */
   const same = await page.evaluate(() => {
     startHole('97-4'); loopPaused = false;

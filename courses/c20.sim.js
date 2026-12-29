@@ -11,15 +11,13 @@ registerWorld(20, { holes: [
     tiers: [{ poly: C20_PAD(-1.3, 3.8, 1.3, 6.6), h: 0.3 }],
     zones: [{ surf: 'fast', poly: rect(0.35, 2.2, 0.75, 3.8) }],
     bumps: [{ x: 0.45, z: 5.5, r: 0.6, h: 0.15 }, { x: 0.45, z: 5.5, r: 0.25, h: -0.06 }] },
-  /* 2. gale rails: a windy rainbow to the windmill isle, then a ramp bridge up to the green */
-  { par: 3, sol: [[356,0.84,0.5],[0,0.56,0],[27.5,0.97,0]], tee: [0, 0.6], cup: [-0.4, 8.6],
-    floors: [rect(-0.7, 0, 0.7, 2), rect(-0.25, 2, 0.25, 4.4), rect(-1.1, 4.4, 1.1, 6.2), rect(-0.3, 6.2, 0.3, 7.2), rect(-1.2, 7.2, 1.2, 9.4)],
-    walls: [[[-0.25, 2], [-0.7, 2], [-0.7, 0], [0.7, 0], [0.7, 2], [0.25, 2]],
-      [[-0.3, 6.2], [-1.1, 6.2], [-1.1, 4.4], [-0.25, 4.4]], [[0.3, 6.2], [1.1, 6.2], [1.1, 4.4], [0.25, 4.4]], [[-1.2, 8.4], [-1.2, 9.4], [1.2, 9.4], [1.2, 8.4]]],
-    ramps: [{ x0: -0.3, z0: 6.2, x1: 0.3, z1: 7.2, axis: 'z', h0: 0, h1: 0.3 }],
-    tiers: [{ poly: C20_PAD(-1.2, 7.2, 1.2, 9.4), h: 0.3 }],
-    zones: [{ surf: 'fast', push: [1.0, 0], poly: rect(-0.25, 2.6, 0.25, 3.8) }, { surf: 'fast', poly: rect(-0.25, 2, 0.25, 2.6) }, { surf: 'fast', poly: rect(-0.25, 3.8, 0.25, 4.4) }],
-    movers: [{ kind: 'spin', x: 0, z: 5.3, len: 0.35, w: 1.6, phase: 0, blades: 2, look: 'windmill' }] },
+  /* 2. sky falls: three cloud-ice pools step down like a waterfall, each tipped the other way toward the drop at its low side; pour down them edge by edge, or fire straight through the four middle slots */
+  { par: 2, sol: [[48,0.88,0],[2,0.68,0]], tee: [0, 0.5], cup: [0.8, 8.9], aim0: 0,
+    shape: [[-1.4, 0], [1.4, 0], [1.4, 2.0], [1.4, 3.6], [1.4, 5.2], [1.4, 6.8], [1.4, 10.0], [-1.4, 10.0], [-1.4, 6.8], [-1.4, 5.2], [-1.4, 3.6], [-1.4, 2.0]],
+    inner: [[[-1.4, 2.0], [-0.25, 2.0]], [[0.25, 2.0], [0.8, 2.0]], [[1.4, 3.6], [0.25, 3.6]], [[-0.25, 3.6], [-0.8, 3.6]], [[-1.4, 5.2], [-0.25, 5.2]], [[0.25, 5.2], [0.8, 5.2]], [[1.4, 6.8], [0.25, 6.8]], [[-0.25, 6.8], [-0.8, 6.8]]],
+    tiers: [{ poly: rect(-1.5, -0.1, 1.5, 2.0), h: 0.68 }, { poly: rect(-1.5, 2.0, 1.5, 3.6), h: 0.53, sx: 0.07 }, { poly: rect(-1.5, 3.6, 1.5, 5.2), h: 0.34, sx: -0.07 }, { poly: rect(-1.5, 5.2, 1.5, 6.8), h: 0.17, sx: 0.07 }],
+    zones: [{ surf: 'ice', poly: rect(-1.4, 2.0, 1.4, 3.6) }, { surf: 'ice', poly: rect(-1.4, 3.6, 1.4, 5.2) }, { surf: 'ice', poly: rect(-1.4, 5.2, 1.4, 6.8) }],
+    bumps: [{ x: 0.8, z: 8.9, r: 0.5, h: 0.12 }, { x: 0.8, z: 8.9, r: 0.24, h: -0.05 }] },
   /* 3. kicker or tube: jump off the high tee over the gap, or take the tube; a gate guards the bridge up to the green */
   { par: 3, sol: [[358.01,0.8,0]], tee: [0, 0.6], cup: [0.4, 8.2],
     floors: [rect(-0.7, 0, 0.7, 2.6), rect(-1, 3.6, 1, 6), rect(-0.3, 6, 0.3, 7), rect(-1.1, 7, 1.1, 9)],
@@ -118,16 +116,13 @@ registerWorld(20, { holes: [
     posts: [{ x: -0.6, z: 4.4, r: 0.14, e: 1.15, look: 'cloud' }, { x: 0.5, z: 5.0, r: 0.14, e: 1.15, look: 'cloud' }, { x: -0.2, z: 6.1, r: 0.14, e: 1.15, look: 'cloud' },
       { x: 1.0, z: 6.5, r: 0.14, e: 1.15, look: 'cloud' }, { x: -1.0, z: 6.9, r: 0.14, e: 1.15, look: 'cloud' }],
     movers: [{ kind: 'gate', ax: -0.65, az: 9.1, bx: 0.65, bz: 9.1, len: 0.25, ang: 90, period: 2.6, look: 'gate' }] },
-  /* 14. thunder kicker: up a windy railed diagonal rainbow, past the windmill (or its tube), off the kicker onto the green and up to the crown */
-  { par: 4, crazy: true, sol: [[30,0.96,0],[76,0.96,0]], tee: [-0.66, 0.95], cup: [0.1, 9.0], aim0: 34,
-    floors: [rect(-0.8, 0, 0.8, 2), [[-0.25, 2], [0.25, 2], [1.85, 4.4], [1.35, 4.4]], rect(0.6, 4.4, 2.6, 6.2), rect(-0.6, 7, 2.8, 9.4)],
-    walls: [[[1.35, 4.4], [-0.25, 2], [-0.8, 2], [-0.8, 0], [0.8, 0], [0.8, 2], [0.25, 2], [1.85, 4.4]], [[-0.6, 9.4], [2.8, 9.4], [2.8, 8.4]]],
-    ramps: [{ x0: -0.25, z0: 2, x1: 1.85, z1: 4.4, axis: 'z', h0: 0, h1: 0.3 }, { x0: 1.2, z0: 5.7, x1: 2, z1: 6.2, axis: 'z', h0: 0.3, h1: 0.42 },
-      { x0: 0.8, z0: 8.5, x1: 1.6, z1: 9.4, axis: 'x', h0: 0.35, h1: 0.15 }],
-    tiers: [{ poly: rect(0.6, 4.4, 2.6, 6.2), h: 0.3 }, { poly: C20_PAD(-0.6, 7, 2.8, 9.4), h: 0.15 }, { poly: [[-0.7, 8.5], [0.8, 8.5], [0.8, 9.5], [-0.7, 9.5]], h: 0.35 }],
-    zones: [{ surf: 'fast', push: [-0.3, -0.36], poly: [[-0.25, 2], [0.25, 2], [1.85, 4.4], [1.35, 4.4]] }],
-    movers: [{ kind: 'spin', x: 1.4, z: 5.05, len: 0.42, w: 1.5, phase: 0, blades: 2, look: 'windmill' }],
-    tubes: [{ a: [2.3, 4.75], b: [2.3, 7.4], dir: 345 }] },
+  /* 14. thunder peaks: three ice-capped mountains stand in the way; thread the pass between the first two and curl round the third off its own flank, or bend one shot at a time round the outside, where the slopes tip you toward the bare edge */
+  { par: 2, crazy: true, sol: [[4,0.96,0]], tee: [0, 0.5], cup: [0.45, 8.5], aim0: 0,
+    floors: [rect(-0.7, 0, 0.7, 1.8), [[-0.7, 1.8], [0.7, 1.8], [1.9, 2.8], [1.9, 9.0], [1.3, 9.6], [-1.3, 9.6], [-1.9, 9.0], [-1.9, 2.8]]],
+    walls: [[[-1.9, 6.4], [-1.9, 2.8], [-0.7, 1.8], [-0.7, 0], [0.7, 0], [0.7, 1.8], [1.9, 2.8], [1.9, 5.4]], [[1.9, 7.2], [1.9, 9.0], [1.3, 9.6], [-1.3, 9.6], [-1.9, 9.0], [-1.9, 7.9]]],
+    tiers: [{ poly: rect(-2.0, -0.1, 2.0, 9.7), h: 0.1 }],
+    zones: [[0.75, 3.7], [-0.75, 4.5], [0.4, 6.7]].map(([x, z]) => ({ surf: 'ice', poly: C10_PEN(x, z, 0.5, 12) })),
+    bumps: [{ x: 0.75, z: 3.7, r: 0.7, h: 0.48 }, { x: -0.75, z: 4.5, r: 0.7, h: 0.45 }, { x: 0.4, z: 6.7, r: 0.75, h: 0.48 }, { x: 0.45, z: 8.5, r: 0.5, h: 0.08 }, { x: 0.45, z: 8.5, r: 0.24, h: -0.05 }] },
   /* 15. ember punchbowl (long green): an 11 m green over a front ridge into a soft punchbowl round
      the cup; the whole bowl leans left, so the pace and the line both matter */
   { par: 2, sol: [[0,0.67,0]], tee: [0, 0.6], cup: [0.4, 8.6],

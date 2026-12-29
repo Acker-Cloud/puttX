@@ -13,10 +13,15 @@ registerWorld(9, { holes: [
   { par: 2, sol: [[27,0.91,0]], tee: [0, 0.5], cup: [3.7, 3.7], aim0: 10, shape: [[-0.7, 0], [0.7, 0], [0.7, 3], [4.6, 3], [4.6, 4.4], [-0.7, 4.4]],
     zones: [C9_BELT(rect(-0.7, 3, 0.7, 4.4), 0.5, 0), { surf: 'fast', poly: rect(0.7, 3, 3.2, 4.4) }, { surf: 'mud', poly: rect(4.1, 3, 4.6, 4.4) }],
     posts: [C9_GUM(-0.25, 3.9), C9_GUM(3.1, 3.75)] },
-  /* 3: hard-candy slab through a gumdrop field */
-  { par: 3, sol: [[5.25,0.87,0]], tee: [0, 0.5], cup: [0.6, 6.3], shape: rect(-1.2, 0, 1.2, 7), inner: [[[0, 5.6], [1.2, 5.6]]],
-    zones: [{ surf: 'fast', poly: rect(-1.2, 1.4, 1.2, 7) }],
-    posts: [C9_GUM(-0.5, 2.6), C9_GUM(0.4, 3.2), C9_GUM(-0.2, 4.1), C9_GUM(0.75, 4.6), C9_GUM(-0.5, 5.3)] },
+  /* 3: the candy train crossing: a train of sweet tubs shunts across the lane; time it, or take the taffy siding round the outside, then the ramp up to the station platform */
+  { par: 3, sol: [[325.5,1,0]], tee: [0, 0.5], cup: [0.95, 7.2], aim0: 0,
+    shape: [[-0.7, 0], [0.7, 0], [0.7, 1.2], [1.6, 1.2], [1.6, 8.3], [-2.3, 8.3], [-2.3, 1.2], [-0.7, 1.2]],
+    inner: [[[-1.55, 2.0], [-1.55, 5.0]], [[-2.3, 6.2], [-0.4, 6.2]], [[0.4, 6.2], [1.6, 6.2]]],
+    ramps: [{ x0: -0.4, z0: 5.4, x1: 0.4, z1: 6.2, axis: 'z', h0: 0, h1: 0.25 }],
+    tiers: [{ poly: rect(-2.4, 6.2, 1.7, 8.4), h: 0.25 }],
+    zones: [{ surf: 'mud', poly: rect(-2.3, 3.2, -1.55, 3.6) }],
+    bumps: [{ x: 0.95, z: 7.2, r: 0.45, h: 0.03 }],
+    movers: [-0.4, 0, 0.4].map(k => ({ kind: 'slide', ax: k - 0.6, az: 3.4, bx: k + 0.6, bz: 3.4, r: 0.16, period: 2.8, look: 'wagon' })) },
   /* 4: long green: the frosting fairway, a wide slab tilted toward the chocolate side, a swale and a low ridge to read */
   { par: 2, sol: [[14,1,0]], tee: [0, 0.5], cup: [1.1, 10.2], shape: rect(-2, 0, 2, 11),
     tiers: [{ poly: rect(-2, 0, 2, 11), h: 0.06, sx: 0.022 }],
@@ -34,12 +39,12 @@ registerWorld(9, { holes: [
     zones: [{ surf: 'mud', poly: rect(1.25, 7.4, 1.95, 7.6) }, { surf: 'mud', poly: rect(0.95, 7.4, 1.25, 8.7) }, { surf: 'mud', poly: rect(1.95, 7.4, 2.4, 8.7) }],
     posts: [C9_GUM(0.9, 6.9)],
     tubes: [C9_PIPE([1.9, 3.8], [0.0, 6.3], 0)] },
-  /* 7: the lollipop mill: its blade gates the tunnel between two chocolate vats to the cup; the taffy door is the long way */
-  { par: 3, sol: [[2,0.68,0.5]], tee: [0, 0.5], cup: [-0.6, 7.5], shape: rect(-1.3, 0, 1.3, 8.6),
-    inner: [ring(rect(-1.3, 4.0, -0.25, 5.0)), ring(rect(0.25, 4.0, 0.7, 5.0))],
-    zones: [{ surf: 'water', poly: rect(-1.22, 4.08, -0.33, 4.92) }, { surf: 'water', poly: rect(0.33, 4.08, 0.62, 4.92) }, { surf: 'mud', poly: rect(0.7, 4.0, 1.3, 5.0) }],
-    bumps: [{ x: 0.9, z: 6.6, r: 1.3, h: 0.14 }],
-    movers: [C9_POP(-0.3, 3.1, 0.6, -1.6, 0, 1)] },
+  /* 7: the fondue volcano: climb it and drop down its crater pipe to the green, or run round its foot and thread the thin hard-candy causeway; chocolate waits either side of the way and behind the crowned cup */
+  { par: 3, crazy: true, sol: [[332,0.72,0],[88,0.4,0]], tee: [0, 0.5], cup: [-0.2, 7.7], aim0: 0,
+    shape: [[-0.7, 0], [0.7, 0], [0.7, 1.6], [1.7, 2.4], [1.7, 9.0], [-1.7, 9.0], [-1.7, 2.4], [-0.7, 1.6]],
+    bumps: [{ x: 0, z: 3.7, r: 0.75, h: 0.46 }, { x: 0, z: 3.7, r: 0.26, h: -0.12 }, { x: -0.2, z: 7.7, r: 0.5, h: 0.12 }],
+    zones: [{ surf: 'fast', poly: [[0.00, 4.65], [0.47, 4.52], [0.82, 4.18], [0.95, 3.70], [0.82, 3.23], [0.47, 2.88], [0.00, 2.75], [-0.47, 2.88], [-0.82, 3.22], [-0.95, 3.70], [-0.82, 4.18], [-0.48, 4.52]] }, { surf: 'fast', poly: rect(-1.4, 5.2, -0.95, 6.2) }, { surf: 'water', poly: rect(-1.62, 5.2, 1.62, 6.2) }, { surf: 'water', poly: rect(-1.62, 8.4, 1.62, 8.92) }],
+    tubes: [C9_PIPE([0, 3.7], [1.2, 6.75], 0, 0, 0.7)] },
   /* 8: the chocolate river: a thin wafer bridge straight on, or the wide bridge the long way */
   { par: 3, sol: [[324,0.84,0]], tee: [0, 0.5], cup: [0.6, 6.2], shape: rect(-2, 0, 2, 7),
     zones: [{ surf: 'water', poly: rect(-1.3, 3, 0.45, 4) }, { surf: 'water', poly: rect(0.8, 3, 2, 4) }],

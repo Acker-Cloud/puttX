@@ -91,7 +91,19 @@
   };
   /* the gumdrop guard: a big gumdrop of the sliding disc's own radius (a slide's mesh rides m.r above the ground) */
   const guard = m => { const g = new THREE.Group(), d = gumdrop(m.r, '#74c465', 0.36); d.position.y = -m.r; g.add(d); return g; };
-  const mover = m => m.look === 'lollipop' ? spinner(m) : m.look === 'press' ? press(m) : m.look === 'guard' ? guard(m) : defaultMover(m, lookOf(9));
+  /* candy train wagon: a striped tub of the sliding disc's own radius (the mesh rides m.r above the ground), heaped with sweets */
+  const wagon = m => {
+    const g = new THREE.Group(), col = pick(m.ax, m.az);
+    const tub = new THREE.Mesh(new THREE.CylinderGeometry(m.r, m.r, 0.17, 24), [mat('#ffffff', { map: stripeTex(col, '#fff8ec', 1), roughness: 0.5 }), mat('#7d4a2b', { roughness: 0.6 }), mat('#7d4a2b', { roughness: 0.6 })]);
+    tub.position.y = 0.085 - m.r; tub.castShadow = true; g.add(tub);
+    CANDY.forEach((c, i) => {
+      const a = i * Math.PI / 3, sweet = new THREE.Mesh(new THREE.SphereGeometry(m.r * 0.3, 10, 8), mat(c, { roughness: 0.4 }));
+      sweet.position.set(Math.cos(a) * m.r * 0.58, 0.19 - m.r, Math.sin(a) * m.r * 0.58); sweet.castShadow = true; g.add(sweet);
+    });
+    const cherry = new THREE.Mesh(new THREE.SphereGeometry(m.r * 0.34, 12, 8), mat('#ef7d6d', { roughness: 0.35 })); cherry.position.y = 0.23 - m.r; g.add(cherry);
+    return g;
+  };
+  const mover = m => m.look === 'lollipop' ? spinner(m) : m.look === 'press' ? press(m) : m.look === 'guard' ? guard(m) : m.look === 'wagon' ? wagon(m) : defaultMover(m, lookOf(9));
   WORLD_LOOK[9] = {
     /* white ball against this felt and the candy surfaces stays above 3:1 */
     felt: '#a8487a', wall: '#8fe0c8', ground: '#ffd9e8', sky: ['#ffb8d6', '#fff4e0'], flag: '#6fc0df', icon: LOLLY_SVG,

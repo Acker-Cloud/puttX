@@ -27,8 +27,6 @@ const C7_ARC = (cx, cz, R, a0, a1, n) => {
 };
 /* an eight-sided green round (cx, cz), R to its flats; starts and ends on the side facing the tee */
 const C7_OCT = (cx, cz, R) => { const k = R * 0.4142; return [[cx + k, cz - R], [cx + R, cz - k], [cx + R, cz + k], [cx + k, cz + R], [cx - k, cz + R], [cx - R, cz + k], [cx - R, cz - k], [cx - k, cz - R]]; };
-/* the horseshoe on the hill: two lanes joined by a round back board, the floor rising from z = 1.6 to the back */
-const C7_SHOE = [[-1.2, 1.6], [1.2, 1.6]].concat(C7_ARC(0, 3.4, 1.2, 90, -90, 12));
 registerWorld(7, { holes: [
   /* 1: over the drawbridge; a gargoyle guards the cup */
   { par: 2, sol: [[358.25,0.63,0]], tee: [0, 0.5], cup: [0, 5.3], shape: rect(-0.9, 0, 0.9, 6),
@@ -78,11 +76,14 @@ registerWorld(7, { holes: [
     tubes: [{ a: [0.62, 2.9], b: [1.0, 4.7], dir: 0 }, { a: [-0.62, 2.9], b: [-0.7, 0.4], dir: 0 }],
     bumps: [{ x: 0.3, z: 5.5, r: 0.5, h: 0.2 }],
     movers: [C7_MILL(0.1, 6.2, 0.5, 1.5, 0)] },
-  /* 11: the horseshoe on the hill: putt up the near lane, ride the round back board and let the
-     slope bring the ball back down the far lane to the cup */
-  { par: 2, sol: [[2,0.88,0]], tee: [-0.6, 0.5], cup: [0.6, 0.8], aim0: 0, shape: [[-1.2, 0], [1.2, 0]].concat(C7_ARC(0, 3.4, 1.2, 90, -90, 12)),
-    tiers: [{ poly: C7_SHOE, h: -0.128, sz: 0.08 }],
-    inner: [[[0, 0], [0, 3.4]]] },
+  /* 11: the round table: ride the curved wall right round the great table, past the knights' stools, and
+     die against the buttress by the cup; or lay up at the door and slip past the jester's ghost the short way */
+  { par: 3, sol: [[0,0.6,0],[98,0.3,0]], tee: [-1.475, 0.5], cup: [1.3, 3.0], aim0: 0,
+    shape: [[-2, 0], [-0.95, 0]].concat(C7_ARC(0, 4.2, 2, 208.36, -90, 22)),
+    inner: [[[1.06, 2.504], [0.795, 2.928]]],
+    tiers: [{ poly: rect(-2.2, -0.2, 2.2, 6.4), h: 0.08, sx: -0.04 }],
+    posts: [{ x: 0, z: 4.2, r: 0.95, top: 0.26, look: 'table' }, ...[-100, -40, 20, 80].map(a => ({ x: 1.25 * dsin(a * Math.PI / 180), z: 4.2 + 1.25 * dcos(a * Math.PI / 180), r: 0.1, top: 0.2, look: 'stool' }))],
+    movers: [C7_GHOST(0.1, 2.52, 0.1, 2.96, 2.6, 0)] },
   /* 12: the ghost ballroom: two dancing ghosts on a polished floor, the cup up on the stage */
   { par: 3, sol: [[30,0.96,0],[4,0.8,0]], tee: [0, 0.5], cup: [0.6, 7.05], shape: rect(-1.3, 0, 1.3, 7.6),
     zones: [{ surf: 'fast', poly: rect(-1.3, 1.5, 1.3, 5.8) }],
@@ -91,13 +92,17 @@ registerWorld(7, { holes: [
     inner: [[[-1.3, 6.4], [-0.25, 6.4], [-0.25, 5.8]], [[1.3, 6.4], [0.25, 6.4], [0.25, 5.8]]],
     posts: [C7_GARG(-0.65, 5.95), C7_GARG(0.65, 5.95), C7_GARG(0.25, 6.8)],
     movers: [C7_GHOST(-0.75, 3.0, 0.75, 3.0, 3.0, 0), C7_GHOST(0.75, 4.5, -0.75, 4.5, 2.4, 1.2)] },
-  /* 13: windmill ramp to the rampart, down the narrow drawbridge (or jump the moat), then the tilted courtyard */
-  { par: 4, sol: [[324,1,0],[350,0.36,0]], tee: [0, 0.5], cup: [-0.5, 8.7], shape: rect(-1.2, 0, 1.2, 9.6),
-    ramps: [{ x0: -1.2, z0: 2.6, x1: 1.2, z1: 3.6, axis: 'z', h0: 0, h1: 0.3 }, { x0: 0.55, z0: 5.4, x1: 1.05, z1: 6.5, axis: 'z', h0: 0.3, h1: 0.07 }],
-    tiers: [{ poly: rect(-1.2, 3.6, 1.2, 5.4), h: 0.3 }, { poly: rect(-1.2, 6.5, 1.2, 9.6), h: 0.2, sz: -0.02 }],
-    zones: [C7_MOAT(rect(-1.2, 5.4, 0.55, 6.5)), C7_MOAT(rect(1.05, 5.4, 1.2, 6.5)), C7_MOAT(rect(-1.2, 9.25, 1.2, 9.6))],
-    posts: [C7_GARG(-0.1, 8.1), C7_GARG(-0.9, 8.15)],
-    movers: [C7_MILL(0, 2.0, 0.6, 1.5, 0), C7_GHOST(-0.85, 7.35, 0.6, 7.35, 2.6, 0)] },
+  /* 13: the siege ramp: run at the castle wall, off the ramp, over the moat and the battlements, past the
+     ghost in the bailey and up the stair into the keep in one go; or the long way in by the postern door */
+  { par: 3, crazy: true, sol: [[0,0.96,0],[20,0.76,0]], tee: [-0.6, 0.5], cup: [1.05, 7.65], aim0: 0,
+    floors: [[[-1.6, 0], [1.6, 0], [1.6, 9], [-0.4, 9], [-1.6, 7.8]]],
+    walls: [[[-1.6, 7.8], [-1.6, 6.9], [-1.6, 0], [1.6, 0], [1.6, 6.9], [1.6, 9], [-0.4, 9], [-1.6, 7.8]], [[-1.6, 4.3], [0.65, 4.3]], [[1.15, 4.3], [1.6, 4.3]], [[-1.6, 6.9], [-0.85, 6.9]], [[-0.35, 6.9], [1.6, 6.9]]],
+    ramps: [{ x0: -1.0, z0: 2.4, x1: -0.2, z1: 3.5, axis: 'z', h0: 0, h1: 0.3 }, { x0: -0.85, z0: 6.3, x1: -0.35, z1: 6.9, axis: 'z', h0: 0, h1: 0.15 }],
+    tiers: [{ poly: rect(-1.72, 6.9, 1.72, 9.12), h: 0.15 }],
+    bumps: [{ x: 0.35, z: 8.0, r: 0.6, h: 0.08 }],
+    zones: [C7_MOAT(rect(-1.6, 3.5, 0.5, 4.1))],
+    posts: [C7_GARG(1.2, 8.3)],
+    movers: [C7_GHOST(-1.15, 5.5, 0.1, 5.5, 2.6, 0)] },
   /* 14: three dungeon rooms joined by secret passages; pick the right mouths */
   { par: 4, crazy: true, sol: [[16,0.56,0],[196,1,1.5],[8,0.48,0]], tee: [0, 0.5], cup: [0.4, 9.4], aim0: 14, floors: [rect(-1, 0, 1, 2.8), rect(-1, 3.6, 1, 6.4), rect(-1, 7.2, 1, 10)],
     walls: [ring(rect(-1, 0, 1, 2.8)), ring(rect(-1, 3.6, 1, 6.4)), ring(rect(-1, 7.2, 1, 10)), [[-1, 5], [-0.25, 5]], [[0.25, 5], [1, 5]]],

@@ -23,14 +23,15 @@
     }
     return out;
   };
+  /* an arc of wall points round (cx, cz), radius R, from heading a0 to a1 degrees (0 is +z, 90 is +x), n segments */
+  const ARC = (cx, cz, R, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + R * dsin(a), cz + R * dcos(a)]; });
   registerWorld(18, { g: 0.427, feltMu: 0.19, holes: [
-    /* 1. docking ramp: jump the gap, then round the bulkhead past the alien */
-    { par: 3, sol: [[335.25,0.91,0]], tee: [0, 0.5], cup: [2.75, 5.15],
-      floors: [rect(-0.6, 0, 0.6, 2.8), [[-1.2, 3.6], [1.2, 3.6], [1.2, 4.4], [3.4, 4.4], [3.4, 5.8], [-1.2, 5.8]]],
-      walls: [...box(-0.6, 0, 0.6, 2.8, 'n'), [[1.2, 3.6], [1.2, 4.4], [3.4, 4.4], [3.4, 5.8], [-1.2, 5.8], [-1.2, 3.6]]],
-      ramps: [{ x0: -0.6, z0: 2, x1: 0.6, z1: 2.8, axis: 'z', h0: 0, h1: 0.22 }],
-      bumps: [{ x: -0.3, z: 4.8, r: 0.5, h: -0.18 }],
-      posts: [ALIEN(1.95, 4.85)] },
+    /* 1. the lander: leap off the ramp and set down on the seed bed; or roll out across the lower floor and
+       come at it up the ramp round the back */
+    { par: 2, sol: [[0,0.7,0],[169,0.4,0]], tee: [0, 0.5], cup: [0.38, 5.15], aim0: 0,
+      shape: [[-0.6, 0], [0.6, 0], [0.6, 1.8], [1.9, 1.8], [1.9, 7.4], [-1.9, 7.4], [-1.9, 1.8], [-0.6, 1.8]],
+      ramps: [{ x0: -0.35, z0: 2.0, x1: 0.35, z1: 2.9, axis: 'z', h0: 0, h1: 0.3 }, { x0: -0.45, z0: 5.8, x1: 0.45, z1: 6.6, axis: 'z', h0: 0.2, h1: 0 }],
+      tiers: [{ poly: rect(-0.75, 4.0, 0.75, 5.8), h: 0.2 }] },
     /* 2. crater steps: three drops, deck to deck, each one turning */
     { par: 3, sol: [[322.75,0.94,0]], tee: [0, 0.5], cup: [1.5, 6.6],
       floors: [rect(-0.6, 0, 0.6, 2.2), rect(-1.4, 2.2, 1.2, 4.4), rect(1.2, 1.6, 3.4, 5), rect(0.4, 5, 3.4, 7.4)],
@@ -50,15 +51,16 @@
       bumps: [{ x: 1.5, z: 5.2, r: 0.45, h: -0.16 }],
       posts: [ALIEN(1.4, 6.3), ALIEN(2.55, 5.5)],
       tubes: [{ a: [0.55, 2.15], b: [2.55, 4.2], dir: 270 }] },
-    /* 4. asteroid bridge: cross the drifting rocks, then the tube is the only way into the crater pocket */
-    { par: 3, sol: [[6,0.8,0],[8,0.76,0]], tee: [0, 0.5], cup: [2.15, 5.55],
-      floors: [rect(-0.9, 0, 0.9, 1.6), rect(-0.5, 1.6, 0.5, 4.6), rect(-1.2, 4.6, 1.2, 6.4), rect(1.7, 3, 3.5, 6.6)],
-      walls: [[[-0.5, 1.6], [-0.9, 1.6], [-0.9, 0], [0.9, 0], [0.9, 1.6], [0.5, 1.6]], [[-0.5, 4.6], [-1.2, 4.6], [-1.2, 6.4], [1.2, 6.4], [1.2, 4.6], [0.5, 4.6]],
-        ring(rect(1.7, 3, 3.5, 6.6))],
-      bumps: [{ x: 0.2, z: 5.5, r: 0.45, h: -0.12 }, { x: 2.15, z: 4.4, r: 0.45, h: -0.16 }],
-      posts: [ALIEN(2.85, 5.0), ALIEN(-0.45, 5.35, 1.1)],
-      tubes: [{ a: [-0.75, 5.95], b: [3.0, 3.45], dir: 0, keep: 0.5 }],
-      movers: [ROCK(-0.85, 2.7, 0.85, 2.7, 2.8, 0, 0.16), ROCK(0.85, 3.7, -0.85, 3.7, 3.4, 0, 0.16)] },
+    /* 4. the lazy river: the irrigation channel carries everything round the island planter. Leap the lip
+       onto the island and past the sprinkler, or ride the current round and turn in at the back door */
+    { par: 3, sol: [[0,0.6,0],[37,0.3,0]], tee: [0.2, 0.5], cup: [0.35, 5.9], aim0: 0,
+      floors: [[[-0.6, 0], [1.0, 0], [1.0, 1.6], [2.0, 2.6], [2.0, 6.8], [1.2, 7.6], [-1.2, 7.6], [-2.0, 6.8], [-2.0, 2.6], [-0.6, 1.6]]],
+      walls: [ring([[-0.6, 0], [1.0, 0], [1.0, 1.6], [2.0, 2.6], [2.0, 6.8], [1.2, 7.6], [-1.2, 7.6], [-2.0, 6.8], [-2.0, 2.6], [-0.6, 1.6]]),
+        [[-0.3, 6.5], [-0.6, 6.5], [-0.9, 6.2], [-0.9, 3.7], [0.9, 3.7], [0.9, 6.2], [0.6, 6.5], [0.3, 6.5]]],
+      ramps: [{ x0: -0.25, z0: 2.2, x1: 0.25, z1: 3.0, axis: 'z', h0: 0, h1: 0.24 }],
+      zones: [{ push: [0, 0.9], poly: rect(0.9, 3.0, 2.0, 6.4) }, { push: [-0.9, 0], poly: rect(-1.0, 6.5, 1.4, 7.6) }, { push: [0, -0.9], poly: rect(-2.0, 3.6, -0.9, 6.5) }],
+      posts: [ALIEN(-0.45, 5.75)],
+      movers: [{ kind: 'spin', x: 0, z: 4.75, len: 0.35, w: 2.4, phase: 0.3, look: 'satellite' }] },
     /* 5. the long garden: a long green bending left past a broad ridge, falling away to a hollow by the cup */
     { par: 2, sol: [[354,0.92,0]], tee: [0, 0.5], cup: [-4, 10], aim0: -10,
       shape: [[-1.4, 0], [1.4, 0], [1.8, 4], [1.2, 8], [-0.6, 10.8], [-3, 11.6], [-5, 10.8], [-5.2, 9], [-3.4, 8.2], [-1.6, 6.4], [-1.8, 3]],
@@ -84,14 +86,12 @@
       drains: [{ x: 0, z: 5.5, r: 1, depth: 0.18, flat: 0.125 }, { x: 3.4, z: 6.4, r: 1.7, depth: 0.3 }],
       zones: [{ surf: 'fast', poly: [[2, 5], [4, 5], [4.8, 5.8], [4.8, 7], [4, 7.8], [2.8, 7.8], [2, 7]] }],
       tubes: [{ a: [0, 5.5], b: [2.4, 0.8], dir: 0, keep: 0, add: 2.3 }] },
-    /* 8. satellite crater: slip the spinning satellite through the bulkhead, or tube round it */
-    { par: 3, sol: [[304,0.88,0.5]], tee: [0, 0.5], cup: [1, 5.6],
-      shape: [[-1, 0], [1, 0], [2, 1.6], [2, 5.4], [1, 7], [-1, 7], [-2, 5.4], [-2, 1.6]],
-      inner: [[[-2, 3.6], [-0.4, 3.6]], [[0.4, 3.6], [2, 3.6]]],
-      bumps: [{ x: -0.6, z: 5.3, r: 0.45, h: -0.2 }, { x: 1.2, z: 4.5, r: 0.4, h: -0.15 }],
-      posts: [ALIEN(0.45, 5.15), ALIEN(1.15, 6.15), ALIEN(-1.2, 1.2)],
-      tubes: [{ a: [-1.5, 2.6], b: [-0.95, 6.2], dir: 90 }],
-      movers: [SAT(0, 2.2, 0.7, 1.3, 0, 2)] },
+    /* 8. the sun mirror: the cup sits in a shell that faces away from you. Bank off the great curved mirror
+       at the back: hit it true and it focuses the ball into the shell */
+    { par: 2, sol: [[6,0.5,0],[296,0.3,0]], tee: [0, 0.5], cup: [0, 4.3], aim0: 0,
+      shape: [[-0.6, 0], [0.6, 0], [0.6, 1.4], [1.9, 2.6], [2.1, 4.6]].concat([1.8, 1.4, 1.0, 0.5, 0, -0.5, -1.0, -1.4, -1.8].map(x => [x, 6.4 - x * x * 0.32]), [[-2.1, 4.6], [-1.9, 2.6], [-0.6, 1.4]]),
+      inner: [ARC(0, 4.3, 0.55, 126, 234, 8)],
+      posts: [ALIEN(0, 3.2)] },
     /* 9. switchback climb: up the ramp, hairpin, up again, then drop to the crater green */
     { par: 4, sol: [[336,1,0],[132,0.92,0]], tee: [0, 0.4], cup: [3.3, 3.5],
       floors: [rect(-0.5, 0, 0.5, 3), rect(-0.5, 3, 1.9, 4), rect(0.9, 0, 1.9, 3), rect(1.9, 0, 3.9, 1.4), rect(2.3, 1.4, 4.3, 4.6)],
@@ -158,7 +158,7 @@
       inner: [[[-1.8, 2.2], [0.9, 2.2]], [[-0.9, 4.4], [1.8, 4.4]], [[-1.8, 6.6], [0.9, 6.6]]],
       posts: [ALIEN(0.2, 5.6), ALIEN(-0.5, 3.3), ALIEN(0.3, 7.8)],
       tubes: [{ a: [-1.35, 1.6], b: [-1.3, 5.2], dir: 90, keep: 0.6, add: 0.2 }],
-      movers: [LOCK(1.35, 2.2, 0.45, 2.2, 0.45, 90, 2.8), LOCK(-1.35, 4.4, -0.45, 4.4, 0.45, 90, 3.3, 2), LOCK(1.35, 6.6, 0.45, 6.6, 0.45, 90, 2.6, 1),
+      movers: [LOCK(1.2, 2.2, 0.45, 2.2, 0.34, 90, 2.8), LOCK(-1.2, 4.4, -0.45, 4.4, 0.34, 90, 3.3, 2), LOCK(1.2, 6.6, 0.45, 6.6, 0.34, 90, 2.6, 1),
         ROCK(-1.35, 0.55, -1.35, 1.05, 2, 0, 0.15)] },
     /* 18. the reservoir: leap the water off the ramp onto the island, turn, and leap again to the far shore
        where the cup is; or take the two footbridges and spend the strokes. Lips hold what lands */

@@ -7,6 +7,11 @@ const C4_POOL = (cx, cz, rx, rz = rx, n = 10) => Array.from({ length: n }, (_, i
   const a = i * 2 * Math.PI / n, k = 1 + 0.08 * dcos(3 * a);
   return [+(cx + dsin(a) * rx * k).toFixed(3), +(cz + dcos(a) * rz * k).toFixed(3)];
 });
+/* a curved wall: n straight pieces round (cx, cz) from heading a0 to a1 degrees (0 is +z, 90 is +x) */
+const C4_ARC = (cx, cz, r, a0, a1, n = 6) => Array.from({ length: n + 1 }, (_, i) => {
+  const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180;
+  return [+(cx + dsin(a) * r).toFixed(3), +(cz + dcos(a) * r).toFixed(3)];
+});
 registerWorld(4, { holes: [
   /* 1. first ice: an ice sheet with a mogul in the middle, the cup on felt beyond */
   { par: 2, sol: [[0,0.48,0]], tee: [0, 0.5], cup: [0, 5.2], shape: rect(-0.7, 0, 0.7, 6.4),
@@ -24,10 +29,11 @@ registerWorld(4, { holes: [
     tiers: [{ poly: rect(-1.6, 0, 1.6, 5.2), h: 0, sx: 0.012 }, { poly: rect(-1.6, 6.4, 1.6, 11), h: 0.14, sx: -0.012 }],
     ramps: [{ x0: -1.6, z0: 5.2, x1: 1.6, z1: 6.4, axis: 'z', h0: 0, h1: 0.14 }],
     bumps: [{ x: -0.7, z: 3.0, r: 1.2, h: 0.1 }, { x: 0.5, z: 8.2, r: 1.0, h: -0.08 }, { x: -1.0, z: 9.4, r: 1.1, h: 0.08 }] },
-  /* 5. half-pipe: steep ski banks either side, snowmen in the gully */
-  { par: 3, sol: [[12,0.88,0]], tee: [0, 0.5], cup: [0, 6.2], shape: rect(-1.2, 0, 1.2, 7),
-    ramps: [{ x0: 0.6, z0: 0, x1: 1.2, z1: 7, axis: 'x', h0: 0, h1: 0.3 }, { x0: -1.2, z0: 0, x1: -0.6, z1: 7, axis: 'x', h0: 0.3, h1: 0 }],
-    posts: [C4_MAN(-0.36, 3.2), C4_MAN(0, 3.2), C4_MAN(0.36, 3.2), C4_MAN(-0.36, 4.8), C4_MAN(0, 4.8), C4_MAN(0.36, 4.8)] },
+  /* 5. the quarter-pipe: the cup hides behind the snow fence; go past its end, run up the bank and let the slope roll the ball back down to the cup */
+  { par: 2, sol: [[6,0.88,0]], tee: [-0.9, 0.5], cup: [0.75, 5.7], aim0: 8,
+    shape: [[-1.4, 0], [1.4, 0], [1.4, 6.3], [1.4, 7.3], [1.4, 8.3], [0, 8.3], [-1.4, 8.3], [-1.4, 7.3], [-1.4, 6.3]],
+    inner: [[[1.4, 4.9], [0, 4.9]]], ramps: [{ x0: -1.5, z0: 6.3, x1: 1.5, z1: 8.4, axis: 'z', h0: 0, h1: 0.58 }],
+    bumps: [{ x: 0.1, z: 5.6, r: 0.3, h: 0.05 }, { x: -0.7, z: 3.0, r: 0.5, h: 0.09 }], posts: [C4_MAN(-0.95, 4.9)] },
   /* 6. frozen pond: glare ice round open water, the cup on a snowy island with water behind it */
   { par: 3, sol: [[34,0.8,0]], tee: [0, 0.5], cup: [-0.3, 5.1], shape: rect(-1.4, 0, 1.4, 6.4),
     zones: [{ surf: 'water', poly: C4_POOL(0.05, 3.0, 0.55, 0.5) }, { surf: 'water', poly: C4_POOL(-0.4, 6.0, 0.55, 0.22) }, { surf: 'water', poly: C4_POOL(0.85, 4.5, 0.3, 0.35, 8) },
@@ -60,11 +66,11 @@ registerWorld(4, { holes: [
   { par: 3, sol: [[21.75,0.79,0]], tee: [0, 0.5], cup: [-0.8, 5.4], aim0: 330, shape: rect(-1.5, 0, 1.5, 6.2), inner: [[[-1.5, 3.2], [1.0, 3.2]]],
     tubes: [{ a: [-1.0, 2.5], b: [-1.0, 4.0], dir: 270 }], posts: [C4_MAN(-0.45, 1.55)],
     zones: [{ surf: 'ice', poly: rect(-1.5, 3.2, 1.5, 6.2) }], bumps: [{ x: -0.8, z: 5.4, r: 0.6, h: 0.1 }] },
-  /* 13. the snowflake: a turning bar sweeps the yard in front of the tunnel through the snowbank; time it and run the tunnel to the green */
-  { par: 3, sol: [[0,0.55,0.5],[0,0.04,0]], tee: [0, 0.5], cup: [-0.6, 6.5], aim0: 0,
-    shape: [[-0.6, 0], [0.6, 0], [0.6, 1.3], [1.4, 2.1], [1.4, 7.4], [-1.4, 7.4], [-1.4, 2.1], [-0.6, 1.3]],
-    inner: [[[-1.4, 4.2], [-0.3, 4.2], [-0.3, 5.0]], [[1.4, 4.2], [0.3, 4.2], [0.3, 5.0]]],
-    movers: [{ kind: 'spin', x: -0.45, z: 3.2, len: 0.5, w: 1.7, phase: 0, look: 'flake' }], bumps: [{ x: 0.7, z: 6.0, r: 0.6, h: 0.1 }] },
+  /* 13. the igloo: its only door is at the back; bank off the curved back board and in at the door, or lay up behind and turn round */
+  { par: 2, sol: [[348,0.8,0],[0,0.68,0]], tee: [0, 0.5], cup: [0, 4.55], aim0: 14,
+    shape: [[-0.6, 0], [0.6, 0], [0.6, 1.8], [1.5, 2.6], [1.5, 6.6], ...C4_ARC(0, 3.7, 3.4, 24, -24, 10), [-1.5, 6.6], [-1.5, 2.6], [-0.6, 1.8]],
+    inner: [C4_ARC(0, 4.6, 0.65, 25, 335, 16)],
+    zones: [{ surf: 'water', poly: C4_POOL(-1.0, 3.6, 0.3, 0.4) }, { surf: 'ice', poly: rect(-1.5, 2.6, 1.5, 4.0) }], drains: [{ x: 0, z: 4.55, r: 0.55, depth: 0.03, flat: 0.12 }] },
   /* 14. creek bridge: the brave line is the narrow humpback bridge straight over the open creek; the safe one is the ledge round its end */
   { par: 3, sol: [[358,0.76,0]], tee: [0, 0.5], cup: [-0.75, 6.4], aim0: 0,
     shape: [[-0.7, 0], [0.7, 0], [0.7, 1.6], [1.6, 2.5], [1.6, 7.6], [-1.2, 7.6], [-1.2, 5.4], [-1.6, 5.0], [-1.6, 2.5], [-0.7, 1.6]],
