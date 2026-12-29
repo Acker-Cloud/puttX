@@ -34,7 +34,7 @@ screenshots every scene on an
 iPad and an iPhone simulator; CI uploads them as the `shots` artifact.
 
 What else export-ios writes for the app: `ios/PuttX/Resources/looks.json` (each course's palette, as
-`lookOf` resolves it), the UI glyphs and the wordmark as vector SVGs in `ios/PuttX/Assets.xcassets/Art`,
+`lookOf` resolves it), the UI glyphs as vector SVGs in `ios/PuttX/Assets.xcassets/Art`,
 and `play.json` (720 pad gestures scored by the web's `computeStroke`, and `toFixed` cases) for the
 stroke tests.
 
@@ -53,20 +53,33 @@ Also from the web, so the app never re-authors what the web already draws:
 - `export-ios` also writes `shop.json` (stock and coin table) and golden values for the extras (lost-ball
   spots, daily keys) and the shop (coins per finish, every putter's feel), held bit-exact by `swift test`.
 
-The UI is glass and broadcast (`docs/design/glass/spec.md`, with ten pictures): the course fills the screen, one bar
-of glass stands at its foot with a coloured end, and every number is a heavy slanted figure. `ClubLayout` in PuttXCore
-holds every screen's boxes, computed from the stage and its safe area and tested at iPhone and iPad sizes;
-`UI/Theme.swift` (`Club`) has the tokens, the glass and the buttons, `UI/ClubKit.swift` the parts (`GlassBar`, `Plate`,
-`Chip`, `Ticks`, `Still`, `RoomBackground`); `Ic` draws the web's glyph sprite, exported by `export-ios.cjs` to
-`Art/g-*`. Score text, score marks and tie ranks are in `Clubhouse.swift`, also in PuttXCore.
+- `scripts/export-cast.cjs` photographs each world's character and its numbers 1 to 18 (`ios/PuttX/Resources/Cast`, with
+  their sizes in `cast.json`).
 
-- Figures are Barlow Condensed ExtraBold Italic (`Resources/Fonts`, OFL), cut down to digits, signs and `P U T X`:
-  any other letter falls back to the system's face, so nothing else may be set in it. `Fig` draws one with a box as
-  high as its capitals. The app logs `FIGURES BarlowCondensed-ExtraBoldItalic` at launch once the font has loaded.
-- The one colour is named by what it says, in `Club` only: `accent` (the main action, chosen) and `earned` (stars, under
-  par, progress), each with the ink read on it. A new colour is one line.
+The UI is glass and broadcast (`docs/design/glass/spec.md`, with ten pictures, and `geometry.md`): the course fills the
+screen, one bar of glass stands at its foot with a coloured end, and every number is a heavy slanted figure.
+`ClubLayout` in PuttXCore works out every screen's boxes in points on a grid of 8, from the stage and its safe area;
+its tests hold geometry.md's rules on nine iPhones and iPads. `UI/Theme.swift` (`Club`) has the tokens, the glass and the
+buttons, `UI/ClubKit.swift` the parts (`GlassBar`, `Plate`, `Lab`, `Against`, `ScoreCell`, `ScoreTable`, `Ticks`, `Still`,
+`RoomBackground`); `Ic` draws the web's glyph sprite, exported by `export-ios.cjs` to `Art/g-*`.
+
+- Scores are written the way golf writes them, and only in `PuttXCore/Scoreboard.swift` and `ScoreText`: E for even, a true
+  minus or a plus, the marks round a score (circles under par, squares over), a card's OUT, IN and TOT, a leaderboard's
+  places (a T for a tie) and THRU, and `Round.shot`, the shot being played. Spoken labels say it in words. The only
+  words on screen are the wordmark and golf's labels, which `Lab` draws: HOLE PAR SHOT OUT IN TOT THRU.
+- Figures are Barlow Condensed ExtraBold Italic (`Resources/Fonts`, OFL), cut down to digits, signs and the letters of
+  PUTTX and those labels: any other letter falls back to the system's face, so nothing else may be set in it. `Fig` draws
+  one in a box that is only its ink, so it centres and lines up by eye; `Ic` does the same for a glyph. The app logs
+  `FIGURES BarlowCondensed-ExtraBoldItalic` at launch once the font has loaded.
+- The one colour is named by what it says, in `Club` only: `accent` (the main action, chosen) and `earned` (stars,
+  progress), each with the ink read on it. `under` is the leaderboard's red, for under par and nothing else. A world's own
+  tint (`Club.tints`, the web's `WORLD_TINT`) is for the wordmark's X and the ring round what is selected.
+- The cast (`UI/Cast.swift`): numbers made of the world's stuff and its character, on home, the worlds, a world and a
+  finished hole. How they move is `CastMotion` in PuttXCore, the same curves as `src/cast.js`; `CastStage` plays it on
+  layers, and holds the last pose under Reduce Motion. Pictures are decoded off the main thread, a hole's while it is played.
 - Glass blurs what is behind it only over the live course and home's picture. Menus stand on a room, a course's
   picture blurred once and kept, so their plates are plain ink. Under Reduce Transparency every plate is 88% ink.
+- Every shop picture is asked for through `ShopArt.image(id)` in `Scenes/Shop.swift`.
 
 The bundle id is a placeholder (`com.puttx.app` in `ios/project.yml`); set yours and a team before
 running on a device.
