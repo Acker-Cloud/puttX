@@ -116,6 +116,24 @@ import Testing
         #expect(l.grid.minX == 416 && l.grid.width == 760 && l.cols("putter") == 5 && l.cols("ball") == 6 && l.card(rows: 2) == 214 && l.card(rows: 1) == 440)
     }
 
+    /// a cup round the corner: its distance tag stays on the stage and beside the pad, and its caret leans to the cup
+    @Test func distanceTagStaysInSight() {
+        for s in Layouts.screens {
+            let m = StageMetrics.fit(s), l = ClubLayout(m)
+            for lefty in [false, true] {
+                for w in [CGFloat(118), 200] {
+                    let pad = l.hud(lefty: lefty, tools: 3).pad
+                    for cup in stride(from: CGFloat(-200), through: m.w + 200, by: 20) {
+                        let t = l.pin(cup: cup, width: w, lefty: lefty), tag = CGRect(x: t.x - w / 2, y: pad.minY, width: w, height: 52)
+                        #expect(tag.minX >= 12 && tag.maxX <= m.w - 12 && !tag.intersects(pad) && abs(t.caret) <= w / 2 - 24, "\(s) \(cup)")
+                        if t.caret == 0 { #expect(t.x == cup) }
+                    }
+                    let mid = l.pin(cup: m.w / 2, width: w, lefty: lefty)
+                    #expect(mid.x == m.w / 2 && mid.caret == 0)
+                }
+            }
+        }
+    }
     /// the last shot's panel leaves the ball and the putter's head in the open, whichever hand holds the club
     @Test func shotPanelClearsTheBall() {
         for s in Layouts.screens {

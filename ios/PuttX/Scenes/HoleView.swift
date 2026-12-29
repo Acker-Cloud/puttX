@@ -34,7 +34,7 @@ struct HoleView: View {
                             CourseView(play: play, renderer: app.renderer == .hand ? .hand : .exported)
                                 .frame(width: full.size.width + shift, height: full.size.height)
                                 .offset(x: lefty ? 0 : -shift)
-                            PinLayer(play: play, dx: lefty ? 0 : shift, inset: full.safeAreaInsets.top)
+                            PinLayer(play: play, dx: lefty ? 0 : shift, inset: geo.safeAreaInsets, lefty: lefty)
                         }
                         .contentShape(Rectangle())
                         .gesture(aimDrag)

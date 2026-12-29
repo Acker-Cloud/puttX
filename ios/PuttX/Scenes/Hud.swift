@@ -92,6 +92,8 @@ struct PinTag: View {
     let metres: Double, riseCm: Int
     /// the tag hangs under the cup, so its caret points up
     var under = false
+    /// how far the caret leans to a cup the tag cannot stand over, stage px
+    var caret: CGFloat = 0
     var body: some View {
         HStack(spacing: st.s(10)) {
             Ic(.ruler, 26).foregroundStyle(Club.brass300)
@@ -107,7 +109,7 @@ struct PinTag: View {
         .overlay(alignment: under ? .top : .bottom) {
             Path { $0.addLines([.zero, CGPoint(x: st.s(20), y: 0), CGPoint(x: st.s(10), y: st.s(10))]); $0.closeSubpath() }
                 .fill(Color(hex: "#0B110E").opacity(0.86)).frame(width: st.s(20), height: st.s(10))
-                .rotationEffect(.degrees(under ? 180 : 0)).offset(y: st.s(under ? -10 : 10))
+                .rotationEffect(.degrees(under ? 180 : 0)).offset(x: st.s(caret), y: st.s(under ? -10 : 10))
         }
         .accessibilityElement(children: .ignore)
         .tag("pinTag", String(format: "%.1f metres to the cup", metres) + (abs(riseCm) >= 2 ? ", \(abs(riseCm)) centimetres \(riseCm > 0 ? "up" : "down")" : ""))
@@ -132,14 +134,17 @@ struct PinLayer: View {
     @Environment(\.stage) private var st
     let play: HolePlay
     let dx: CGFloat
-    /// the safe area's own inset above the stage, in points
-    let inset: CGFloat
+    /// the safe area round the stage, in points
+    let inset: EdgeInsets
+    let lefty: Bool
     var body: some View {
         if let p = play.pinOnScreen {
             // over the cup, or under it when that would tuck the tag behind the top bar
-            let h = play.hole, b = play.ball, high = inset + st.s(ClubLayout(st).bar + 8 + 26), under = p.y - st.s(36) < high
-            PinTag(metres: hypot(h.cup.x - b.x, h.cup.z - b.z), riseCm: Int(((h.groundH(h.cup.x, h.cup.z) - b.y) * 100).rounded()), under: under)
-                .position(x: p.x - dx, y: under ? max(high + st.s(10), p.y + st.s(40)) : p.y - st.s(36))
+            let h = play.hole, b = play.ball, high = inset.top + st.s(ClubLayout(st).bar + 8 + 26), under = p.y - st.s(36) < high
+            let rise = Int(((h.groundH(h.cup.x, h.cup.z) - b.y) * 100).rounded())
+            let at = ClubLayout(st).pin(cup: (p.x - dx - inset.leading) / st.s(1), width: abs(rise) >= 2 ? 200 : 118, lefty: lefty)
+            PinTag(metres: hypot(h.cup.x - b.x, h.cup.z - b.z), riseCm: rise, under: under, caret: at.caret)
+                .position(x: inset.leading + st.s(at.x), y: under ? max(high + st.s(10), p.y + st.s(40)) : p.y - st.s(36))
                 .allowsHitTesting(false)
         }
     }

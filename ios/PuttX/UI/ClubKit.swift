@@ -175,7 +175,9 @@ struct MarkView: View {
     var body: some View {
         let m = ScoreMark(score: score, par: par), red = dark ? Club.claret300 : Club.claret500, ink = dark ? Club.ivory50 : Club.ink900
         let under = m == .circle || m == .doubleCircle, two = weight ?? 1.6, one = weight ?? 2
-        Text("\(score)").font(Club.font(numeral ?? max(20, (size * 0.62).rounded()), .bold, st)).lineLimit(1).minimumScaleFactor(0.6)
+        // two figures sit closer, so 10 clears the inner square
+        let big = numeral ?? max(20, (size * 0.62).rounded()), fig = score > 9 && (m == .doubleBox || m == .box) ? min(big, (size * 0.5).rounded()) : big
+        Text("\(score)").font(Club.font(fig, .bold, st)).tracking(score > 9 ? -st.s(fig * 0.05) : 0).lineLimit(1).minimumScaleFactor(0.6)
             .foregroundStyle(m == .ace ? Club.green900 : under ? red : ink)
             .frame(width: st.s(size), height: st.s(size))
             .background {

@@ -189,6 +189,12 @@ public struct ClubLayout: Sendable {
                    tools: box(side(T, left: !lefty), H - 124 - th, T, th), aim: box(side(aw, left: !lefty), H - e - T, aw, T),
                    pad: box(side(120, left: lefty), H - e - 360, 120, 360), panel: box(px, H - e - 84, pw, 84), dock: H - e)
     }
+    /// the distance tag's centre over a cup at `cup`, kept on the stage and off the swing pad, and how far its caret leans to the cup
+    public func pin(cup: CGFloat, width w: CGFloat, lefty: Bool) -> (x: CGFloat, caret: CGFloat) {
+        let pad = hud(lefty: lefty, tools: 2).pad, lo = (lefty ? pad.maxX : 0) + 12 + w / 2, hi = (lefty ? W : pad.minX) - 12 - w / 2
+        let x = min(max(cup, lo), hi)
+        return (x, min(max(cup - x, 24 - w / 2), w / 2 - 24))
+    }
     /// 4.8: the lower third while the hole introduces itself
     public var intro: CGRect { let w = min(780, W - 2 * m), h: CGFloat = short ? 132 : 148; return box((W - w) / 2, H - h - (short ? 28 : 56), w, h) }
 
