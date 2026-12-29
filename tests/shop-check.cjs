@@ -123,6 +123,8 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
 (async () => {
   const { browser, page, errors } = await open('?map');
   await fresh(page, '?map');
+  /* a card, on whichever page it stands */
+  const pick = id => page.evaluate(id => { shopGoPage(pageOf(shopUi.tab, id)); shopGrid.querySelector(`[data-id="${id}"]`).click(); }, id);
   const f0 = await page.evaluate(() => ({ coins: progress.coins, mull: progress.mulligans, owned: progress.owned.join(), eq: progress.equipped, feel: JSON.stringify(FEEL) === JSON.stringify(FEEL_BASE),
     head: GEAR.putter.head, ball: GEAR.ball.base, map: !!ballMesh.material.map, wallet: mapCoinsN.textContent }));
   check('fresh save: 0 coins, 5 mulligans, starters owned and equipped, FEEL is base', f0.coins === 0 && f0.mull === 5 && f0.owned === 'p1,b1' && f0.eq.putter === 'p1' && f0.eq.ball === 'b1' && f0.feel && f0.head === '#c9ced6' && f0.ball === '#fffdf7' && f0.map && f0.wallet === '0', JSON.stringify(f0));
@@ -159,23 +161,28 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
   await page.waitForTimeout(400);
   const sc = await page.evaluate(() => ({ scene: currentScene, cards: shopGrid.querySelectorAll('.card').length, wallet: shopCoinsN.textContent, mull: shopMullN.textContent,
     eq: shopGrid.querySelector('.card.equipped') && shopGrid.querySelector('.card.equipped').dataset.id }));
-  check('shop button opens the shop on putters (a page of 10), the starter equipped, coins and mulligans shown', sc.scene === 'shop' && sc.cards === 10 && sc.wallet === '100' && sc.mull === '5' && sc.eq === 'p1', JSON.stringify(sc));
+  check('shop button opens the shop on putters (a page of 8), the starter equipped, coins and mulligans shown', sc.scene === 'shop' && sc.cards === 8 && sc.wallet === '100' && sc.mull === '5' && sc.eq === 'p1', JSON.stringify(sc));
   check('shop (putters): no words, no small targets', (await visibleLetters(page)).length === 0 && (await smallTargets(page)).length === 0, JSON.stringify([await visibleLetters(page), await smallTargets(page)]));
   const pix = await page.evaluate(() => {
     const busy = c => { if (!c.width) return 0; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; const s = new Set(); for (let i = 0; i < d.length; i += 4 * 37) s.add(d[i] >> 3 << 10 | d[i + 1] >> 3 << 5 | d[i + 2] >> 3); return s.size; };
     return { thumbs: [...shopGrid.querySelectorAll('canvas.thumb')].map(busy), view: busy(shopView) };
   });
-  check('every card has a rendered thumbnail and the preview is drawn', pix.thumbs.length === 10 && pix.thumbs.every(n => n > 8) && pix.view > 8, JSON.stringify(pix));
+  check('every card has a rendered thumbnail and the preview is drawn', pix.thumbs.length === 8 && pix.thumbs.every(n => n > 8) && pix.view > 8, JSON.stringify(pix));
 
   /* pages: arrows step and wrap, every page's thumbnails render, a swipe turns the page, nothing overlaps */
   const pages = await page.evaluate(() => {
     const ids = () => [...shopGrid.querySelectorAll('.card')].map(c => c.dataset.id);
     const busy = c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; const s = new Set(); for (let i = 0; i < d.length; i += 4 * 37) s.add(d[i] >> 3 << 10 | d[i + 1] >> 3 << 5 | d[i + 2] >> 3); return s.size; };
-    const out = { n: shopPages(), dots: shopDots.children.length, p0: ids() };
-    shopNext.click(); out.p1 = ids(); out.t1 = [...shopGrid.querySelectorAll('canvas.thumb')].every(c => c.width && busy(c) > 8);
-    shopNext.click(); out.p2 = ids(); out.t2 = [...shopGrid.querySelectorAll('canvas.thumb')].every(c => c.width && busy(c) > 8);
-    out.on = [...shopDots.children].findIndex(i => i.classList.contains('on'));
-    shopNext.click(); out.wrap = ids()[0]; shopPrev.click(); out.back = ids()[0];
+    const per = PER_PAGE.putter, all = PUTTERS.map(p => p.id), drawn = () => [...shopGrid.querySelectorAll('canvas.thumb')].every(c => c.width && busy(c) > 8);
+    const cardOf = () => { const b = shopGrid.querySelector('.card').getBoundingClientRect(); return [b.width, b.height].map(v => Math.round(v / stageScale)).join('x'); };
+    const out = { n: shopPages(), want: Math.ceil(all.length / per), dots: shopDots.children.length, bad: [], size: [] }, last = out.n - 1;
+    for (let p = 0; p <= last; p++) {
+      if (ids().join() !== all.slice(p * per, p * per + per).join()) out.bad.push('page ' + p + ' ' + ids());
+      if (!drawn()) out.bad.push('undrawn on ' + p);
+      if ([...shopDots.children].findIndex(i => i.classList.contains('on')) !== p) out.bad.push('dot ' + p);
+      out.size.push(cardOf()); shopNext.click();
+    }
+    out.wrap = ids()[0]; shopPrev.click(); out.back = ids()[0]; out.lastId = all[last * per];
     const r = el => el.getBoundingClientRect(), hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
     const boxes = [shopGrid, shopPager, shopStage, shopWallet, shopTabMull, shopTabBalls, shopTabPutters, shopBack].map(r);
     out.overlap = boxes.some((a, i) => boxes.some((b, j) => j > i && hit(a, b)));
@@ -183,21 +190,20 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
     shopGoPage(0);
     return out;
   });
-  check('putter pages: 3 of 10, arrows step and wrap, dots follow, every page renders',
-    pages.n === 3 && pages.dots === 3 && pages.p0[0] === 'p1' && pages.p1.join() === 'p11,p12,p13,p14,p15,p16,p17,p18,p19,p20' && pages.p2[9] === 'p30' && pages.on === 2
-    && pages.wrap === 'p1' && pages.back === 'p21' && pages.t1 && pages.t2, JSON.stringify(pages));
+  check('putter pages: eight cards of one size, arrows step and wrap, dots follow, every page renders',
+    pages.n === pages.want && pages.dots === pages.n && pages.bad.length === 0 && pages.wrap === 'p1' && pages.back === pages.lastId && new Set(pages.size).size === 1, JSON.stringify(pages));
   check('shop layout: grid, pager, preview, wallet and tabs never overlap, cards stay inside the grid', !pages.overlap && pages.cardsIn, JSON.stringify(pages));
   check('shop (putter pages): no words, no small targets', (await visibleLetters(page)).length === 0 && (await smallTargets(page)).length === 0, JSON.stringify(await smallTargets(page)));
   const g = await page.evaluate(() => { const r = shopGrid.getBoundingClientRect(); return { x: r.left + r.width * 0.75, y: r.top + r.height * 0.3, w: r.width }; });
   await page.mouse.move(g.x, g.y); await page.mouse.down(); await page.mouse.move(g.x - g.w * 0.4, g.y + 4, { steps: 6 }); await page.mouse.up();
   const swiped = await page.evaluate(() => ({ pg: shopUi.page.putter, first: shopGrid.querySelector('.card').dataset.id, eq: progress.equipped.putter }));
-  check('a swipe left across the grid turns the page (and buys or equips nothing)', swiped.pg === 1 && swiped.first === 'p11' && swiped.eq === 'p1', JSON.stringify(swiped));
+  check('a swipe left across the grid turns the page (and buys or equips nothing)', swiped.pg === 1 && swiped.first === 'p9' && swiped.eq === 'p1', JSON.stringify(swiped));
   await page.waitForTimeout(350);
   await page.evaluate(() => shopGoPage(0));
 
   /* buy: short of coins boinks, nothing changes */
   const before = await shopKeys(page);
-  await page.evaluate(() => shopGrid.querySelector('[data-id="p10"]').click());
+  await pick('p10');
   const poorUi = await page.evaluate(() => ({ locked: shopAction.classList.contains('locked'), sel: shopGrid.querySelector('.card.sel').dataset.id }));
   await page.evaluate(() => shopAction.click());
   const after = await shopKeys(page), boink = await page.evaluate(() => sfxLog[sfxLog.length - 1]);
@@ -205,7 +211,7 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
   check('direct shopBuy refuses too', await page.evaluate(() => shopBuy('p10') === false && progress.coins === 100 && !progress.owned.includes('p10')));
 
   /* buy: deducts, owns, equips; FEEL follows */
-  await page.evaluate(() => shopGrid.querySelector('[data-id="p2"]').click());
+  await pick('p2');
   await page.evaluate(() => shopAction.click());
   const bought = await page.evaluate(() => ({ coins: progress.coins, owned: progress.owned.includes('p2'), eq: progress.equipped.putter, feel: Object.assign({}, FEEL), base: FEEL_BASE, head: GEAR.putter.head,
     saved: JSON.parse(localStorage.getItem(SAVE_KEY)), log: sfxLog.slice(-3).join(), card: shopGrid.querySelector('.card.equipped').dataset.id, puttHead: putter.getObjectByName('head').material.color.getHexString() }));
@@ -261,15 +267,16 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
   /* balls tab */
   await page.evaluate(() => { progress.coins = 500; shopTabBalls.click(); });
   await page.waitForTimeout(300);
-  check('ball tab: a page of 12 cards (3 pages), no words, no small targets', await page.evaluate(() => shopGrid.querySelectorAll('.card').length === 12 && shopPages() === 3 && shopTabBalls.classList.contains('on'))
+  check('ball tab: a page of 8 cards, as many pages as it needs, no words, no small targets', await page.evaluate(() => shopGrid.querySelectorAll('.card').length === PER_PAGE.ball && shopPages() === Math.ceil(BALLS.length / PER_PAGE.ball) && shopTabBalls.classList.contains('on'))
     && (await visibleLetters(page)).length === 0 && (await smallTargets(page)).length === 0, JSON.stringify(await smallTargets(page)));
+  await pick('b11');
   const ball = await page.evaluate(() => {
     const oldMap = ballMesh.material.map;
-    shopGrid.querySelector('[data-id="b11"]').click(); shopAction.click();
+    shopAction.click();
     return { coins: progress.coins, eq: progress.equipped.ball, base: GEAR.ball.base, newMap: ballMesh.material.map !== oldMap, w: ballMesh.material.map.image.width };
   });
   check('buying a premium ball pays, equips and re-skins the ball', ball.coins === 160 && ball.eq === 'b11' && ball.base === '#1d2340' && ball.newMap && ball.w === 256, JSON.stringify(ball));
-  const tapOwned = await page.evaluate(() => { shopGrid.querySelector('[data-id="b1"]').click(); const a = progress.equipped.ball; shopGrid.querySelector('[data-id="b11"]').click(); return [a, progress.equipped.ball, progress.coins]; });
+  await pick('b1'); const tapOwned = [await page.evaluate(() => progress.equipped.ball)]; await pick('b11'); tapOwned.push(...await page.evaluate(() => [progress.equipped.ball, progress.coins]));
   check('tapping an owned item equips it for free', tapOwned.join() === 'b1,b11,160', tapOwned.join());
   const skins = await page.evaluate(() => {
     const out = { disposed: 0, maps: new Set(), pulse: [] };
@@ -407,9 +414,9 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
       /* rich without a sweep: every other hole's gold ball */
       keys.filter((k, i) => i % 2).forEach(k => { progress.lost[k] = 1; });
       showScene('shop'); shopUi.tab = 'gold'; shopTap(it.id);
-      const f = goldFeat(progress, it.feat), rich = goldLeft(progress) >= it.price, no = goldBuy(it.id) === false && !owns(it.id), said = shopStats.textContent.includes(f.n + '/' + f.of), lock = shopAction.classList.contains('locked');
+      const f = goldFeat(progress, it.feat), rich = goldLeft(progress) >= it.price, no = goldBuy(it.id) === false && !owns(it.id), said = shopStats.textContent.includes(f.n + ' ' + f.of), lock = shopAction.classList.contains('locked');
       /* its card says so too, and pressing buy changes nothing */
-      shopGoPage(Math.floor(GOLD.indexOf(it) / PER_PAGE.gold)); const card = shopGrid.querySelector(`[data-id="${it.id}"]`), told = card.classList.contains('shut') && card.textContent.trim() === f.n + '/' + f.of, was = JSON.stringify(progress);
+      shopGoPage(Math.floor(GOLD.indexOf(it) / PER_PAGE.gold)); const card = shopGrid.querySelector(`[data-id="${it.id}"]`), told = card.classList.contains('shut') && card.textContent.trim() === f.n + ' ' + f.of, was = JSON.stringify(progress);
       shopAction.click(); const kept = JSON.stringify(progress) === was;
       keys.forEach(k => { progress.lost[k] = 1; progress.obj[k] = 7; progress.holes[k] = { best: 1, stars: 3 }; });
       out.push([it.id, rich, no, said, lock, told, kept, goldBuy(it.id) === true]);

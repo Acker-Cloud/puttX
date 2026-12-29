@@ -42,7 +42,8 @@ character in its six poses.
 
 Figures: `src/fonts/barlow-figures.woff2` (inlined in the page as base64) and
 `ios/PuttX/Resources/Fonts/BarlowCondensed-ExtraBoldItalic.ttf` (PostScript name `BarlowCondensed-ExtraBoldItalic`).
-Both hold only `0-9 + - / × . , : − –`, a space and `P U T X`. Line height .8. Columns use `tnum`. Under 20 stage px
+Both hold only `0-9 + - / × . , : − –`, a space and the letters of
+`PUTTX` and of golf's labels (`A E F H I L N O P R S T U X`). Line height .8. Columns use `tnum`. Under 20 stage px
 nothing is set. Thousands take a comma. "of" totals are smaller and at 55%, with no slash.
 
 Players keep their four ball colours. Coins and gold balls keep their gold: they are things, not buttons.
@@ -57,10 +58,35 @@ Rooms and course colours come only from the pictures; the ten room dyes go.
 - **Picture card**: the course's picture, a dark fade up from the foot, the number low on the left, stars low on the
   right. Chosen: a 3 px ring in the world's tint. Locked: desaturated and dimmed, with a lock.
 - **Ticks**: progress is a row of slanted ticks, gold when done.
-- **Under par** is a slanted chip in the world's tint, **over par** the same chip in ink with white figures; par has none.
-  In the rows of a scorecard under par is gold and over par an outline, as pictured.
+- **A score against par** is a slanted chip, coloured as on a leaderboard: see Scores, the way golf writes them.
 - **Switch**: a dark track, the chosen side a gold plate with ink on it.
 - **Stars**: gold when earned, white 34% when not.
+
+## Scores, the way golf writes them
+
+Asked for by the owner on 2026-12-29: exact to a golf scoreboard, and a hole's number and par must be plain at a glance.
+Where this disagrees with the pictures, this wins.
+
+- **Labels.** Golf's own scoreboard labels are allowed, and only these: `HOLE` `PAR` `SHOT` `OUT` `IN` `TOT` `THRU`, and
+  the letters `E` (even), `F` (finished), `T` (tied). Capitals, white 62%, at least 20 stage px, above its number or right
+  before it, never alone. Nothing else is written: no player names, no "birdie", no "next".
+- **The flag no longer means par.** Every flag-and-number pair that meant par becomes `PAR 3`. A hole is `HOLE 7`. In a grid
+  or a row of eighteen the hole's number stands alone, since the row or the page is labelled. World and course keep the
+  emblem and the course's number, set apart from the hole by a hairline: emblem 1 | HOLE 16 | PAR 5.
+- **While playing**: three cells, `HOLE 3` | `PAR 2` | `SHOT 1`, label over number, the hole's number biggest. SHOT is
+  the shot being played, as on television: 1 on the tee, still 1 while that ball rolls, 2 once it has stopped. The ticks
+  under them are the shots par allows; shots past par are white outlines, not red.
+- **Against par**: a true minus or a plus and the number, `-2`, `+1` (minus is U+2212), and `E` for even. Never 0, never a
+  plus-or-minus. Under par is red, as on every leaderboard: white figures on a `#C8102E` chip. Even is `E` and over par is
+  its number, both white on an ink chip with the hairline ring. Gold and the world's tint no longer mean under par.
+- **Marks round a score** on a card: birdie a circle, eagle or better two circles, bogey a square, double bogey or worse
+  two squares, par nothing. The figure stays white. A hole in one has the marks its par gives it, filled gold with ink.
+- **The scorecard** reads as a paper one: a label column at the left, then 1 to 9 and `OUT`, below it 10 to 18, `IN` and
+  `TOT`. Rows in order: `HOLE`, `PAR`, then the score (one row a player). OUT, IN and TOT have both the par and the score.
+  An unplayed hole is blank, not 0 and not a dash.
+- **A leaderboard** (pass and play): place, player, against par, `THRU`, total strokes, in that order. Lowest first. Ties
+  share a place with a T: 1, T2, T2, 4. THRU is the last hole finished, `F` after the eighteenth.
+- **Read aloud** stays in words: "hole 3, par 2, shot 1", "even par", "two under".
 
 ## Screens
 
@@ -110,7 +136,7 @@ Motion, in seconds. `spring(x) = 1 - exp(-7.5x) cos(13x)`, `ease(x) = 1 - (1 - x
 
 ## Rules that still hold
 
-No words on screen but the wordmark. Targets at least 88 stage px (64 pt). Text at least 4.5:1 and graphics 3:1,
+No words on screen but the wordmark and golf's scoreboard labels (above). Targets at least 88 stage px (64 pt). Text at least 4.5:1 and graphics 3:1,
 measured over the brightest course (snow, clouds, candy) and the darkest. Reduce Motion: no drift, no focus pull, no
 slides. Blue never carries meaning. No em dashes in code or docs. The 3D courses, the sim and the rules do not change.
 

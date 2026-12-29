@@ -19,8 +19,8 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
       const svg = el.closest('svg'), k = svg ? svg.clientWidth / svg.viewBox.baseVal.width : 1, px = parseFloat(getComputedStyle(el).fontSize) * k; if (px < 20) out.push(n.nodeValue.trim() + '@' + px.toFixed(1)); }
     return out;
   }, root);
-  const title = await page.evaluate(() => { for (const a of document.getAnimations()) { try { a.finish(); } catch (e) {} } return { scene: currentScene, phase: play.phase, go: Math.min(titleGo.getBoundingClientRect().width, titleGo.getBoundingClientRect().height) }; });
-  check('title: the world of the day with a big GO', title.scene === 'title' && title.phase === 'title' && title.go >= 120, JSON.stringify(title));
+  const title = await page.evaluate(() => { for (const a of document.getAnimations()) { try { a.finish(); } catch (e) {} } const r = titleGo.getBoundingClientRect(), o = homeCourses.getBoundingClientRect(); return { scene: currentScene, phase: play.phase, w: r.width, h: r.height, other: o.width * o.height }; });
+  check('title: the course of the day with a big GO, the largest thing to press', title.scene === 'title' && title.phase === 'title' && title.w * title.h >= 120 * 120 && title.h >= 64 && title.w >= 240 && title.w * title.h > 1.5 * title.other, JSON.stringify(title));
   check('title: no words, no small targets', (await visibleLetters(page)).length === 0 && (await smallTargets(page)).length === 0);
 
   /* home: seven buttons, none on top of another, each leading somewhere */
@@ -31,31 +31,64 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   check('home: no numeral under 20 stage px', (await smallText('title')).length === 0, (await smallText('title')).join());
   const leads = await page.evaluate(ids => ids.slice(1).map(i => { showTitle(); document.getElementById(i).click(); const r = i + ':' + (settings.classList.contains('show') ? 'settings' : currentScene); settings.classList.remove('show'); return r; }), HOME);
   check('home: the rows lead to the worlds, the options, the shop, the profiles and the daily', leads.join() === 'homeCourses:worlds,homePlayers:settings,homeShop:shop,homeProfile:profiles,homeSet:settings,dailyBtn:hole', leads.join());
-  /* home looks at its hole from the side; every hole opened from it sits where the hand wants it */
-  const seat = await page.evaluate(() => { const was = progress.hand, out = {}; for (const hand of ['R', 'L']) { setHand(hand); showTitle(); const home = camera.view.offsetX; goHole(playable()[0] + '-1'); out[hand] = [home, camera.view.offsetX].join(); } setHand(was); showTitle(); return out; });
-  check('a hole opened from home is framed for the hand, not where home stood', seat.R === '-230,60' && seat.L === '-230,-60', JSON.stringify(seat));
-  /* the options over home: the other hand leaves the hole behind where it stands, and the next hole sits for that hand */
+  /* home is a photograph; every hole opened from it sits where the hand wants it */
+  const seat = await page.evaluate(() => { const was = progress.hand, out = {}; for (const hand of ['R', 'L']) { setHand(hand); showTitle(); goHole(playable()[0] + '-1'); out[hand] = camera.view.offsetX; } setHand(was); showTitle(); return out; });
+  check('a hole opened from home is framed for the hand', seat.R === 60 && seat.L === -60, JSON.stringify(seat));
+  /* home's picture gathers look by look, then rests as a still; settle() takes it to the end */
+  await page.evaluate(() => { window.settle = () => { homeWait = 0; for (let i = 0; i < 200 && !homeRest; i++) homeFrame(1); return homeRest; }; });
+  /* the options over home: the other hand leaves the picture where it stands, and the next hole sits for that hand */
   const swap = await page.evaluate(() => { const was = progress.hand, out = {};
-    for (const [from, to, b] of [['R', 'L', handL], ['L', 'R', handR]]) { setHand(from); showTitle(); homeSet.click(); b.click(); const home = camera.view.offsetX; setClose.click(); goHole(playable()[0] + '-1'); out[to] = [progress.hand, home, camera.view.offsetX].join(); }
+    for (const [from, to, b] of [['R', 'L', handL], ['L', 'R', handR]]) { setHand(from); showTitle(); settle(); const key = homeKey; homeSet.click(); b.click(); const same = homeRest && homeKey === key && homeView.classList.contains('on'); setClose.click(); goHole(playable()[0] + '-1'); out[to] = [progress.hand, same, camera.view.offsetX].join(); }
     setHand(was); showTitle(); return out; });
-  check('changing hand from home leaves its hole in place, and the next hole is framed for the new hand', swap.L === 'L,-230,-60' && swap.R === 'R,-230,60', JSON.stringify(swap));
-  /* neon from there: the hole behind repaints at once, the same hole at the same turn, with the sheet still open;
-     under reduced motion too, where home draws a single frame */
+  check('changing hand from home leaves its picture alone, and the next hole is framed for the new hand', swap.L === 'L,true,-60' && swap.R === 'R,true,60', JSON.stringify(swap));
+  /* neon from there: the picture is taken again by night with the sheet still open, the same hole, and the old one stands until the new one shows;
+     under reduced motion too, where only the finished picture is shown */
   const lit = [];
   for (const reducedMotion of ['no-preference', 'reduce']) {
     await page.emulateMedia({ reducedMotion });
-    lit.push(await page.evaluate(() => { const was = progress.neon, wait = homeWait; setNeon(false); showTitle(); homeWait = 0; homeFrame(1); homeSet.click();
-      play.time = 3; const night = () => !!holeGroup.getObjectByName('neonDrift'), at = play.key, seen = [night()];
-      for (let i = 0; i < 2; i++) { neonSet.click(); homeFrame(0); seen.push([night(), ballHalo.visible, homeDrawn, play.key === at, play.time, play.phase, currentScene, settings.classList.contains('show'), camera.view.offsetX].join()); }
-      setClose.click(); setNeon(was); homeWait = wait; showTitle(); return seen.join(' '); }));
+    lit.push(await page.evaluate(() => { const was = progress.neon; setNeon(false); showTitle(); settle(); homeSet.click();
+      const night = () => !!holeGroup.getObjectByName('neonDrift'), at = play.hole.key, seen = [];
+      for (let i = 0; i < 2; i++) { neonSet.click(); const held = !homeRest && homeView.classList.contains('on'); settle(); seen.push([held, night(), homeRest, homeView.classList.contains('on'), play.hole.key === at, play.phase, currentScene, settings.classList.contains('show')].join()); }
+      setClose.click(); setNeon(was); showTitle(); return seen.join(' '); }));
   }
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  check('neon from home repaints the hole behind the options, which stay open', lit.every(l => l === 'false true,true,true,true,3,title,title,true,-230 false,false,true,true,3,title,title,true,-230'), JSON.stringify(lit));
+  check('neon from home takes the picture again behind the options, which stay open', lit.every(l => l === 'true,true,true,true,true,title,title,true true,false,true,true,true,title,title,true'), JSON.stringify(lit));
+  /* it comes into focus and rests: sharp at once, whole after its last look, then nothing is drawn, its memory is freed, and coming back is instant */
+  const focus = await page.evaluate(() => { const out = {}, real = heroStart; let looks = 0, drawn = 0, freed = 0, taken = 0;
+    heroStart = (...a) => { const s = real(...a); taken++; return { step() { looks++; return s.step(); }, draw() { drawn++; s.draw(); }, end() { freed++; s.end(); } }; };
+    const pix = () => { const d = homeView.getContext('2d').getImageData(0, 0, homeView.width, homeView.height).data, seen = new Set(); for (let i = 0; i < d.length; i += 4004) seen.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4); return seen.size; };
+    homeKey = ''; showTitle(); homeWait = 0; homeFrame(1); out.first = [looks, drawn, homeRest].join(); settle(); out.whole = [looks === HOME_LOOKS, drawn === looks, freed, homeShot === null].join(); out.colours = pix();
+    const at = looks; for (let i = 0; i < 50; i++) homeFrame(1); out.rests = looks === at;
+    showWorlds(); out.left = !homeView.classList.contains('on'); showTitle(); homeFrame(1); out.back = [looks === at, homeView.classList.contains('on'), homeRest].join();
+    homeKey = ''; showTitle(); homeWait = 0; homeFrame(1); homeFrame(1); const f = freed; goHole(playable()[0] + '-1'); out.midway = [freed === f + 1, homeShot === null, !stage.classList.contains('unlit'), play.hole.key === play.key].join();
+    showTitle(); homeWait = 0; homeFrame(1); homeEnd(); homeFrame(1); out.hole = play.hole.key === carryOn();
+    heroStart = real; settle(); return out; });
+  check('home comes into focus one look at a time, then rests as a still and frees its memory', focus.first === '1,1,false' && focus.whole === 'true,true,1,true' && focus.colours > 12 && focus.rests, JSON.stringify(focus));
+  check('home comes back at once, and leaving it halfway stops the picture and keeps the hole', focus.left && focus.back === 'true,true,true' && focus.midway === 'true,true,true,true' && focus.hole, JSON.stringify(focus));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const calm = await page.evaluate(() => { const real = heroStart; let drawn = 0; heroStart = (...a) => { const s = real(...a), d = s.draw; s.draw = () => { drawn++; d(); }; return s; }; homeKey = ''; showTitle(); settle(); heroStart = real; return drawn; });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  check('with reduced motion home shows only the finished picture', calm === 1, String(calm));
+  /* another window size: the old picture stands until the sharper one has its first look */
+  await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(300);
+  const sized = await page.evaluate(() => { const held = homeView.classList.contains('on') || homeRest; settle(); return { held, fits: homeView.width === view.width && homeView.height === view.height, rest: homeRest }; });
+  await page.setViewportSize({ width: 1024, height: 768 }); await page.waitForTimeout(300);
+  check('home takes its picture again for another window size', sized.held && sized.fits && sized.rest, JSON.stringify(sized));
+  /* every bar holds what is on it: no segment over another, none past the bar, nothing past its segment, even with a big purse */
+  const bars = await page.evaluate(() => { const keep = JSON.stringify(progress), bad = [], r = e => e.getBoundingClientRect();
+    const look = (name, bar) => { const segs = [...bar.children].filter(e => e.getClientRects().length), b = r(bar);
+      segs.forEach((s, i) => { const a = r(s); if (a.left < b.left - 1 || a.right > b.right + 1) bad.push(name + ' ' + i + ' leaves the bar'); if (i && a.left < r(segs[i - 1]).right - 1) bad.push(name + ' ' + i + ' on ' + (i - 1));
+        for (const k of [...s.children].flatMap(c => c.classList.contains('ft') ? [...c.children] : [c])) if (k.getClientRects().length && !k.classList.contains('tk') && (r(k).left < a.left + 3 || r(k).right > a.right - 3)) bad.push(name + ' ' + (s.id || i) + ' overflows'); }); };
+    progress.coins = 128655; progress.daily = { d: dayStr(), streak: 128 }; progress.players = 4; for (const c of playable()) for (const h of WORLDS[c].holes) { progress.holes[h.key] = { best: 3, stars: 3 }; progress.lost[h.key] = 1; }
+    updatePlayers(); showTitle(); look('home', document.querySelector('#title .bar'));
+    showMap(playable()[0]); look('map', mapBar); progress.players = 1; updatePlayers(); showMap(playable()[0]); look('map', mapBar); showCard(playable()[0]); look('card', document.querySelector('#card .bar'));
+    progress = JSON.parse(keep); saveProgress(); updatePlayers(); showTitle(); return bad; });
+  check('no bar is overfull: its segments never overlap and hold what is on them', bars.length === 0, bars.join());
   /* with a save, play goes straight on: the next hole for one, the course from its first tee for a party */
   const on = await page.evaluate(() => { const keep = JSON.stringify(progress), f = playable()[0], out = {};
     for (const n of [1, 2, 3]) recordHole(progress, f + '-' + n, 2, 2); saveProgress(); showTitle();
-    out.shown = titleGo.querySelector('.hc b').textContent; out.behind = play.hole.key === f + '-4'; titleGo.click(); out.solo = play.key + '/' + party.on;
-    setPlayers(3); endParty(); showTitle(); out.balls = titleGo.querySelectorAll('.pball').length; out.tee = titleGo.querySelector('.hc b').textContent; titleGo.click(); out.many = play.key + '/' + party.on;
+    out.shown = homeAt.querySelector('.n').textContent; out.behind = play.hole.key === f + '-4'; titleGo.click(); out.solo = play.key + '/' + party.on;
+    setPlayers(3); endParty(); showTitle(); out.balls = titleGo.querySelectorAll('.pball').length; out.tee = homeAt.querySelector('.n').textContent; titleGo.click(); out.many = play.key + '/' + party.on;
     endParty(); progress = JSON.parse(keep); saveProgress(); updatePlayers(); showTitle(); return out; });
   check('home: play carries on from the next hole, or tees the course off as a party', on.shown === '4' && on.behind && on.solo === first + '-4/false' && on.balls === 3 && on.tee === '1' && on.many === first + '-1/true', JSON.stringify(on));
   await page.evaluate(() => { localStorage.clear(); });
@@ -71,14 +104,14 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   const worlds = await page.evaluate(() => ({ scene: currentScene, cards: worldGrid.children.length, locked: worldGrid.querySelectorAll('.locked').length }));
   check('worlds: ten world cards, only the first open', worlds.scene === 'worlds' && worlds.cards === 10 && worlds.locked === 9, JSON.stringify(worlds));
   check('worlds: no words, no small targets', (await visibleLetters(page)).length === 0 && (await smallTargets(page)).length === 0, JSON.stringify(await smallTargets(page)));
-  /* the board is finished before any photograph is: the room's dye, the emblem and the medal are there */
-  const bare = await page.evaluate(() => { stills.clear(); showWorlds(); const at = b => getComputedStyle(b).getPropertyValue('--room-hi').trim().toUpperCase();
-    return { none: courseStill(1) === null, dyes: new Set([...worldGrid.children].map(at)).size, bad: [...worldGrid.children].filter((b, i) => at(b) !== ROOM[i + 1][0].toUpperCase() || !b.querySelector('.pane > .ic').getClientRects().length || !b.querySelector('.medal .ic').getClientRects().length || b.querySelector('.still.on')).length }; });
-  check('worlds look finished with no photograph: ten dyes, emblems and medals', bare.none && bare.dyes === 10 && bare.bad === 0, JSON.stringify(bare));
+  /* the board is finished before any photograph is: the emblem, the number and the stars are there */
+  const bare = await page.evaluate(() => { stills.clear(); showWorlds();
+    return { none: courseStill(1) === null, emblems: new Set([...worldGrid.children].map(b => b.querySelector('.pane > .ic use').getAttribute('href'))).size, bad: [...worldGrid.children].filter((b, i) => !b.querySelector('.pane > .ic').getClientRects().length || b.querySelector('.num').textContent !== String(i + 1) || !b.querySelector('.tally .ic, .tally .star').getClientRects().length || b.querySelector('.still.on')).length }; });
+  check('worlds look finished with no photograph: ten emblems and numbers', bare.none && bare.emblems === 10 && bare.bad === 0, JSON.stringify(bare));
   await page.waitForFunction(() => stills.size > 0, null, { timeout: 60000 });
   const hung = await page.evaluate(() => { const c = [...stills.keys()][0], cv = worldGrid.querySelector(`.still[data-c="${c}"]`), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, seen = new Set(); for (let i = 0; i < d.length; i += 4004) seen.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4);
     return { c, on: cv.classList.contains('on'), colours: seen.size, size: [courseStill(c).width, courseStill(c).height].join() }; });
-  check('an open world is photographed first, and the picture lands in its window', hung.c === 1 && hung.on && hung.colours > 8 && hung.size === '720,420', JSON.stringify(hung));
+  check('an open world is photographed first, and the picture lands in its window', hung.c === 1 && hung.on && hung.colours > 8 && hung.size === '760,840', JSON.stringify(hung));
   check('worlds: no numeral under 20 stage px', (await smallText('worlds')).length === 0, (await smallText('worlds')).join());
   const rowHit = await page.evaluate(() => { const rs = [...worldGrid.children, ...[...worlds.children].filter(e => e !== worldGrid && e.getClientRects().length)].map(b => b.getBoundingClientRect()), bad = [];
     rs.forEach((a, i) => rs.forEach((b, j) => { if (j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) bad.push(i + '/' + j); })); return bad; });
@@ -86,8 +119,8 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   await page.evaluate(() => worldGrid.children[9].click());
   check('a locked world boinks and stays put', await page.evaluate(() => currentScene === 'worlds' && sfxLog.slice(-1)[0] === 'boink'));
   await page.evaluate(() => worldGrid.children[0].click());
-  const wm = await page.evaluate(() => ({ scene: currentScene, nodes: worldNodes.children.length, want: coursesOf(playable()[0]).length, open: worldNodes.querySelectorAll('.cnode:not(.locked)').length, ball: worldBall.classList.contains('show') }));
-  check('world map: a node per course, only course 1 open, the ball on it', wm.scene === 'world' && wm.nodes === wm.want && wm.open === 1 && wm.ball, JSON.stringify(wm));
+  const wm = await page.evaluate(() => ({ scene: currentScene, nodes: worldNodes.children.length, want: coursesOf(playable()[0]).length, open: worldNodes.querySelectorAll('.cnode:not(.locked)').length, now: [...worldNodes.children].map(b => b.classList.contains('now') && !!b.querySelector('.play')).join() }));
+  check('world map: a card per course, only course 1 open, the way in on it', wm.scene === 'world' && wm.nodes === wm.want && wm.open === 1 && wm.now === 'true,false,false', JSON.stringify(wm));
   check('world map: no words, no small targets', (await visibleLetters(page)).length === 0 && (await smallTargets(page)).length === 0, JSON.stringify(await smallTargets(page)));
   const wOverlap = await page.evaluate(() => {
     const rs = [...worldNodes.children, worldBack, trophyBtn, neonBtn, worldBadge, worldStars].map(b => b.getBoundingClientRect()), bad = [];
@@ -107,14 +140,16 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   });
   check('map buttons never overlap each other', overlap.length === 0, overlap.join());
 
-  /* the whole column is the button: its corners hit it (a rounded outer corner may give one away) */
+  /* the whole cell is the button: its corners hit it (a rounded outer corner may give one away) */
   const cols = await page.evaluate(() => { for (const a of document.getAnimations()) { try { a.finish(); } catch (e) { /* endless */ } }
     return [...holePath.querySelectorAll('.node')].flatMap((n, i) => { const r = n.getBoundingClientRect(), w = r.width / stageScale, t = r.height / stageScale;
       const hit = [[r.left + 3, r.top + 3], [r.right - 3, r.top + 3], [r.left + 3, r.bottom - 3], [r.right - 3, r.bottom - 3]].filter(([x, y]) => n.contains(document.elementFromPoint(x, y))).length;
-      return Math.round(w) === 114 && Math.round(t) === 214 && hit >= 3 && !!n.querySelector('.lay svg') ? [] : [[i + 1, w, t, hit]]; }); });
-  check('every map column is one 114 by 214 button with its layout drawn', cols.length === 0, JSON.stringify(cols));
+      return Math.abs(w - 1088 / 9) < 0.1 && Math.round(t) === 210 && hit >= 3 && !!n.querySelector('.lay svg') ? [] : [[i + 1, w, t, hit]]; }); });
+  check('every map cell is one button, a ninth of the row by 210, with its layout drawn', cols.length === 0, JSON.stringify(cols));
   check('map: no numeral under 20 stage px', (await smallText('map')).length === 0, (await smallText('map')).join());
-  check('the map wears its world: the room is dyed, and home is club green', await page.evaluate(() => { const r = () => document.documentElement.style.getPropertyValue('--room-mid'), at = r(), w = mapWorld; showTitle(); const home = r(); showMap(w); return at === ROOM[worldOf(w)][1] && home === ROOM[0][1]; }));
+  const room = await page.evaluate(() => { const w = mapWorld; showMap(w); const seen = () => { const d = backdrop.getContext('2d').getImageData(0, 0, 600, 350).data; let lo = 255, hi = 0; for (let i = 0; i < d.length; i += 4004) { const l = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; lo = Math.min(lo, l); hi = Math.max(hi, l); } return { lo, hi }; };
+    const out = { shot: !!courseStill(w), of: roomPic, shown: backdrop.getClientRects().length > 0 }; Object.assign(out, seen()); showTitle(); out.home = backdrop.getClientRects().length > 0; showMap(w); return out; });
+  check('the map stands in its own course: the photograph, blurred and dark, and none behind home', room.shot && room.of === 'still ' + first && room.shown && !room.home && room.hi > 20 && room.hi < 125 && room.hi > room.lo, JSON.stringify(room));
   await page.evaluate(() => teeBtn.click());
   check('the tee button starts the next hole', await page.evaluate(f => currentScene === 'hole' && play.key === f + '-1', first));
   await page.evaluate(() => showMap(playable()[0]));
@@ -159,14 +194,14 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
     return out;
   });
   check('HUD: 88 px targets, nothing overlaps in either hand', plates.small.length === 0 && plates.over.length === 0, JSON.stringify(plates));
-  check('HUD: the pad keeps its size and changes sides with the hand; the top bar stays', plates.R.pad.join() === '1056,316,120,360' && plates.L.pad.join() === '24,316,120,360' && plates.R.bug.join() === '124,24,262,88' && plates.L.bug.join() === plates.R.bug.join() && plates.R.aim[0] === 24 && plates.L.aim[0] === 999, JSON.stringify(plates));
+  check('HUD: the pad keeps its size and changes sides with the hand; the top bar stays', plates.R.pad.join() === '1056,316,120,360' && plates.L.pad.join() === '24,316,120,360' && plates.R.bug.join() === '128,24,264,88' && plates.L.bug.join() === plates.R.bug.join() && plates.R.aim[0] === 24 && plates.L.aim[0] === 1000, JSON.stringify(plates));
   const pips = await page.evaluate(() => { const was = play.round.strokes, par = play.hole.par, at = n => { play.round.strokes = n; updateHud(); return [hudPips.children.length, hudPips.querySelectorAll('.on').length, hudPips.classList.contains('over')].join('/'); };
     const out = [at(0), at(1), at(par), at(par + 1)]; play.round.strokes = was; updateHud(); return { out, want: [`${par}/0/false`, `${par}/1/false`, `${par}/${par}/false`, `${par}/${par}/true`] }; });
   check('a pip per stroke of par fills as you play, and all turn past it', pips.out.join() === pips.want.join(), JSON.stringify(pips));
   const intro = await page.evaluate(() => { goHole(play.key); const s = stage.getBoundingClientRect(), r = holeBanner.getBoundingClientRect(), h = play.hole;
-    const out = { top: (r.top - s.top) / stageScale, shown: getComputedStyle(holeBanner).visibility, far: holeBannerFar.textContent, want: Math.hypot(h.cup[0] - h.tee[0], h.cup[1] - h.tee[1]).toFixed(1), dark: holeBannerMap.innerHTML.includes(DARK.felt), medal: !!holeBannerCourse.querySelector('.medal'), pad: getComputedStyle(swingPad).visibility };
+    const out = { top: (r.top - s.top) / stageScale, shown: getComputedStyle(holeBanner).visibility, far: holeBannerFar.textContent, want: Math.hypot(h.cup[0] - h.tee[0], h.cup[1] - h.tee[1]).toFixed(1), dark: holeBannerMap.innerHTML.includes(NIGHT.felt), emblem: !!holeBannerCourse.querySelector('.ic use[href="#g-w' + worldOf(Number(play.key.split('-')[0])) + '"]'), pad: getComputedStyle(swingPad).visibility };
     skipIntro(); return out; });
-  check('the hole introduces itself in a lower third: number, par, layout, distance, course', intro.shown === 'visible' && intro.top > 470 && intro.far === intro.want && intro.dark && intro.medal, JSON.stringify(intro));
+  check('the hole introduces itself in a lower third: number, par, layout, distance, course', intro.shown === 'visible' && intro.top > 470 && intro.far === intro.want && intro.dark && intro.emblem, JSON.stringify(intro));
   await page.evaluate(() => { for (const e of [mulliganBtn, hudMode, shotPanel, partyChip]) e.classList.remove('show'); loopPaused = false; });
   await tap(page, 'homeBtn');
   check('home goes back to the map', await page.evaluate(() => currentScene === 'map'));
@@ -178,11 +213,13 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   await page.evaluate(() => renderFrame(0));
   check('result card: one home button, not two', (await seen(['homeBtn', 'doneMap'])).join() === 'doneMap');
   const row = await page.evaluate(() => ['doneMap', 'doneRetry', 'doneNext'].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [r.left, r.right, Math.round(r.bottom)]; }));
-  const dock = await page.evaluate(() => { const s = stage.getBoundingClientRect(), r = holeDone.getBoundingClientRect(), h = play.hole; for (const a of document.getAnimations()) { try { a.finish(); } catch (e) {} }
-    return { top: Math.round((holeDone.getBoundingClientRect().top - s.top) / stageScale), hole: doneHoleN.textContent, diff: doneDiff.textContent, want: rel(play.round.score - h.par), mark: doneStrokes.className, wantMark: 'mk ' + markClass(play.round.score, h.par),
+  const dock = await page.evaluate(() => { const s = stage.getBoundingClientRect(), h = play.hole; for (const a of document.getAnimations()) { try { a.finish(); } catch (e) {} }
+    snapCamera(); camera.updateMatrixWorld(); const cup = new THREE.Vector3(h.cup[0], groundH(h, ...h.cup), h.cup[1]).project(camera), at = [(cup.x + 1) * 600, (1 - cup.y) * 350], box = e => { const r = e.getBoundingClientRect(); return [r.left - s.left, r.top - s.top, r.right - s.left, r.bottom - s.top].map(v => v / stageScale); };
+    const parts = ['.where', '.big', '.bar'].map(q => box(holeDone.querySelector(q)));
+    return { cup: at.map(Math.round), clear: parts.every(b => at[0] < b[0] || at[0] > b[2] || at[1] < b[1] || at[1] > b[3]), tall: parseFloat(getComputedStyle(doneStrokes).fontSize), sheet: getComputedStyle(holeDone).backgroundColor + getComputedStyle(holeDone).boxShadow, hole: doneHoleN.textContent, diff: doneDiff.textContent, want: rel(play.round.score - h.par), mark: doneStrokes.className, wantMark: 'mk ' + markClass(play.round.score, h.par),
       next: !!doneNext.querySelector('.lay') && doneNext.textContent.trim(), scrim: getComputedStyle(holeDone).position }; });
-  check('the result docks low, under the cup, with the score marked and signed and the next hole drawn', dock.top >= 390 && dock.hole === '1' && dock.diff === dock.want && dock.mark === dock.wantMark && dock.next === '2', JSON.stringify(dock));
-  check('home, again and next stand in one row, next the last', row[0][2] === row[1][2] && row[1][2] === row[2][2] && row[0][1] < row[1][0] && row[1][1] < row[2][0], JSON.stringify(row));
+  check('the result stands on the course with no sheet: a tall score, signed, clear of the cup on its right, the next hole drawn', dock.sheet === 'rgba(0, 0, 0, 0)none' && dock.tall >= 300 && dock.clear && dock.cup[0] > 620 && dock.cup[0] < 1150 && dock.cup[1] > 150 && dock.cup[1] < 560 && dock.hole === '1' && dock.diff === dock.want && dock.mark === dock.wantMark && dock.next === '2', JSON.stringify(dock));
+  check('home, again and next stand in one row, next the last', row[0][2] === row[1][2] && row[1][2] === row[2][2] && row[0][1] <= row[1][0] && row[1][1] <= row[2][0], JSON.stringify(row));
   const need = await page.evaluate(() => { const h = play.hole, was = play.round.score, keep = JSON.stringify(progress), out = [];
     for (const s of [h.par - 1, h.par, h.par + 1]) { play.round.score = s; finishHole(true); out.push([...holeDone.querySelectorAll('.star')].map(e => (e.classList.contains('on') ? '*' : e.classList.contains('next') ? e.textContent.trim() : '-')).join('')); }
     const want = ['***', '**' + (h.par - 1), '*' + h.par + '-']; play.round.score = was; progress = JSON.parse(keep); saveProgress(); finishHole(true); progress = JSON.parse(keep); saveProgress(); return { out, want }; });
@@ -225,49 +262,65 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   await tap(page, 'soundBtn');
   check('speaker toggle mutes and persists', await page.evaluate(() => JSON.parse(localStorage.getItem('puttx.v2')).sound === false && soundBtn.classList.contains('off')));
 
-  /* base components: one serif, a press that only shrinks, a focus ring that shows on paper and on glass, stillness on request */
+  /* base components: one face for the figures, a press that only shrinks, a focus ring that shows on glass and on the accent, stillness on request */
   await page.evaluate(() => { showWorlds(); document.activeElement.blur(); });
   await page.keyboard.press('Tab');
   const base = await page.evaluate(() => { const s = getComputedStyle(document.activeElement), t = getComputedStyle(stage);
     const press = [...document.styleSheets[0].cssRules].filter(r => /:active/.test(r.selectorText || '')).map(r => r.style.transform).join();
-    return { on: document.activeElement.tagName, ring: s.outlineStyle + ' ' + s.outlineWidth + ' ' + s.outlineColor, gap: s.outlineOffset, dark: s.boxShadow.startsWith('rgb(14, 42, 31) 0px 0px 0px 3px'), serif: t.fontFamily.startsWith('ui-serif'), nums: t.fontVariantNumeric, press }; });
-  check('one serif with lining, tabular numerals, buttons included', base.serif && /lining-nums tabular-nums/.test(base.nums) && await page.evaluate(() => getComputedStyle(shopBtn).fontFamily === getComputedStyle(stage).fontFamily), JSON.stringify(base));
-  check('the keyboard\'s focus wears a brass ring over a dark one', base.on === 'BUTTON' && base.ring === 'solid 3px rgb(230, 204, 140)' && base.gap === '3px' && base.dark, JSON.stringify(base));
+    return { on: document.activeElement.tagName, ring: s.outlineStyle + ' ' + s.outlineWidth + ' ' + s.outlineColor, gap: s.outlineOffset, dark: s.boxShadow.startsWith('rgb(13, 14, 16) 0px 0px 0px 3px'), face: t.fontFamily.split(',')[0], accent: 'rgb(' + ACCENT.match(/\w\w/g).map(h => parseInt(h, 16)).join(', ') + ')', press }; });
+  /* the figures' font is in the page itself, carries every character a screen can show, and columns of numbers line up */
+  const face = await page.evaluate(async () => { await document.fonts.load('40px Figures', '0'); const f = [...document.fonts].filter(x => x.family === 'Figures'), rule = [...document.styleSheets[0].cssRules].find(r => r instanceof CSSFontFaceRule).cssText;
+    const x = document.createElement('canvas').getContext('2d'), wide = (font, c) => { x.font = '80px ' + font; return x.measureText(c).width; };
+    const none = [...'0123456789+\u2212\u00b1\u221e.,PUTX'].filter(c => wide('Figures, monospace', c) === wide('monospace', c) && wide('Figures, serif', c) === wide('serif', c));
+    showCard(playable()[0]); return { loaded: f.length === 1 && f[0].status === 'loaded', inlined: /url\("?data:font\/woff2;base64,/.test(rule), none, tnum: getComputedStyle(cardRow.querySelector('.sc.hd')).fontFeatureSettings, used: getComputedStyle(teeBtn).fontFamily === getComputedStyle(stage).fontFamily }; });
+  check('one face for every figure, buttons included, inlined in the page and set in even columns', base.face === 'Figures' && face.loaded && face.inlined && face.none.length === 0 && face.used && /tnum/.test(face.tnum), JSON.stringify([base.face, face]));
+  check('the keyboard\'s focus wears a ring of the accent over a dark one', base.on === 'BUTTON' && base.ring === 'solid 3px ' + base.accent && base.gap === '3px' && base.dark, JSON.stringify(base));
   check('a press shrinks a button and never shoves it', base.press.includes('scale(0.96)') && !/translate/.test(base.press), base.press);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const still = await page.evaluate(() => { const bad = []; for (const go of [showTitle, showProfiles, showWorlds, () => showWorld(playable()[0]), () => showMap(playable()[0]), openSettings, openShop, () => goHole(playable()[0] + '-1')]) { go(); for (const a of document.getAnimations()) bad.push(currentScene + ':' + (a.animationName || a.transitionProperty)); } settings.classList.remove('show'); return bad; });
   check('with reduced motion nothing on any screen animates', still.length === 0, still.join());
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 
-  /* the Clubhouse kit: scores against par in golf's own signs, the marks a golfer draws, every glyph in the sprite */
-  const kit = await page.evaluate(() => {
+  /* the kit: scores against par in golf's own signs, their marks, every glyph in the sprite */
+  const kit = await page.evaluate(async () => {
     const box = document.createElement('div'); stage.append(box);
     const cls = (s, p) => { box.innerHTML = mark(s, p); return box.firstChild.className + ':' + box.textContent; };
     const out = { rel: [-3, 0, 2].map(rel).join(), marks: [[3, 3], [2, 3], [3, 5], [4, 3], [6, 3], [1, 2], [1, 5]].map(([s, p]) => cls(s, p)).join(), num: num(1240) + '|' + num(27) };
     const uses = [...new Set([...document.documentElement.innerHTML.matchAll(/href="#(g-[\w]+)"/g)].map(m => m[1]))];
     out.missing = uses.filter(id => !document.getElementById(id));
     out.emblems = playable().concat(BONUS, CLASSIC).filter(w => !document.getElementById('g-w' + w));
-    out.empty = [...sprite.querySelectorAll('symbol')].filter(s => !s.children.length || s.getAttribute('viewBox') !== '0 0 32 32').map(s => s.id);
-    box.innerHTML = I('home', 40); const g = box.firstChild; out.glyph = Math.round(g.getBoundingClientRect().width / stageScale) + '/' + g.getAttribute('aria-hidden');
-    box.innerHTML = medal(4, 64); out.medal = Math.round(box.firstChild.getBoundingClientRect().width / stageScale) + box.firstChild.style.getPropertyValue('--room-hi');
-    box.innerHTML = hc(8, 3); out.hc = [...box.firstChild.children].map(c => c.textContent.trim()).join('/');
-    const h = holeAt(playable()[0] + '-1'), plain = holeMapSvg(h, 0), paper = holeMapSvg(h, 0, PAPER), dark = holeMapSvg(h, 0, DARK), brass = holeMapSvg(h, 0, BRASS);
-    out.maps = paper.includes(PAPER.felt) && dark.includes(DARK.felt) && !paper.includes(DARK.felt) && [paper, dark, brass].every(s => s.includes('r="4.5" fill="#FBF8E0"')) && plain === paper && new Set([paper, dark, brass]).size === 3;
-    box.innerHTML = [star(30), star(30, false), coin(30), gold(30), tok(30)].join(''); out.drawn = [...box.children].every(e => Math.round(e.getBoundingClientRect().width / stageScale) === 30);
-    const was = getComputedStyle(stage).getPropertyValue('--room-hi');
-    out.rooms = [2, 12, 22, CLASSIC, BONUS, 0].map(c => { setRoom(roomOf(c)); return getComputedStyle(stage).getPropertyValue('--room-hi'); }).join();
-    setRoom(0); if (!was) for (const k of ['hi', 'mid', 'lo']) stage.style.removeProperty('--room-' + k);
+    out.empty = [...sprite.querySelectorAll('symbol')].filter(s => !s.children.length || !/^-?[\d.]+ -?[\d.]+ [\d.]+ 26$/.test(s.getAttribute('viewBox'))).map(s => s.id);
+    const tall = e => Math.round(e.getBoundingClientRect().height / stageScale);
+    /* a glyph's box ends where its ink does: drawn eight times over with room to spare, nothing falls outside and no side is empty */
+    out.snug = []; for (const s of sprite.querySelectorAll('symbol')) { const v = s.getAttribute('viewBox').split(' ').map(Number), im = new Image(), c = document.createElement('canvas');
+      im.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${v[0] - 2} ${v[1]} ${v[2] + 4} 26" width="${(v[2] + 4) * 8}" height="208" fill="none" stroke="#000" color="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><style>.s { fill: currentColor; stroke: none; }</style>${s.innerHTML}</svg>`); await im.decode();
+      c.width = Math.round((v[2] + 4) * 8); c.height = 208; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, 208).data; let l = c.width, r = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 90) { const q = (i >> 2) % c.width; l = Math.min(l, q); r = Math.max(r, q + 1); }
+      if (Math.abs(l / 8 - 2) > 0.4 || Math.abs((c.width - r) / 8 - 2) > 0.4) out.snug.push(s.id + ' ' + l / 8 + ' ' + (c.width - r) / 8); }
+    box.innerHTML = I('home', 40); const g = box.firstChild; out.glyph = tall(g) + '/' + g.getAttribute('aria-hidden');
+    box.innerHTML = emblem(14, 64); out.emblem = tall(box.firstChild) + box.querySelector('use').getAttribute('href');
+    const h = holeAt(playable()[0] + '-1'), plain = holeMapSvg(h, 0), night = holeMapSvg(h, 0, NIGHT), day = holeMapSvg(h, 0, LIT);
+    out.maps = night.includes(NIGHT.felt) && day.includes(LIT.felt) && !night.includes(LIT.felt) && night.includes('r="4.5" fill="' + NIGHT.tee + '"') && day.includes('r="4.5" fill="' + LIT.tee + '"') && plain === night && night !== day;
+    box.style.cssText = '--ic: 30px'; box.innerHTML = [star(), star(false), coin(), gold(), tok()].join(''); out.drawn = [...box.children].map(tall);
     box.remove();
     return out;
   });
   check('scores against par read \u00b10, +2 and a true minus', kit.rel === '\u22123,\u00b10,+2', kit.rel);
-  check('score marks: plain, circle, double circle, box, double box, and a brass disc for any ace', kit.marks === 'mk:3,mk b:2,mk e:3,mk o:4,mk d:6,mk a:1,mk a:1', kit.marks);
-  check('thousands part with a thin space', kit.num === '1\u202f240|27', kit.num);
+  check('score marks: plain at par, under, two under, over, two over, and an ace', kit.marks === 'mk:3,mk b:2,mk e:3,mk o:4,mk d:6,mk a:1,mk a:1', kit.marks);
+  check('thousands part with a comma', kit.num === '1,240|27', kit.num);
   check('every glyph used is in the sprite, with an emblem for every world', kit.missing.length === 0 && kit.emblems.length === 0 && kit.empty.length === 0, JSON.stringify(kit));
-  check('glyph, medal and hole column draw at their size, in the world\'s own dye', kit.glyph === '40/true' && kit.medal === '64#2F617C' && kit.hc === '8/3', JSON.stringify(kit));
-  check('hole drawings take a palette, with an ivory tee in each', kit.maps);
-  check('star, coin, gold ball and token draw at the size asked', kit.drawn);
-  check('a world dyes its three courses; the extras and the club stay green', kit.rooms === '#7A3F22,#7A3F22,#7A3F22,#24573F,#24573F,#24573F', kit.rooms);
+  check('a glyph\'s box is its ink across, so centring the box centres the drawing', kit.snug.length === 0, kit.snug.join());
+  check('glyphs stand as tall as asked, and a course wears its world\'s emblem', kit.glyph === '40/true' && kit.emblem === '64#g-w4', JSON.stringify(kit));
+  check('hole drawings take a palette, for glass and for the accent', kit.maps);
+  check('star, coin, gold ball and token stand as tall as their row\'s icons', kit.drawn.every(n => n === 30), kit.drawn.join());
+
+  /* a world's tint colours the X of the wordmark, the chosen card's outline and the under-par chips; buttons and stars keep the accent */
+  const tint = await page.evaluate(() => { const keep = JSON.stringify(progress), was = Object.assign({}, WORLD_TINT), T = 'rgb(18, 52, 86)', c = playable()[0], out = {}, bg = e => getComputedStyle(e).backgroundColor;
+    for (const k in WORLD_TINT) delete WORLD_TINT[k]; WORLD_TINT[worldOf(c)] = '#123456'; for (const h of WORLDS[c].holes.slice(0, 3)) progress.holes[h.key] = { best: 1, stars: 3 };
+    showTitle(); out.x = getComputedStyle(metalLogo.querySelector('b')).color === T && bg(titleGo) !== T;
+    showWorld(worldOf(c)); const now = worldNodes.querySelector('.now'); out.ring = getComputedStyle(now).boxShadow.includes(T) && bg(now.querySelector('.play')) !== T && getComputedStyle(now.querySelector('.star')).fill !== T;
+    goHole(c + '-1'); doneDiff.className = 'under'; out.chip = bg(doneDiff) === T; showMap(BONUS); goHole(BONUS + '-1'); out.extra = bg(doneDiff) !== T;
+    for (const k in WORLD_TINT) delete WORLD_TINT[k]; Object.assign(WORLD_TINT, was); progress = JSON.parse(keep); saveProgress(); showMap(c); return out; });
+  check('a world tints the wordmark\'s X, the chosen outline and the under-par chip, and nothing you press', tint.x && tint.ring && tint.chip && tint.extra, JSON.stringify(tint));
 
   /* arriving at the last hole without the earlier records (?hole=, or a gapped save) must not dead-end */
   const lastKey = await page.evaluate(() => { const hs = WORLDS[playable()[0]].holes; return hs[hs.length - 1].key; });

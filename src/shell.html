@@ -6,405 +6,341 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0E2A1F">
+<meta name="theme-color" content="#0D0E10">
 <title>PuttX</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="docs/icons/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="docs/icons/apple-touch-icon.png">
 <style>
-/* ---------- 0. CLUBHOUSE (docs/design/ui-overhaul/final-spec.md): tokens and the drawn kit ---------- */
+/* ---------- 0. GLASS AND BROADCAST (docs/design/glass/spec.md): the course is the star, one glass bar, one accent.
+   Where everything sits: docs/design/glass/geometry.md, measured by tests/layout-check.cjs ---------- */
+@font-face { font-family: Figures; src: url(data:font/woff2;base64,@@FIGURES@@) format("woff2"); }   /* Barlow Condensed ExtraBold Italic, figures only (src/fonts) */
 :root {
-  /* green: rooms, primary buttons */
-  --green-950: #081D15; --green-900: #0E2A1F; --green-800: #133628; --green-700: #1B4532; --green-600: #24573F; --green-500: #2F6B4E;
-  /* ivory: text on dark, paper */
-  --ivory-50: #FBF8EF; --ivory-100: #F5F0E1; --ivory-200: #EAE2CB; --ivory-300: #D9CDAB; --paper-cell: #FDFBF4; --paper-low: #EFE8D4; --track: #E7DFC8;
-  /* ink: text on paper */
-  --ink-900: #17231C; --ink-700: #34443A; --ink-500: #57635A;
-  /* brass: the one accent */
-  --brass-200: #F2E2B4; --brass-300: #E6CC8C; --brass-400: #D4B46C; --brass-500: #B8934B; --brass-600: #7E6029; --brass-700: #5E4620;
-  /* scores and changes only */
-  --claret-500: #A5333F; --claret-300: #F29086; --rise: #9FD7B0; --fall: #E9A3A0; --best: #F4DDA0; --next: #FFF4D6;
+  --ink: #0D0E10; --white: #FFFFFF;
+  /* the one colour, by what it says: do this, or chosen; and earned (stars, progress), each with what is written on it.
+     Nothing else names it: the drawings read these (src/game.js), and so do the icons (scripts/render-icons.cjs) */
+  --accent: #FFC83D; --on-accent: var(--ink); --earned: #FFC83D; --on-earned: var(--ink);
+  /* the world you are in (WORLD_TINT in src/game.js): the X of the wordmark, a chosen card's outline and an under-par chip, and nothing else */
+  --world: var(--accent); --on-world: var(--ink);
+  /* quieter than white: on glass over a live course, on a blurred room, and what waits its turn */
+  --soft: rgba(255, 255, 255, .88); --quiet: rgba(255, 255, 255, .62);
+  --glass: rgba(13, 14, 16, .69); --glass-solid: rgba(13, 14, 16, .88); --cell: rgba(13, 14, 16, .44);
+  --ring: rgba(255, 255, 255, .11); --ring-top: rgba(255, 255, 255, .16); --hair: rgba(255, 255, 255, .2);
+  --stage-dark: #1B1D22; --card-dark: #23262C;
+  /* a stroke gone wrong, and a profile about to be erased: nothing else */
+  --off: #FFB0A2; --danger: #C8372D;
   /* players 1 to 4 */
-  --p1: #F3EEE0; --p2: #E0B44E; --p3: #B93A45; --p4: #3A6A9F;
-  /* glass over 3D and over rooms */
-  --smoke: rgba(11, 17, 14, .80); --smoke-solid: rgba(11, 17, 14, .92); --smoke-line: rgba(230, 204, 140, .34); --smoke-top: rgba(255, 255, 255, .10);
-  --rule: rgba(94, 70, 32, .22); --rule-strong: rgba(94, 70, 32, .42); --scrim: rgba(5, 14, 10, .74);
-  /* faces: two stops, never more */
-  --brass-face: linear-gradient(#E9CF92, #CDA862); --green-face: linear-gradient(#24573F, #1B4532);
-  --paper: radial-gradient(130% 120% at 50% 0, #FDFBF4, #F5F0E1 62%, #EFE8D4);
-  /* the room: setRoom(world) writes these on the root; .dye elements carry their own */
-  --room-hi: #24573F; --room-mid: #133628; --room-lo: #081D15;
-  /* radii */
-  --r-xs: 4px; --r-sm: 8px; --r-md: 14px; --r-lg: 18px; --r-xl: 24px; --r-pill: 999px;
-  /* elevation */
-  --e1: 0 1px 0 rgba(94, 70, 32, .16), 0 2px 5px rgba(23, 35, 28, .10);
-  --e2: 0 2px 6px rgba(4, 12, 8, .26), 0 10px 26px rgba(4, 12, 8, .30);
-  --e3: 0 8px 18px rgba(4, 12, 8, .32), 0 30px 80px rgba(4, 12, 8, .52);
-  /* type */
-  --serif: ui-serif, "New York", "Iowan Old Style", Charter, "Bitstream Charter", "Palatino Linotype", Palatino, Cambria, Caladea, "Noto Serif", serif;
-  /* motion */
+  --p1: #FFFFFF; --p2: #F2C14B; --p3: #E5484D; --p4: #3E8EDE;
+  /* an inner radius is the outer one less the inset */
+  --r-bar: 28px; --r-card: 24px; --r-cell: 20px; --r-sheet: 48px; --r-switch: 24px; --r-plate: 16px;
+  /* an icon's height; the figure beside it stands as tall (a figure is .7 of its size): 28 in bars and buttons, 40 for the one thing to press */
+  --ic: 28px; --fig: 40px;
+  --blur: blur(30px) saturate(1.25);
+  --edge: inset 0 0 0 1px var(--ring), inset 0 1px 0 var(--ring-top);
+  --drop: 0 12px 34px rgba(0, 0, 0, .26);
+  /* a chip cut at the slant: 9 degrees here, on the bar's end, the hairlines and the ticks */
+  --cut: polygon(.18em 0, 100% 0, calc(100% - .18em) 100%, 0 100%);
   --ease-out: cubic-bezier(.2, .7, .2, 1); --t-press: 90ms; --t-state: 180ms; --t-card: 260ms; --t-sheet: 280ms;
 }
-/* worked out where the dye is set: a gradient on :root alone would keep the club's green for every world */
-:root, #stage, .dye { --room: radial-gradient(120% 100% at 50% -12%, var(--room-hi), var(--room-mid) 46%, var(--room-lo) 100%); }
 #sprite { position: absolute; }
 /* matched inside each <use> copy, where the sprite itself is not an ancestor */
 symbol .s { fill: currentColor; stroke: none; }
-svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.st { display: block; flex: none; fill: url(#gStar); stroke: #7E6029; stroke-width: 1; stroke-linejoin: round; }
-.st.off { fill: none; stroke: currentColor; stroke-opacity: .38; stroke-width: 1.6; }
-/* the hole column: the number on brass over the par on green; .inv when it sits on brass itself */
-.hc { display: flex; flex-direction: column; flex: none; overflow: hidden; border-radius: var(--r-md); text-align: center; font-family: var(--serif); font-size: 40px; line-height: 1; }
-.hc b { flex: 1.5; min-height: 0; display: grid; place-items: center; background: var(--brass-face); color: var(--green-900); font-weight: 700; }
-.hc i { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 5px; background: var(--green-900); color: var(--ivory-50); font-style: normal; font-weight: 600; }
-.hc i .ic { color: var(--brass-300); }
-.hc.inv b { background: var(--green-800); color: var(--ivory-50); }
-.hc.inv i { background: rgba(251, 248, 239, .62); color: var(--green-900); } .hc.inv i .ic { color: inherit; }
-/* the medal: a world's emblem struck in brass on its own dye */
-.medal { flex: none; display: inline-grid; place-items: center; border-radius: 50%; color: var(--brass-200); font-family: var(--serif); font-size: 28px; font-weight: 700; line-height: 1; background: radial-gradient(circle at 50% 22%, var(--room-hi), var(--room-lo));
-  box-shadow: 0 0 0 1.5px var(--brass-400), 0 0 0 4px rgba(8, 18, 13, .9), 0 0 0 5px rgba(212, 180, 108, .55), 0 4px 10px rgba(0, 0, 0, .35); }
+/* every glyph's box is its ink across (see the symbols), and so is every figure's (src/fonts): what is centred is what is drawn */
+svg:is(.ic, .star, .coin, .gold, .tok) { display: block; flex: none; height: var(--ic); width: auto; overflow: visible; }
+svg.ic { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.st { fill: var(--earned); } .st.off { fill: rgba(255, 255, 255, .26); } .stars .st.on { fill: var(--white); }
+
+
 /* ---------- 1. SHELL ---------- */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--room-lo); touch-action: none; }
-#stage { position: absolute; left: 50%; top: 50%; width: 1200px; height: 700px; transform-origin: 50% 50%; overflow: hidden; background: var(--green-950); color: var(--ivory-50);
-  font-family: var(--serif); font-size: 32px; font-weight: 600; line-height: 1; font-variant-numeric: lining-nums tabular-nums; -webkit-font-smoothing: antialiased; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); touch-action: none; }
+#stage { position: absolute; left: 50%; top: 50%; width: 1200px; height: 700px; transform-origin: 50% 50%; overflow: hidden; background: radial-gradient(circle at 50% 0, #24272D, var(--ink) 72%); color: var(--white);
+  font-family: Figures, system-ui, sans-serif; font-size: var(--fig); font-weight: 800; font-synthesis: none; line-height: .7; -webkit-font-smoothing: antialiased; }
+b, i { font-weight: inherit; font-style: inherit; }
 /* glass that cannot blur, or should not (a slow frame loop, see lowFx), is nearly solid instead */
-#stage.lowfx { --smoke: var(--smoke-solid); }
-@supports not (backdrop-filter: blur(1px)) { #stage { --smoke: var(--smoke-solid); } }
-#view { position: absolute; inset: 0; width: 1200px; height: 700px; display: block; touch-action: none; }
+#stage.lowfx { --glass: var(--glass-solid); --blur: none; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { #stage { --glass: var(--glass-solid); } }
+@media (prefers-reduced-transparency: reduce) { #stage { --glass: var(--glass-solid); --blur: none; } }
+#view, #homeView { position: absolute; inset: 0; width: 1200px; height: 700px; display: block; touch-action: none; }
+#homeView { display: none; pointer-events: none; } #homeView.on { display: block; }
+#stage:is(.room, .unlit) #view { visibility: hidden; }
 .scene { position: absolute; inset: 0; display: none; pointer-events: none; }
 .scene.active { display: block; }
 .scene.panel { pointer-events: auto; }
 .scene button, .scene .live { pointer-events: auto; }
-#rotate { display: none; position: fixed; inset: 0; background: var(--room); place-items: center; z-index: 10; color: var(--brass-300); }
+#rotate { display: none; position: fixed; inset: 0; background: var(--ink); place-items: center; z-index: 10; color: var(--white); }
 #rotate .ic { width: 30vmin; height: 30vmin; animation: quarter 1s .4s var(--ease-out) both; }
 @media (orientation: portrait) { #rotate { display: grid; } }
 @keyframes quarter { to { rotate: 90deg; } }
-#wipeEl { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; box-shadow: 0 0 0 3000px var(--green-950);
+#wipeEl { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; box-shadow: 0 0 0 3000px var(--ink);
   pointer-events: none; z-index: 5; opacity: 0; transform: scale(30); }
 #wipeEl.go { animation: iris .6s ease-in both; }
 @keyframes iris { 0% { opacity: 1; transform: scale(0); } 85% { opacity: 1; transform: scale(30); } 100% { opacity: 0; transform: scale(30); } }
 
-/* ---------- 2. COMPONENTS: every button's shadow is --sh, so the focus ring can stand between it and the button ---------- */
-button { --sh: 0 0 #0000; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; box-shadow: var(--sh); transition: transform var(--t-press), filter var(--t-press); }
+/* ---------- 2. PARTS: a glass plate, the bar with its accent end, a cut chip, ticks, a switch ---------- */
+button { --sh: 0 0 #0000; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; box-shadow: var(--sh); transition: transform var(--t-press), filter var(--t-press), background-color var(--t-press); }
 button svg { pointer-events: none; }
-@media (hover: hover) { button:hover { filter: brightness(1.06); } }
-button:active { transform: scale(.96); filter: brightness(.94); }
-button:focus-visible { outline: 3px solid var(--brass-300); outline-offset: 3px; box-shadow: 0 0 0 3px var(--green-900), var(--sh); }
-.btn { --sh: inset 0 1px 0 var(--smoke-top), inset 0 0 0 1px var(--smoke-line), var(--e2); position: absolute; width: 88px; height: 88px; display: grid; place-items: center;
-  border-radius: var(--r-lg); background: var(--smoke); color: var(--ivory-50); font-size: 40px; font-weight: 700; }
-.btn.paper { --sh: inset 0 0 0 1px var(--rule-strong), var(--e1); background: linear-gradient(#fff, #F6F1E3); color: var(--ink-700); }
-/* the one thing to press: brass on a dark room, green on paper */
-.btn.go { --sh: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 1px #A47F3C, var(--e2); background: var(--brass-face); color: var(--green-900); }
-.sheet .btn.go { --sh: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 0 0 1px var(--green-900), var(--e2); background: var(--green-face); color: var(--brass-200); }
-.chip { position: absolute; height: 88px; padding: 0 22px; display: flex; align-items: center; gap: 12px; border-radius: var(--r-lg); background: var(--smoke);
-  box-shadow: inset 0 1px 0 var(--smoke-top), inset 0 0 0 1px var(--smoke-line), var(--e2); font-size: 32px; white-space: nowrap; }
-.den { opacity: .72; font-size: 22px; font-weight: 500; }
-.badge { position: absolute; right: -10px; top: -8px; min-width: 36px; height: 36px; padding: 0 9px; border-radius: var(--r-pill); display: grid; place-items: center; font-size: 22px; font-weight: 700;
-  background: var(--brass-300); color: var(--green-900); box-shadow: 0 0 0 3px var(--green-900), var(--e2); }
-/* a segment: two or more choices on one track, the chosen one a raised plate */
-.seg { display: flex; padding: 6px; gap: 6px; border-radius: var(--r-lg); background: var(--track); box-shadow: inset 0 2px 5px rgba(94, 70, 32, .22), inset 0 0 0 1px var(--rule-strong); }
-.seg > * { flex: 1; display: grid; place-items: center; border-radius: 12px; color: var(--ink-500); }
-.seg > .on { --sh: inset 0 1px 0 rgba(255, 255, 255, .16), 0 2px 6px rgba(8, 29, 21, .4); box-shadow: var(--sh); background: var(--green-face); color: var(--ivory-50); }
-.seg.dark { background: rgba(4, 12, 8, .5); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .45), inset 0 0 0 1px var(--smoke-line); }
-.seg.dark > * { color: var(--ivory-200); }
-.seg.dark > .on { background: var(--brass-face); color: var(--green-900); }
-/* a paper sheet with its grain, and the dyed band across its head */
-.sheet { border-radius: var(--r-xl); background: var(--paper); color: var(--ink-900); box-shadow: inset 0 0 0 1px #fff, var(--e3); }
-.sheet::after { content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: .05; pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .15 0 0 0 0 .05 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
-.band { display: flex; align-items: center; background: linear-gradient(var(--room-hi), var(--room-mid)); border-bottom: 2px solid var(--brass-400); border-radius: var(--r-xl) var(--r-xl) 0 0; color: var(--ivory-50); }
-.band .hair { flex: 1; height: 1px; background: linear-gradient(90deg, var(--brass-400), transparent); opacity: .6; }
-/* a play disc, and a player's ball */
-.disc { flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--green-face); color: var(--brass-200); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 0 0 1px var(--green-900), var(--e1); }
-.pball { flex: none; display: inline-grid; place-items: center; border-radius: 50%; font-weight: 700; line-height: 1; color: var(--ink-900);
-  box-shadow: inset -.07em -.1em .2em rgba(0, 0, 0, .3), inset .05em .08em .14em rgba(255, 255, 255, .55), 0 2px 5px rgba(0, 0, 0, .35); }
-.pball.p1 { background: var(--p1); } .pball.p2 { background: var(--p2); } .pball.p3 { background: var(--p3); color: var(--ivory-50); } .pball.p4 { background: var(--p4); color: var(--ivory-50); }
-.pball b { font-weight: inherit; }
-/* score marks, on paper */
-.mk { display: inline-grid; place-items: center; position: relative; font-weight: 700; line-height: 1; border-radius: 3px; }
-.mk.b, .mk.e { color: var(--claret-500); border-radius: 50%; box-shadow: inset 0 0 0 2px var(--claret-500); }
-.mk.e { box-shadow: inset 0 0 0 1.6px var(--claret-500), inset 0 0 0 4px var(--paper-cell), inset 0 0 0 5.6px var(--claret-500); }
-.mk.o { box-shadow: inset 0 0 0 2px var(--ink-900); }
-.mk.d { box-shadow: inset 0 0 0 1.6px var(--ink-900), inset 0 0 0 4px var(--paper-cell), inset 0 0 0 5.6px var(--ink-900); }
-.mk.a { background: var(--brass-face); border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--brass-600); color: var(--green-900); }
-
+@media (hover: hover) { button:hover { filter: brightness(1.08); } }
+button:active { transform: scale(.96); filter: brightness(.92); }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; box-shadow: 0 0 0 3px var(--ink), var(--sh); }
+.btn, .plate, .bar { background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+.btn { --sh: var(--edge), var(--drop); position: absolute; width: 88px; height: 88px; display: grid; place-items: center; border-radius: var(--r-bar); }
+.plate { position: absolute; height: 88px; display: flex; align-items: center; border-radius: var(--r-bar); box-shadow: var(--edge), var(--drop); white-space: nowrap; }
+.plate > .btn { position: relative; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; --sh: 0 0 #0000; }
+.bar { position: absolute; left: 24px; right: 24px; bottom: 24px; height: 104px; display: flex; align-items: stretch; border-radius: var(--r-bar); overflow: hidden; box-shadow: var(--edge), var(--drop); white-space: nowrap; pointer-events: auto; }
+/* a segment of either: its width is set for the largest number it can hold, a slanted hairline on every boundary */
+.sg { position: relative; flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 16px; }
+.plate > .sg { flex: none; width: 88px; height: 88px; }
+.sg + .sg::before, .hair { content: ''; width: 2px; height: 40px; background: var(--hair); transform: skewX(-9deg); }
+.sg + .sg::before { position: absolute; left: -1px; top: calc(50% - 20px); } .hair { flex: none; }
+/* an icon and its figure */
+.ct { display: flex; align-items: center; gap: 8px; }
+/* a segment is pressed in place: only the glass brightens */
+:is(.plate, .bar) > button:active { transform: none; filter: none; background-color: rgba(255, 255, 255, .1); }
+:is(.plate, .bar) > button:focus-visible { outline-offset: -7px; border-radius: var(--r-bar); box-shadow: none; }
+/* the one thing to press */
+.go { --ic: 40px; background: var(--accent); color: var(--on-accent); }
+.btn.go { --sh: 0 12px 34px rgba(0, 0, 0, .26); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.bar > .go { flex: none; width: 320px; display: flex; align-items: center; justify-content: center; gap: 16px; font-size: calc(var(--ic) / .7); }
+.bar > .go:active { background-color: var(--accent); background-image: linear-gradient(rgba(0, 0, 0, .12), rgba(0, 0, 0, .12)); } .bar > .go:focus-visible { outline-color: var(--on-accent); outline-offset: -12px; }
+/* the slanted end of a 104 px bar; what is on it stands in the middle of its middle width */
+.goL { clip-path: polygon(0 0, 100% 0, calc(100% - 16.5px) 100%, 0 100%); padding-right: 16.5px; } .goR { clip-path: polygon(16.5px 0, 100% 0, 100% 100%, 0 100%); padding-left: 16.5px; }
+/* a play mark alone balances on its middle third, not on its box */
+.tri:only-child { translate: 16.67% 0; }
+.den { opacity: .76; font-size: .64em; }
+/* gold on gold: a coin, or a player's ball, wears a ring of the ink there */
+:is(.go, .on) > :is(svg.coin, svg.gold) { border-radius: 50%; box-shadow: 0 0 0 3px var(--on-accent); }
+.fp { display: flex; align-items: center; gap: 8px; } .fp .ic { height: .7em; }
+.cut { display: inline-flex; align-items: center; justify-content: center; padding: .22em .28em; background: var(--world); color: var(--on-world); clip-path: var(--cut); }
+/* progress: slanted ticks, coloured when done */
+.tk { display: flex; gap: 4px; } .tk i { flex: 1; height: 8px; border-radius: 2px; background: rgba(255, 255, 255, .22); transform: skewX(-9deg); } .tk .on { background: var(--earned); }
+/* a dark track, the chosen side a plate of the accent */
+.sw { display: flex; padding: 8px; border-radius: var(--r-switch); background: rgba(0, 0, 0, .35); }
+.sw > * { flex: 1 1 0; display: grid; place-items: center; border-radius: var(--r-plate); color: var(--quiet); }
+.sw > .on { background: var(--accent); color: var(--on-accent); }
+/* a player's ball */
+.pball { flex: none; display: inline-grid; place-items: center; border-radius: 50%; line-height: .7; color: var(--ink); box-shadow: inset -.06em -.1em .22em rgba(0, 0, 0, .28), 0 2px 6px rgba(0, 0, 0, .3); }
+.pball.p1 { background: var(--p1); } .pball.p2 { background: var(--p2); } .pball.p3 { background: var(--p3); } .pball.p4 { background: var(--p4); }
+.balls { display: flex; } .balls .pball + .pball { margin-left: -8px; } .go .pball { box-shadow: 0 0 0 3px var(--on-accent), inset -.06em -.1em .22em rgba(0, 0, 0, .28); }
+/* a score: a coloured cut under par, a slanted outline over it (heavier for two), par plain */
+.mk { position: relative; display: inline-grid; place-items: center; }
+.mk:is(.a, .b, .e) { background: var(--world); color: var(--on-world); clip-path: polygon(15.84% 0, 100% 0, 84.16% 100%, 0 100%); }
+.mk:is(.o, .d)::before { content: ''; position: absolute; inset: 0 7.9%; border: 2px solid rgba(255, 255, 255, .5); border-radius: 8px; transform: skewX(-9deg); } .mk.d::before { border-width: 3px; border-color: var(--white); }
+/* where you are, on the top row's centre line: the world's emblem and the course, the hole, its par */
+.where { position: absolute; left: 24px; top: 24px; height: 88px; display: flex; align-items: center; gap: 16px; } .where > span { position: relative; display: flex; align-items: center; gap: 8px; } .where > span + span { padding-left: 18px; }
+.where > span + span::before { content: ''; position: absolute; left: 0; top: calc(50% - 20px); width: 2px; height: 40px; background: var(--hair); transform: skewX(-9deg); }
+.lay, .lay svg { display: block; flex: none; } .lay svg { height: 100%; width: auto; overflow: visible; }
 #soundBtn .cross, #soundBtn.off .wave { display: none; } #soundBtn.off .cross { display: block; }
 
-/* ---------- 3. THE HOLE: smoke plates over the course (4.7), and its introduction (4.8) ---------- */
-#hole::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 170px; background: linear-gradient(rgba(0, 0, 0, .34), transparent); pointer-events: none; }
-#homeBtn, #hudBug, #mulliganBtn, #hudMode, #partyChip, .cap, #swingPad { -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); }
-.lowfx :is(#homeBtn, #hudBug, #mulliganBtn, #hudMode, #partyChip, .cap, #swingPad) { -webkit-backdrop-filter: none; backdrop-filter: none; }
-.vr { flex: none; width: 1px; height: 44px; background: var(--smoke-line); }
+/* ---------- 3. THE HOLE: glass over the course, and its introduction ---------- */
+#hole::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 170px; background: linear-gradient(rgba(9, 10, 12, .3), transparent); pointer-events: none; }
 #homeBtn { left: 24px; top: 24px; }
-#hudBug, .cap, #swingPad, #shotPanel, #pinTag, .pill, #holeBanner { position: absolute; background: var(--smoke); box-shadow: inset 0 1px 0 var(--smoke-top), inset 0 0 0 1px var(--smoke-line), var(--e2); }
-#hudBug { left: 124px; top: 24px; width: 262px; height: 88px; display: flex; align-items: center; border-radius: var(--r-lg); overflow: hidden; }
-#hudBug .hc { width: 92px; height: 88px; border-radius: 0; } #hudBug .hc i { font-size: 24px; } .hc i .ic { width: 18px; height: 18px; }
-#hudStrokes { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 9px; }
-#hudStrokes .n { display: flex; align-items: center; gap: 12px; font-size: 44px; } #hudStrokes .n .ic { width: 32px; height: 32px; color: var(--brass-300); }
-#hudPips { display: flex; gap: 6px; height: 10px; } #hudPips i { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(230, 204, 140, .75); }
-#hudPips i.on { background: var(--brass-300); box-shadow: none; } #hudPips.over i { background: var(--claret-300); box-shadow: none; }
-.roll { animation: roll var(--t-state) var(--ease-out) both; }
+#hudBug { left: 128px; top: 24px; } #hudBug > span:not(.tk) { position: relative; width: 88px; height: 88px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+#hudBug > span:not(.tk) + span:not(.tk)::before { content: ''; position: absolute; left: -1px; top: 24px; width: 2px; height: 40px; background: var(--hair); transform: skewX(-9deg); }
+#hudHole { font-size: 57.1px; } #hudPar { color: var(--soft); } #hudStrokes { color: var(--accent); } #hudStrokes .ic { color: var(--white); }
+#hudPips { position: absolute; left: 24px; right: 24px; bottom: 8px; } #hudPips i { height: 4px; } #hudPips.over i { background: var(--off); }
+.roll { display: inline-block; animation: roll var(--t-state) var(--ease-out) both; }
 @keyframes roll { from { transform: translateY(10px); opacity: 0; } }
-#mulliganBtn { left: 398px; top: 24px; display: none; } #mulliganBtn.show { display: grid; }
-#hudMode, #partyChip { right: 24px; top: 24px; display: none; } #hudMode.show, #partyChip.show { display: flex; }
-#hudMode .g { color: var(--brass-300); } #hudModeN:empty { display: none; }
-#partyChip { padding: 0 20px; gap: 14px; } #partyChipBall { display: flex; }
-#partyChipOrder { display: flex; align-items: center; gap: 14px; }
-#partyChipOrder .up { box-shadow: 0 0 0 2.5px #0B110E, 0 0 0 5px var(--brass-300); }
-/* joined buttons: one plate, a hairline between */
-.cap { display: flex; border-radius: var(--r-lg); }
-.cap .btn { --sh: 0 0 #0000; position: relative; background: none; }
-.cap .btn.on { background: var(--brass-face); color: var(--green-900); }
-#hudLeft { left: 24px; bottom: 124px; flex-direction: column; gap: 1px; } #hudAim { left: 24px; bottom: 24px; gap: 1px; }
+#mulliganBtn { left: 400px; top: 24px; width: 136px; display: none; grid-auto-flow: column; align-content: center; justify-content: center; gap: 8px; } #mulliganBtn.show { display: grid; }
+#hudMode, #partyChip { right: 24px; top: 24px; display: none; justify-content: center; } #hudMode.show, #partyChip.show { display: flex; }
+#hudMode { width: 88px; gap: 8px; } #hudMode:has(#hudModeN:not(:empty)) { width: 120px; } #hudModeN:empty { display: none; } #hudMode .g, #partyChipBall { display: flex; }
+#partyChip { padding: 0 24px 0 16px; gap: 16px; } #partyChipOrder { display: flex; align-items: center; gap: 16px; } #partyChipOrder .pball { opacity: .62; } #partyChipOrder .up { opacity: 1; box-shadow: 0 0 0 3px #26272A, 0 0 0 6px var(--accent); }
+#hudLeft { left: 24px; bottom: 128px; width: 88px; height: auto; flex-direction: column; } #hudAim { left: 24px; bottom: 24px; }
+.plate > .btn.on { background: var(--accent); color: var(--on-accent); }
 #guideBtn { display: none; } #guideBtn.show { display: grid; }
-#guideBtn.show + .btn::before, #readBtn + .btn::before { content: ''; position: absolute; left: 14px; right: 14px; top: -1px; height: 1px; background: var(--smoke-line); }
-#aimR::before { content: ''; position: absolute; left: -1px; top: 14px; bottom: 14px; width: 1px; background: var(--smoke-line); }
+#guideBtn.show + .btn::before, #readBtn + .btn::before { content: ''; position: absolute; left: 24px; right: 24px; top: -1px; height: 2px; background: var(--hair); }
+#aimR::before { content: ''; position: absolute; left: -1px; top: 24px; width: 2px; height: 40px; background: var(--hair); transform: skewX(-9deg); }
 /* the swing pad: the picture sits 4 px inside, where the finger's path is drawn to scale */
-#swingPad { right: 24px; top: 316px; width: 120px; height: 360px; border-radius: 30px; touch-action: none; overflow: hidden; }
+#swingPad { right: 24px; top: 316px; width: 120px; height: 360px; display: block; touch-action: none; overflow: hidden; }
 #padPath { position: absolute; left: 4px; top: 4px; width: 112px; height: 352px; pointer-events: none; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-#padPath .line { stroke: var(--brass-300); stroke-width: 2.5; stroke-dasharray: 7 8; }
-#padPath .hint { stroke: var(--ivory-200); stroke-width: 5; }
-#padPath .start { fill: url(#gIv); stroke: rgba(94, 70, 32, .6); stroke-width: 1; }
-#padPath .back { stroke: var(--ivory-50); stroke-width: 8; stroke-opacity: .95; } #padPath .fwd { stroke: var(--brass-300); stroke-width: 8; } #padPath .fwd.off { stroke: var(--claret-300); }
-#padPath.old :is(.back, .fwd) { opacity: .6; }
-#hole.lefty #swingPad { right: auto; left: 24px; } #hole.lefty .cap { left: auto; right: 24px; }
-#shotPanel { left: 50%; translate: -50% 0; bottom: 24px; height: 84px; padding: 0 26px; display: none; align-items: center; gap: 24px; border-radius: var(--r-lg); font-size: 44px; pointer-events: none; }
-#shotPanel.show { display: flex; } #shotPanel svg { width: 220px; height: 44px; }
-#shotPanel .lane { fill: rgba(251, 248, 239, .14); stroke: rgba(230, 204, 140, .5); } #shotPanel .sweet { fill: rgba(159, 215, 176, .65); } #shotPanel path { stroke: var(--ivory-50); stroke-width: 2; }
-#shotMark { stroke: var(--green-900); stroke-width: 3; }
-.rise { display: flex; align-items: center; gap: 4px; color: var(--rise); } .rise.down { color: var(--fall); } .rise.down .ic { transform: scaleY(-1); } .rise.flat { display: none; }
-#pinTag { translate: -50% calc(-100% - 14px); height: 52px; padding: 0 20px; display: none; align-items: center; gap: 10px; border-radius: 26px; font-size: 26px; white-space: nowrap; pointer-events: none; z-index: 1; }
-#pinTag.show { display: flex; } #pinTag .ic { width: 26px; height: 26px; } #pinTag > .ic { color: var(--brass-300); } #pinTag .rise { font-size: 24px; } #pinTag .rise .ic { width: 22px; height: 22px; } #pinTag .vr { height: 26px; margin-right: 6px; }
-#pinTag::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: calc(var(--px, 0px) - 10px); border: 10px solid transparent; border-top-color: rgba(11, 17, 14, .86); border-bottom-width: 0; }
-#pinTag.over { translate: -50% 0; } #pinTag.over::after { top: -10px; border: 10px solid transparent; border-bottom-color: rgba(11, 17, 14, .86); border-top-width: 0; }
-.pill { left: 50%; top: 124px; translate: -50% 0; height: 64px; padding: 0 24px 0 18px; display: none; align-items: center; gap: 12px; border-radius: var(--r-pill); font-size: 32px; pointer-events: none; }
-#lostPop.show, #replayTag.show { display: flex; } #replayTag .ic { color: var(--brass-300); } #lostPop.show { animation: rise24 var(--t-card) var(--ease-out) both; }
-#updateBtn { left: 556px; top: 124px; display: none; } #updateBtn.show { display: grid; }
+#padPath .line { stroke: var(--accent); stroke-width: 4; } #padPath .stem { stroke: url(#gStem); stroke-width: 3.5; } #padPath .tip { stroke: var(--white); stroke-width: 4; }
+#padPath .start { fill: url(#gBall); }
+#padPath .back { stroke: var(--white); stroke-width: 8; } #padPath .fwd { stroke: var(--earned); stroke-width: 8; } #padPath .fwd.off { stroke: var(--off); }
+#padPath.old :is(.back, .fwd, .line) { opacity: .62; }
+#hole.lefty #swingPad { right: auto; left: 24px; } #hole.lefty :is(#hudLeft, #hudAim) { left: auto; right: 24px; }
+#shotPanel { left: 432px; bottom: 24px; width: 336px; display: none; pointer-events: none; }
+#shotPanel.show { display: flex; } #shotPanel svg { flex: none; margin: 0 12px; width: 216px; height: 44px; } #shotPower { flex: 1; display: grid; place-items: center; }
+#shotPanel .lane { fill: rgba(255, 255, 255, .22); } #shotPanel .sweet { fill: var(--earned); } #shotPanel path { stroke: var(--white); stroke-width: 2.5; stroke-linecap: round; }
+#shotMark { stroke: var(--ink); stroke-width: 3; }
+.rise { display: flex; align-items: center; gap: 8px; color: var(--accent); } .rise.down .ic { transform: scaleY(-1); } .rise.flat { display: none; }
+#pinTag { --ic: 24px; translate: -50% calc(-100% - 16px); height: 56px; padding: 0 16px; display: none; gap: 16px; border-radius: 20px; font-size: calc(var(--ic) / .7); pointer-events: none; z-index: 1; }
+#pinTag.show { display: flex; } #pinTag > .ic { display: none; } #pinTag .rise .hair { height: 24px; margin-right: 8px; }
+#pinTag::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: calc(var(--px, 0px) - 8px); border: 8px solid transparent; border-top-color: var(--glass); border-bottom-width: 0; }
+#pinTag.over { translate: -50% 0; } #pinTag.over::after { top: -8px; border: 8px solid transparent; border-bottom-color: var(--glass); border-top-width: 0; }
+.pill { left: 544px; top: 128px; width: 112px; height: 64px; display: none; justify-content: center; gap: 8px; border-radius: 20px; pointer-events: none; }
+#lostPop.show, #replayTag.show { display: flex; } #lostPop.show { animation: rise24 var(--t-card) var(--ease-out) both; }
+#updateBtn { left: 552px; top: 24px; display: none; } #updateBtn.show { display: grid; }
 @keyframes rise24 { from { transform: translateY(24px); opacity: 0; } }
-#holeBanner { left: 210px; top: 496px; width: 780px; height: 148px; padding: 0 26px 0 18px; display: flex; align-items: center; gap: 28px; border-top: 3px solid var(--brass-400); border-radius: 0 0 var(--r-xl) var(--r-xl);
-  font-size: 40px; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity var(--t-state), visibility var(--t-state); }
+#holeBanner { pointer-events: none; visibility: hidden; opacity: 0; transition: opacity var(--t-state), visibility var(--t-state); }
 #holeBanner.show { visibility: visible; opacity: 1; transition: none; animation: rise24 var(--t-card) var(--ease-out) both; }
-#holeBanner .hc { width: 104px; height: 112px; font-size: 54px; } #holeBanner .hc i { font-size: 33px; } #holeBanner .hc .ic { width: 24px; height: 24px; }
-#holeBannerMap svg { display: block; width: 118px; height: 118px; } #holeBanner .vr { height: 84px; }
-#holeBanner .far { display: flex; align-items: center; gap: 12px; } #holeBanner .far .ic { color: var(--brass-300); } #holeBanner .rise { font-size: 34px; gap: 6px; } #holeBanner .rise .ic { width: 28px; height: 28px; }
-#holeBannerCourse { margin-left: auto; display: flex; align-items: center; gap: 16px; font-size: 44px; font-weight: 700; }
+#holeBannerN { font-size: 80px; } #holeBannerMap svg { display: block; height: 80px; width: auto; overflow: visible; } #holeBannerCourse { gap: 8px; }
 /* the controls stand aside while the hole introduces itself, and once the ball is home */
 #hole[data-phase="done"] :is(#homeBtn, #hudBug, #hudMode, #partyChip, #hudLeft, #hudLeft *, #hudAim, #hudAim *, #swingPad, #shotPanel, #mulliganBtn, #updateBtn),
 #hole[data-phase="replay"] :is(#hudLeft, #hudLeft *, #hudAim, #hudAim *, #swingPad, #shotPanel, #mulliganBtn, #updateBtn),
 #hole:is([data-phase="sunk"], [data-phase="auto"]) :is(#hudLeft, #hudLeft *, #hudAim, #hudAim *, #mulliganBtn),
 #hole[data-intro="1"] :is(#hudLeft, #hudLeft *, #hudAim, #hudAim *, #swingPad, #shotPanel, #mulliganBtn) { visibility: hidden; }
 
-/* ---------- 4. AFTER THE HOLE: the done card and the party's scoreboard dock low, so the cup stays in view (4.9 to 4.11) ---------- */
-#hole[data-phase="done"]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 380px; background: linear-gradient(transparent, rgba(5, 14, 10, .62)); pointer-events: none; }
-.dock { position: absolute; left: 40px; top: 398px; width: 1120px; height: 270px; display: none; z-index: 2; }
-.dock.show { display: block; animation: rise40 var(--t-sheet) var(--ease-out) both; }
+/* ---------- 4. AFTER THE HOLE: no sheet, the score stands on the course itself ---------- */
+#hole[data-phase="done"]::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(9, 10, 12, .74), rgba(9, 10, 12, .5) 30%, rgba(9, 10, 12, .1) 62%, transparent), linear-gradient(transparent 58%, rgba(9, 10, 12, .4)); pointer-events: none; }
+#holeDone, #partyDone { position: absolute; inset: 0; display: none; z-index: 2; } :is(#holeDone, #partyDone).show { display: block; }
+#holeDone .big { position: absolute; left: 24px; bottom: 160px; display: flex; align-items: flex-end; gap: 32px; }
+.show .big, .show #partyRows { animation: slideIn var(--t-sheet) var(--ease-out) both; } .show > .bar { animation: rise40 var(--t-sheet) var(--ease-out) both; }
 @keyframes rise40 { from { transform: translateY(40px); opacity: 0; } }
-.spine { position: absolute; left: 0; top: 0; bottom: 0; width: 112px; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-xl) 0 0 var(--r-xl); }
-.spine b { flex: 1.6; display: grid; place-items: center; background: var(--brass-face); color: var(--green-900); font-size: 62px; }
-.spine i { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--green-900); color: var(--ivory-50); font-size: 36px; font-style: normal; }
-.spine .ic { width: 28px; height: 28px; color: var(--brass-300); }
-#holeDone .score { position: absolute; left: 112px; top: 0; width: 324px; height: 100%; display: flex; align-items: center; justify-content: center; gap: 24px; }
-#doneStrokes { width: 172px; height: 172px; font-size: 112px; }
-#doneStrokes.b, #doneStrokes.o { box-shadow: inset 0 0 0 5px currentColor; } #doneStrokes:is(.o, .d) { border-radius: 10px; }
-#doneStrokes.e, #doneStrokes.d { box-shadow: inset 0 0 0 4px currentColor, inset 0 0 0 11px var(--paper-cell), inset 0 0 0 15px currentColor; }
-#doneDiff { font-size: 60px; font-weight: 700; } #doneDiff.under { color: var(--claret-500); }
-#holeDone .won { position: absolute; left: 436px; top: 34px; bottom: 34px; width: 272px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; border: 1px solid var(--rule-strong); border-width: 0 1px; }
-#holeDone .stars { display: flex; gap: 12px; }
-#holeDone .star { width: 64px; height: 64px; overflow: visible; fill: none; stroke: rgba(23, 35, 28, .38); stroke-width: 1.6; stroke-linejoin: round; }
-#holeDone .star.on { fill: url(#gStar); stroke: var(--brass-600); stroke-width: 1; animation: starIn var(--t-card) .25s var(--ease-out) both; }
-#holeDone .star.on:nth-child(2) { animation-delay: .4s; } #holeDone .star.on:nth-child(3) { animation-delay: .55s; }
-@keyframes starIn { from { transform: scale(.8); opacity: 0; } }
-#holeDone .star { transform-box: fill-box; transform-origin: center; }
+@keyframes slideIn { from { transform: translateX(-40px); opacity: 0; } }
+#doneStrokes { font-size: 360px; } #doneStrokes.mk { display: block; background: none; color: var(--white); clip-path: none; } #doneStrokes::before { display: none; }
+#doneDiff { position: relative; display: inline-flex; padding: .22em .3em; font-size: 94px; } #doneDiff.under { background: var(--world); color: var(--on-world); clip-path: var(--cut); } #doneDiff:not(.under) { padding-left: .1em; }
+#doneDiff.over { padding: .22em .3em; } #doneDiff.over::before { content: ''; position: absolute; inset: 0; border: 4px solid var(--white); border-radius: 12px; transform: skewX(-9deg); }
+#holeDone .stars { display: flex; gap: 10px; margin: 28px 0 2px; }
+#holeDone .star { width: 70px; height: 70px; overflow: visible; fill: rgba(255, 255, 255, .24); transform-box: fill-box; transform-origin: center; }
+#holeDone .star.on { fill: var(--white); animation: starIn var(--t-card) .25s var(--ease-out) both; } #holeDone .star.on:nth-child(2) { animation-delay: .4s; } #holeDone .star.on:nth-child(3) { animation-delay: .55s; }
+@keyframes starIn { from { transform: scale(.6); opacity: 0; } }
 /* the next star says how few strokes win it */
-#holeDone .star text { display: none; font-size: 9px; font-weight: 700; text-anchor: middle; fill: var(--ink-700); stroke: none; }
-#holeDone .star.next { stroke: var(--brass-600); stroke-dasharray: 2.4 1.8; } #holeDone .star.next text { display: block; }
-#doneObj { display: flex; gap: 16px; }
-.obj { position: relative; width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; color: var(--ink-500); box-shadow: inset 0 0 0 2px var(--rule-strong); }
-.obj.on { background: var(--green-face); color: var(--brass-200); box-shadow: inset 0 0 0 2px var(--brass-400); }
-.obj .tick { display: none; } .obj.on .tick { display: grid; }
-.obj.new .tick { animation: starIn var(--t-card) .7s var(--ease-out) both; }
-.tick { position: absolute; right: -7px; bottom: -5px; width: 26px; height: 26px; place-items: center; border-radius: 50%; background: var(--brass-face); color: var(--green-900); box-shadow: 0 0 0 1px #A47F3C, var(--e1); }
-.tick .ic { width: 16px; height: 16px; stroke-width: 3.5; }
-.dock .btn { bottom: 35px; } #doneMap { right: 304px; } #doneRetry { right: 204px; } #partyMap { right: 204px; }
-/* next: the hole that follows, drawn, with its number */
-.dock .btn.next { right: 28px; width: 164px; height: 200px; align-content: center; gap: 4px; border-radius: var(--r-xl); }
-.next .n { display: flex; align-items: center; gap: 12px; font-size: 44px; } .next .n .ic { width: 30px; height: 30px; }
-.lay { flex: none; display: block; } .lay svg { display: block; width: 100%; height: 100%; }
-/* what the hole paid, on the card's top edge */
-.award, #doneBadge { height: 52px; padding: 0 20px 0 12px; display: flex; align-items: center; gap: 8px; border-radius: 26px; background: var(--green-800); color: var(--brass-200); font-size: 28px; box-shadow: inset 0 0 0 1.5px var(--brass-400), var(--e2); }
-#doneAwards { position: absolute; right: 32px; top: -26px; display: flex; gap: 12px; }
-#doneAwards .pop { animation: rise24 var(--t-card) .6s var(--ease-out) both; }
-#doneAwards .award { display: none; } #doneAwards .show { display: flex; }
-#doneBadge { position: absolute; left: 274px; translate: -50% 0; top: -22px; height: 44px; padding: 0 18px 0 10px; font-size: 26px; display: none; } #doneBadge.show { display: flex; animation: rise24 var(--t-card) .45s var(--ease-out) both; }
-#holeDone.practice :is(#doneAwards, #doneAwards *, #doneObj, #doneObj *) { visibility: hidden; }
-/* a feat without its number: one ring under par, two, three, and a brass disc for an ace */
-.feat { flex: none; display: block; border-radius: 50%; box-shadow: inset 0 0 0 .07em currentColor; }
-.feat.eagle { box-shadow: inset 0 0 0 .07em currentColor, inset 0 0 0 .17em var(--gap), inset 0 0 0 .24em currentColor; }
-.feat.alb { box-shadow: inset 0 0 0 .07em currentColor, inset 0 0 0 .16em var(--gap), inset 0 0 0 .23em currentColor, inset 0 0 0 .32em var(--gap), inset 0 0 0 .39em currentColor; }
-.feat.ace { background: var(--brass-face); box-shadow: inset 0 0 0 .05em var(--brass-600); }
-.award .feat { --gap: var(--green-800); }
-/* the party's scoreboard: a column a player, the hole's one best score washed, with the honour's tee */
-#partyRows { position: absolute; left: 136px; top: 24px; bottom: 24px; display: flex; gap: 4px; }
-.prow { position: relative; width: 168px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px 0; border-radius: var(--r-md); }
-.prow + .prow::before { content: ''; position: absolute; left: -2px; top: 20px; bottom: 20px; width: 1px; background: var(--rule); }
-.prow.best { background: var(--best); box-shadow: inset 0 0 0 2px var(--brass-500); }
-.prow .pt { font-size: 32px; color: var(--ink-500); } .prow .crown { position: absolute; right: 12px; top: 12px; color: var(--brass-600); }
+#holeDone .star text { display: none; font-size: 10.5px; text-anchor: middle; fill: var(--white); } #holeDone .star.next text { display: block; } #holeDone .star.next { fill: rgba(13, 14, 16, .5); } #holeDone .star.next path { stroke: var(--white); stroke-width: 1.2; stroke-linejoin: round; }
+#doneObj { flex: none; width: 208px; } .obj { display: grid; opacity: .56; } .obj.on { opacity: 1; color: var(--earned); } .obj.new .ic { animation: starIn var(--t-card) .7s var(--ease-out) both; }
+#doneAwards { flex: none; width: 304px; } .award { display: none; align-items: center; gap: 8px; } .award.show { display: flex; } .award.pop { animation: rise24 var(--t-card) .6s var(--ease-out) both; }
+#doneAwards:not(:has(.show)) { display: none; }
+#holeDone.practice :is(#doneAwards, #doneObj) { display: none; visibility: hidden; } #holeDone.practice #doneMap::before { display: none; }
+/* a feat without its hole: the score against par on its chip */
+.feat { flex: none; }
+/* the party's hole: a column a player, the one best score coloured, under the honour's tee; the bar keeps the running totals */
+#partyDone::before { content: ''; position: absolute; inset: 0; background: rgba(9, 10, 12, .34); }
+#partyRows { position: absolute; left: 24px; bottom: 168px; display: flex; gap: 16px; }
+.prow { position: relative; width: 208px; display: flex; flex-direction: column; align-items: center; gap: 32px; } .prow .s { font-size: 212px; } .prow.best .s { color: var(--earned); }
+.prow .r { height: 56px; display: flex; align-items: center; } .prow .crown { position: absolute; left: 50%; top: -48px; translate: -50% 0; color: var(--earned); }
+#partyDone .tot { gap: 8px; } #partyMap { flex: none; width: 128px; }
 /* passing the device: the next player's ball, waiting for a tap */
-#partyPass { position: absolute; inset: 0; display: none; z-index: 5; background: rgba(5, 14, 10, .72); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+#partyPass { position: absolute; inset: 0; display: none; z-index: 5; background: rgba(9, 10, 12, .62); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 #partyPass.show { display: block; } #partyPass:active { transform: none; filter: none; }
-.lowfx #partyPass { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(5, 14, 10, .86); }
-#partyPassHole { position: absolute; left: 50%; top: 36px; translate: -50% 0; } #partyPassHole .hc .ic { width: 22px; height: 22px; }
-#partyPassBall { position: absolute; left: 484px; top: 206px; width: 232px; height: 232px; }
-#partyPassBall::before, #partyPassBall::after { content: ''; position: absolute; inset: -24px; border: 3px solid var(--brass-300); border-radius: 50%; }
-#partyPassBall::after { inset: -48px; border: 2px solid rgba(230, 204, 140, .38); animation: breathe 2.4s ease-in-out infinite; }
-@keyframes breathe { 50% { transform: scale(1.04); } }
+.lowfx #partyPass { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(9, 10, 12, .84); }
+#partyPassBall { position: absolute; left: 456px; top: 200px; width: 288px; height: 288px; }
+#partyPassBall::before, #partyPassBall::after { content: ''; position: absolute; inset: -16px; border: 4px solid var(--accent); border-radius: 50%; }
+#partyPassBall::after { inset: -40px; border: 2px solid rgba(255, 255, 255, .3); animation: breathe 2.4s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.05); } }
 #partyPassBall .pball { display: grid; }
-#partyPassRow { position: absolute; left: 50%; bottom: 52px; translate: -50% 0; height: 116px; padding: 0 14px; display: flex; align-items: center; border-radius: var(--r-xl); background: var(--smoke); box-shadow: inset 0 1px 0 var(--smoke-top), inset 0 0 0 1px var(--smoke-line), var(--e2); }
-.pp { width: 112px; height: 92px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; } .pp + .pp { border-left: 1px solid var(--smoke-line); }
-.pp .s { height: 36px; display: grid; place-items: center; } .pp.up .s { color: var(--brass-300); } .pp.up .pball { margin-top: 6px; box-shadow: 0 0 0 3px #0B110E, 0 0 0 6px var(--brass-300); } .pp.wait { opacity: .5; }
-.pp .s i { width: 8px; height: 8px; border-radius: 50%; background: var(--ivory-50); }
-.pp .mk { --paper-cell: #0B110E; --ink-900: var(--ivory-50); --claret-500: var(--claret-300); color: var(--ivory-50); } .pp .mk:is(.b, .e) { color: var(--claret-300); } .pp .mk.a { color: var(--green-900); }
+.pp .s { display: grid; place-items: center; } .pp .mk:not(.a, .b, .e, .o, .d) { width: auto !important; } .pp.up { color: var(--accent); } .pp.wait .pball { opacity: .5; } .pp .s i { width: 8px; height: 8px; border-radius: 50%; background: var(--quiet); }
 
-/* ---------- 5. THE MAP: the whole scorecard is the menu, a column a hole (4.6) ---------- */
-.scene.panel.active { animation: fadeIn var(--t-state) both; }
+/* ---------- 5. THE MAP: a cell a hole, the next one in the accent ---------- */
+.scene.panel.active { animation: fadeIn var(--t-state) backwards; }
 @keyframes fadeIn { from { opacity: 0; } }
-.bar { position: absolute; left: 124px; top: 24px; display: flex; gap: 12px; } .bar .chip { position: static; }
-.chip .g { display: flex; } .chip > span { display: inline-flex; align-items: center; gap: 8px; }
+.top { left: 128px; top: 24px; } .top > .sg { width: 152px; gap: 8px; } .topR { right: 24px; top: 24px; } .topR > .sg { gap: 8px; }
+.g { display: flex; }
 #mapBack, #worldBack, #worldsHome, #profilesBack, #shopBack { left: 24px; top: 24px; }
-#mapBadge { gap: 16px; font-size: 38px; } #mapBadge > .ic { display: none; width: 28px; height: 28px; color: var(--brass-300); } #mapBadge.night > .ic { display: block; }
-#practiceBtn { right: 124px; top: 24px; } #partyBtn { right: 24px; top: 24px; }
-.btn.on { --sh: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 1px #A47F3C, var(--e2); background: var(--brass-face); color: var(--green-900); }
-#holePath { position: absolute; left: 24px; top: 126px; width: 1152px; height: 458px; padding: 9px 8px; display: flex; flex-direction: column; gap: 10px; }
-#holePath.one { top: 239px; height: 232px; }
-#holePath .nine { display: grid; grid-template-columns: repeat(9, 114px) 1fr; gap: 1px; height: 214px; border-radius: var(--r-md); overflow: hidden; background: var(--rule); box-shadow: 0 0 0 1px var(--rule-strong); }
+#mapBadge > .ic { display: none; } #mapBadge.night > .ic { display: block; }
+.plate > .sg.on { background: var(--accent); color: var(--on-accent); } .plate > .sg.on:first-child { border-radius: var(--r-bar) 0 0 var(--r-bar); } .plate > .sg.on:only-child { border-radius: var(--r-bar); }
+#practiceBtn[style*="none"] + .sg::before, .plate > .sg[style*="none"]:first-child + .sg::before { display: none; }
+/* between the top row and the bar: two rows of equal cells, 8 apart */
+#holePath, #cardRow { position: absolute; left: 24px; top: 128px; width: 1152px; height: 428px; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+#holePath .nine { display: grid; grid-template-columns: repeat(9, 1fr); gap: 8px; }
 #map.enter .nine { animation: rise12 var(--t-card) var(--ease-out) both; } #map.enter .nine + .nine { animation-delay: 80ms; }
 @keyframes rise12 { from { transform: translateY(12px); opacity: 0; } }
-.node { position: relative; height: 214px; display: flex; flex-direction: column; align-items: center; background: var(--paper-cell); color: var(--ink-900); }
-.node .hd, .tot .hd { flex: none; width: 100%; height: 44px; display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--room-mid); color: var(--ivory-50); font-size: 27px; font-weight: 700; }
-.node .hd .par { display: flex; align-items: center; gap: 3px; font-size: 20px; font-weight: 500; } .node .hd .par .ic, .node .hd .crazy { color: var(--brass-300); }
-.node .hd .crazy { position: absolute; left: 8px; top: 14px; } .node .hd .lock { display: flex; color: var(--brass-300); } #map.practice .lay, #holePath.plain .lay { margin-top: 28px; }
-.node .lay { margin-top: 4px; } .node .best { height: 42px; margin-top: 4px; display: grid; place-items: center; color: var(--brass-600); } .node .best .mk { color: var(--ink-900); } .node .best .mk:is(.b, .e) { color: var(--claret-500); } .node .best .mk.a { color: var(--green-900); }
-.node .stars { display: flex; gap: 3px; margin-top: 4px; color: var(--ink-700); }
-.node.next { background: var(--next); } .node.next .hd { background: var(--brass-face); color: var(--green-900); } .node.next .hd :is(.par .ic, .crazy) { color: inherit; }
-.node.next::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 3px var(--brass-500); pointer-events: none; }
-.node.locked { background: #E9E2CF; } .node.locked .hd { background: color-mix(in srgb, var(--room-mid) 72%, #8B8B7A); } .node.locked .lay { opacity: .42; }
-.node:focus-visible { outline-offset: -4px; z-index: 1; }
-.tot { height: 214px; display: flex; flex-direction: column; align-items: center; background: var(--paper-low); color: var(--ink-900); font-size: 30px; font-weight: 700; } .tot .hd { background: var(--room-lo); color: var(--brass-300); font-size: 21px; }
-.tot span { display: flex; align-items: center; gap: 5px; } .tot .p { margin-top: 16px; font-weight: 500; color: var(--ink-500); } .tot .s { height: 50px; margin-top: 8px; font-size: 44px; } .tot .w { margin-top: 14px; font-size: 24px; color: var(--ink-700); }
-#mapSum { left: 24px; top: 602px; height: 80px; } #mapSum .ic { width: 34px; height: 34px; color: var(--brass-300); } #mapSum .den { opacity: .9; font-size: 26px; }
-#teeBtn { left: 828px; top: 596px; width: 348px; height: 92px; padding: 0 14px; display: flex; align-items: center; gap: 16px; } #teeBtn .disc { margin-left: auto; width: 68px; height: 68px; }
-.balls { display: flex; } .balls .pball + .pball { margin-left: -12px; }
+.node { --sh: inset 0 0 0 1px rgba(255, 255, 255, .1); --ic: 24px; position: relative; height: 210px; border-radius: var(--r-cell); background: var(--cell); font-size: calc(var(--ic) / .7); }
+.node .hd { position: absolute; left: 16px; right: 16px; top: 16px; display: flex; align-items: center; justify-content: space-between; } .node .hd .fp { font-size: 22.9px; color: var(--quiet); }
+.node .lay { position: absolute; left: 0; right: 0; top: 52px; display: flex; justify-content: center; } .node .foot { position: absolute; left: 0; right: 0; bottom: 16px; height: 24px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.node .stars { --ic: 20px; display: flex; gap: 4px; } .node .best { display: flex; } .node .best.under { color: var(--earned); } :is(#map.practice, #holePath.plain) .node .lay { top: 68px; }
+/* its corners are round to the eye, square to the finger */
+.node::after { content: ''; position: absolute; inset: 0; }
+.node.next { background: var(--accent); color: var(--on-accent); --sh: 0 0 #0000; } .node.next .hd .fp { color: inherit; opacity: .8; }
+.node.locked > * { opacity: .5; }
+.balls + .n, .tee .n { display: flex; }
+#mapSum { flex: none; width: 208px; gap: 8px; } #mapSumDiff { font-size: 28.6px; } #mapSumDiff.under { color: var(--earned); }
+#mapBar .run { padding: 0 24px; } #mapBar .run .tk { flex: 1; } #mapBar .run .balls { margin-right: auto; }
+#mapBar .run:first-child::before, #mapSum[style*="none"] + .sg::before { display: none; }
 
-/* ---------- 6. THE SCORECARD, AND THE TRACKER (4.12, 4.13) ---------- */
-:is(.sheet .band .btn.go, #setClose.go) { --sh: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 1px #A47F3C, var(--e2); background: var(--brass-face); color: var(--green-900); }
-#cardPanel { position: absolute; left: 24px; top: 24px; width: 1152px; height: 652px; }
-.active #cardPanel, .show #trackPanel, .show #setPanel { animation: rise24 var(--t-sheet) var(--ease-out) both; }
-#cardPanel .band { height: 92px; padding: 0 26px; gap: 18px; font-size: 40px; } #cardStars, #cardCount { display: flex; align-items: center; gap: 12px; } #cardCount .ic { color: var(--brass-300); } #cardBadge { display: flex; }
-#cardRow { position: absolute; left: 24px; top: 112px; width: 786px; display: flex; flex-direction: column; gap: 14px; }
-#cardRow .nine { display: grid; gap: 1px; border-radius: var(--r-md); overflow: hidden; background: var(--rule); box-shadow: 0 0 0 1px var(--rule-strong); font-size: 22px; }
-#cardPanel { --row: 72px; } #cardPanel.p2 { --row: 56px; } #cardPanel.p3 { --row: 46px; } #cardPanel.p4 { --row: 38px; }
-.sc { height: var(--row); display: grid; place-items: center; background: var(--paper-cell); color: var(--ink-900); font-weight: 500; }
-.sc.hd { background: var(--room-mid); color: var(--ivory-50); font-weight: 700; } .sc.hd.sub { background: var(--room-lo); color: var(--brass-300); font-size: 20px; }
-.sc:is(.par, .lb) { color: var(--ink-500); } .sc.sub:not(.hd) { background: var(--paper-low); } .sc.me.sub { font-weight: 700; } .sc.win { background: var(--best); --paper-cell: var(--best); }
-#cardPanel:not(.party) .sc { font-size: 27px; } #cardPanel:not(.party) .sc.hd.sub { font-size: 24px; }
-#cardSum { position: absolute; left: 834px; top: 112px; width: 294px; display: flex; flex-direction: column; } #cardTotal { font-size: 96px; font-weight: 700; } #cardDiff { margin-top: 8px; font-size: 52px; font-weight: 700; color: var(--ink-700); } #cardDiff.under { color: var(--claret-500); }
-#cardFeats { margin-top: 26px; padding-top: 24px; border-top: 1px solid var(--rule-strong); display: flex; flex-direction: column; gap: 14px; font-size: 36px; } #cardFeats .ft { display: flex; align-items: center; gap: 18px; } .sheet .feat { --gap: var(--paper-cell); color: var(--claret-500); }
+/* ---------- 6. THE SCORECARD, AND THE TRACKER ---------- */
+#cardPanel { position: absolute; inset: 0; }
+#cardSum { position: absolute; left: 24px; right: 24px; top: 24px; height: 88px; display: flex; align-items: center; gap: 16px; } #cardTotal { font-size: 114.3px; } #cardDiff { font-size: 57.1px; } #cardDiff:not(.under) { color: var(--white); background: none; box-shadow: none; padding: 0; }
+#cardSum .rt { margin-left: auto; display: flex; align-items: center; gap: 16px; } #cardSum .rt > span { display: flex; align-items: center; gap: 8px; }
+#cardRow .nine { height: 210px; display: grid; border-radius: var(--r-card); overflow: hidden; background: var(--cell); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); font-size: 28.6px; }
+.active #cardRow .nine { animation: rise12 var(--t-card) var(--ease-out) both; }
+.sc { display: grid; place-items: center; } .sc:not(.sub) { font-feature-settings: 'tnum'; } .sc:is(.hd, .par) { color: var(--quiet); font-size: 22.9px; } .sc.sub { background: rgba(255, 255, 255, .08); } .sc.me.sub { font-size: 51.4px; } .sc.par.sub { font-size: 28.6px; color: rgba(255, 255, 255, .72); }
+.party .sc.me.sub { font-size: 34.3px; } .sc.win { background: rgba(255, 255, 255, .16); } .party.p2 .sc.me.sub { font-size: 40px; }
+#cardFeats { flex: 3 1 0; gap: 0; } #cardFeats .ft { position: relative; flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 8px; } #cardFeats .ft.none { opacity: .5; } #cardFeats .feat { font-size: 28.6px; }
+#cardFeats .ft + .ft::before { content: ''; position: absolute; left: -1px; width: 2px; height: 40px; background: var(--hair); transform: skewX(-9deg); }
+#cardCount { gap: 8px; }
 #cardPanel.party :is(#cardTotal, #cardDiff, #cardStars, #cardFeats), #cardPanel:not(.party) :is(#cardRanks, #cardCount) { display: none; }
-#cardRanks { display: flex; flex-direction: column; }
-.rk { height: 76px; padding: 0 16px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--rule-strong); font-size: 36px; } .rk .r { width: 16px; font-size: 24px; color: var(--ink-500); } .rk .t { font-weight: 700; } .rk .d { margin-left: auto; font-size: 28px; } .rk .d.under { color: var(--claret-500); }
-.rk.first { height: 92px; margin-bottom: 4px; border: 0; border-radius: var(--r-md); background: var(--best); box-shadow: inset 0 0 0 2px var(--brass-500); } .rk.first .t { font-size: 48px; } .rk .crown { color: var(--brass-600); }
-#cardBtns { position: absolute; right: 24px; bottom: 24px; display: flex; gap: 12px; } #cardBtns .btn { position: relative; } #cardAgain, #cardNext { width: 194px; display: flex; align-items: center; justify-content: center; gap: 14px; } #cardAgain .balls .pball + .pball { margin-left: -10px; }
-#tracker { position: absolute; inset: 0; display: none; background: var(--scrim); z-index: 4; } #tracker.show { display: block; animation: fadeIn var(--t-state) both; }
-#trackPanel { position: absolute; left: 60px; top: 60px; width: 1080px; height: 580px; } #trackPanel .band { height: 92px; padding: 0 124px 0 28px; gap: 22px; } #trackPanel .band > .ic { width: 42px; height: 42px; color: var(--brass-300); } #trackClose { right: 8px; top: 1px; }
-#trackTotals { position: absolute; left: 30px; right: 30px; top: 112px; display: flex; justify-content: space-between; } .tt { width: 240px; height: 104px; display: flex; align-items: center; justify-content: center; gap: 20px; border-radius: var(--r-lg); background: var(--paper-cell); box-shadow: inset 0 0 0 1px var(--rule-strong), var(--e1); font-size: 44px; font-weight: 700; }
-#trackGrid { position: absolute; left: 24px; right: 24px; top: 230px; bottom: 16px; padding: 6px; display: grid; grid-template-columns: repeat(auto-fill, 88px); justify-content: center; align-content: start; gap: 12px; overflow-y: auto; touch-action: pan-y; }
-.tc { position: relative; height: 76px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 6px 6px 10px; border-radius: var(--r-md); background: var(--paper-cell); box-shadow: inset 0 0 0 1px var(--rule-strong); } .tc .n { font-size: 22px; font-weight: 700; padding-bottom: 6px; } .tc .p { display: flex; align-items: center; gap: 2px; padding-bottom: 6px; font-size: 20px; font-weight: 500; color: var(--ink-500); }
-.tc .pips { position: absolute; left: 10px; top: 10px; display: flex; gap: 4px; } .tc .pips i { width: 8px; height: 8px; border-radius: 50%; background: var(--brass-600); }
+#cardFeats + #cardCount::before { display: none; }
+#cardRanks { display: flex; gap: 8px; } .rk { width: 232px; height: 88px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r-bar); background: var(--cell); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+.rk .r { font-size: 22.9px; color: var(--quiet); } .rk .d { font-size: 28.6px; color: var(--quiet); } .rk .d.under { color: var(--earned); } .rk.first { box-shadow: inset 0 0 0 3px var(--earned); } .rk .crown { color: var(--earned); }
+.veil { position: absolute; inset: 0; display: none; background: rgba(9, 10, 12, .55); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); z-index: 4; pointer-events: auto; } .veil.show { display: block; animation: fadeIn var(--t-state) both; }
+.lowfx .veil { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(9, 10, 12, .8); }
+.sheet { position: absolute; border-radius: var(--r-sheet); background: var(--glass); box-shadow: var(--edge), var(--drop); } .show > .sheet { animation: rise24 var(--t-sheet) var(--ease-out) both; }
+/* a sheet's first row: its glyph in a cell as wide as the button across from it */
+.sheet > .ic { --ic: 40px; position: absolute; left: 80px; top: 48px; translate: -50% 0; } .sheet > .btn.go { right: 24px; top: 24px; width: 112px; border-radius: var(--r-switch); }
+#trackPanel { left: 40px; right: 40px; top: 48px; bottom: 48px; }
+#trackTotals { position: absolute; left: 152px; right: 152px; top: 24px; height: 88px; display: flex; } .tt { gap: 8px; } .tt .feat { font-size: 28.6px; } .tt.zero { opacity: .55; }
+#trackGrid { position: absolute; left: 24px; right: 24px; top: 128px; bottom: 24px; display: grid; grid-template-columns: repeat(9, 112px); align-content: start; gap: 8px; overflow-y: auto; touch-action: pan-y; }
+.tc { position: relative; height: 80px; display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 0; border-radius: var(--r-cell); background: rgba(255, 255, 255, .07); font-size: 28.6px; } .tc .fp { font-size: 22.9px; color: var(--soft); }
+.tc .tk { position: absolute; left: 12px; top: 12px; } .tc .tk i { flex: none; width: 12px; height: 4px; background: var(--quiet); }
 
-/* ---------- 7. WORLDS AND A WORLD: windows on real holes (3c, 4.4, 4.5) ---------- */
-#backdrop { position: absolute; inset: 0; width: 1200px; height: 700px; display: none; background: var(--room); pointer-events: none; } #backdrop.show { display: block; } #stage.room #view { visibility: hidden; }
-/* a window: the room and its emblem, until the photograph lands on top */
-.pane { position: absolute; left: 0; right: 0; top: 0; display: grid; place-items: center; background: var(--room); color: rgba(242, 226, 180, .6); overflow: hidden; }
-.still { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; } .still.on { opacity: 1; } .still.fresh { animation: fadeIn var(--t-card) both; }
-.locked .still { filter: grayscale(1) brightness(.62) contrast(.9); }
-.wcard.now, .cnode.now { box-shadow: 0 0 0 4px var(--brass-300), 0 0 0 7px rgba(8, 18, 13, .8), var(--e3); }
-#classicBtn, #bonusBtn { top: 24px; width: 190px; padding: 0 16px; text-align: left; } #classicBtn { left: 124px; } #bonusBtn { left: 326px; } #worldsStars { left: 528px; top: 24px; }
-#classicBtn > span + span, #bonusBtn > span + span { display: block; } :is(#classicBtn, #bonusBtn) .n { display: block; line-height: 1.05; } :is(#classicBtn, #bonusBtn) .w { display: flex; align-items: center; gap: 4px; font-size: 20px; font-weight: 500; color: var(--ivory-200); }
-#classicBtn.locked, #bonusBtn.locked { display: none; }
-#mapWallet { right: 224px; top: 24px; } #shopBtn { right: 124px; top: 24px; } #setBtn { right: 24px; top: 24px; }
-#worldGrid { position: absolute; left: 24px; top: 130px; display: grid; grid-template-columns: repeat(5, 216px); gap: 18px; }
-.wcard { position: relative; width: 216px; height: 262px; border-radius: var(--r-xl); overflow: hidden; background: var(--room-mid); color: var(--ivory-50); box-shadow: var(--e2); }
-.wcard::before { content: ''; position: absolute; z-index: 1; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(230, 204, 140, .5), inset 0 1px 0 1px rgba(255, 255, 255, .18); pointer-events: none; }
-.wcard .pane { height: 184px; } .wcard .pane .ic { margin-bottom: 30px; } .wcard .pane::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 90px; background: linear-gradient(transparent, color-mix(in srgb, var(--room-lo) 78%, transparent)); }
-.wcard .tint { position: absolute; inset: 0; background: var(--room-mid); opacity: .62; }
-.wcard .foot { position: absolute; left: 0; right: 0; bottom: 0; height: 80px; display: flex; align-items: flex-end; padding: 0 16px 14px; border-top: 2px solid var(--brass-400); background: linear-gradient(var(--room-hi), var(--room-mid)); font-size: 28px; font-weight: 700; line-height: 1; }
-.wcard .foot .num { width: 66px; text-align: center; font-size: 26px; } .wcard .foot .tally { margin-left: auto; display: flex; align-items: center; gap: 6px; } .wcard .foot .lock { opacity: .8; }
-.wcard .medal { position: absolute; z-index: 2; left: 14px; bottom: 50px; } .wcard.locked .medal { color: rgba(242, 226, 180, .6); }
-.wcard .pips { position: absolute; z-index: 2; right: 16px; bottom: 50px; display: flex; gap: 5px; } .wcard .pips i { width: 22px; height: 6px; border-radius: 3px; background: rgba(251, 248, 239, .28); } .wcard .pips .on { background: var(--brass-300); }
-#neonBtn { right: 124px; top: 24px; } #trophyBtn { right: 24px; top: 24px; } #worldBadge { gap: 16px; font-size: 38px; }
-.cnode { position: absolute; top: 156px; width: 368px; height: 492px; border-radius: var(--r-xl); overflow: hidden; background: var(--paper-cell); color: var(--ink-900); text-align: left; box-shadow: var(--e3); } .cnode.now { top: 136px; height: 532px; }
-.cnode .pane { height: 340px; } .cnode.now .pane { height: 380px; } .cnode .n { position: absolute; left: 20px; top: 228px; width: 92px; height: 92px; display: grid; place-items: center; border-radius: var(--r-lg); background: var(--brass-face); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 1px #A47F3C, var(--e2); color: var(--green-900); font-size: 56px; font-weight: 700; }
-.cnode.now .n { top: 268px; } .cnode .disc { position: absolute; right: 20px; top: 270px; width: 92px; height: 92px; } .cnode .tick { position: absolute; right: 16px; top: 16px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--brass-face); box-shadow: var(--e2); color: var(--green-900); }
-.cnode .foot { position: absolute; left: 24px; right: 24px; bottom: 26px; display: flex; flex-direction: column; gap: 18px; font-size: 36px; font-weight: 700; line-height: 1; } .cnode .foot > span { display: flex; align-items: center; gap: 10px; } .cnode .den { opacity: 1; color: var(--ink-500); } .cnode .crazyN { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 26px; font-weight: 500; color: var(--ink-500); }
-.cnode .run { gap: 3px !important; } .cnode .run i { flex: 1; height: 10px; border-radius: 2px; background: rgba(94, 70, 32, .2); } .cnode .run .on { background: var(--green-600); }
-.cnode.locked .n { background: #CFC7B1; box-shadow: none; color: var(--ink-500); } .cnode.locked .foot { opacity: .55; }
-#worldBall { position: absolute; z-index: 1; top: 372px; width: 36px; height: 36px; display: none; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff, #F3EEE0 60%, #B9AD8B); box-shadow: 0 3px 6px rgba(0, 0, 0, .4); pointer-events: none; } #worldBall.show { display: block; }
-#worlds.active .wcard, #world.active .cnode { animation: rise12 var(--t-card) var(--ease-out) backwards; }
+/* ---------- 7. WORLDS AND A WORLD: each a photograph of its own course ---------- */
+#backdrop { position: absolute; inset: 0; width: 1200px; height: 700px; display: none; pointer-events: none; } #backdrop.show { display: block; }
+/* a photograph's place: its emblem until the picture lands */
+.pane { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(#33373E, #1B1D22); color: rgba(255, 255, 255, .5); overflow: hidden; } .pane:has(.still.on) > .ic { visibility: hidden; }
+.pane > .ic { margin-bottom: 26%; }
+.pane::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 32%, rgba(8, 9, 11, .84)); }
+.still { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; } .still.on { opacity: 1; } .still.fresh { animation: fadeIn .5s both; }
+.pc { --sh: var(--drop); position: relative; display: block; border-radius: var(--r-card); overflow: hidden; background: var(--stage-dark); text-align: left; }
+.pc > :not(.pane) { position: absolute; z-index: 1; } .pc::before { content: ''; position: absolute; z-index: 2; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); pointer-events: none; }
+.pc.locked .pane { filter: saturate(.25) brightness(.55); } .pc.locked > :not(.pane) { opacity: .62; }
+.pc.now, .pc.last { --sh: 0 0 0 4px var(--world), var(--drop); } .pc:is(.now, .last)::before { box-shadow: none; }
+.pc:focus-visible { outline-offset: 6px; } .tally { display: flex; align-items: center; gap: 8px; }
+#setBtn { gap: 8px; } #setBtn:not(.many) .cnt { display: none; } #classicBtn.locked, #bonusBtn.locked { display: none; } #worldsStars { width: 192px; }
+#worldsRight { display: flex; gap: 8px; position: absolute; right: 24px; top: 24px; } #worldsRight .plate { position: relative; } #classicBtn, #bonusBtn { width: 104px; gap: 8px; } #shopBtn { width: 248px; }
+#worldGrid { position: absolute; left: 24px; top: 128px; width: 1152px; height: 548px; display: grid; grid-template: repeat(2, 1fr) / repeat(5, 1fr); gap: 8px; }
+.wcard { --ic: 24px; font-size: calc(var(--ic) / .7); } .wcard .num { left: 16px; bottom: 16px; font-size: 80px; } .wcard .tally { right: 16px; bottom: 32px; }
+#worldNodes { position: absolute; left: 24px; top: 128px; width: 1152px; height: 548px; display: grid; gap: 16px; }
+.cnode .n { left: 24px; bottom: 64px; font-size: 160px; } .cnode .tally { right: 24px; bottom: 64px; } .cnode .tk { left: 24px; right: 24px; bottom: 32px; }
+.cnode.now .n { font-size: 200px; } .cnode.now .tally { left: 144px; right: auto; } .cnode.now .tk { right: 208px; }
+.cnode .play { right: 0; bottom: 0; width: 184px; height: 104px; padding-left: 16.5px; display: grid; place-items: center; clip-path: polygon(16.5px 0, 100% 0, 100% 100%, 0 100%); }
+.wcard, .cnode, .pcard { animation: rise12 var(--t-card) var(--ease-out) backwards; }
 
-/* ---------- 8. HOME, OPTIONS, PROFILES (4.1 to 4.3) ---------- */
-#title { background: linear-gradient(90deg, rgba(8, 20, 14, .93), rgba(8, 20, 14, .80) 34%, rgba(8, 20, 14, .18) 58%, transparent 74%), linear-gradient(transparent 62%, rgba(4, 12, 8, .55)); }
-#metalLogo { position: absolute; left: 52px; top: 42px; height: 112px; display: flex; align-items: center; filter: drop-shadow(0 4px 14px rgba(0, 0, 0, .45)); } #metalLogo svg { flex: none; overflow: visible; }
-#titleGo { position: absolute; left: 48px; top: 176px; width: 496px; height: 144px; padding: 0 18px; display: flex; align-items: center; gap: 18px; border-radius: var(--r-xl); background: var(--brass-face); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 1px #A47F3C, var(--e3); color: var(--green-900); font-size: 42px; font-weight: 700; }
-#titleGo .disc { width: 92px; height: 92px; } #titleGo .at { display: flex; align-items: center; gap: 12px; } #titleGo :is(.lay, .balls) { margin-left: auto; } #titleGo .balls { margin-right: 4px; } #titleGo .balls .pball { width: 50px; height: 50px; }
-.hrow, #dailyBtn { position: absolute; display: flex; align-items: center; border-radius: var(--r-lg); background: var(--smoke); color: var(--ivory-50); box-shadow: inset 0 1px 0 var(--smoke-top), inset 0 0 0 1px var(--smoke-line), var(--e2); font-weight: 700; }
-.hrow { left: 48px; width: 496px; height: 90px; padding: 0 18px; gap: 12px; font-size: 32px; } .hrow .medal { margin-right: 10px; } .hrow .fwd { margin-left: auto; display: flex; opacity: .6; } .hrow .badge { position: static; margin-left: auto; } .hrow .badge + .fwd { margin-left: 0; } .hrow .badge.one { background: rgba(251, 248, 239, .16); box-shadow: none; color: var(--ivory-50); }
-#homeCourses { top: 334px; } #homePlayers { top: 436px; } #homeShop { top: 538px; } .hrow .none { width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(251, 248, 239, .42); } #homeShop .gold { margin-left: 10px; }
-#homeProfile { right: 124px; top: 24px; } #homeSet { right: 24px; top: 24px; }
-#dailyBtn { right: 24px; bottom: 28px; width: 472px; height: 108px; padding: 0 18px 0 0; gap: 16px; overflow: hidden; font-size: 32px; } #dailyBtn .day { position: relative; width: 96px; height: 100%; display: grid; place-items: center; background: var(--brass-face); color: var(--green-900); } #dailyBtn .day b { position: absolute; left: 0; right: 0; top: 49px; text-align: center; font-size: 23px; line-height: 1; }
-#dailyBtn .run { display: flex; flex-direction: column; gap: 10px; } #dailyBtn .streak { display: flex; align-items: center; gap: 6px; line-height: 1; } #dailyBtn .streak .ic { color: var(--brass-300); } #dailyDots { display: flex; gap: 5px; } #dailyDots i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(230, 204, 140, .7); } #dailyDots .on { background: var(--brass-300); box-shadow: none; }
-#dailyWorld, #dailyHole { display: flex; } #dailyGo { width: 60px; height: 60px; margin-left: auto; background: var(--brass-face); color: var(--green-900); } #dailyBtn.done #dailyGo { background: var(--green-face); color: var(--brass-200); }
-#settings { position: absolute; inset: 0; display: none; background: var(--scrim); z-index: 4; } #settings.show { display: block; animation: fadeIn var(--t-state) both; }
-#setPanel { --room-hi: var(--green-700); --room-mid: var(--green-900); position: absolute; left: 150px; top: 78px; width: 900px; height: 544px; } #setPanel .band { height: 104px; padding: 0 140px 0 32px; gap: 22px; color: var(--brass-300); } #setClose { right: 8px; top: 8px; }
-#setPanel > .ic { position: absolute; left: 32px; top: 197px; color: var(--brass-600); } #setPanel .seg { position: absolute; } #setPanel .rule { position: absolute; left: 32px; right: 32px; top: 340px; height: 1px; background: var(--rule-strong); }
-#playersSeg { left: 104px; top: 132px; width: 764px; height: 176px; } .pn { align-content: center; gap: 14px; font-size: 58px; font-weight: 700; line-height: 1; } .pn .dots { display: flex; justify-content: center; gap: 7px; } .pn .pball { width: 26px; height: 26px; }
-#soundBtn, #neonSet, #setHands { top: 372px; width: 260px; height: 124px; } #soundBtn { left: 32px; } #neonSet { left: 320px; } #setHands { left: 608px; }
+/* ---------- 8. HOME, OPTIONS, PROFILES ---------- */
+#title { background: radial-gradient(420px 240px at 0 0, rgba(9, 10, 12, .4), transparent), radial-gradient(520px 420px at 60px 480px, rgba(9, 10, 12, .34), transparent), linear-gradient(90deg, rgba(9, 10, 12, .58), rgba(9, 10, 12, .5) 10%, rgba(9, 10, 12, .34) 22%, rgba(9, 10, 12, .16) 34%, rgba(9, 10, 12, .05) 44%, transparent 54%), linear-gradient(transparent 60%, rgba(9, 10, 12, .35)); }
+#metalLogo { position: absolute; left: 24px; top: 24px; line-height: 88px; font-size: 64px; } #metalLogo b { color: var(--world); }
+#homeAt { position: absolute; left: 24px; bottom: 160px; display: flex; align-items: flex-end; gap: 24px; font-size: 262px; text-shadow: 0 4px 40px rgba(9, 10, 12, .28); }
+#homeAt .by { --ic: 40px; display: flex; flex-direction: column; gap: 24px; font-size: calc(var(--ic) / .7); } #homeAt .by > span { display: flex; align-items: center; gap: 8px; }
+/* day and streak, stars, players, coins and gold balls: each segment as wide as its largest count */
+#title .bar > .go { width: 352px; } #dailyBtn { flex: none; width: 192px; } #homeCourses, #homePlayers { gap: 8px; } #homeShop { flex: none; width: 320px; }
+#dailyBtn .streak { color: var(--soft); } #dailyBtn .streak.none { display: none; } #dailyBtn.done > .ct:first-child > .ic { color: var(--earned); }
+#setPanel { left: 152px; top: 72px; width: 896px; height: 556px; } #setPanel .sw { --ic: 40px; position: absolute; }
+#playersSeg { left: 24px; right: 24px; top: 128px; height: 200px; } .pn { align-content: center; gap: 24px; font-size: 80px; } .sw > .pn:not(.on) { color: var(--white); } .pn .dots { display: flex; justify-content: center; gap: 8px; } .pn .pball { width: 24px; height: 24px; box-shadow: none; } .pn.on .pball { box-shadow: 0 0 0 3px var(--on-accent); }
+#soundBtn, #neonSet, #setHands { top: 344px; width: 272px; height: 188px; } #soundBtn { left: 24px; } #neonSet { left: 312px; } #setHands { right: 24px; }
 /* one button, both states drawn: the plate slides under the one that is on */
-.duo > span { position: relative; } .duo::before { content: ''; position: absolute; left: 6px; top: 6px; bottom: 6px; width: calc(50% - 9px); border-radius: 12px; background: var(--green-face); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 2px 6px rgba(8, 29, 21, .4); transition: transform var(--t-state) var(--ease-out); }
-:is(#soundBtn.off, #neonSet.on)::before { transform: translateX(calc(100% + 6px)); } #soundBtn:not(.off) > :first-child, #soundBtn.off > :last-child, #neonSet:not(.on) > :first-child, #neonSet.on > :last-child { color: var(--ivory-50); }
-.pcard { position: absolute; top: 136px; width: 328px; height: 452px; border-radius: var(--r-xl); background: var(--paper); color: var(--ink-900); box-shadow: inset 0 0 0 1px #fff, var(--e3); overflow: hidden; }
-.pcard .num { position: absolute; left: 0; right: 0; top: 0; height: 72px; display: grid; place-items: center; background: var(--green-face); border-bottom: 2px solid var(--brass-400); color: var(--ivory-50); font-size: 44px; font-weight: 700; }
-.pcard .ball { position: absolute; left: 98px; top: 104px; width: 132px; height: 132px; } .pcard .row { position: absolute; left: 0; right: 0; top: 262px; height: 56px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 36px; font-weight: 700; } .pcard .row .coin { margin-left: 14px; } .pcard .row .c { font-size: 28px; }
-.pcard .world { position: absolute; left: 0; right: 0; top: 350px; display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 40px; font-weight: 700; } .pcard.last { box-shadow: 0 0 0 4px var(--brass-300), 0 0 0 7px rgba(8, 18, 13, .8), var(--e3); }
-.pcard.empty { background: color-mix(in srgb, #F5F0E1 60%, transparent); box-shadow: var(--e2); color: var(--brass-600); } .pcard.empty::before { content: ''; position: absolute; inset: 14px; border: 2px dashed var(--rule-strong); border-radius: 14px; } .pcard.empty .num { background: none; border: 0; color: var(--ink-700); } .pcard .plus { display: grid; place-items: center; height: 100%; }
-#profileRow .btn { top: 600px; } .bin.armed { background: var(--claret-500); color: var(--ivory-50); animation: shake6 .24s; } @keyframes shake6 { 25%, 75% { transform: translateX(-6px); } 50% { transform: translateX(6px); } }
-.cont { width: 146px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 38px; font-weight: 700; } .cont.many { width: 96px; font-size: 32px; gap: 4px; }
-#profiles.active .pcard { animation: rise12 var(--t-card) var(--ease-out) backwards; }
+.duo > span { position: relative; } .duo::before { content: ''; position: absolute; left: 8px; top: 8px; bottom: 8px; width: calc(50% - 8px); border-radius: var(--r-plate); background: var(--accent); transition: transform var(--t-state) var(--ease-out); }
+:is(#soundBtn.off, #neonSet.on)::before { transform: translateX(100%); } #soundBtn:not(.off) > :first-child, #soundBtn.off > :last-child, #neonSet:not(.on) > :first-child, #neonSet.on > :last-child { color: var(--on-accent); }
+.pcard { position: absolute; top: 128px; width: 373.33px; height: 428px; } .pcard .pane::after { background: linear-gradient(transparent 24%, rgba(8, 9, 11, .6) 55%, rgba(8, 9, 11, .88)); } .pcard .num { left: 24px; bottom: 24px; font-size: 171.4px; } .pcard .ball { right: 24px; top: 24px; width: 104px; height: 104px; } .pcard .row { right: 24px; bottom: 24px; display: flex; flex-direction: column; align-items: flex-end; gap: 16px; } .pcard .row > span { display: flex; align-items: center; gap: 8px; }
+.pcard.empty { --sh: inset 0 0 0 1px rgba(255, 255, 255, .1); background: var(--cell); } .pcard.empty .num { color: var(--quiet); } .pcard .plus { left: 0; right: 0; top: 104px; display: grid; place-items: center; }
+.slotBar { right: auto; width: 373.33px; } .slotBar > :is(.bin, .who) { flex: none; width: 96px; gap: 8px; } .bar > .bin.armed { background: var(--danger); animation: shake6 .24s; } .bar.slotBar > .cont { flex: 1; width: auto; }
+@keyframes shake6 { 25%, 75% { transform: translateX(-6px); } 50% { transform: translateX(6px); } }
 
-/* ---------- 9. THE SHOP AND THE GOLD MARKET (4.14, 4.15) ---------- */
-#shopTabs { position: absolute; left: 124px; top: 20px; width: 404px; height: 100px; } #shopTabs .gold { width: 40px; height: 40px; } #shopTabs .on .gold { filter: drop-shadow(0 0 0.5px var(--green-900)); }
-#shopWallet, #goldWallet { right: 24px; top: 24px; } #goldWallet, #shop.gold #shopWallet { display: none; } #shop.gold #goldWallet { display: flex; } #goldWallet > span { gap: 2px; } :is(#mapCoinsN, #shopCoinsN, #goldCoinsN) { display: inline; } .th { margin-left: .2em; }
-#shopStage { position: absolute; left: 24px; top: 136px; width: 372px; height: 540px; } #shopStage.pop, .chip.pop { animation: pop var(--t-card) var(--ease-out); } @keyframes pop { 40% { transform: scale(1.03); } } .shake { animation: shake6 .24s; }
-#shopView, #shopMullArt { position: absolute; left: 10px; top: 10px; width: 352px; height: 238px; border-radius: 16px; background: var(--green-800); } #shopMullArt { display: none; } #shopStage.mull #shopView { display: none; } #shopStage.mull #shopMullArt { display: grid; place-items: center; align-content: center; gap: 6px; color: var(--brass-200); }
-#shop.gold #shopView { height: 316px; } #shop.gold .guarded #shopView { height: 262px; }
-#shopStats { position: absolute; left: 24px; right: 24px; top: 262px; height: 150px; display: flex; flex-direction: column; justify-content: center; gap: 20px; } #shop.gold #shopStats { top: 336px; height: 82px; } #shop.gold .guarded #shopStats { top: 278px; height: 144px; gap: 14px; }
-.stat { display: flex; align-items: center; gap: 18px; height: 30px; color: var(--ink-700); } .stat .ic { width: 32px; height: 32px; } .stat .pips { flex: 1; display: flex; gap: 6px; } .stat .pips i { flex: 1; height: 14px; border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--rule-strong); } .stat .pips .on { background: var(--green-600); box-shadow: none; } .stat .pips .up { background: var(--brass-500); } .stat .pips .down { box-shadow: inset 0 0 0 2px var(--claret-500); }
-.swatches { display: flex; justify-content: center; gap: 18px; } .swatches i { width: 60px; height: 60px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--rule-strong), inset -5px -6px 12px rgba(0, 0, 0, .18), var(--e1); }
-.tokens { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 40px; font-weight: 700; } .tokens > .ic { margin: 0 6px; color: var(--ink-500); } .tokens .up { color: var(--green-600); }
-.kinds { display: flex; justify-content: space-between; } .kinds span { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--rule-strong); color: var(--ink-500); } .kinds .ic { width: 28px; height: 28px; } .kinds .on { background: var(--green-face); box-shadow: none; color: var(--brass-200); }
-.meter { display: flex; align-items: center; gap: 12px; height: 48px; font-size: 26px; font-weight: 700; } .meter > .ic, .meter > svg { width: 34px; height: 34px; } .meter .gauge { flex: 1; height: 10px; border-radius: 5px; overflow: hidden; background: rgba(94, 70, 32, .2); } .meter .gauge i { display: block; height: 100%; background: var(--brass-500); }
-#shopAction { left: 18px; right: 18px; bottom: 12px; width: 336px; height: 92px; display: flex; align-items: center; justify-content: center; gap: 18px; font-size: 48px; font-weight: 700; } #shopAction.go { --sh: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 1px #A47F3C, var(--e2); background: var(--brass-face); color: var(--green-900); } #shopAction .ic { width: 44px; height: 44px; } #shopAction.eq { --sh: inset 0 0 0 1px var(--green-900), var(--e1); background: var(--green-face); color: var(--brass-200); } #shopAction.locked { color: var(--ink-500); } #shopAction.locked .ic { width: 32px; height: 32px; }
-#shopGrid { position: absolute; left: 416px; top: 136px; width: 760px; height: 452px; display: grid; gap: 12px 10px; grid-template-columns: repeat(5, 1fr); grid-auto-rows: 214px; touch-action: pan-y; } #shopGrid.ball { grid-template-columns: repeat(6, 1fr); } #shopGrid.gold { grid-template-columns: repeat(4, 1fr); } #shopGrid.mull { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 440px; }
-.card { position: relative; display: flex; flex-direction: column; border-radius: var(--r-lg); overflow: hidden; background: var(--paper-cell); color: var(--ink-900); box-shadow: var(--e2); font-size: 28px; font-weight: 700; } #shop.active .card { animation: rise12 var(--t-card) var(--ease-out) backwards; }
-.card .thumb { display: block; width: 100%; height: 160px; background: #F5F0E1; } .card .tag { flex: 1; display: flex; align-items: center; justify-content: center; gap: 9px; border-top: 1px solid var(--rule-strong); } .card .tag .ic { color: var(--green-600); } .ball .card .tag { font-size: 24px; gap: 6px; }
-.card.poor .tag { color: var(--ink-500); } .card.equipped .tag { background: var(--green-700); border-color: var(--green-700); } .card.equipped .tag .ic { color: var(--brass-200); }
-.card.premium::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px var(--brass-400); pointer-events: none; } .card.sel { box-shadow: 0 0 0 4px var(--brass-300), 0 0 0 7px rgba(8, 18, 13, .8), var(--e2); }
-.pack .art { height: 368px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: linear-gradient(#FDFBF4, #EFE8D4); } .stack { display: flex; } .stack .tok + .tok { margin-left: -54px; } .stack .tok { filter: drop-shadow(-3px 2px 3px rgba(8, 29, 21, .35)); } .plus { font-size: 60px; font-weight: 700; line-height: 1; } .pack .tag { font-size: 36px; }
-.gold .card .thumb { background: var(--green-900); } .card .kind { position: absolute; left: 10px; top: 10px; color: var(--brass-300); } .card .kind .ic { width: 26px; height: 26px; filter: drop-shadow(0 1px 2px rgba(4, 12, 8, .7)); }
-.card.shut { background: var(--paper-cell); } .card.shut .thumb { opacity: .38; filter: saturate(.3); } .card.shut .dark { position: absolute; left: 0; right: 0; top: 0; height: 160px; background: var(--green-900); } .card.shut .thumb { position: relative; } .card .shutter { position: absolute; left: 50%; top: 50px; width: 60px; height: 60px; margin-left: -30px; display: grid; place-items: center; border-radius: 50%; background: var(--smoke-solid); color: var(--brass-300); }
-.card.shut .tag { font-size: 24px; gap: 7px; color: var(--ink-900); } .card.shut .tag .ic, .card.shut .tag svg { width: 26px; height: 26px; color: var(--ink-700); } .card .done { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--brass-500); }
-#shopPager { position: absolute; left: 416px; right: 24px; top: 588px; height: 88px; } #shopPager.one { display: none; } #shopPrev { left: 0; top: 0; } #shopNext { right: 0; top: 0; }
-#shopDots { height: 100%; display: flex; align-items: center; justify-content: center; gap: 12px; } #shopDots i { width: 12px; height: 12px; border-radius: 6px; background: rgba(251, 248, 239, .42); } #shopDots .on { width: 30px; background: var(--brass-300); }
+/* ---------- 9. THE SHOP AND THE GOLD MARKET: a dark studio ---------- */
+#shop { background: radial-gradient(circle at 20% 46%, #34383F, #15171A 52%, #0D0E10); } #shop :is(.btn, .plate, .bar) { -webkit-backdrop-filter: none; backdrop-filter: none; } #shop .btn:not(.go), #shop .plate, #shop .bar { background: rgba(13, 14, 16, .5); }
+/* two columns, 416 and 720: the preview and what buys it, the counters and their cards */
+#shopTabs { left: 456px; top: 24px; width: 352px; height: 88px; padding: 0; border-radius: var(--r-bar); background: rgba(13, 14, 16, .5); box-shadow: var(--edge); } #shopTabs button { background-clip: padding-box; border: 8px solid transparent; border-radius: var(--r-bar); color: var(--white); } #shopTabs .on { color: var(--on-accent); }
+#shopWallet, #goldWallet { right: 24px; top: 24px; } #goldWallet, #shop.gold #shopWallet { display: none; } #shop.gold #goldWallet { display: flex; } .plate > .sg.coins { width: 208px; gap: 8px; } .plate > .sg.few { width: 144px; gap: 8px; } :is(#mapCoinsN, #shopCoinsN, #goldCoinsN) { display: inline; } .th::before { content: ','; margin: 0 .03em; }
+#shopStage { position: absolute; left: 24px; top: 128px; width: 416px; height: 548px; } #shopStage.pop, .plate.pop { animation: pop var(--t-card) var(--ease-out); } @keyframes pop { 40% { transform: scale(1.03); } } .shake { animation: shake6 .24s; }
+#shopView, #shopMullArt { position: absolute; left: 0; top: 0; width: 416px; height: 280px; border-radius: var(--r-bar); background: var(--stage-dark); } #shopMullArt { display: none; } #shopStage.mull #shopView { display: none; } #shopStage.mull #shopMullArt { display: grid; place-items: center; align-content: center; gap: 32px; box-shadow: inset 0 0 0 1px var(--ring); }
+#shop.gold #shopView { height: 328px; } #shop.gold .guarded #shopView { height: 264px; }
+#shopStats { position: absolute; left: 0; right: 0; top: 280px; bottom: 104px; display: flex; flex-direction: column; justify-content: center; gap: 16px; } #shop.gold #shopStats { top: 328px; } #shop.gold .guarded #shopStats { top: 264px; }
+.stat { display: grid; grid-template-columns: 32px 1fr; align-items: center; justify-items: center; gap: 16px; } .stat .tk { width: 100%; } .stat .tk .up { background: var(--white); } .stat .tk .down { background: none; box-shadow: inset 0 0 0 2px var(--off); }
+.swatches { display: flex; justify-content: center; gap: 16px; } .swatches i { width: 64px; height: 64px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .3), inset -5px -6px 12px rgba(0, 0, 0, .22); }
+.tokens { --ic: 40px; display: flex; align-items: center; justify-content: center; gap: 16px; font-size: calc(var(--ic) / .7); } .tokens > .ic { color: var(--quiet); } .tokens .up { color: var(--accent); }
+.kinds { display: flex; } .kinds span { flex: 1 1 0; height: 56px; display: grid; place-items: center; border-radius: var(--r-plate); color: var(--quiet); } .kinds .on { background: rgba(255, 255, 255, .92); color: var(--ink); }
+.meter { display: flex; align-items: center; gap: 8px; } .meter .gauge { flex: 1; margin: 0 8px; height: 8px; border-radius: 2px; overflow: hidden; background: rgba(255, 255, 255, .22); transform: skewX(-9deg); } .meter .gauge i { display: block; height: 100%; background: var(--earned); }
+#shopAction { --ic: 40px; left: 0; right: 0; bottom: 0; width: 416px; height: 104px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: calc(var(--ic) / .7); } #shopAction.eq { color: var(--accent); } #shopAction.locked { color: var(--quiet); }
+/* one size of card on every counter, eight to a page; the three packs stand full height */
+#shopGrid { position: absolute; left: 456px; top: 128px; width: 720px; height: 428px; display: grid; gap: 8px; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 210px; touch-action: pan-y; } #shopGrid.mull { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 548px; }
+.card { --sh: inset 0 0 0 1px rgba(255, 255, 255, .13); position: relative; border-radius: var(--r-cell); overflow: hidden; background: var(--card-dark); --ic: 24px; font-size: calc(var(--ic) / .7); box-shadow: none; }
+.card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--sh); pointer-events: none; }
+.card .thumb { position: absolute; left: 0; top: 0; width: 100%; height: 154px; } .card .tag { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; } .card.poor .tag .n { color: var(--quiet); } .card.equipped .tag { color: var(--accent); }
+.card.sel { --sh: inset 0 0 0 4px var(--world); }
+.pack { --ic: 40px; } .pack .art { position: absolute; left: 0; right: 0; top: 0; bottom: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 56px; } .stack { --ic: 88px; display: flex; } .stack .tok + .tok { margin-left: -56px; } .stack .tok { filter: drop-shadow(-4px 3px 4px rgba(0, 0, 0, .45)); } .plus { font-size: 100px; } .pack .tag { height: 104px; }
+.gold .card { background: #16181C; } .card .kind { position: absolute; left: 12px; top: 12px; } .card .kind .ic { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .8)); }
+.card .thumb { transition: opacity .2s; } .card.shut .thumb { opacity: .34; filter: saturate(.3); } .card .shutter { position: absolute; left: 50%; top: 45px; width: 64px; height: 64px; margin-left: -32px; display: grid; place-items: center; border-radius: var(--r-plate); background: var(--glass-solid); }
+.card .thumb.wait { opacity: 0; }
+.card .done { position: absolute; z-index: 1; left: 0; bottom: 0; height: 6px; background: var(--earned); }
+#shopPager { left: 456px; } #shopPager.one { display: none; } #shopPager > button { flex: none; width: 104px; } #shopPrev::before { display: none; }
+#shopDots { gap: 4px; } #shopDots i { flex: none; width: 40px; height: 8px; border-radius: 2px; background: rgba(255, 255, 255, .22); transform: skewX(-9deg); } #shopDots .on { background: var(--accent); }
 
 /* ---------- 10. STILL: with reduced motion everything lands at once, and nothing loops ---------- */
 @media (prefers-reduced-motion: reduce) {
@@ -418,225 +354,218 @@ button:focus-visible { outline: 3px solid var(--brass-300); outline-offset: 3px;
 <!-- every glyph once, 32 x 32, stroke 2, currentColor; class s is filled. game.js draws one with I(name) -->
 <svg id="sprite" width="0" height="0" aria-hidden="true">
   <defs>
-    <linearGradient id="gStar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFD592"/><stop offset="1" stop-color="#C39A4C"/></linearGradient>
-    <radialGradient id="gGold" cx="36%" cy="30%" r="75%"><stop offset="0" stop-color="#FFF6D2"/><stop offset=".45" stop-color="#EBC765"/><stop offset="1" stop-color="#9A7228"/></radialGradient>
-    <radialGradient id="gIv" cx="36%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#F3EEE0"/><stop offset="1" stop-color="#B9AD8B"/></radialGradient>
-    <linearGradient id="gSh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EBD398"/><stop offset="1" stop-color="#C29C54"/></linearGradient>
+    <radialGradient id="gCoin" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#FFE9A8"/><stop offset=".55" stop-color="#E9B949"/><stop offset="1" stop-color="#B98520"/></radialGradient>
+    <radialGradient id="gGold" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#FFF3C4"/><stop offset=".55" stop-color="#F0B93A"/><stop offset="1" stop-color="#A8700E"/></radialGradient>
+    <radialGradient id="gTok" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#E7E8EB"/><stop offset="1" stop-color="#A9ABB2"/></radialGradient>
+    <radialGradient id="gBall" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#E9E9EC"/><stop offset="1" stop-color="#B7B9C0"/></radialGradient>
+    <linearGradient id="gStem" gradientUnits="userSpaceOnUse" x1="0" y1="128" x2="0" y2="300"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff"/></linearGradient>
   </defs>
-  <symbol id="g-home" viewBox="0 0 32 32"><path d="M5 15 16 5l11 10M8 13v14h16V13M13 27v-7h6v7"/></symbol>
-  <symbol id="g-back" viewBox="0 0 32 32"><path d="M20 6 10 16l10 10"/></symbol>
-  <symbol id="g-fwd" viewBox="0 0 32 32"><path d="m12 6 10 10-10 10"/></symbol>
-  <symbol id="g-play" viewBox="0 0 32 32"><path class="s" d="M10 6.5v19a1.2 1.2 0 0 0 1.8 1l15-9.5a1.2 1.2 0 0 0 0-2l-15-9.5a1.2 1.2 0 0 0-1.8 1Z"/></symbol>
-  <symbol id="g-gear" viewBox="0 0 32 32"><path d="M13.5 7.1L13.9 3.6L18.1 3.6L18.5 7.1L20.5 8L23.3 5.7L26.3 8.7L24 11.5L24.9 13.5L28.4 13.9L28.4 18.1L24.9 18.5L24 20.5L26.3 23.3L23.3 26.3L20.5 24L18.5 24.9L18.1 28.4L13.9 28.4L13.5 24.9L11.5 24L8.7 26.3L5.7 23.3L8 20.5L7.1 18.5L3.6 18.1L3.6 13.9L7.1 13.5L8 11.5L5.7 8.7L8.7 5.7L11.5 8Z"/><circle cx="16" cy="16" r="4"/></symbol>
-  <symbol id="g-users" viewBox="0 0 32 32"><circle cx="12.5" cy="11" r="4.5"/><path d="M4 26c0-5 3.6-8 8.5-8s8.5 3 8.5 8M21 7.2a4.3 4.3 0 0 1 0 7.8M23.5 18.7c2.9 1.2 4.5 3.8 4.5 7.3"/></symbol>
-  <symbol id="g-user" viewBox="0 0 32 32"><circle cx="16" cy="11" r="5"/><path d="M6 27c0-5.5 4.3-9 10-9s10 3.5 10 9"/></symbol>
-  <symbol id="g-bag" viewBox="0 0 32 32"><path d="M7 11h18l1.5 16h-21ZM11.5 14V9.5a4.5 4.5 0 0 1 9 0V14"/></symbol>
-  <symbol id="g-cal" viewBox="0 0 32 32"><rect x="5" y="7" width="22" height="20" rx="3"/><path d="M5 13h22M11 4v5M21 4v5"/></symbol>
-  <symbol id="g-flame" viewBox="0 0 32 32"><path d="M16 4c1 5 7 7 7 14a7 7 0 0 1-14 0c0-3 1.5-4.5 2.5-6 .5 2 1.5 3 2.5 3 1-3-.5-6 2-11Z"/></symbol>
-  <symbol id="g-snd" viewBox="0 0 32 32"><path d="M5 12.5h5l6-5v17l-6-5H5ZM20.5 12a5.5 5.5 0 0 1 0 8M24 8.5a10.5 10.5 0 0 1 0 15"/></symbol>
-  <symbol id="g-mute" viewBox="0 0 32 32"><path d="M5 12.5h5l6-5v17l-6-5H5ZM21 13l6 6M27 13l-6 6"/></symbol>
-  <symbol id="g-sun" viewBox="0 0 32 32"><circle cx="16" cy="16" r="5"/><path d="M16 4v3M16 25v3M4 16h3M25 16h3M7.5 7.5l2 2M22.5 22.5l2 2M7.5 24.5l2-2M22.5 9.5l2-2"/></symbol>
-  <symbol id="g-moon" viewBox="0 0 32 32"><path d="M25 19.5A10.5 10.5 0 1 1 13 6a8.5 8.5 0 0 0 12 13.5ZM23 5v5M20.5 7.5h5"/></symbol>
-  <symbol id="g-padL" viewBox="0 0 32 32"><rect x="3" y="7" width="26" height="18" rx="3"/><rect class="s" x="6" y="10.5" width="5.5" height="11" rx="1.5"/></symbol>
-  <symbol id="g-padR" viewBox="0 0 32 32"><rect x="3" y="7" width="26" height="18" rx="3"/><rect class="s" x="20.5" y="10.5" width="5.5" height="11" rx="1.5"/></symbol>
-  <symbol id="g-flag" viewBox="0 0 32 32"><path d="M10 28V4"/><path class="s" d="M10 4.5 25 9.5 10 15Z"/></symbol>
-  <symbol id="g-putter" viewBox="0 0 32 32"><path d="M23 4 13 24M6 24h11v4H8a2 2 0 0 1-2-2Z"/></symbol>
-  <symbol id="g-rew" viewBox="0 0 32 32"><path d="M8 6v6h6M8.5 12A10 10 0 1 1 6 18"/></symbol>
-  <symbol id="g-retry" viewBox="0 0 32 32"><path d="M24 6v6h-6M23.5 12A10 10 0 1 0 26 18"/></symbol>
-  <symbol id="g-eye" viewBox="0 0 32 32"><path d="M3 16C7 9.5 11 7 16 7s9 2.5 13 9c-4 6.5-8 9-13 9S7 22.5 3 16Z"/><circle cx="16" cy="16" r="4"/></symbol>
-  <symbol id="g-slope" viewBox="0 0 32 32"><path d="M4 25C10 25 11 11 28 9M4 25h24M20 20v-6M17.5 16 20 13.5 22.5 16"/></symbol>
-  <symbol id="g-guide" viewBox="0 0 32 32"><circle class="s" cx="7" cy="25" r="3"/><path d="M11 21.5c3-2.5 3-6 7-8.5" stroke-dasharray="1 4"/><ellipse cx="23" cy="9" rx="5" ry="2.6"/></symbol>
-  <symbol id="g-ruler" viewBox="0 0 32 32"><path d="M4 11v10M28 11v10M5 16h22M9 12.5 5.5 16 9 19.5M23 12.5l3.5 3.5-3.5 3.5"/></symbol>
-  <symbol id="g-up" viewBox="0 0 32 32"><path d="M16 27V6M8 14l8-8 8 8"/></symbol>
-  <symbol id="g-lock" viewBox="0 0 32 32"><rect x="7" y="14" width="18" height="13" rx="3"/><path d="M11 14v-4a5 5 0 0 1 10 0v4M16 19v3"/></symbol>
-  <symbol id="g-target" viewBox="0 0 32 32"><circle cx="16" cy="16" r="11.5"/><circle cx="16" cy="16" r="6"/><circle class="s" cx="16" cy="16" r="2"/></symbol>
-  <symbol id="g-under" viewBox="0 0 32 32"><circle cx="16" cy="16" r="11"/><path d="M11 16h10"/></symbol>
-  <symbol id="g-nowall" viewBox="0 0 32 32"><path d="M4 10h24v12H4ZM4 16h24M12 10v6M20 10v6M16 16v6M5 27 27 5"/></symbol>
-  <symbol id="g-ballg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="11"/><circle class="s" cx="13" cy="12" r="1.3"/><circle class="s" cx="19" cy="12" r="1.3"/><circle class="s" cx="16" cy="17" r="1.3"/><circle class="s" cx="11" cy="17" r="1.3"/><circle class="s" cx="21" cy="17" r="1.3"/></symbol>
-  <symbol id="g-check" viewBox="0 0 32 32"><path d="m6 17 7 7L26 9"/></symbol>
-  <symbol id="g-card" viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="20" rx="3"/><path d="M4 12.5h24M4 19h24M12 6v20M20 12.5v13.5"/></symbol>
-  <symbol id="g-close" viewBox="0 0 32 32"><path d="m8 8 16 16M24 8 8 24"/></symbol>
-  <symbol id="g-plus" viewBox="0 0 32 32"><path d="M16 6v20M6 16h20"/></symbol>
-  <symbol id="g-trophy" viewBox="0 0 32 32"><path d="M10 5h12v8a6 6 0 0 1-12 0ZM10 7H5c0 5 2 7 5.5 7.5M22 7h5c0 5-2 7-5.5 7.5M16 19v5M10 27h12"/></symbol>
-  <symbol id="g-tee" viewBox="0 0 32 32"><circle cx="16" cy="8" r="4.5"/><path class="s" d="M10 14h12l-4 4-2 10-2-10Z"/></symbol>
-  <symbol id="g-map" viewBox="0 0 32 32"><path d="m4 8 8-3 8 3 8-3v19l-8 3-8-3-8 3ZM12 5v19M20 8v19"/></symbol>
-  <symbol id="g-bin" viewBox="0 0 32 32"><path d="M6 9h20M12 9V5h8v4M8.5 9l1.5 18h12L23.5 9M14 14v8M18 14v8"/></symbol>
-  <symbol id="g-trail" viewBox="0 0 32 32"><circle cx="23" cy="9" r="5"/><path d="M18 13 5 26M15 9 7 17M22 17l-8 8"/></symbol>
-  <symbol id="g-burst" viewBox="0 0 32 32"><path d="M16 12V4M16 28v-8M12 16H4M28 16h-8M13 13 7.5 7.5M24.5 24.5 19 19M13 19l-5.5 5.5M24.5 7.5 19 13"/></symbol>
-  <symbol id="g-sink" viewBox="0 0 32 32"><ellipse cx="16" cy="21" rx="11" ry="5"/><path d="M16 21V5M11.5 9.5 16 5l4.5 4.5"/></symbol>
-  <symbol id="g-spot" viewBox="0 0 32 32"><rect x="3" y="11" width="26" height="10" rx="4"/><circle class="s" cx="16" cy="16" r="2.6"/></symbol>
-  <symbol id="g-metro" viewBox="0 0 32 32"><path d="M12 4h8l5 24H7ZM16 21l8-12M9 21h14"/></symbol>
-  <symbol id="g-line" viewBox="0 0 32 32"><path d="M16 28v-4M16 19v-4M16 10V4M10.5 9 16 3.5 21.5 9"/></symbol>
-  <symbol id="g-sigma" viewBox="0 0 32 32"><path d="M24 8V5H8l9 11-9 11h16v-3"/></symbol>
-  <symbol id="g-w1" viewBox="0 0 32 32"><path d="M14.5 4h3L24 26H8ZM5 26h22M12 13h8M10 19.5h12"/></symbol>
-  <symbol id="g-w2" viewBox="0 0 32 32"><path d="M13 27V8a3 3 0 0 1 6 0v19M13 20h-2a3.5 3.5 0 0 1-3.5-3.5V13M19 17h2a3.5 3.5 0 0 0 3.5-3.5V10M7 27h18"/></symbol>
-  <symbol id="g-w3" viewBox="0 0 32 32"><path d="M4 27h24M7 27v-5h18v5M10 22v-5h12v5M13 17v-5h6v5M14.5 12V7h3v5"/></symbol>
-  <symbol id="g-w4" viewBox="0 0 32 32"><path d="M3 26 12.5 9l5.5 9 3-4 8 12ZM9 15.5l3 2 3-2.5"/></symbol>
-  <symbol id="g-w5" viewBox="0 0 32 32"><circle cx="16" cy="6.5" r="2.5"/><path d="M16 9v18M11 13h10M5.5 17.5C6 23.5 10.5 27 16 27s10-3.5 10.5-9.5M3.5 20.5l2-3 3 2M28.5 20.5l-2-3-3 2"/></symbol>
-  <symbol id="g-w6" viewBox="0 0 32 32"><path d="M3 27 12 13h8l9 14ZM12 13c1.3 2 2.7 2 4 0 1.3 2.5 2.7 2.5 4 0M16 9V4.5M10.5 9.5 8 6M21.5 9.5 24 6"/></symbol>
-  <symbol id="g-w7" viewBox="0 0 32 32"><path d="M8 27V5h4v3h2.5V5h3v3H20V5h4v22M5 27h22M13 27v-6a3 3 0 0 1 6 0v6M8 13h16"/></symbol>
-  <symbol id="g-w8" viewBox="0 0 32 32"><circle cx="16" cy="16" r="7"/><path d="M9.5 19.8C5.5 23 3.5 25.3 4.3 26.2c1.2 1.3 8-3 14-9S28.2 6 27 4.8c-.8-.8-3.4.6-6.7 3.2"/></symbol>
-  <symbol id="g-w9" viewBox="0 0 32 32"><circle cx="16" cy="16" r="6.5"/><path d="M10 13.5 3.5 9.5v13l6.5-4M22 13.5l6.5-4v13l-6.5-4M12.5 20.5c4-1.5 6-5 6-10"/></symbol>
-  <symbol id="g-w10" viewBox="0 0 32 32"><path d="M5.5 23 4 10l7 5.5L16 6l5 9.5L28 10l-1.5 13ZM6 27h20"/></symbol>
-  <symbol id="g-w98" viewBox="0 0 32 32"><path d="m12.5 28 1.5-13h4l1.5 13M9 28h14M16 12 8 4M16 12l8-8M16 12l-8 8M16 12l8 8"/></symbol>
-  <symbol id="g-w99" viewBox="0 0 32 32"><path d="M18.5 3 7 18h8l-2 11L25 13.5h-8Z"/></symbol>
+  <symbol id="g-home" viewBox="3.9 3 24.2 26"><path d="M5 15 16 5l11 10M8 13v14h16V13M13 27v-7h6v7"/></symbol>
+  <symbol id="g-back" viewBox="8.9 3 12.2 26"><path d="M20 6 10 16l10 10"/></symbol>
+  <symbol id="g-fwd" viewBox="10.9 3 12.2 26"><path d="m12 6 10 10-10 10"/></symbol>
+  <symbol id="g-play" viewBox="10 3 17.35 26"><path class="s" d="M10 6.5v19a1.2 1.2 0 0 0 1.8 1l15-9.5a1.2 1.2 0 0 0 0-2l-15-9.5a1.2 1.2 0 0 0-1.8 1Z"/></symbol>
+  <symbol id="g-gear" viewBox="2.5 3 27 26"><path d="M13.5 7.1L13.9 3.6L18.1 3.6L18.5 7.1L20.5 8L23.3 5.7L26.3 8.7L24 11.5L24.9 13.5L28.4 13.9L28.4 18.1L24.9 18.5L24 20.5L26.3 23.3L23.3 26.3L20.5 24L18.5 24.9L18.1 28.4L13.9 28.4L13.5 24.9L11.5 24L8.7 26.3L5.7 23.3L8 20.5L7.1 18.5L3.6 18.1L3.6 13.9L7.1 13.5L8 11.5L5.7 8.7L8.7 5.7L11.5 8Z"/><circle cx="16" cy="16" r="4"/></symbol>
+  <symbol id="g-users" viewBox="2.9 3.25 26.2 26"><circle cx="12.5" cy="11" r="4.5"/><path d="M4 26c0-5 3.6-8 8.5-8s8.5 3 8.5 8M21 7.2a4.3 4.3 0 0 1 0 7.8M23.5 18.7c2.9 1.2 4.5 3.8 4.5 7.3"/></symbol>
+  <symbol id="g-user" viewBox="4.9 3.5 22.2 26"><circle cx="16" cy="11" r="5"/><path d="M6 27c0-5.5 4.3-9 10-9s10 3.5 10 9"/></symbol>
+  <symbol id="g-bag" viewBox="4.4 3 23.2 26"><path d="M7 11h18l1.5 16h-21ZM11.5 14V9.5a4.5 4.5 0 0 1 9 0V14"/></symbol>
+  <symbol id="g-cal" viewBox="3.9 2.5 24.2 26"><rect x="5" y="7" width="22" height="20" rx="3"/><path d="M5 13h22M11 4v5M21 4v5"/></symbol>
+  <symbol id="g-flame" viewBox="7.9 1.5 16.2 26"><path d="M16 4c1 5 7 7 7 14a7 7 0 0 1-14 0c0-3 1.5-4.5 2.5-6 .5 2 1.5 3 2.5 3 1-3-.5-6 2-11Z"/></symbol>
+  <symbol id="g-snd" viewBox="3.9 3 24.35 26"><path d="M5 12.5h5l6-5v17l-6-5H5ZM20.5 12a5.5 5.5 0 0 1 0 8M24 8.5a10.5 10.5 0 0 1 0 15"/></symbol>
+  <symbol id="g-mute" viewBox="3.9 3 24.2 26"><path d="M5 12.5h5l6-5v17l-6-5H5ZM21 13l6 6M27 13l-6 6"/></symbol>
+  <symbol id="g-sun" viewBox="2.9 3 26.2 26"><circle cx="16" cy="16" r="5"/><path d="M16 4v3M16 25v3M4 16h3M25 16h3M7.5 7.5l2 2M22.5 22.5l2 2M7.5 24.5l2-2M22.5 9.5l2-2"/></symbol>
+  <symbol id="g-moon" viewBox="3.4 2.9 23.2 26"><path d="M25 19.5A10.5 10.5 0 1 1 13 6a8.5 8.5 0 0 0 12 13.5ZM23 5v5M20.5 7.5h5"/></symbol>
+  <symbol id="g-padL" viewBox="1.9 3 28.2 26"><rect x="3" y="7" width="26" height="18" rx="3"/><rect class="s" x="6" y="10.5" width="5.5" height="11" rx="1.5"/></symbol>
+  <symbol id="g-padR" viewBox="1.9 3 28.2 26"><rect x="3" y="7" width="26" height="18" rx="3"/><rect class="s" x="20.5" y="10.5" width="5.5" height="11" rx="1.5"/></symbol>
+  <symbol id="g-flag" viewBox="8.9 3 16.05 26"><path d="M10 28V4"/><path class="s" d="M10 4.5 25 9.5 10 15Z"/></symbol>
+  <symbol id="g-putter" viewBox="4.9 3 19.2 26"><path d="M23 4 13 24M6 24h11v4H8a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="g-rew" viewBox="4.9 4.32 22.2 26"><path d="M8 6v6h6M8.5 12A10 10 0 1 1 6 18"/></symbol>
+  <symbol id="g-retry" viewBox="4.9 4.32 22.2 26"><path d="M24 6v6h-6M23.5 12A10 10 0 1 0 26 18"/></symbol>
+  <symbol id="g-eye" viewBox="1.9 3 28.2 26"><path d="M3 16C7 9.5 11 7 16 7s9 2.5 13 9c-4 6.5-8 9-13 9S7 22.5 3 16Z"/><circle cx="16" cy="16" r="4"/></symbol>
+  <symbol id="g-slope" viewBox="2.9 4 26.2 26"><path d="M4 25C10 25 11 11 28 9M4 25h24M20 20v-6M17.5 16 20 13.5 22.5 16"/></symbol>
+  <symbol id="g-guide" viewBox="4 3.65 25.1 26"><circle class="s" cx="7" cy="25" r="3"/><path d="M11 21.5c3-2.5 3-6 7-8.5" stroke-dasharray="1 4"/><ellipse cx="23" cy="9" rx="5" ry="2.6"/></symbol>
+  <symbol id="g-ruler" viewBox="2.9 3 26.2 26"><path d="M4 11v10M28 11v10M5 16h22M9 12.5 5.5 16 9 19.5M23 12.5l3.5 3.5-3.5 3.5"/></symbol>
+  <symbol id="g-up" viewBox="6.9 3.5 18.2 26"><path d="M16 27V6M8 14l8-8 8 8"/></symbol>
+  <symbol id="g-lock" viewBox="5.9 3 20.2 26"><rect x="7" y="14" width="18" height="13" rx="3"/><path d="M11 14v-4a5 5 0 0 1 10 0v4M16 19v3"/></symbol>
+  <symbol id="g-target" viewBox="3.4 3 25.2 26"><circle cx="16" cy="16" r="11.5"/><circle cx="16" cy="16" r="6"/><circle class="s" cx="16" cy="16" r="2"/></symbol>
+  <symbol id="g-under" viewBox="3.9 3 24.2 26"><circle cx="16" cy="16" r="11"/><path d="M11 16h10"/></symbol>
+  <symbol id="g-nowall" viewBox="2.9 3 26.2 26"><path d="M4 10h24v12H4ZM4 16h24M12 10v6M20 10v6M16 16v6M5 27 27 5"/></symbol>
+  <symbol id="g-ballg" viewBox="3.9 3 24.2 26"><circle cx="16" cy="16" r="11"/><circle class="s" cx="13" cy="12" r="1.3"/><circle class="s" cx="19" cy="12" r="1.3"/><circle class="s" cx="16" cy="17" r="1.3"/><circle class="s" cx="11" cy="17" r="1.3"/><circle class="s" cx="21" cy="17" r="1.3"/></symbol>
+  <symbol id="g-check" viewBox="4.9 3.5 22.2 26"><path d="m6 17 7 7L26 9"/></symbol>
+  <symbol id="g-card" viewBox="2.9 3 26.2 26"><rect x="4" y="6" width="24" height="20" rx="3"/><path d="M4 12.5h24M4 19h24M12 6v20M20 12.5v13.5"/></symbol>
+  <symbol id="g-close" viewBox="6.9 3 18.2 26"><path d="m8 8 16 16M24 8 8 24"/></symbol>
+  <symbol id="g-plus" viewBox="4.9 3 22.2 26"><path d="M16 6v20M6 16h20"/></symbol>
+  <symbol id="g-trophy" viewBox="3.9 3 24.2 26"><path d="M10 5h12v8a6 6 0 0 1-12 0ZM10 7H5c0 5 2 7 5.5 7.5M22 7h5c0 5-2 7-5.5 7.5M16 19v5M10 27h12"/></symbol>
+  <symbol id="g-tee" viewBox="10 2.15 12 26"><circle cx="16" cy="8" r="4.5"/><path class="s" d="M10 14h12l-4 4-2 10-2-10Z"/></symbol>
+  <symbol id="g-map" viewBox="2.9 3 26.2 26"><path d="m4 8 8-3 8 3 8-3v19l-8 3-8-3-8 3ZM12 5v19M20 8v19"/></symbol>
+  <symbol id="g-bin" viewBox="4.9 3 22.2 26"><path d="M6 9h20M12 9V5h8v4M8.5 9l1.5 18h12L23.5 9M14 14v8M18 14v8"/></symbol>
+  <symbol id="g-trail" viewBox="3.9 2 25.2 26"><circle cx="23" cy="9" r="5"/><path d="M18 13 5 26M15 9 7 17M22 17l-8 8"/></symbol>
+  <symbol id="g-burst" viewBox="2.9 3 26.2 26"><path d="M16 12V4M16 28v-8M12 16H4M28 16h-8M13 13 7.5 7.5M24.5 24.5 19 19M13 19l-5.5 5.5M24.5 7.5 19 13"/></symbol>
+  <symbol id="g-sink" viewBox="3.9 2.5 24.2 26"><ellipse cx="16" cy="21" rx="11" ry="5"/><path d="M16 21V5M11.5 9.5 16 5l4.5 4.5"/></symbol>
+  <symbol id="g-spot" viewBox="1.9 3 28.2 26"><rect x="3" y="11" width="26" height="10" rx="4"/><circle class="s" cx="16" cy="16" r="2.6"/></symbol>
+  <symbol id="g-metro" viewBox="5.9 3 20.2 26"><path d="M12 4h8l5 24H7ZM16 21l8-12M9 21h14"/></symbol>
+  <symbol id="g-line" viewBox="9.4 2.75 13.2 26"><path d="M16 28v-4M16 19v-4M16 10V4M10.5 9 16 3.5 21.5 9"/></symbol>
+  <symbol id="g-sigma" viewBox="6.9 3 18.2 26"><path d="M24 8V5H8l9 11-9 11h16v-3"/></symbol>
+  <symbol id="g-w1" viewBox="3.9 2 24.2 26"><path d="M14.5 4h3L24 26H8ZM5 26h22M12 13h8M10 19.5h12"/></symbol>
+  <symbol id="g-w2" viewBox="5.9 3 20.2 26"><path d="M13 27V8a3 3 0 0 1 6 0v19M13 20h-2a3.5 3.5 0 0 1-3.5-3.5V13M19 17h2a3.5 3.5 0 0 0 3.5-3.5V10M7 27h18"/></symbol>
+  <symbol id="g-w3" viewBox="2.9 4 26.2 26"><path d="M4 27h24M7 27v-5h18v5M10 22v-5h12v5M13 17v-5h6v5M14.5 12V7h3v5"/></symbol>
+  <symbol id="g-w4" viewBox="1.9 4.5 28.2 26"><path d="M3 26 12.5 9l5.5 9 3-4 8 12ZM9 15.5l3 2 3-2.5"/></symbol>
+  <symbol id="g-w5" viewBox="2.4 2.5 27.2 26"><circle cx="16" cy="6.5" r="2.5"/><path d="M16 9v18M11 13h10M5.5 17.5C6 23.5 10.5 27 16 27s10-3.5 10.5-9.5M3.5 20.5l2-3 3 2M28.5 20.5l-2-3-3 2"/></symbol>
+  <symbol id="g-w6" viewBox="1.9 2.75 28.2 26"><path d="M3 27 12 13h8l9 14ZM12 13c1.3 2 2.7 2 4 0 1.3 2.5 2.7 2.5 4 0M16 9V4.5M10.5 9.5 8 6M21.5 9.5 24 6"/></symbol>
+  <symbol id="g-w7" viewBox="3.9 3 24.2 26"><path d="M8 27V5h4v3h2.5V5h3v3H20V5h4v22M5 27h22M13 27v-6a3 3 0 0 1 6 0v6M8 13h16"/></symbol>
+  <symbol id="g-w8" viewBox="3 2.5 25.3 26"><circle cx="16" cy="16" r="7"/><path d="M9.5 19.8C5.5 23 3.5 25.3 4.3 26.2c1.2 1.3 8-3 14-9S28.2 6 27 4.8c-.8-.8-3.4.6-6.7 3.2"/></symbol>
+  <symbol id="g-w9" viewBox="2.4 3 27.2 26"><circle cx="16" cy="16" r="6.5"/><path d="M10 13.5 3.5 9.5v13l6.5-4M22 13.5l6.5-4v13l-6.5-4M12.5 20.5c4-1.5 6-5 6-10"/></symbol>
+  <symbol id="g-w10" viewBox="2.9 3.5 26.2 26"><path d="M5.5 23 4 10l7 5.5L16 6l5 9.5L28 10l-1.5 13ZM6 27h20"/></symbol>
+  <symbol id="g-w98" viewBox="6.9 3 18.2 26"><path d="m12.5 28 1.5-13h4l1.5 13M9 28h14M16 12 8 4M16 12l8-8M16 12l-8 8M16 12l8 8"/></symbol>
+  <symbol id="g-w99" viewBox="5.9 3 20.2 26"><path d="M18.5 3 7 18h8l-2 11L25 13.5h-8Z"/></symbol>
 </svg>
 <div id="stage">
   <canvas id="view" aria-label="golf course"></canvas>
+  <canvas id="homeView" aria-hidden="true"></canvas>
   <canvas id="backdrop" aria-hidden="true"></canvas>
   <section class="scene" id="title">
-    <!-- the wordmark: the one place with letters on screen. Drawn, so no font is needed -->
-    <div id="metalLogo" data-logo="1" role="img" aria-label="PuttX"><svg width="302" height="105" viewBox="0 -1 288 104" aria-hidden="true"><path fill="#FBF8EF" d="M36 90.4Q39.9 91 43.6 92.1Q47.4 93.1 50.4 94.6V100H2.9V94.6Q5.6 93 8.6 92Q11.7 91 14.6 90.4V9.6Q11.3 9 8.3 7.9Q5.3 6.9 2.9 5.4V0H20.9Q26.6 0 33.9 -0.6Q41.3 -1.1 47.4 -1.1Q55 -1.1 62.2 0.4Q69.4 1.9 75.1 5.4Q80.7 9 84.1 14.9Q87.6 20.9 87.6 29.7Q87.6 38.1 84.2 44.3Q80.9 50.4 75.3 54.4Q69.7 58.4 62.4 60.4Q55.1 62.3 47.4 62.3Q46.7 62.3 45.1 62.3Q43.6 62.3 41.8 62.2Q40 62.1 38.4 62.1Q36.7 62 36 61.9ZM43.7 8.1Q40.9 8.1 39.2 8.4Q37.6 8.6 36 9V52.4Q37.3 52.9 39.9 52.9Q42.4 53 44 53Q47.9 53 51.4 51.7Q55 50.4 57.8 47.7Q60.6 45 62.3 40.7Q64 36.4 64 30.4Q64 19 58.4 13.6Q52.9 8.1 43.7 8.1ZM97.9 71.7Q97.9 62.7 98.3 55Q98.7 47.3 98.7 38.7L89.3 37.6V32Q91.6 31.1 94.9 30.3Q98.3 29.4 101.9 28.8Q105.4 28.1 108.8 27.6Q112.1 27.1 114.4 26.9H119.3Q119.3 37.6 118.9 47.9Q118.4 58.3 118.4 68.3Q118.4 80 120.8 85.1Q123.1 90.3 129.6 90.3Q134 90.3 137.8 86.9Q141.6 83.6 144 76.1V38.7L134.7 37.6V32Q136.9 31.1 140.1 30.3Q143.3 29.4 146.8 28.8Q150.3 28.1 153.7 27.6Q157.1 27.1 159.7 26.9H164.6V89.9L174 91V96Q172 96.9 169 97.7Q166 98.6 162.7 99.4Q159.4 100.1 156.2 100.6Q153 101.1 150.4 101.4H145.6L144.6 84.4H144Q143.3 87.4 141.4 90.5Q139.6 93.6 136.6 96.1Q133.7 98.6 129.7 100.1Q125.7 101.7 120.9 101.7Q115.4 101.7 111.2 100.4Q107 99 104 95.6Q101 92.1 99.4 86.4Q97.9 80.6 97.9 71.7ZM176.6 32Q182 28.6 188 27.1V15.6Q189.1 14.7 193.6 13.1Q198.1 11.4 203.7 10.4H208.6V28.6H227.4V37.6H208.6V74.6Q208.6 83.4 210.8 86.9Q213 90.3 218.1 90.3Q220.7 90.3 223.9 89.9Q227.1 89.6 229.9 88.6L230.9 93.3Q229.6 94.6 227.1 96Q224.6 97.4 221.4 98.7Q218.1 100 214.4 100.9Q210.6 101.7 206.4 101.7Q197.1 101.7 192.6 96.9Q188 92 188 81.1V37.6H176.6ZM232.1 32Q237.6 28.6 243.6 27.1V15.6Q244.7 14.7 249.2 13.1Q253.7 11.4 259.3 10.4H264.1V28.6H283V37.6H264.1V74.6Q264.1 83.4 266.4 86.9Q268.6 90.3 273.7 90.3Q276.3 90.3 279.5 89.9Q282.7 89.6 285.4 88.6L286.4 93.3Q285.1 94.6 282.6 96Q280.1 97.4 276.9 98.7Q273.7 100 269.9 100.9Q266.1 101.7 262 101.7Q252.7 101.7 248.1 96.9Q243.6 92 243.6 81.1V37.6H232.1Z"/></svg><svg width="118" height="112" viewBox="0 0 118 112" aria-hidden="true"><g stroke-linecap="round" fill="none"><path d="M92 8 30 92" stroke="url(#gSh)" stroke-width="11"/><path d="M92 8 74 32" stroke="#8A2A35" stroke-width="16"/><path d="M26 8 88 92" stroke="#0A2219" stroke-width="17"/><path d="M26 8 88 92" stroke="url(#gSh)" stroke-width="11"/><path d="M26 8 44 32" stroke="#8A2A35" stroke-width="16"/></g><path d="M80 87h28a6 6 0 0 1 6 6v3a7 7 0 0 1-7 7H86a7 7 0 0 1-7-7v-8ZM38 87H10a6 6 0 0 0-6 6v3a7 7 0 0 0 7 7h21a7 7 0 0 0 7-7v-8Z" fill="#DDBE7C" stroke="#5E4620" stroke-width="1.5"/></svg></div>
-    <button id="titleGo" aria-label="play"></button>
-    <button class="hrow" id="homeCourses" aria-label="worlds"></button>
-    <button class="hrow" id="homePlayers" aria-label="players"></button>
-    <button class="hrow" id="homeShop" aria-label="pro shop"></button>
-    <button class="btn" id="homeProfile" aria-label="profiles"></button>
-    <button class="btn" id="homeSet" aria-label="settings"><svg class="ic" aria-hidden="true"><use href="#g-gear"/></svg></button>
-    <button id="dailyBtn" aria-label="hole of the day"><span class="day"><svg class="ic" style="width:60px;height:60px" aria-hidden="true"><use href="#g-cal"/></svg><b id="dailyDay"></b></span><span id="dailyWorld"></span><span id="dailyHole"></span><span class="run"><span class="streak"><svg class="ic" style="width:30px;height:30px" aria-hidden="true"><use href="#g-flame"/></svg><span id="dailyStreakN">0</span></span><span id="dailyDots"></span></span><span class="disc" id="dailyGo"></span></button>
+    <!-- the wordmark: the one place with letters on screen -->
+    <div id="metalLogo" data-logo="1" role="img" aria-label="PuttX">PUTT<b>X</b></div>
+    <div class="plate topR">
+      <button class="sg" id="homeProfile" aria-label="profiles"></button>
+      <button class="sg" id="homeSet" aria-label="settings"><svg class="ic" viewBox="0 0 27 26" aria-hidden="true"><use href="#g-gear" width="27" height="26"/></svg></button>
+    </div>
+    <div id="homeAt" aria-label="next hole"></div>
+    <div class="bar">
+      <button class="go goL" id="titleGo" aria-label="play"></button>
+      <button class="sg" id="dailyBtn" aria-label="hole of the day"><span class="ct"><svg class="ic" viewBox="0 0 24.2 26" aria-hidden="true"><use href="#g-cal" width="24.2" height="26"/></svg><span id="dailyDay"></span></span><span class="ct streak"><svg class="ic" viewBox="0 0 16.2 26" aria-hidden="true"><use href="#g-flame" width="16.2" height="26"/></svg><span id="dailyStreakN">0</span></span></button>
+      <button class="sg" id="homeCourses" aria-label="worlds"></button>
+      <button class="sg" id="homePlayers" aria-label="players"></button>
+      <button class="sg" id="homeShop" aria-label="pro shop"></button>
+    </div>
   </section>
   <section class="scene" id="hole">
-    <button class="btn" id="homeBtn" aria-label="map"><svg class="ic" aria-hidden="true"><use href="#g-home"/></svg></button>
-    <div id="hudBug">
-      <span class="hc"><b id="hudHole" aria-label="hole"><span id="hudHoleN">1</span></b><i id="hudPar" aria-label="par"><svg class="ic" aria-hidden="true"><use href="#g-flag"/></svg><span id="hudParN">2</span></i></span>
-      <span id="hudStrokes" aria-label="strokes"><span class="n"><svg class="ic" aria-hidden="true"><use href="#g-putter"/></svg><span id="hudStrokesN">0</span></span><span id="hudPips" aria-hidden="true"></span></span>
+    <button class="btn" id="homeBtn" aria-label="map"><svg class="ic" viewBox="0 0 24.2 26" aria-hidden="true"><use href="#g-home" width="24.2" height="26"/></svg></button>
+    <div class="plate" id="hudBug">
+      <span id="hudHole" aria-label="hole"><span id="hudHoleN">1</span></span><span class="fp" id="hudPar" aria-label="par"><svg class="ic" viewBox="0 0 16.05 26" aria-hidden="true"><use href="#g-flag" width="16.05" height="26"/></svg><span id="hudParN">2</span></span>
+      <span id="hudStrokes" aria-label="strokes"><svg class="ic" viewBox="0 0 19.2 26" aria-hidden="true"><use href="#g-putter" width="19.2" height="26"/></svg><span id="hudStrokesN">0</span></span><span class="tk" id="hudPips" aria-hidden="true"></span>
     </div>
-    <button class="btn" id="mulliganBtn" aria-label="take the last putt back"><svg class="ic" aria-hidden="true"><use href="#g-rew"/></svg><span class="badge" id="mulliganN">5</span></button>
-    <div class="chip" id="hudMode" aria-label="mode"><span class="g"></span><span id="hudModeN"></span></div>
-    <div class="chip" id="partyChip" aria-label="player"><span id="partyChipBall"></span><i class="vr"></i><span id="partyChipOrder" aria-hidden="true"></span></div>
-    <div class="cap" id="hudLeft">
-      <button class="btn" id="guideBtn" aria-label="show me the line"><svg class="ic" aria-hidden="true"><use href="#g-guide"/></svg></button>
-      <button class="btn" id="readBtn" aria-label="read the slope"><svg class="ic" aria-hidden="true"><use href="#g-slope"/></svg></button>
-      <button class="btn" id="viewBtn" aria-label="overview"><svg class="ic" aria-hidden="true"><use href="#g-eye"/></svg></button>
+    <button class="btn" id="mulliganBtn" aria-label="take the last putt back"><svg class="ic" viewBox="0 0 22.2 26" aria-hidden="true"><use href="#g-rew" width="22.2" height="26"/></svg><span id="mulliganN">5</span></button>
+    <div class="plate" id="hudMode" aria-label="mode"><span class="g"></span><span id="hudModeN"></span></div>
+    <div class="plate" id="partyChip" aria-label="player"><span id="partyChipBall"></span><i class="hair"></i><span id="partyChipOrder" aria-hidden="true"></span></div>
+    <div class="plate" id="hudLeft">
+      <button class="btn" id="guideBtn" aria-label="show me the line"><svg class="ic" viewBox="0 0 25.1 26" aria-hidden="true"><use href="#g-guide" width="25.1" height="26"/></svg></button>
+      <button class="btn" id="readBtn" aria-label="read the slope"><svg class="ic" viewBox="0 0 26.2 26" aria-hidden="true"><use href="#g-slope" width="26.2" height="26"/></svg></button>
+      <button class="btn" id="viewBtn" aria-label="overview"><svg class="ic" viewBox="0 0 28.2 26" aria-hidden="true"><use href="#g-eye" width="28.2" height="26"/></svg></button>
     </div>
-    <div class="cap" id="hudAim">
-      <button class="btn" id="aimL" aria-label="aim left"><svg class="ic" aria-hidden="true"><use href="#g-back"/></svg></button>
-      <button class="btn" id="aimR" aria-label="aim right"><svg class="ic" aria-hidden="true"><use href="#g-fwd"/></svg></button>
+    <div class="plate" id="hudAim">
+      <button class="btn" id="aimL" aria-label="aim left"><svg class="ic" viewBox="0 0 12.2 26" aria-hidden="true"><use href="#g-back" width="12.2" height="26"/></svg></button>
+      <button class="btn" id="aimR" aria-label="aim right"><svg class="ic" viewBox="0 0 12.2 26" aria-hidden="true"><use href="#g-fwd" width="12.2" height="26"/></svg></button>
     </div>
-    <div class="live" id="swingPad" aria-label="swing"><svg id="padPath" viewBox="0 0 112 352" aria-hidden="true"><line class="line" id="padLine" x1="14" x2="98" y1="-50" y2="-50"/><g class="hint" id="padHint"><path class="line" d="M14 92H98"/><path d="M56 122V264M44 250l12 14 12-14"/><circle class="start" cx="56" cy="92" r="15"/></g><polyline class="back" id="padBack" points=""/><polyline class="fwd" id="padFwd" points=""/><circle class="start" id="padStart" r="11" cx="-50" cy="-50"/></svg><div id="padBall" hidden></div><div id="padHead" hidden></div></div>
-    <div id="shotPanel" aria-label="last shot">
-      <svg viewBox="0 0 220 44" aria-label="start line"><rect class="lane" x="8" y="16" width="204" height="12" rx="6"/><rect class="sweet" x="98" y="16" width="24" height="12"/><path d="M110 6v32"/><circle id="shotMark" cx="110" cy="22" r="10"/></svg>
-      <i class="vr"></i><span id="shotPower">0</span>
+    <div class="live plate" id="swingPad" aria-label="swing"><svg id="padPath" viewBox="0 0 112 352" aria-hidden="true"><line class="line" id="padLine" x1="16" x2="96" y1="-50" y2="-50"/><g class="hint" id="padHint"><path class="line" d="M14 92H98"/><path class="stem" d="M56 128V300"/><path class="tip" d="M41 287l15 15 15-15"/><circle class="start" cx="56" cy="92" r="17"/></g><polyline class="back" id="padBack" points=""/><polyline class="fwd" id="padFwd" points=""/><circle class="start" id="padStart" r="12" cx="-50" cy="-50"/></svg><div id="padBall" hidden></div><div id="padHead" hidden></div></div>
+    <div class="plate" id="shotPanel" aria-label="last shot">
+      <svg viewBox="2 0 216 44" aria-label="start line"><rect class="lane" x="8" y="18" width="204" height="8" rx="2"/><rect class="sweet" x="98" y="18" width="24" height="8"/><path d="M110 7v30"/><circle id="shotMark" cx="110" cy="22" r="10"/></svg>
+      <i class="hair"></i><span id="shotPower">0</span>
     </div>
-    <div id="pinTag" aria-label="distance to the cup"><svg class="ic" aria-hidden="true"><use href="#g-ruler"/></svg><span id="pinTagD">0</span><span class="rise"><i class="vr"></i><svg class="ic" aria-hidden="true"><use href="#g-up"/></svg><span id="pinTagR"></span></span></div>
-    <div id="holeBanner" aria-label="hole and par"><span class="hc"><b id="holeBannerN">1</b><i><svg class="ic" aria-hidden="true"><use href="#g-flag"/></svg><span id="holeBannerPar">3</span></i></span><span id="holeBannerMap"></span><i class="vr"></i><span class="far"><svg class="ic" aria-hidden="true"><use href="#g-ruler"/></svg><span id="holeBannerFar"></span></span><span class="rise" id="holeBannerRise"><svg class="ic" aria-hidden="true"><use href="#g-up"/></svg><span></span></span><span id="holeBannerCourse"></span></div>
-    <div class="pill" id="lostPop" aria-label="lost ball found"><svg class="gold" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="url(#gGold)" stroke="#7E6029"/><g fill="#7E5A1C" fill-opacity=".5"><circle cx="12" cy="11" r="1.5"/><circle cx="18" cy="10" r="1.5"/><circle cx="22.5" cy="14.5" r="1.4"/><circle cx="15" cy="16" r="1.5"/><circle cx="20.5" cy="20" r="1.5"/><circle cx="9.5" cy="17" r="1.4"/><circle cx="13.5" cy="22" r="1.5"/></g></svg><span>+1</span></div>
-    <div class="pill" id="replayTag" aria-label="replay"><svg class="ic" aria-hidden="true"><use href="#g-rew"/></svg><svg class="ic" aria-hidden="true"><use href="#g-play"/></svg></div>
-    <button class="btn go" id="updateBtn" aria-label="update"><svg class="ic" aria-hidden="true"><use href="#g-up"/></svg></button>
-    <button class="live" id="partyPass" aria-label="next player"><span id="partyPassHole"></span><span id="partyPassBall"></span><span id="partyPassRow"></span></button>
-    <div class="live sheet dock" id="partyDone" aria-label="players' scores">
-      <span class="spine"><b id="partyHoleN" aria-label="hole">1</b><i aria-label="par"><svg class="ic" aria-hidden="true"><use href="#g-flag"/></svg><span id="partyParN">2</span></i></span>
+    <div class="plate" id="pinTag" aria-label="distance to the cup"><svg class="ic" viewBox="0 0 26.2 26" aria-hidden="true"><use href="#g-ruler" width="26.2" height="26"/></svg><span id="pinTagD">0</span><span class="rise"><i class="hair"></i><svg class="ic" viewBox="0 0 18.2 26" aria-hidden="true"><use href="#g-up" width="18.2" height="26"/></svg><span id="pinTagR"></span></span></div>
+    <div class="bar" id="holeBanner" aria-label="hole and par"><span class="sg no"><span id="holeBannerN">1</span><span class="fp"><svg class="ic" viewBox="0 0 16.05 26" aria-hidden="true"><use href="#g-flag" width="16.05" height="26"/></svg><span id="holeBannerPar">3</span></span></span><span class="sg" id="holeBannerMap"></span><span class="sg far"><span class="ct"><svg class="ic" viewBox="0 0 26.2 26" aria-hidden="true"><use href="#g-ruler" width="26.2" height="26"/></svg><span id="holeBannerFar"></span></span><span class="rise" id="holeBannerRise"><svg class="ic" viewBox="0 0 18.2 26" aria-hidden="true"><use href="#g-up" width="18.2" height="26"/></svg><span></span></span></span><span class="sg" id="holeBannerCourse"></span></div>
+    <div class="plate pill" id="lostPop" aria-label="lost ball found"><svg class="gold" viewBox="1.6 1.6 28.8 28.8" aria-hidden="true"><circle cx="16" cy="16" r="14.4" fill="url(#gGold)"/><g fill="#7A4C06" fill-opacity=".6"><circle cx="12" cy="10.5" r="1.7"/><circle cx="18.5" cy="9.5" r="1.7"/><circle cx="23.5" cy="14.5" r="1.6"/><circle cx="15.5" cy="16" r="1.8"/><circle cx="21.5" cy="20.5" r="1.7"/><circle cx="8.8" cy="17" r="1.6"/><circle cx="14" cy="22.5" r="1.7"/></g></svg><span>+1</span></div>
+    <div class="plate pill" id="replayTag" aria-label="replay"><svg class="ic" viewBox="0 0 22.2 26" aria-hidden="true"><use href="#g-rew" width="22.2" height="26"/></svg><svg class="ic tri" viewBox="0 0 17.35 26" aria-hidden="true"><use href="#g-play" width="17.35" height="26"/></svg></div>
+    <button class="btn go" id="updateBtn" aria-label="update"><svg class="ic" viewBox="0 0 18.2 26" aria-hidden="true"><use href="#g-up" width="18.2" height="26"/></svg></button>
+    <button class="live" id="partyPass" aria-label="next player"><span class="where" id="partyPassHole"></span><span id="partyPassBall"></span><span class="bar" id="partyPassRow"></span></button>
+    <div id="partyDone" aria-label="players' scores">
+      <div class="where"><span id="partyWorld"></span><span id="partyHoleN" aria-label="hole">1</span><span class="fp" aria-label="par"><svg class="ic" viewBox="0 0 16.05 26" aria-hidden="true"><use href="#g-flag" width="16.05" height="26"/></svg><span id="partyParN">2</span></span></div>
       <div id="partyRows"></div>
-      <button class="btn paper" id="partyMap" aria-label="map"><svg class="ic" aria-hidden="true"><use href="#g-map"/></svg></button>
-      <button class="btn go next" id="partyNextBtn" aria-label="next hole"></button>
+      <div class="bar" id="partyBar"><button class="sg" id="partyMap" aria-label="map"><svg class="ic" viewBox="0 0 26.2 26" aria-hidden="true"><use href="#g-map" width="26.2" height="26"/></svg></button><button class="go goR next" id="partyNextBtn" aria-label="next hole"></button></div>
     </div>
-    <div class="live sheet dock" id="holeDone" aria-label="hole done">
-      <span class="spine"><b id="doneHoleN" aria-label="hole">1</b><i aria-label="par"><svg class="ic" aria-hidden="true"><use href="#g-flag"/></svg><span id="donePar">2</span></i></span>
-      <div class="score"><span id="doneStrokes">1</span><span id="doneDiff" aria-label="against par">0</span></div>
-      <div class="won"><div class="stars"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.2 3 6.5 7.1.8-5.3 4.8 1.5 7L12 17.7l-6.3 3.6 1.5-7L1.9 9.5 9 8.7Z"/><text x="12" y="15.6"></text></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.2 3 6.5 7.1.8-5.3 4.8 1.5 7L12 17.7l-6.3 3.6 1.5-7L1.9 9.5 9 8.7Z"/><text x="12" y="15.6"></text></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.2 3 6.5 7.1.8-5.3 4.8 1.5 7L12 17.7l-6.3 3.6 1.5-7L1.9 9.5 9 8.7Z"/><text x="12" y="15.6"></text></svg></div>
-        <div id="doneObj" aria-label="goals"><i class="obj" data-k="0" aria-label="under par"><svg class="ic" aria-hidden="true"><use href="#g-under"/></svg><b class="tick"><svg class="ic" aria-hidden="true"><use href="#g-check"/></svg></b></i><i class="obj" data-k="1" aria-label="no walls"><svg class="ic" aria-hidden="true"><use href="#g-nowall"/></svg><b class="tick"><svg class="ic" aria-hidden="true"><use href="#g-check"/></svg></b></i><i class="obj" data-k="2" aria-label="gold ball"><svg class="ic" aria-hidden="true"><use href="#g-ballg"/></svg><b class="tick"><svg class="ic" aria-hidden="true"><use href="#g-check"/></svg></b></i></div></div>
-      <button class="btn paper" id="doneMap" aria-label="map"><svg class="ic" aria-hidden="true"><use href="#g-map"/></svg></button>
-      <button class="btn paper" id="doneRetry" aria-label="play this hole again"><svg class="ic" aria-hidden="true"><use href="#g-retry"/></svg></button>
-      <button class="btn go next" id="doneNext" aria-label="next hole"></button>
-      <div id="doneBadge" aria-label="under par"></div>
-      <div id="doneAwards"><div class="award" id="doneCoins" aria-label="coins won"><svg class="coin" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="13.5" fill="#5E4620"/><circle cx="16" cy="15.5" r="13.5" fill="url(#gStar)" stroke="#8A6A30"/><circle cx="16" cy="15.5" r="10" fill="none" stroke="#FFF3CF" stroke-opacity=".75" stroke-width="1.4"/><path d="M13.5 22V9" stroke="#5E4620" stroke-width="2" stroke-linecap="round"/><path d="m13.5 9 7.5 2.7-7.5 2.8Z" fill="#5E4620"/></svg><span class="n">+0</span></div><div class="award" id="doneTok" aria-label="token won"><svg class="tok" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="#24573F" stroke="#D4B46C" stroke-width="1.5"/><circle cx="16" cy="16" r="10.5" fill="none" stroke="#D4B46C" stroke-dasharray="2 2.5"/><path d="M11.5 10.5V14H15M12 14a5.5 5.5 0 1 1-1 4" fill="none" stroke="#FBF8EF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>+1</span></div></div>
+    <div id="holeDone" aria-label="hole done">
+      <div class="where"><span id="doneWorld"></span><span id="doneHoleN" aria-label="hole">1</span><span class="fp" aria-label="par"><svg class="ic" viewBox="0 0 16.05 26" aria-hidden="true"><use href="#g-flag" width="16.05" height="26"/></svg><span id="donePar">2</span></span></div>
+      <div class="big"><span id="doneStrokes">1</span><div><span id="doneDiff" aria-label="against par">0</span>
+        <div class="stars"><svg class="star" viewBox="1.8 1.6 20.4 20" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1 1-5.2 5 1.3 7.1L12 18l-6.3 3.4L7 14.3l-5.2-5 7.1-1z"/><text x="11.6" y="16"></text></svg><svg class="star" viewBox="1.8 1.6 20.4 20" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1 1-5.2 5 1.3 7.1L12 18l-6.3 3.4L7 14.3l-5.2-5 7.1-1z"/><text x="11.6" y="16"></text></svg><svg class="star" viewBox="1.8 1.6 20.4 20" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1 1-5.2 5 1.3 7.1L12 18l-6.3 3.4L7 14.3l-5.2-5 7.1-1z"/><text x="11.6" y="16"></text></svg></div></div></div>
+      <div class="bar">
+        <div class="sg" id="doneObj" aria-label="goals"><i class="obj" data-k="0" aria-label="under par"><svg class="ic" viewBox="0 0 24.2 26" aria-hidden="true"><use href="#g-under" width="24.2" height="26"/></svg></i><i class="obj" data-k="1" aria-label="no walls"><svg class="ic" viewBox="0 0 26.2 26" aria-hidden="true"><use href="#g-nowall" width="26.2" height="26"/></svg></i><i class="obj" data-k="2" aria-label="gold ball"><svg class="ic" viewBox="0 0 24.2 26" aria-hidden="true"><use href="#g-ballg" width="24.2" height="26"/></svg></i></div>
+        <div class="sg" id="doneAwards"><span class="award" id="doneCoins" aria-label="coins won"><svg class="coin" viewBox="1 1 30 30" aria-hidden="true"><circle cx="16" cy="16" r="14.2" fill="url(#gCoin)" stroke="#A87A1C" stroke-width="1.6"/><circle cx="16" cy="16" r="10.8" fill="none" stroke="#FFE9A8" stroke-opacity=".85" stroke-width="1.6"/></svg><span class="n">+0</span></span><span class="award" id="doneTok" aria-label="token won"><svg class="tok" viewBox="1.6 1.6 28.8 28.8" aria-hidden="true"><circle cx="16" cy="16" r="14.4" fill="url(#gTok)"/><circle cx="16" cy="16" r="11.4" fill="none" stroke="#0D0E10" stroke-opacity=".34" stroke-width="1.4" stroke-dasharray="2.2 2.3"/><path d="M11.4 10v3.7h3.7M12 13.4a5.6 5.6 0 1 1-1.2 4.2" fill="none" stroke="#0D0E10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>+1</span></span></div>
+        <button class="sg" id="doneMap" aria-label="map"><svg class="ic" viewBox="0 0 26.2 26" aria-hidden="true"><use href="#g-map" width="26.2" height="26"/></svg></button>
+        <button class="sg" id="doneRetry" aria-label="play this hole again"><svg class="ic" viewBox="0 0 22.2 26" aria-hidden="true"><use href="#g-retry" width="22.2" height="26"/></svg></button>
+        <button class="go goR next" id="doneNext" aria-label="next hole"></button>
+      </div>
     </div>
   </section>
   <section class="scene panel" id="profiles" aria-label="profiles">
-    <button class="btn" id="profilesBack" aria-label="title"><svg class="ic" aria-hidden="true"><use href="#g-back"/></svg></button>
+    <button class="btn" id="profilesBack" aria-label="title"><svg class="ic" viewBox="0 0 24.2 26" aria-hidden="true"><use href="#g-home" width="24.2" height="26"/></svg></button>
     <div id="profileRow"></div>
   </section>
   <section class="scene panel" id="worlds" aria-label="worlds">
-    <button class="btn" id="worldsHome" aria-label="title"><svg class="ic" aria-hidden="true"><use href="#g-home"/></svg></button>
-    <button class="btn" id="setBtn" aria-label="settings"><svg class="ic" aria-hidden="true"><use href="#g-gear"/></svg><span class="badge cnt">1</span></button>
-    <div class="chip" id="mapWallet" aria-label="coins"><svg class="coin" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="13.5" fill="#5E4620"/><circle cx="16" cy="15.5" r="13.5" fill="url(#gStar)" stroke="#8A6A30"/><circle cx="16" cy="15.5" r="10" fill="none" stroke="#FFF3CF" stroke-opacity=".75" stroke-width="1.4"/><path d="M13.5 22V9" stroke="#5E4620" stroke-width="2" stroke-linecap="round"/><path d="m13.5 9 7.5 2.7-7.5 2.8Z" fill="#5E4620"/></svg><span id="mapCoinsN">0</span></div>
-    <button class="btn" id="shopBtn" aria-label="pro shop"><svg class="ic" aria-hidden="true"><use href="#g-bag"/></svg></button>
-    <button class="chip" id="classicBtn" aria-label="the classic course"></button>
-    <button class="chip" id="bonusBtn" aria-label="bonus nine"></button>
-    <div class="chip" id="worldsStars" aria-label="stars"></div>
+    <button class="btn" id="worldsHome" aria-label="title"><svg class="ic" viewBox="0 0 24.2 26" aria-hidden="true"><use href="#g-home" width="24.2" height="26"/></svg></button>
+    <div class="plate top"><span class="sg" id="worldsStars" aria-label="stars"></span></div>
+    <div id="worldsRight">
+      <div class="plate"><button class="sg" id="classicBtn" aria-label="the classic course"></button><button class="sg" id="bonusBtn" aria-label="bonus nine"></button></div>
+      <div class="plate"><button class="sg" id="shopBtn" aria-label="pro shop"><svg class="ic" viewBox="0 0 23.2 26" aria-hidden="true"><use href="#g-bag" width="23.2" height="26"/></svg><span class="ct" id="mapWallet" aria-label="coins"><svg class="coin" viewBox="1 1 30 30" aria-hidden="true"><circle cx="16" cy="16" r="14.2" fill="url(#gCoin)" stroke="#A87A1C" stroke-width="1.6"/><circle cx="16" cy="16" r="10.8" fill="none" stroke="#FFE9A8" stroke-opacity=".85" stroke-width="1.6"/></svg><span id="mapCoinsN">0</span></span></button></div>
+      <div class="plate"><button class="sg" id="setBtn" aria-label="settings"><svg class="ic" viewBox="0 0 27 26" aria-hidden="true"><use href="#g-gear" width="27" height="26"/></svg><span class="cnt">1</span></button></div>
+    </div>
     <div id="worldGrid"></div>
   </section>
   <section class="scene panel" id="world" aria-label="world">
-    <button class="btn" id="worldBack" aria-label="worlds"><svg class="ic" aria-hidden="true"><use href="#g-back"/></svg></button>
-    <div class="bar">
-      <div class="chip" id="worldBadge" aria-label="world"><span class="g"></span><span id="worldBadgeN">1</span></div>
-      <div class="chip" id="worldStars" aria-label="stars"></div>
-    </div>
-    <button class="btn" id="trophyBtn" aria-label="birdie tracker"><svg class="ic" aria-hidden="true"><use href="#g-trophy"/></svg></button>
-    <button class="btn" id="neonBtn" aria-label="neon night"><svg class="ic" aria-hidden="true"><use href="#g-moon"/></svg></button>
+    <button class="btn" id="worldBack" aria-label="worlds"><svg class="ic" viewBox="0 0 12.2 26" aria-hidden="true"><use href="#g-back" width="12.2" height="26"/></svg></button>
+    <div class="plate top"><span class="sg" id="worldBadge" aria-label="world"><span class="g"></span><span id="worldBadgeN">1</span></span><span class="sg" id="worldStars" aria-label="stars"></span></div>
+    <div class="plate topR"><button class="sg" id="neonBtn" aria-label="neon night"><svg class="ic" viewBox="0 0 23.2 26" aria-hidden="true"><use href="#g-moon" width="23.2" height="26"/></svg></button><button class="sg" id="trophyBtn" aria-label="birdie tracker"><svg class="ic" viewBox="0 0 24.2 26" aria-hidden="true"><use href="#g-trophy" width="24.2" height="26"/></svg></button></div>
     <div id="worldNodes"></div>
-    <div id="worldBall" aria-hidden="true"></div>
-    <div id="tracker" class="live" aria-label="tracker"><div class="sheet" id="trackPanel"><div class="band"><svg class="ic" aria-hidden="true"><use href="#g-trophy"/></svg><i class="hair"></i><button class="btn go" id="trackClose" aria-label="close"><svg class="ic" aria-hidden="true"><use href="#g-check"/></svg></button></div><div id="trackTotals"></div><div id="trackGrid"></div></div></div>
+    <div id="tracker" class="veil" aria-label="tracker"><div class="sheet" id="trackPanel"><svg class="ic" viewBox="0 0 24.2 26" aria-hidden="true"><use href="#g-trophy" width="24.2" height="26"/></svg><div id="trackTotals"></div><button class="btn go" id="trackClose" aria-label="close"><svg class="ic" viewBox="0 0 22.2 26" aria-hidden="true"><use href="#g-check" width="22.2" height="26"/></svg></button><div id="trackGrid"></div></div></div>
   </section>
   <section class="scene panel" id="map">
-    <button class="btn" id="mapBack" aria-label="world"><svg class="ic" aria-hidden="true"><use href="#g-back"/></svg></button>
-    <div class="bar">
-      <div class="chip" id="mapBadge" aria-label="course"><span class="g"></span><span id="mapBadgeN">1</span><svg class="ic" aria-hidden="true"><use href="#g-moon"/></svg></div>
-      <div class="chip" id="mapStars" aria-label="stars"></div>
-      <div class="chip" id="mapLost" aria-label="lost balls found"><svg class="gold" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="url(#gGold)" stroke="#7E6029"/><g fill="#7E5A1C" fill-opacity=".5"><circle cx="12" cy="11" r="1.5"/><circle cx="18" cy="10" r="1.5"/><circle cx="22.5" cy="14.5" r="1.4"/><circle cx="15" cy="16" r="1.5"/><circle cx="20.5" cy="20" r="1.5"/><circle cx="9.5" cy="17" r="1.4"/><circle cx="13.5" cy="22" r="1.5"/></g></svg><span id="mapLostN">0</span></div>
-    </div>
-    <button class="btn" id="practiceBtn" aria-label="practice"><svg class="ic" aria-hidden="true"><use href="#g-target"/></svg></button>
-    <button class="btn" id="partyBtn" aria-label="players"><svg class="ic" aria-hidden="true"><use href="#g-users"/></svg><span class="badge cnt">1</span></button>
-    <div class="sheet" id="holePath"></div>
-    <div class="chip" id="mapSum" aria-label="strokes, and against par"><svg class="ic" aria-hidden="true"><use href="#g-putter"/></svg><span id="mapSumN">0</span><span class="den" id="mapSumDiff"></span></div>
-    <button class="btn go" id="teeBtn" aria-label="tee off"></button>
+    <button class="btn" id="mapBack" aria-label="world"><svg class="ic" viewBox="0 0 12.2 26" aria-hidden="true"><use href="#g-back" width="12.2" height="26"/></svg></button>
+    <div class="plate top"><span class="sg" id="mapBadge" aria-label="course"><span class="g"></span><span id="mapBadgeN">1</span><svg class="ic" viewBox="0 0 23.2 26" aria-hidden="true"><use href="#g-moon" width="23.2" height="26"/></svg></span><span class="sg" id="mapStars" aria-label="stars"></span><span class="sg" id="mapLost" aria-label="lost balls found"><svg class="gold" viewBox="1.6 1.6 28.8 28.8" aria-hidden="true"><circle cx="16" cy="16" r="14.4" fill="url(#gGold)"/><g fill="#7A4C06" fill-opacity=".6"><circle cx="12" cy="10.5" r="1.7"/><circle cx="18.5" cy="9.5" r="1.7"/><circle cx="23.5" cy="14.5" r="1.6"/><circle cx="15.5" cy="16" r="1.8"/><circle cx="21.5" cy="20.5" r="1.7"/><circle cx="8.8" cy="17" r="1.6"/><circle cx="14" cy="22.5" r="1.7"/></g></svg><span id="mapLostN">0</span></span></div>
+    <div class="plate topR"><button class="sg" id="practiceBtn" aria-label="practice"><svg class="ic" viewBox="0 0 25.2 26" aria-hidden="true"><use href="#g-target" width="25.2" height="26"/></svg></button><button class="sg" id="partyBtn" aria-label="players"><svg class="ic" viewBox="0 0 26.2 26" aria-hidden="true"><use href="#g-users" width="26.2" height="26"/></svg><span class="cnt">1</span></button></div>
+    <div id="holePath"></div>
+    <div class="bar" id="mapBar"><div class="sg" id="mapSum" aria-label="strokes, and against par"><svg class="ic" viewBox="0 0 19.2 26" aria-hidden="true"><use href="#g-putter" width="19.2" height="26"/></svg><span id="mapSumN">0</span><span id="mapSumDiff"></span></div><div class="sg run"><span class="tk" id="mapRun" aria-hidden="true"></span></div><button class="go goR tee" id="teeBtn" aria-label="tee off"></button></div>
   </section>
   <section class="scene panel" id="card">
-    <div class="sheet" id="cardPanel">
-      <div class="band"><span class="g" id="cardBadge"></span><span id="cardBadgeN"></span><i class="hair"></i><span id="cardStars" aria-label="stars"></span><span id="cardCount" aria-label="players"></span></div>
+    <div id="cardPanel">
+      <div id="cardSum"><span id="cardTotal" aria-label="strokes">0</span><span id="cardDiff" aria-label="against par">0</span><span id="cardRanks"></span><span class="rt"><span><span class="g" id="cardBadge"></span><span id="cardBadgeN"></span></span><span id="cardStars" aria-label="stars"></span></span></div>
       <div id="cardRow"></div>
-      <div id="cardSum"><span id="cardTotal" aria-label="strokes">0</span><span id="cardDiff" aria-label="against par">0</span><span id="cardFeats"></span><span id="cardRanks"></span></div>
-      <div id="cardBtns">
-        <button class="btn paper" id="cardMap" aria-label="map"><svg class="ic" aria-hidden="true"><use href="#g-map"/></svg></button>
-        <button class="btn go" id="cardAgain" aria-label="play again, same players"></button>
-        <button class="btn go" id="cardNext" aria-label="next course"></button>
+      <div class="bar">
+        <div class="sg" id="cardFeats"></div><div class="sg" id="cardCount" aria-label="players"></div>
+        <button class="sg" id="cardMap" aria-label="map"><svg class="ic" viewBox="0 0 26.2 26" aria-hidden="true"><use href="#g-map" width="26.2" height="26"/></svg></button>
+        <button class="go goR" id="cardAgain" aria-label="play again, same players"></button>
+        <button class="go goR" id="cardNext" aria-label="next course"></button>
       </div>
     </div>
   </section>
   <section class="scene panel" id="shop" aria-label="pro shop">
     <button class="btn" id="shopBack" aria-label="back"></button>
-    <div class="seg dark" id="shopTabs" role="group" aria-label="counters">
-      <button id="shopTabPutters" aria-label="putters"><svg class="ic" aria-hidden="true"><use href="#g-putter"/></svg></button>
-      <button id="shopTabBalls" aria-label="balls"><svg class="ic" aria-hidden="true"><use href="#g-ballg"/></svg></button>
-      <button id="shopTabMull" aria-label="mulligans"><svg class="ic" aria-hidden="true"><use href="#g-rew"/></svg></button>
-      <button id="shopTabGold" aria-label="gold ball market"><svg class="gold" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="url(#gGold)" stroke="#7E6029"/><g fill="#7E5A1C" fill-opacity=".5"><circle cx="12" cy="11" r="1.5"/><circle cx="18" cy="10" r="1.5"/><circle cx="22.5" cy="14.5" r="1.4"/><circle cx="15" cy="16" r="1.5"/><circle cx="20.5" cy="20" r="1.5"/><circle cx="9.5" cy="17" r="1.4"/><circle cx="13.5" cy="22" r="1.5"/></g></svg></button>
+    <div class="sw" id="shopTabs" role="group" aria-label="counters" style="position:absolute">
+      <button id="shopTabPutters" aria-label="putters"><svg class="ic" viewBox="0 0 19.2 26" aria-hidden="true"><use href="#g-putter" width="19.2" height="26"/></svg></button>
+      <button id="shopTabBalls" aria-label="balls"><svg class="ic" viewBox="0 0 24.2 26" aria-hidden="true"><use href="#g-ballg" width="24.2" height="26"/></svg></button>
+      <button id="shopTabMull" aria-label="mulligans"><svg class="ic" viewBox="0 0 22.2 26" aria-hidden="true"><use href="#g-rew" width="22.2" height="26"/></svg></button>
+      <button id="shopTabGold" aria-label="gold ball market"><svg class="gold" viewBox="1.6 1.6 28.8 28.8" aria-hidden="true"><circle cx="16" cy="16" r="14.4" fill="url(#gGold)"/><g fill="#7A4C06" fill-opacity=".6"><circle cx="12" cy="10.5" r="1.7"/><circle cx="18.5" cy="9.5" r="1.7"/><circle cx="23.5" cy="14.5" r="1.6"/><circle cx="15.5" cy="16" r="1.8"/><circle cx="21.5" cy="20.5" r="1.7"/><circle cx="8.8" cy="17" r="1.6"/><circle cx="14" cy="22.5" r="1.7"/></g></svg></button>
     </div>
-    <div class="chip" id="goldWallet" aria-label="gold balls to spend, gold balls found, and coins"><svg class="gold" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="url(#gGold)" stroke="#7E6029"/><g fill="#7E5A1C" fill-opacity=".5"><circle cx="12" cy="11" r="1.5"/><circle cx="18" cy="10" r="1.5"/><circle cx="22.5" cy="14.5" r="1.4"/><circle cx="15" cy="16" r="1.5"/><circle cx="20.5" cy="20" r="1.5"/><circle cx="9.5" cy="17" r="1.4"/><circle cx="13.5" cy="22" r="1.5"/></g></svg><span><span id="goldLeftN">0</span><span class="den">/<span id="goldFoundN">0</span></span></span><i class="vr"></i><svg class="coin" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="13.5" fill="#5E4620"/><circle cx="16" cy="15.5" r="13.5" fill="url(#gStar)" stroke="#8A6A30"/><circle cx="16" cy="15.5" r="10" fill="none" stroke="#FFF3CF" stroke-opacity=".75" stroke-width="1.4"/><path d="M13.5 22V9" stroke="#5E4620" stroke-width="2" stroke-linecap="round"/><path d="m13.5 9 7.5 2.7-7.5 2.8Z" fill="#5E4620"/></svg><span id="goldCoinsN">0</span></div>
-    <div class="chip" id="shopWallet" aria-label="coins and mulligans"><svg class="coin" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="13.5" fill="#5E4620"/><circle cx="16" cy="15.5" r="13.5" fill="url(#gStar)" stroke="#8A6A30"/><circle cx="16" cy="15.5" r="10" fill="none" stroke="#FFF3CF" stroke-opacity=".75" stroke-width="1.4"/><path d="M13.5 22V9" stroke="#5E4620" stroke-width="2" stroke-linecap="round"/><path d="m13.5 9 7.5 2.7-7.5 2.8Z" fill="#5E4620"/></svg><span id="shopCoinsN">0</span><i class="vr"></i><svg class="tok" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="#24573F" stroke="#D4B46C" stroke-width="1.5"/><circle cx="16" cy="16" r="10.5" fill="none" stroke="#D4B46C" stroke-dasharray="2 2.5"/><path d="M11.5 10.5V14H15M12 14a5.5 5.5 0 1 1-1 4" fill="none" stroke="#FBF8EF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="shopMullN">0</span></div>
-    <div class="sheet" id="shopStage" aria-label="preview">
+    <div class="plate" id="goldWallet" aria-label="gold balls to spend, gold balls found, and coins"><span class="sg few"><svg class="gold" viewBox="1.6 1.6 28.8 28.8" aria-hidden="true"><circle cx="16" cy="16" r="14.4" fill="url(#gGold)"/><g fill="#7A4C06" fill-opacity=".6"><circle cx="12" cy="10.5" r="1.7"/><circle cx="18.5" cy="9.5" r="1.7"/><circle cx="23.5" cy="14.5" r="1.6"/><circle cx="15.5" cy="16" r="1.8"/><circle cx="21.5" cy="20.5" r="1.7"/><circle cx="8.8" cy="17" r="1.6"/><circle cx="14" cy="22.5" r="1.7"/></g></svg><span><span id="goldLeftN">0</span> <span class="den" id="goldFoundN">0</span></span></span><span class="sg coins"><svg class="coin" viewBox="1 1 30 30" aria-hidden="true"><circle cx="16" cy="16" r="14.2" fill="url(#gCoin)" stroke="#A87A1C" stroke-width="1.6"/><circle cx="16" cy="16" r="10.8" fill="none" stroke="#FFE9A8" stroke-opacity=".85" stroke-width="1.6"/></svg><span id="goldCoinsN">0</span></span></div>
+    <div class="plate" id="shopWallet" aria-label="coins and mulligans"><span class="sg few"><svg class="tok" viewBox="1.6 1.6 28.8 28.8" aria-hidden="true"><circle cx="16" cy="16" r="14.4" fill="url(#gTok)"/><circle cx="16" cy="16" r="11.4" fill="none" stroke="#0D0E10" stroke-opacity=".34" stroke-width="1.4" stroke-dasharray="2.2 2.3"/><path d="M11.4 10v3.7h3.7M12 13.4a5.6 5.6 0 1 1-1.2 4.2" fill="none" stroke="#0D0E10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="shopMullN">0</span></span><span class="sg coins"><svg class="coin" viewBox="1 1 30 30" aria-hidden="true"><circle cx="16" cy="16" r="14.2" fill="url(#gCoin)" stroke="#A87A1C" stroke-width="1.6"/><circle cx="16" cy="16" r="10.8" fill="none" stroke="#FFE9A8" stroke-opacity=".85" stroke-width="1.6"/></svg><span id="shopCoinsN">0</span></span></div>
+    <div id="shopStage" aria-label="preview">
       <canvas id="shopView" aria-label="equipped"></canvas>
       <div id="shopMullArt" aria-hidden="true"></div>
       <div id="shopStats"></div>
       <button class="btn go" id="shopAction" aria-label="buy"></button>
     </div>
     <div id="shopGrid"></div>
-    <div id="shopPager">
-      <button class="btn" id="shopPrev" aria-label="previous page"><svg class="ic" aria-hidden="true"><use href="#g-back"/></svg></button>
-      <div id="shopDots" aria-label="page"></div>
-      <button class="btn" id="shopNext" aria-label="next page"><svg class="ic" aria-hidden="true"><use href="#g-fwd"/></svg></button>
+    <div class="bar" id="shopPager">
+      <button class="sg" id="shopPrev" aria-label="previous page"><svg class="ic" viewBox="0 0 12.2 26" aria-hidden="true"><use href="#g-back" width="12.2" height="26"/></svg></button>
+      <div class="sg" id="shopDots" aria-label="page"></div>
+      <button class="sg" id="shopNext" aria-label="next page"><svg class="ic" viewBox="0 0 12.2 26" aria-hidden="true"><use href="#g-fwd" width="12.2" height="26"/></svg></button>
     </div>
   </section>
   <!-- the options lie over whichever menu opened them -->
-  <div id="settings" class="live" aria-label="settings">
+  <div id="settings" class="live veil" aria-label="settings">
     <div class="sheet" id="setPanel">
-      <div class="band"><svg class="ic" style="width:42px;height:42px" aria-hidden="true"><use href="#g-gear"/></svg><i class="hair"></i></div>
-      <button class="btn go" id="setClose" aria-label="close"><svg class="ic" aria-hidden="true"><use href="#g-check"/></svg></button>
-      <svg class="ic" style="width:46px;height:46px" aria-hidden="true"><use href="#g-users"/></svg>
-      <div class="seg" id="playersSeg" role="group" aria-label="players">
+      <svg class="ic" viewBox="0 0 27 26" aria-hidden="true"><use href="#g-gear" width="27" height="26"/></svg>
+      <button class="btn go" id="setClose" aria-label="close"><svg class="ic" viewBox="0 0 22.2 26" aria-hidden="true"><use href="#g-check" width="22.2" height="26"/></svg></button>
+      <div class="sw" id="playersSeg" role="group" aria-label="players">
         <button class="pn" id="partyN1" aria-label="one player"><span>1</span><span class="dots" aria-hidden="true"><i class="pball p1"></i></span></button>
         <button class="pn" id="partyN2" aria-label="two players"><span>2</span><span class="dots" aria-hidden="true"><i class="pball p1"></i><i class="pball p2"></i></span></button>
         <button class="pn" id="partyN3" aria-label="three players"><span>3</span><span class="dots" aria-hidden="true"><i class="pball p1"></i><i class="pball p2"></i><i class="pball p3"></i></span></button>
         <button class="pn" id="partyN4" aria-label="four players"><span>4</span><span class="dots" aria-hidden="true"><i class="pball p1"></i><i class="pball p2"></i><i class="pball p3"></i><i class="pball p4"></i></span></button>
       </div>
-      <i class="rule"></i>
-      <button class="seg duo" id="soundBtn" aria-label="sound"><span><svg class="ic" style="width:48px;height:48px" aria-hidden="true"><use href="#g-snd"/></svg></span><span><svg class="ic" style="width:48px;height:48px" aria-hidden="true"><use href="#g-mute"/></svg></span></button>
-      <button class="seg duo" id="neonSet" aria-label="neon night"><span><svg class="ic" style="width:48px;height:48px" aria-hidden="true"><use href="#g-sun"/></svg></span><span><svg class="ic" style="width:48px;height:48px" aria-hidden="true"><use href="#g-moon"/></svg></span></button>
-      <div class="seg" id="setHands" role="group" aria-label="hand">
-        <button id="handL" aria-label="left handed"><svg class="ic" style="width:48px;height:48px" aria-hidden="true"><use href="#g-padL"/></svg></button>
-        <button id="handR" aria-label="right handed"><svg class="ic" style="width:48px;height:48px" aria-hidden="true"><use href="#g-padR"/></svg></button>
+      <button class="sw duo" id="soundBtn" aria-label="sound"><span><svg class="ic" viewBox="0 0 24.35 26" aria-hidden="true"><use href="#g-snd" width="24.35" height="26"/></svg></span><span><svg class="ic" viewBox="0 0 24.2 26" aria-hidden="true"><use href="#g-mute" width="24.2" height="26"/></svg></span></button>
+      <button class="sw duo" id="neonSet" aria-label="neon night"><span><svg class="ic" viewBox="0 0 26.2 26" aria-hidden="true"><use href="#g-sun" width="26.2" height="26"/></svg></span><span><svg class="ic" viewBox="0 0 23.2 26" aria-hidden="true"><use href="#g-moon" width="23.2" height="26"/></svg></span></button>
+      <div class="sw" id="setHands" role="group" aria-label="hand">
+        <button id="handL" aria-label="left handed"><svg class="ic" viewBox="0 0 28.2 26" aria-hidden="true"><use href="#g-padL" width="28.2" height="26"/></svg></button>
+        <button id="handR" aria-label="right handed"><svg class="ic" viewBox="0 0 28.2 26" aria-hidden="true"><use href="#g-padR" width="28.2" height="26"/></svg></button>
       </div>
     </div>
-  </div>
   </div>
 </div>
 <div id="wipeEl" aria-hidden="true"></div>
