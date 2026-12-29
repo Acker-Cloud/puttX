@@ -298,3 +298,34 @@ public enum Terrain {
         return m
     }
 }
+
+// MARK: what the camera can see
+
+extension Hole {
+    /// how steeply the camera has to look down on a ball at (x, y, z) to see it from `far` behind it, over the ground,
+    /// the walls and the posts on the way: metres up for each metre back (src/game.js sightSlope)
+    public func sightSlope(_ x: Double, _ y: Double, _ z: Double, _ ux: Double, _ uz: Double, _ far: Double) -> Double {
+        let eye = y + Sim.BALL_R * 1.2
+        var s = 0.0, d = Sim.BALL_R * 0.8
+        while d < far {
+            let px = x - ux * d, pz = z - uz * d
+            var top = groundH(px, pz)
+            for (i, w) in segs.enumerated() where data.segTop[i][0] > top {
+                let q = closestOnSeg(w.ax, w.az, w.bx, w.bz, px, pz)
+                if hypot(px - q.0, pz - q.1) < Sim.WALL_HALF + 0.02 { top = data.segTop[i][0] + 0.01 }
+            }
+            for o in data.posts where hypot(px - o.x, pz - o.z) < o.r * 1.35 { top = max(top, groundH(o.x, o.z) + 0.34) }
+            s = max(s, (top - eye) / d)
+            d *= 1.1
+        }
+        return s
+    }
+    /// how far back and up the camera stands so that nothing hides the ball: about as far from it as (back, high), only steeper
+    public func clearOf(back: Double, high: Double, x: Double, y: Double, z: Double, ux: Double, uz: Double) -> (back: Double, high: Double) {
+        let need = sightSlope(x, y, z, ux, uz, back)
+        let eye = Sim.BALL_R * 1.2
+        if need * back + eye <= high { return (back, high) }
+        let far = hypot(back, high), up = min(atan(need) + 0.05, 1.54)
+        return (far * cos(up), far * sin(up) + eye)
+    }
+}

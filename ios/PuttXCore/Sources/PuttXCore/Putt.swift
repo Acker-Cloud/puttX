@@ -99,18 +99,40 @@ extension Hole {
     }
 
     /// the real rule for a ball against the border (WMF, PPA, BMGA): placed out from the wall, square to it
-    public func restSpot(_ x0: Double, _ z0: Double) -> Vec2 {
+    public func restSpot(_ x0: Double, _ z0: Double) -> Vec2 { let p = wallRelief(x0, z0); return faceRelief(p.x, p.z) }
+
+    /// and the same rule for the foot of a step: a deck's face leaves the putter no more room than a wall
+    private func faceRelief(_ x: Double, _ z: Double) -> Vec2 {
+        if data.tiers.isEmpty && data.ramps.isEmpty { return Vec2(x, z) }
+        let y0 = groundH(x, z), d = Sim.BALL_R + Sim.RELIEF_GAP
+        var nx = 0.0, nz = 0.0
+        for i in 0..<Sim.FACE_DIRS {
+            let a = Double(i) * 2 * Double.pi / Double(Sim.FACE_DIRS), sx = dsin(a), sz = dcos(a)
+            if onFloor(x + sx * d, z + sz * d) && groundH(x + sx * d, z + sz * d) - y0 > Sim.STEP_MAX { nx -= sx; nz -= sz }
+        }
+        let n = hyp(nx, nz)
+        if n < 1e-6 { return Vec2(x, z) }
+        nx /= n; nz /= n
+        for to in [Sim.RELIEF_TO, Sim.RELIEF_TO * 0.7, Sim.RELIEF_TO * 0.45] {
+            let tx = x + nx * to, tz = z + nz * to
+            if fairRest(y0, tx, tz) { return Vec2(tx, tz) }
+        }
+        return Vec2(x, z)
+    }
+    /// may a ball be placed at (tx, tz) from ground at height y0: on the floor, level enough, clear of everything
+    private func fairRest(_ y0: Double, _ tx: Double, _ tz: Double) -> Bool {
+        let edge = Sim.RELIEF_GAP * 1.5
+        if inSweep(tx, tz, Sim.SWEEP_PAD) { return false }
+        let zn = zoneAt(tx, tz), gg = groundGrad(tx, tz)
+        if !onFloor(tx, tz) || zn?.surf == .water || abs(groundH(tx, tz) - y0) > 0.02 || hyp(gg.0, gg.1) * Sim.ROLL > Sim.STATIC_MU { return false }
+        if hyp(tx - cup.x, tz - cup.z) < Sim.DISH_R || data.tubes.contains(where: { hyp(tx - $0.a.x, tz - $0.a.z) < Sim.TUBE_R + Sim.BALL_R + 0.03 }) { return false }
+        if segs.contains(where: { s in let p = closestOnSeg(s.ax, s.az, s.bx, s.bz, tx, tz); return hyp(tx - p.0, tz - p.1) < Sim.WALL_HALF + Sim.BALL_R + edge }) { return false }
+        return !data.posts.contains { hyp(tx - $0.x, tz - $0.z) < $0.r + Sim.BALL_R + edge }
+    }
+    private func wallRelief(_ x0: Double, _ z0: Double) -> Vec2 {
         let clear = data.movers.isEmpty ? Vec2(x0, z0) : sweepRelief(x0, z0), x = clear.x, z = clear.z
         let y0 = groundH(x, z)
-        let edge = Sim.RELIEF_GAP * 1.5
-        func fair(_ tx: Double, _ tz: Double) -> Bool {
-            if inSweep(tx, tz, Sim.SWEEP_PAD) { return false }
-            let zn = zoneAt(tx, tz), gg = groundGrad(tx, tz)
-            if !onFloor(tx, tz) || zn?.surf == .water || abs(groundH(tx, tz) - y0) > 0.02 || hyp(gg.0, gg.1) * Sim.ROLL > Sim.STATIC_MU { return false }
-            if hyp(tx - cup.x, tz - cup.z) < Sim.DISH_R || data.tubes.contains(where: { hyp(tx - $0.a.x, tz - $0.a.z) < Sim.TUBE_R + Sim.BALL_R + 0.03 }) { return false }
-            if segs.contains(where: { s in let p = closestOnSeg(s.ax, s.az, s.bx, s.bz, tx, tz); return hyp(tx - p.0, tz - p.1) < Sim.WALL_HALF + Sim.BALL_R + edge }) { return false }
-            return !data.posts.contains { hyp(tx - $0.x, tz - $0.z) < $0.r + Sim.BALL_R + edge }
-        }
+        func fair(_ tx: Double, _ tz: Double) -> Bool { fairRest(y0, tx, tz) }
         var bd = Double.infinity, px = 0.0, pz = 0.0, reach = 0.0
         for s in segs { let p = closestOnSeg(s.ax, s.az, s.bx, s.bz, x, z), d = hyp(x - p.0, z - p.1); if d - Sim.WALL_HALF < bd - reach { bd = d; px = p.0; pz = p.1; reach = Sim.WALL_HALF } }
         for p in data.posts { let d = hyp(x - p.x, z - p.z); if d - p.r < bd - reach { bd = d; px = p.x; pz = p.z; reach = p.r } }
