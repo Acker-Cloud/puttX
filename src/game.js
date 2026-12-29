@@ -794,7 +794,7 @@ const worldOf = c => ((c % 100) - 1) % COURSE_STEP + 1;
 
 /* ---- 2g. progress (pure; section 3 stores it) ---- */
 /* the save's fields besides v, holes, worlds, sound and hand: loadProgress keeps these and drops anything else */
-const SAVE_FIELDS = ['phys', 'mulligans', 'lost', 'obj', 'tally', 'daily', 'ghosts', 'neon', 'coins', 'owned', 'equipped', 'firsts'];
+const SAVE_FIELDS = ['phys', 'mulligans', 'lost', 'obj', 'tally', 'daily', 'ghosts', 'neon', 'players', 'coins', 'owned', 'equipped', 'firsts'];
 function freshProgress() { return { v: 2, holes: {}, worlds: [playable()[0] || WORLD_ORDER[0]], sound: true, hand: 'R', mulligans: 5, lost: {}, obj: {}, daily: null, neon: false }; }
 function recordHole(p, key, score, par, maxStars = 3) {
   const prev = p.holes[key];
@@ -1328,8 +1328,9 @@ function holeBounds(h) {
   return { x0, x1, z0, z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, ext: Math.max(x1 - x0, z1 - z0) / 2 };
 }
 /* a grid over the hole's bounding box keeping cells whose centre passes `keep`; vertex heights
-   follow groundH so bumps, bowls, tiers and ramps are real geometry */
-function gridGeometry(h, keep, lift = 0, shade = null) {
+   follow groundH so bumps, bowls, tiers and ramps are real geometry. With `cut`, a cell the edge of
+   `keep` runs through is cut along it instead of kept or dropped whole, so the edge has no stairs */
+function gridGeometry(h, keep, lift = 0, shade = null, cut = false) {
   const B = holeBounds(h), C = (B.x1 - B.x0) * (B.z1 - B.z0) > 60 ? 0.07 : 0.05;
   const nx = Math.ceil((B.x1 - B.x0) / C), nz = Math.ceil((B.z1 - B.z0) / C);
   const pos = [], uv = [], idx = [], col = [];
@@ -1339,6 +1340,7 @@ function gridGeometry(h, keep, lift = 0, shade = null) {
     if (shade) { const k = shade(x, z); col.push(k, k, k); }
   }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    if (cut && cutCell(B.x0 + i * C, B.z0 + j * C, C, j * (nx + 1) + i, nx, keep, pos, uv, idx)) continue;
     if (!keep(B.x0 + (i + 0.5) * C, B.z0 + (j + 0.5) * C)) continue;
     const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
     idx.push(a, c, b, b, c, d);
@@ -1357,6 +1359,38 @@ function gridGeometry(h, keep, lift = 0, shade = null) {
   }
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   return g;
+}
+/* one grid cell the edge of `keep` runs through: 4 x 4 finer cells, each cut where the edge crosses its
+   sides. Heights lie in the cell's own two triangles, as the turf under it does, so a zone never dips
+   into it. False when the cell is all in or all out: the plain grid handles it. */
+const CELL_WALK = [[0, 0], [0, 1], [1, 1], [1, 0]];
+function cutCell(x0, z0, C, a, nx, keep, pos, uv, idx) {
+  const at = (u, v) => keep(x0 + u * C, z0 + v * C);
+  let some = false, all = true;
+  for (let q = 0; q < 9; q++) if (at((q % 3) / 2, Math.floor(q / 3) / 2)) some = true; else all = false;
+  if (some === all) return false;
+  const y = k => pos[k * 3 + 1], ya = y(a), yb = y(a + 1), yc = y(a + nx + 1), yd = y(a + nx + 2);
+  const put = (u, v) => {
+    pos.push(x0 + u * C, u + v <= 1 ? ya + (yb - ya) * u + (yc - ya) * v : yd + (yc - yd) * (1 - u) + (yb - yd) * (1 - v), z0 + v * C);
+    uv.push((x0 + u * C) * 1.5, (z0 + v * C) * 1.5);
+  };
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
+    const c = CELL_WALK.map(([u, v]) => [(i + u) / 4, (j + v) / 4]), on = c.map(([u, v]) => at(u, v)), first = pos.length / 3;
+    for (let k = 0; k < 4; k++) {
+      const n = (k + 1) % 4;
+      if (on[k]) put(c[k][0], c[k][1]);
+      if (on[k] === on[n]) continue;
+      /* halve the side down to the edge */
+      let [iu, iv] = on[k] ? c[k] : c[n], [ou, ov] = on[k] ? c[n] : c[k];
+      for (let t = 0; t < 8; t++) { const mu = (iu + ou) / 2, mv = (iv + ov) / 2; if (at(mu, mv)) { iu = mu; iv = mv; } else { ou = mu; ov = mv; } }
+      put(iu, iv);
+    }
+    const m = pos.length / 3 - first;
+    /* a whole finer cell splits along the same diagonal as the turf; a cut one fans from its first corner */
+    if (m === 4 && on.every(Boolean)) idx.push(first, first + 1, first + 3, first + 3, first + 1, first + 2);
+    else for (let k = 2; k < m; k++) idx.push(first, first + k - 1, first + k);
+  }
+  return true;
 }
 /* the turf's baked light, per vertex: contact shadow where it meets a wall, a post or the foot of a
    step, and a slow mottle so no two metres match (the mowing stripes live in the turf shader) */
@@ -1878,7 +1912,7 @@ function buildHoleScene(h) {
   floor.name = 'floor'; floor.receiveShadow = true; holeGroup.add(floor);
   const collar = new THREE.Mesh(collarGeometry(h), floor.material); collar.name = 'collar'; collar.receiveShadow = true; holeGroup.add(collar);
   for (const zn of h.zones) {
-    const z = new THREE.Mesh(gridGeometry(h, (x, zz) => zoneAt(h, x, zz) === zn && onFloor(h, x, zz) && off(x, zz), zn.surf === 'water' ? 0.002 : 0.004), zoneMaterial(zn, look));
+    const z = new THREE.Mesh(gridGeometry(h, (x, zz) => zoneAt(h, x, zz) === zn && onFloor(h, x, zz) && off(x, zz), zn.surf === 'water' ? 0.002 : 0.004, null, true), zoneMaterial(zn, look));
     z.receiveShadow = true; z.userData.zoneColor = zn.push ? look.push : look[zn.surf]; holeGroup.add(z);
   }
   const skirt = new THREE.Mesh(skirtGeometry(h, look.ground ? -0.03 : -0.5), mat('#ffffff', { map: texOf(wallCanvas('stone', look.skirt)), normalMap: texOf(wallNormalCanvas('stone'), false), roughness: 0.92, side: THREE.DoubleSide }));
@@ -2139,7 +2173,9 @@ function updateAimLine() {
   aimGroup.visible = show;
   if (!show) return;
   const b = play.ball, pts = aimPath(play.hole, b, play.aim), geo = aimLine.geometry, pos = geo.attributes.position, n = aimLine.userData.n, w = 0.012;
-  const m = Math.min(pts.length, n);
+  /* the arrow is a gauge: a finger on the pad draws it in, and the backswing lets it out to its whole length */
+  const sw = play.swing, pw = sw ? Math.min(1, sw.back / SWING_FULL) : 0;
+  const m = Math.min(pts.length, n, sw ? Math.max(4, Math.round(Math.min(pts.length, n) * (0.2 + 0.8 * pw))) : n);
   /* the ribbon's width follows the path's own heading, so it turns with every bounce */
   const side = i => { const a = pts[Math.max(0, i - 1)], c = pts[Math.min(m - 1, i + 1)], dx = c[0] - a[0], dz = c[2] - a[2], d = Math.hypot(dx, dz) || 1; return [dz / d, -dx / d]; };
   for (let i = 0; i < m; i++) { const [x, y, z] = pts[i], [sx, sz] = side(i); pos.setXYZ(i * 2, x + sx * w, y, z + sz * w); pos.setXYZ(i * 2 + 1, x - sx * w, y, z - sz * w); }
@@ -2154,7 +2190,6 @@ function updateAimLine() {
   aimLine.visible = m >= 2;
   pos.needsUpdate = true; geo.computeBoundingSphere();
   /* the power ring fills with the backswing */
-  const sw = play.swing, pw = sw ? Math.min(1, sw.back / SWING_FULL) : 0;
   aimRing.visible = pw > 0.01;
   aimRing.position.set(b.x, b.y + 0.006, b.z);
   if (aimRing.visible) {
@@ -2682,7 +2717,11 @@ function finishHole(quiet = false) {
   updateMulligan();
   holeDone.classList.toggle('practice', play.practice);
   const stars = starsFor(round.score, hole.par);
-  holeDone.querySelectorAll('.star').forEach((s, i) => s.classList.toggle('on', i < stars));
+  holeDone.querySelectorAll('.star').forEach((s, i) => {
+    /* the next star says how few strokes win it: par for the second, one under for the third */
+    s.classList.toggle('on', i < stars); s.classList.toggle('next', i === stars);
+    s.querySelector('text').textContent = i === stars ? hole.par - (i - 1) : '';
+  });
   doneStrokes.textContent = round.score; donePar.textContent = hole.par;
   { const d = round.score - hole.par; doneDiff.textContent = d === 0 ? '\u00b10' : d > 0 ? '+' + d : String(d); doneDiff.className = d < 0 ? 'under' : d > 0 ? 'over' : ''; }
   holeDone.classList.add('show');
@@ -2818,13 +2857,16 @@ function updatePinTag() {
      straight above it, so it is there whenever you aim (the aim camera keeps the ball low in frame) */
   const h = play.hole, b = play.ball, cy = groundH(h, h.cup[0], h.cup[1]), v = new THREE.Vector3(h.cup[0], cy + 0.12, h.cup[1]).project(camera);
   if (v.z > 1 || Math.abs(v.x) > 0.95 || v.y < -0.9) { pinTag.classList.remove('show'); return; }
-  v.x = clamp(v.x, -0.78, 0.6); v.y = Math.min(v.y, 0.55);
+  const fx = v.x, fy = (1 - v.y) / 2 * 700, over = fy < 175;
+  v.x = clamp(v.x, -0.78, 0.6);
   const d = Math.hypot(h.cup[0] - b.x, h.cup[1] - b.z), rise = Math.round((cy - b.y) * 100), key = d.toFixed(1) + '/' + rise;
   if (key !== pinTagKey) {
     pinTagKey = key; pinTagD.textContent = d.toFixed(1);
     pinTagR.textContent = Math.abs(rise) >= 2 ? Math.abs(rise) : ''; pinTag.classList.toggle('up', rise >= 2); pinTag.classList.toggle('down', rise <= -2);
   }
-  pinTag.style.left = ((v.x + 1) / 2 * 1200) + 'px'; pinTag.style.top = ((1 - v.y) / 2 * 700) + 'px';
+  pinTag.style.left = ((v.x + 1) / 2 * 1200) + 'px'; pinTag.style.top = (over ? Math.max(131, fy + 14) : fy) + 'px';
+  /* its pointer leans to the flag's side; a flag too high for the tag to stand over has it hanging below, pointing up */
+  pinTag.style.setProperty('--px', clamp((fx - v.x) * 600, -30, 30) + 'px'); pinTag.classList.toggle('over', over);
   pinTag.classList.add('show');
 }
 /* puffs: a small pool of dust and water particles for landings, splashes and tube exits */
@@ -2867,15 +2909,26 @@ function wipe() {
    double-par cap), then a little scoreboard crowns the hole's best. The honour (who putts first on
    the next hole) goes to the lowest score on the last one, ties keeping the old order. At the end
    the scorecard has a row per player and a crown for the winner. Nothing is saved: no stars, coins
-   or mulligans, like practice. */
+   or mulligans, like practice. How many play is chosen in the options and kept in the save; with two
+   or more, a course tees off as a party. */
 const PARTY_BALLS = ['#fffdf7', '#ffd66e', '#ef7d6d', '#6fc0df'];
 const party = { on: false, n: 0, course: 0, order: [], turn: 0, scores: {} };
 const CROWN_SVG = '<svg class="crown" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 50 L12 18 L24 32 L32 12 L40 32 L52 18 L56 50 Z" fill="#ffd66e" stroke="#dca63f" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="40" r="5" fill="#ef7d6d"/></svg>';
+const WAIT_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#9aa3b0"><circle cx="12" cy="32" r="7"/><circle cx="32" cy="32" r="7"/><circle cx="52" cy="32" r="7"/></g></svg>';
 const partyBall = (p, size = 40) => `<span class="pball" style="width:${size}px;height:${size}px;background:${PARTY_BALLS[p]}"><b>${p + 1}</b></span>`;
 const partyPlayer = () => party.order[party.turn];
+const isParty = () => progress.players > 1;
+function setPlayers(n) { progress.players = n; saveProgress(); updatePlayers(); }
+/* the options' segment and every count badge */
+function updatePlayers() {
+  for (const b of setPanel.querySelectorAll('.pn')) { const on = b.id === 'partyN' + progress.players; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+  for (const c of document.querySelectorAll('#partyBtn .cnt, #setBtn .cnt')) c.textContent = progress.players;
+  setBtn.classList.toggle('many', isParty());
+  if (currentScene === 'map') renderMap(); else if (currentScene === 'profiles') renderProfiles();
+}
+function openSettings() { sfx('tap'); settings.classList.add('show'); }
 function startParty(n, course) {
   Object.assign(party, { on: true, n, course, order: Array.from({ length: n }, (_, i) => i), turn: 0, scores: {} });
-  partyPick.classList.remove('show');
   goHole(course + '-1');
 }
 function endParty() {
@@ -2901,10 +2954,11 @@ function partyFinish(score) {
   sc[partyPlayer()] = score;
   if (party.turn + 1 < party.n) {
     party.turn++;
-    const p = partyPlayer();
-    partyPassBall.innerHTML = partyBall(p, 150);
+    /* the device changes hands, so this waits for a tap: who has putted (and their score), who is up, who waits */
+    partyPassRow.innerHTML = party.order.map((p, i) => i < party.turn ? `<span class="pp done">${partyBall(p, 84)}<span class="s">${sc[p]}</span></span>`
+      : i === party.turn ? `<span class="pp up">${partyBall(p, 150)}</span>` : `<span class="pp wait">${partyBall(p, 84)}<span class="s">${WAIT_SVG}</span></span>`).join('');
+    partyPass.setAttribute('aria-label', 'player ' + (partyPlayer() + 1) + ' is up');
     partyPass.classList.add('show'); sfx('tap');
-    clearTimeout(partyPass._t); partyPass._t = setTimeout(partyGo, 1600);
     return;
   }
   /* everyone is in: the hole's scoreboard, the best score crowned, running totals beside */
@@ -2919,7 +2973,6 @@ function partyFinish(score) {
   party.turn = 0;
 }
 function partyGo() {
-  clearTimeout(partyPass._t);
   if (!partyPass.classList.contains('show')) return;
   partyPass.classList.remove('show');
   startHole(play.key);
@@ -2937,6 +2990,7 @@ function repairExtras(p) {
   if (!Number.isInteger(p.mulligans) || p.mulligans < 0) p.mulligans = 5;
   p.mulligans = Math.min(p.mulligans, 9999);
   p.neon = p.neon === true;
+  if (![1, 2, 3, 4].includes(p.players)) p.players = 1;
   const keyed = (o, ok) => { const out = {}; if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (/^\d+-\d+$/.test(k) && ok(v)) out[k] = v; return out; };
   p.lost = keyed(p.lost, v => v === 1);
   p.obj = keyed(p.obj, v => Number.isInteger(v) && v >= 1 && v <= 7);
@@ -3711,17 +3765,20 @@ function showWorld(w) {
 function setNeon(on) {
   progress.neon = !!on; saveProgress();
   neonBtn.classList.toggle('on', progress.neon); neonSet.classList.toggle('on', progress.neon);
-  if (currentScene === 'world') showWorld(mapWorld);
+  if (currentScene === 'world') showWorld(mapWorld); else if (currentScene === 'map') renderMap();
 }
 /* three profiles: a card per save with its ball, stars, coins and furthest world. A new profile
    tees straight off on world 1, course 1, hole 1. Erasing takes two taps: the first arms the bin. */
 const BIN_SVG = '<svg viewBox="0 0 64 64"><path d="M14 18 H50 L46 58 H18 Z" fill="#fffdf7" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M8 18 H56 M24 18 V10 H40 V18 M26 28 V48 M38 28 V48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>';
+const PARTY_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="20" cy="40" r="13" fill="#fffdf7" stroke="#8a7360" stroke-width="4"/><circle cx="44" cy="40" r="13" fill="#ffd66e" stroke="#dca63f" stroke-width="4"/><circle cx="32" cy="20" r="13" fill="#ef7d6d" stroke="#c95a4c" stroke-width="4"/></svg>';
 const FLAG_SVG = '<svg class="flag" viewBox="0 0 64 64"><path d="M18 58 V6" stroke="#4a3826" stroke-width="5" stroke-linecap="round"/><path d="M20 8 L52 18 L20 30 Z" fill="#ef7d6d"/></svg>';
 const ballSvg = (b, n) => `<svg class="ball" viewBox="0 0 64 64"><defs><clipPath id="pball${n}"><circle cx="32" cy="32" r="26"/></clipPath></defs><circle cx="32" cy="34" r="27" fill="rgba(74,53,35,.18)"/><circle cx="32" cy="32" r="26" fill="${b.base}"/><g clip-path="url(#pball${n})"><rect x="0" y="27" width="64" height="10" fill="${b.band}"/><circle cx="44" cy="20" r="4" fill="${b.mark}"/></g><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(74,53,35,.35)" stroke-width="3"/><ellipse cx="23" cy="20" rx="7" ry="4" fill="#fff" opacity=".6" transform="rotate(-30 23 20)"/></svg>`;
 function slotSummary(n) {
   if (!slotUsed(n)) return null;
   const p = loadProgress(slotKey(n)), holes = Object.values(p.holes);
-  if (!holes.length) return null;
+  repairExtras(p);
+  /* a party saves no holes, so a count of two or more is what tells that profile from a new one */
+  if (!holes.length && p.players === 1) return null;
   shopRepair(p);
   const b = SHOP_ITEMS[p.equipped.ball];
   return { stars: holes.reduce((a, r) => a + r.stars, 0), coins: p.coins, world: Math.max(...p.worlds.filter(c => !isExtra(c)).map(worldOf)), ball: b };
@@ -3736,7 +3793,7 @@ function useSlot(n) {
   if (master) master.gain.value = progress.sound ? 0.8 : 0;
   soundBtn.classList.toggle('off', !progress.sound);
   neonSet.classList.toggle('on', progress.neon); neonBtn.classList.toggle('on', progress.neon);
-  renderWallet();
+  renderWallet(); updatePlayers();
 }
 let binArmed = 0, binTimer = 0;
 function showProfiles() {
@@ -3774,13 +3831,23 @@ function renderProfiles() {
     };
     profileRow.append(bin);
     /* carry on: one tap from here to this profile's next unplayed hole */
-    const next = nextHoleFor(loadProgress(slotKey(n)));
+    const p = loadProgress(slotKey(n)), next = nextHoleFor(p);
     if (!next) continue;
+    repairExtras(p);
+    /* a profile set to two or more says so here, and carries on by teeing that course off as a party */
+    if (p.players > 1) {
+      const who = document.createElement('button');
+      who.className = 'btn who'; who.style.left = (x + 116) + 'px';
+      who.setAttribute('aria-label', p.players + ' players, profile ' + n);
+      who.innerHTML = PARTY_SVG + `<span class="cnt">${p.players}</span>`;
+      who.onclick = () => { useSlot(n); openSettings(); };
+      profileRow.append(who); bin.style.left = (x + 12) + 'px';
+    }
     const go = document.createElement('button');
-    go.className = 'btn go cont'; go.style.left = (x + 182) + 'px';
+    go.className = 'btn go cont'; go.style.left = (x + (p.players > 1 ? 220 : 182)) + 'px';
     go.setAttribute('aria-label', 'carry on with profile ' + n);
-    go.innerHTML = '<svg viewBox="0 0 64 64"><path d="M22 12 L52 32 L22 52 Z" fill="#fff"/></svg><span class="hn">' + next.split('-')[1] + '</span>';
-    go.onclick = () => { useSlot(n); goHole(next); };
+    go.innerHTML = `<svg viewBox="0 0 64 64"><path d="M22 12 L52 32 L22 52 Z" fill="#fff"/></svg><span class="hn">${p.players > 1 ? 1 : next.split('-')[1]}</span>`;
+    go.onclick = () => { useSlot(n); if (isParty()) startParty(progress.players, Number(next.split('-')[0])); else goHole(next); };
     profileRow.append(go);
   }
 }
@@ -3809,23 +3876,27 @@ function renderMap() {
   map.style.background = progress.neon ? 'linear-gradient(#05020f, #2a0b4d)' : `linear-gradient(${sky[0]}, ${sky[1]})`;
   const holes = WORLDS[mapWorld] ? WORLDS[mapWorld].holes : [], pts = NODE_POS.slice(0, holes.length);
   pathLine.innerHTML = `<path d="M${pts.map(p => p.join(' ')).join(' L')}" fill="none" stroke="var(--v-surface-line)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 34"/>`;
+  /* a party plays the whole course from the first tee, so its map has no locks, stars or bests: any hole tees it off */
+  const courseOpen = progress.worlds.includes(mapWorld) || isExtra(mapWorld), many = isParty() && courseOpen;
   holePath.innerHTML = '';
   pts.forEach(([x, y], i) => {
-    const key = mapWorld + '-' + (i + 1), rec = progress.holes[key], open = holeUnlocked(progress, key) || (practiceMode && progress.worlds.includes(mapWorld));
+    const key = mapWorld + '-' + (i + 1), rec = many ? null : progress.holes[key], open = many || holeUnlocked(progress, key) || (practiceMode && progress.worlds.includes(mapWorld));
     const b = document.createElement('button');
-    b.className = 'btn node' + (open ? (rec ? '' : ' go') : ' locked');
+    b.className = 'btn node' + (open ? (rec || many && i ? '' : ' go') : ' locked');
     b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.animationDelay = (i * 0.03) + 's';
     b.setAttribute('aria-label', 'hole ' + (i + 1));
     const hd = WORLDS[mapWorld].holes[i];
     if (hd.crazy) b.classList.add('crazy');
-    b.innerHTML = `<span class="n">${i + 1}</span>` + (hd.crazy ? CRAZY_SVG : '') + (rec ? `<span class="stars">${[0, 1, 2].map(k => STAR_SVG.replace('class="star"', `class="star${k < rec.stars ? ' on' : ''}"`)).join('')}</span><span class="best">${rec.best}</span>` : '') + (open ? '' : LOCK_SVG);
-    b.onclick = () => open ? goHole(key) : sfx('boink');
+    b.innerHTML = `<span class="n">${i + 1}</span>` + (hd.crazy ? CRAZY_SVG : '') + (rec ? `<span class="stars">${[0, 1, 2].map(k => STAR_SVG.replace('class="star"', `class="star${k < rec.stars ? ' on' : ''}"`)).join('')}</span><span class="best">${rec.best}</span>` : '') + (open ? '' : LOCK_SVG)
+      + (many && !i ? `<span class="stars">${Array.from({ length: progress.players }, (_, p) => partyBall(p, 28)).join('')}</span>` : '');
+    b.onclick = () => many ? startParty(progress.players, mapWorld) : open ? goHole(key) : sfx('boink');
     holePath.append(b);
   });
   soundBtn.classList.toggle('off', !progress.sound);
-  map.classList.toggle('night', !!progress.neon); map.classList.toggle('practice', practiceMode);
+  map.classList.toggle('night', !!progress.neon); map.classList.toggle('practice', practiceMode && !many);
   practiceBtn.classList.toggle('on', practiceMode);
-  partyBtn.style.display = progress.worlds.includes(mapWorld) || isExtra(mapWorld) ? '' : 'none';
+  partyBtn.style.display = courseOpen ? '' : 'none';
+  practiceBtn.style.display = mapLost.style.display = many ? 'none' : '';
   mapLostN.textContent = holes.filter(h => progress.lost[h.key]).length + '/' + holes.length;
   renderWallet();
 }
@@ -3840,7 +3911,8 @@ function showCard(w) {
   let total = 0, par = 0, stars = 0;
   const FLAG = '<svg viewBox="0 0 64 64"><path d="M20 58 V6" stroke="#8a7360" stroke-width="6" stroke-linecap="round"/><path d="M22 8 L52 18 L22 30 Z" fill="#ef7d6d"/></svg>';
   const BALL = '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="#fffdf7" stroke="#8a7360" stroke-width="5"/><circle cx="25" cy="26" r="3" fill="#cdbf9f"/><circle cx="37" cy="26" r="3" fill="#cdbf9f"/><circle cx="31" cy="37" r="3" fill="#cdbf9f"/></svg>';
-  const players = inParty ? Array.from({ length: party.n }, (_, p) => ({ icon: partyBall(p, party.n === 4 ? 22 : 26), best: h => party.scores[h.key][p] }))
+  const players = inParty ? Array.from({ length: party.n }, (_, p) => ({ icon: partyBall(p, party.n === 4 ? 22 : 26), best: h => party.scores[h.key][p],
+    won: h => party.scores[h.key].every((v, q) => q === p || v > party.scores[h.key][p]) }))   /* alone with the hole's best: a tie washes nobody */
     : [{ icon: BALL, best: h => progress.holes[h.key].best }];
   const sums = players.map(() => 0);
   cardPanel.classList.toggle('party', inParty); cardPanel.classList.toggle('p4', inParty && party.n === 4);   /* four rows a nine: a tighter card, clear of the map button */
@@ -3852,7 +3924,7 @@ function showCard(w) {
     players.forEach((pl, j) => {
       let s9 = 0;
       const row = [[pl.icon, 'lb']];
-      ns.forEach(h => { const b = pl.best(h), d = b - h.par; s9 += b; row.push([`<span class="mk ${d <= -2 ? 'e' : d === -1 ? 'b' : d === 1 ? 'o' : d >= 2 ? 'd' : ''}">${b}</span>`, 'me']); });
+      ns.forEach(h => { const b = pl.best(h), d = b - h.par; s9 += b; row.push([`<span class="mk ${d <= -2 ? 'e' : d === -1 ? 'b' : d === 1 ? 'o' : d >= 2 ? 'd' : ''}">${b}</span>`, pl.won && pl.won(h) ? 'me win' : 'me']); });
       row.push([String(s9), 'me sub']); rows.push(row); sums[j] += s9;
     });
     if (!inParty) ns.forEach(h => { stars += progress.holes[h.key].stars; });
@@ -3862,11 +3934,12 @@ function showCard(w) {
     cardRow.append(t);
   }
   total = Math.min(...sums);
+  cardAgain.style.display = inParty ? '' : 'none';
   if (inParty) {
-    const diff = total - par;
-    cardTotal.innerHTML = sums.map((v, p) => v === total ? partyBall(p, 72) : '').join('') + total;
-    cardDiff.textContent = (diff > 0 ? '+' : '') + diff;
-    cardStars.innerHTML = sums.filter(v => v === total).length > 1 ? '' : CROWN_SVG;
+    /* the standings, best first: tied players share a rank and the next one is skipped; a crown only for a winner alone */
+    const rank = v => 1 + sums.filter(o => o < v).length, alone = sums.filter(v => v === total).length === 1;
+    cardRanks.innerHTML = sums.map((v, p) => [v, p]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([v, p]) =>
+      `<span class="rk${v === total ? ' first' : ''}">${v === total && alone ? CROWN_SVG : ''}<span class="r">${rank(v)}</span>${partyBall(p, 48)}<span class="t">${v}</span></span>`).join('');
     cardNext.style.display = 'none';
     showScene('card');
     burst(new THREE.Vector3().copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(1.6)), 140);
@@ -4018,17 +4091,18 @@ function boot() {
   mulliganBtn.addEventListener('click', () => mulligan());
   handR.addEventListener('click', () => { sfx('tap'); setHand('R'); });
   handL.addEventListener('click', () => { sfx('tap'); setHand('L'); });
-  setBtn.addEventListener('click', () => { sfx('tap'); settings.classList.add('show'); });
+  setBtn.addEventListener('click', openSettings);
+  partyBtn.addEventListener('click', openSettings);
+  [1, 2, 3, 4].forEach(n => document.getElementById('partyN' + n).addEventListener('click', () => { sfx('tap'); setPlayers(n); }));
+  updatePlayers();
   setClose.addEventListener('click', () => { sfx('tap'); settings.classList.remove('show'); });
   setHand(progress.hand);
   neonSet.classList.toggle('on', !!progress.neon);
   const backToMap = () => { const w = Number(play.key.split('-')[0]); if (progress.worlds.includes(w) || isExtra(w)) showMap(w); else showTitle(); };
   homeBtn.addEventListener('click', () => { sfx('tap'); endParty(); backToMap(); });
-  partyBtn.addEventListener('click', () => { sfx('tap'); partyPick.classList.add('show'); });
-  partyPickClose.addEventListener('click', () => { sfx('tap'); partyPick.classList.remove('show'); });
-  [2, 3, 4].forEach(n => document.getElementById('partyN' + n).addEventListener('click', () => { if (progress.worlds.includes(mapWorld) || isExtra(mapWorld)) { sfx('tap'); startParty(n, mapWorld); } else sfx('boink'); }));
   partyPass.addEventListener('click', () => { sfx('tap'); partyGo(); });
   partyNextBtn.addEventListener('click', () => { sfx('tap'); partyNext(); });
+  cardAgain.addEventListener('click', () => { sfx('tap'); startParty(party.n, party.course); });
   guideBtn.addEventListener('click', () => showGuide());
   partyMap.addEventListener('click', () => { sfx('tap'); const w = party.course; endParty(); showMap(w); });
   doneMap.addEventListener('click', () => { sfx('tap'); backToMap(); });

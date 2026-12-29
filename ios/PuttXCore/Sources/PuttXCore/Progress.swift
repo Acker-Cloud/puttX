@@ -13,6 +13,8 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
     public var sound = true
     public var hand = "R"
     public var neon = false
+    /// how many are playing, 1 to 4, chosen in the options: with two or more a course tees off as pass and play
+    public var players = 1
     public var mulligans = 5
     public var coins = 0
     /// all coins and tokens ever spent: they only grow, so two devices' saves merge without a refund
@@ -38,6 +40,9 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
 
     public static let coinMax = 999_999
 
+    /// a profile in use: a hole finished, or a party set up (a party saves no holes)
+    public var started: Bool { !holes.isEmpty || players > 1 }
+
     public init(catalog: Catalog) {
         firsts = []; worlds = [catalog.playableWorlds.first ?? catalog.worldOrder[0]]
         repairGear(Shop.shared)
@@ -52,6 +57,8 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
         sound = try c.decodeIfPresent(Bool.self, forKey: .sound) ?? true
         hand = try c.decodeIfPresent(String.self, forKey: .hand) ?? "R"
         neon = try c.decodeIfPresent(Bool.self, forKey: .neon) ?? false
+        players = ((try? c.decodeIfPresent(Int.self, forKey: .players)) ?? nil) ?? 1
+        if !(1...4).contains(players) { players = 1 }
         mulligans = try c.decodeIfPresent(Int.self, forKey: .mulligans) ?? 5
         coins = try c.decodeIfPresent(Int.self, forKey: .coins) ?? 0
         coinsSpent = max(0, (try? c.decodeIfPresent(Int.self, forKey: .coinsSpent)) ?? 0)

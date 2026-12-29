@@ -59,12 +59,47 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   await page.evaluate(() => holePath.querySelectorAll('.node')[0].click());
   check('hole 1 opens the hole scene', await page.evaluate(f => currentScene === 'hole' && play.key === f + '-1', first));
   check('hole scene: no words, no small targets', (await visibleLetters(page)).length === 0 && (await smallTargets(page)).length === 0, JSON.stringify(await smallTargets(page)));
+  /* the HUD reads over snow, sand and sky: a scrim behind the top row, a tag that points at the flag, no small numerals */
+  const hud = await page.evaluate(() => {
+    play.intro = null; holeBanner.classList.remove('show'); loopPaused = true; renderFrame(0);
+    const s = getComputedStyle(hole, '::before'), out = { scrim: s.backgroundImage.includes('gradient') && parseFloat(s.height) >= 120 && s.pointerEvents === 'none', tags: [] };
+    for (const back of [0.9, 3, 99]) {
+      /* from near the cup out to the tee: the flag in the middle of the frame, then past its top edge */
+      const h = play.hole, dx = h.tee[0] - h.cup[0], dz = h.tee[1] - h.cup[1], k = Math.min(1, back / Math.hypot(dx, dz));
+      play.ball = newBall(h, h.cup[0] + dx * k, h.cup[1] + dz * k); snapCamera(); camera.updateMatrixWorld(); updatePinTag();
+      const c = new THREE.Vector3(h.cup[0], groundH(h, ...h.cup) + 0.12, h.cup[1]).project(camera), R = stage.getBoundingClientRect();
+      const cy = R.top + (1 - c.y) / 2 * R.height, t = pinTag.getBoundingClientRect(), a = getComputedStyle(pinTag, '::after');
+      out.tags.push({ shown: pinTag.classList.contains('show'), arrow: a.content !== 'none' && a.borderStyle !== 'none', over: pinTag.classList.contains('over'), want: cy < t.top });
+    }
+    return out;
+  });
+  check('a scrim sits behind the top of the HUD and takes no taps', hud.scrim, JSON.stringify(hud));
+  check('the distance tag points at the flag, up or down as it lies', hud.tags.every(t => t.shown && t.arrow && t.over === t.want), JSON.stringify(hud));
+  const smallText = () => page.evaluate(() => {
+    const out = [], w = document.createTreeWalker(hole, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) { const el = n.parentElement; if (!n.nodeValue.trim() || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
+      const svg = el.closest('svg'), k = svg ? svg.clientWidth / svg.viewBox.baseVal.width : 1, px = parseFloat(getComputedStyle(el).fontSize) * k; if (px < 20) out.push(n.nodeValue.trim() + '@' + px.toFixed(1)); }
+    return out;
+  });
+  const hudText = await page.evaluate(() => { mulliganBtn.classList.add('show'); hudMode.classList.add('show'); shotPanel.classList.add('show'); partyChip.classList.add('show'); partyChipBall.innerHTML = partyBall(3, 44); }).then(smallText);
+  check('no HUD numeral is under 20 stage px', hudText.length === 0, hudText.join());
+  await page.evaluate(() => { for (const e of [mulliganBtn, hudMode, shotPanel, partyChip]) e.classList.remove('show'); loopPaused = false; });
   await tap(page, 'homeBtn');
   check('home goes back to the map', await page.evaluate(() => currentScene === 'map'));
 
   /* finish hole 1 for real, then next */
   await page.evaluate(`goHole(playable()[0] + '-1'); ${sinkHere}`);
   check('result card: no words, no small targets', (await visibleLetters(page)).length === 0 && (await smallTargets(page)).length === 0);
+  const seen = ids => page.evaluate(l => l.filter(i => { const e = document.getElementById(i); return e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden'; }), ids);
+  await page.evaluate(() => renderFrame(0));
+  check('result card: one home button, not two', (await seen(['homeBtn', 'doneMap'])).join() === 'doneMap');
+  const row = await page.evaluate(() => ['doneMap', 'doneRetry', 'doneNext'].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [r.left, r.right, Math.round(r.bottom)]; }));
+  check('home, again and next stand in one row, next the last', row[0][2] === row[1][2] && row[1][2] === row[2][2] && row[0][1] < row[1][0] && row[1][1] < row[2][0], JSON.stringify(row));
+  const need = await page.evaluate(() => { const h = play.hole, was = play.round.score, keep = JSON.stringify(progress), out = [];
+    for (const s of [h.par - 1, h.par, h.par + 1]) { play.round.score = s; finishHole(true); out.push([...holeDone.querySelectorAll('.star')].map(e => (e.classList.contains('on') ? '*' : e.classList.contains('next') ? e.textContent.trim() : '-')).join('')); }
+    const want = ['***', '**' + (h.par - 1), '*' + h.par + '-']; play.round.score = was; progress = JSON.parse(keep); saveProgress(); finishHole(true); progress = JSON.parse(keep); saveProgress(); return { out, want }; });
+  check('the next star carries the strokes it takes', need.out.join() === need.want.join(), JSON.stringify(need));
+  check('result card: no numeral under 20 stage px', (await smallText()).length === 0, (await smallText()).join());
   await tap(page, 'doneNext');
   check('next goes to hole 2', await page.evaluate(f => play.key === f + '-2' && currentScene === 'hole', first));
   await page.evaluate(() => { loopPaused = false; showMap(playable()[0]); });
