@@ -13,8 +13,8 @@ function fit() {
 function showScene(id) {
   if (updateReady && id !== 'hole' && id !== 'card' && !party.on) { location.reload(); return; }   /* an update waiting: take it between holes, never mid-putt, never over a scorecard or a party */
   if (currentScene === 'hole' && id !== 'hole') leaveHole();
+  if (id !== 'title') homeLeave();
   currentScene = id;
-  setRoom(['world', 'map', 'card'].includes(id) ? roomOf(mapWorld) : 0);   /* a world's own scenes wear its dye; everywhere else is club green */
   for (const s of document.querySelectorAll('.scene')) s.classList.toggle('active', s.id === id);
   paintRoom();
 }
@@ -1047,7 +1047,8 @@ function initRenderer() {
 function resizeRenderer() {
   if (!renderer) return;
   renderer.setPixelRatio(Math.min(2, devicePixelRatio * stageScale));
-  renderer.setSize(1200, 700, false); homeDrawn = false;
+  renderer.setSize(1200, 700, false);
+  if (currentScene === 'title' && homeKey !== homeOf()) homeStart(0.25);   /* the old picture stands until the new size has one */
 }
 const mat = (color, o) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.8 }, o));
 /* seeded so props and textures look the same every visit */
@@ -1979,13 +1980,26 @@ function syncBall(dt) {
 }
 /* aiming: behind the ball along the aim, pitched to frame the ball and the ground ahead (the cup
    when the aim is near it). Rolling: chase the ball, turning with it. Overview: the whole hole. */
+/* the finish: low beside the cup, looking along yaw from `high` above it, the cup right of centre */
+function finishView(yaw, high) {
+  const h = play.hole, ux = Math.sin(yaw), uz = Math.cos(yaw), [cx, cz] = h.cup, cy = groundH(h, cx, cz), gv = goldView(), k = 1.15 * gv.k, x = cx - ux * k, z = cz - uz * k;
+  return { pos: new THREE.Vector3(x + uz * 0.1, Math.max(cy + high * gv.k, groundH(h, x, z) + 0.4), z - ux * 0.1), look: new THREE.Vector3(cx + uz * 0.34 * k, cy + 0.06 + gv.up, cz - ux * 0.34 * k) };
+}
+/* the way the last putt ran, unless a wall or a bank stands before the cup: then the nearest view that is clear */
+function clearView() {
+  const h = play.hole, cup = new THREE.Vector3(h.cup[0], groundH(h, ...h.cup) + 0.02, h.cup[1]), ray = new THREE.Raycaster();
+  holeGroup.updateMatrixWorld(true);
+  const solid = o => { if (o.material.transparent) return false; for (; o; o = o.parent) if (o === flagGroup || !o.visible) return false; return true; };
+  for (const high of [0.62, 1]) for (const turn of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, Math.PI]) {
+    const yaw = play.cam.yaw + turn, from = finishView(yaw, high).pos, to = cup.clone().sub(from);
+    ray.far = to.length() - 0.09; ray.set(from, to.normalize());
+    if (!ray.intersectObject(holeGroup, true).some(i => solid(i.object))) return [yaw, high];
+  }
+  return [play.cam.yaw, 1];
+}
 const AHEAD_MIN = 1.4, AHEAD_MAX = 5.5;
 function cameraGoal() {
   const h = play.hole, b = play.ball, B = holeBounds(h);
-  if (play.phase === 'title') {
-    const yaw = play.time * 0.15, r = Math.max(4.5, B.ext * 1.3);
-    return { pos: new THREE.Vector3(B.cx - Math.sin(yaw) * r, 2.6 + B.ext * 0.4, B.cz - Math.cos(yaw) * r), look: new THREE.Vector3(B.cx, 0, B.cz) };
-  }
   const over = () => { const hi = Math.max(B.x1 - B.x0, (B.z1 - B.z0) * 1.7) * 0.75 + 2; return { pos: new THREE.Vector3(B.cx, hi, B.cz - hi * 0.3), look: new THREE.Vector3(B.cx, 0, B.cz) }; };
   if (play.overview) return over();
   /* the drop: swoop in low over the lip and look down into the cup */
@@ -2008,6 +2022,8 @@ function cameraGoal() {
     const a = e < 0.5 ? from : mid, c = e < 0.5 ? mid : to, k = e < 0.5 ? e * 2 : e * 2 - 1, kk = k * k * (3 - 2 * k);
     return { pos: a.pos.clone().lerp(c.pos, kk), look: a.look.clone().lerp(c.look, kk) };
   }
+  /* the ball is home: low beside the cup, which stands to the right of the score */
+  if (play.phase === 'done') return finishView(...(play.fx.home || [play.cam.yaw, 0.62]));
   const aiming = play.phase === 'aim' || play.phase === 'idle';
   if (aiming) play.cam.yaw = play.aim * Math.PI / 180;
   const ux = Math.sin(play.cam.yaw), uz = Math.cos(play.cam.yaw);
@@ -2078,7 +2094,7 @@ const HERO_AT = { 1: ['1-3', -1], 2: ['2-15', 0], 3: ['3-4', 2], 4: ['4-4', 2], 
   21: ['21-5', -2], 22: ['22-4', 0], 23: ['23-11', -2], 24: ['24-16', 2], 25: ['25-9', 2], 26: ['26-3', 1], 27: ['27-2', 2], 28: ['28-3', -1], 29: ['29-4', -4], 30: ['30-5', 1],
   98: ['98-6', 0], 99: ['99-2', -1] };
 /* wide: half the picture's width at one metre. shadow: the sun's map, for a print */
-function heroStart(c, w, h, { n = 24, wide = 0.461, lens = 0.024, shadow = 0 } = {}) {
+function heroStart(c, w, h, { n = 24, wide = 0.461, lens = 0.024, shadow = 0, samples = 4 } = {}) {
   const [key, turn] = HERO_AT[c], hole = holeAt(key), look = lookOf(c), [cx, cz] = hole.cup, cy = groundH(hole, cx, cz);
   play.hole = hole; buildHoleScene(hole);
   /* a sign with this hole's number would argue with the number standing in front of it */
@@ -2099,7 +2115,7 @@ function heroStart(c, w, h, { n = 24, wide = 0.461, lens = 0.024, shadow = 0 } =
   const NEAR = 0.03, pos = new THREE.Vector3(cx - fx * 3, cy + 0.3, cz - fz * 3), at = new THREE.Vector3(cx, cy + 0.27, cz), focus = (pos.distanceTo(ballMesh.position) + 3) / 2;
   const cam = new THREE.PerspectiveCamera(30, w / h, NEAR, 160), turnM = new THREE.Matrix4().lookAt(pos, at, new THREE.Vector3(0, 1, 0)), right = new THREE.Vector3().setFromMatrixColumn(turnM, 0), up = new THREE.Vector3().setFromMatrixColumn(turnM, 1);
   cam.quaternion.setFromRotationMatrix(turnM);
-  const one = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }), sum = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false });
+  const one = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples }), sum = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false });
   const VS = 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }', plain = { vertexShader: VS, depthTest: false, depthWrite: false };
   const add = new THREE.ShaderMaterial(Object.assign({ uniforms: { t: { value: one.texture }, k: { value: 1 / n } }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
     fragmentShader: 'uniform sampler2D t; uniform float k; varying vec2 vU; void main() { gl_FragColor = vec4( min( texture2D( t, vU ).rgb, vec3( 24.0 ) ) * k, 1.0 ); }' }, plain));
@@ -2393,7 +2409,7 @@ function setHand(h) {
   if (putter) putter.scale.x = (progress.hand === 'L' ? -1 : 1) * PUTTER_SCALE;
   document.getElementById('hole').classList.toggle('lefty', progress.hand === 'L');
   handR.classList.toggle('on', progress.hand !== 'L'); handL.classList.toggle('on', progress.hand === 'L');
-  if (currentScene !== 'title') handView();   /* home keeps its own view; the next startHole takes the hand's */
+  handView();
 }
 /* the course sits a little to the side, clear of the swing pad */
 function handView() { if (camera) camera.setViewOffset(1200, 700, progress.hand === 'L' ? -60 : 60, 0, 1200, 700); }
@@ -2414,7 +2430,7 @@ function strike(st) {
   return s;
 }
 /* the swing pad shows only the path your finger drew: where you touched (dot and dashed line),
-   the pull back (yellow) and the push through (green, red when the stroke was off). The last
+   the pull back (white) and the push through (coloured, coral when the stroke was off). The last
    stroke stays on the pad until the next touch; before the first one, an up-down hint. */
 function drawPad() {
   const s = play.swing, path = s ? { samples: s.samples, clean: true } : play.lastPath;
@@ -2435,12 +2451,12 @@ function drawPad() {
   padLine.setAttribute('y1', ((s0.y - oy) * sy).toFixed(1)); padLine.setAttribute('y2', ((s0.y - oy) * sy).toFixed(1));
 }
 /* the shot readout: where the ball started against the aim (the marker drifts the way the ball did; the
-   green notch is dead on) and the power. One meter: path, strike and face all show up as start line. */
+   coloured notch is dead on) and the power. One meter: path, strike and face all show up as start line. */
 function drawShot(st) {
   shotPanel.classList.add('show');
   const k = clamp(-st.turn / 6, -1, 1);
   shotMark.setAttribute('cx', (110 + k * 92).toFixed(1));
-  shotMark.setAttribute('fill', Math.abs(st.turn) < 0.75 ? '#9FD7B0' : Math.abs(st.turn) < 2.5 ? '#E6CC8C' : '#F29086');
+  shotMark.style.fill = `var(--${Math.abs(st.turn) < 0.75 ? 'earned' : Math.abs(st.turn) < 2.5 ? 'white' : 'off'})`;
   shotPower.textContent = Math.round(st.power * 100);
 }
 
@@ -2453,6 +2469,7 @@ function startHole(key, opts = {}) {
   Object.assign(play, { key, hole: h, round: newRound(h), ball: newBall(h, h.tee[0], h.tee[1]), phase: 'aim', time: 0, from: null, t0: 0, swing: null, aimDrag: null, fx: {}, lastOutcome: null, lastShot: null,
     log: [], undo: null, mulls: 0, touched: false, ghost: null, intro: null, replay: null, camZoom: play.key === key ? play.camZoom : 0,
     practice: !opts.daily && !opts.friend && (practiceMode || party.on), daily: opts.daily || null, friend: opts.friend || null, lost: null });
+  tintWorld(holeWorld(h));
   play.aim = teeAim(h);
   setOverview(false);
   simAcc = 0;
@@ -2482,27 +2499,29 @@ function goHole(key, opts) {
   if (!reducedMotion()) { play.intro = { t: 0, dur: 2.4 }; snapCamera(); }
   const h = play.hole, c = Number(key.split('-')[0]), rise = Math.round((groundH(h, ...h.cup) - groundH(h, ...h.tee)) * 100);
   holeBannerN.textContent = key.split('-')[1]; holeBannerPar.textContent = h.par;
-  holeBannerMap.innerHTML = holeMapSvg(h, play.aim, DARK);
+  holeBannerMap.innerHTML = holeMapSvg(h, play.aim);
   holeBannerFar.textContent = Math.hypot(h.cup[0] - h.tee[0], h.cup[1] - h.tee[1]).toFixed(1); setRise(holeBannerRise, rise);
-  holeBannerCourse.innerHTML = medal(isExtra(c) ? c : worldOf(c), 64) + (isExtra(c) ? '' : coursesOf(worldOf(c)).indexOf(c) + 1);
+  holeBannerCourse.innerHTML = emblem(c) + (isExtra(c) ? '' : courseNum(c));
   holeBanner.classList.remove('show'); void holeBanner.offsetWidth; holeBanner.classList.add('show');
   /* with no intro flight (reduced motion) the banner still steps aside after a moment */
   clearTimeout(holeBanner._t); if (!play.intro) holeBanner._t = setTimeout(() => holeBanner.classList.remove('show'), 1600);
 }
-/* the drawing's inks: PAPER on a scorecard, BRASS on a brass row, DARK on smoke */
-const PAPER = { felt: '#5E8F63', wall: '#34443A', water: '#7FA9BE', sand: '#D9B878', ice: '#BFD6DF', mud: '#8A6A4A', fast: '#8FB78E', flag: '#A5333F', cup: '#17231C', tee: '#FBF8E0' };
-const BRASS = Object.assign({}, PAPER, { felt: '#2F6B4E', wall: '#0E2A1F' });
-const DARK = { felt: '#2F6B4E', wall: '#E6CC8C', water: '#5F93AD', sand: '#B8934B', ice: '#A9C7D2', mud: '#6E5427', fast: '#4E8A68', flag: '#F29086', cup: '#081D15', tee: '#FBF8E0' };
-/* a hole's layout s stage px across, in a palette; drawn once and kept */
+/* the one colour and its ink come from the stylesheet */
+const token = n => { const v = getComputedStyle(document.documentElement).getPropertyValue('--' + n).trim(), of = v.match(/^var\(--([\w-]+)\)$/); return of ? token(of[1]) : v; };
+const ACCENT = token('accent'), ON_ACCENT = token('on-accent');
+/* the drawing's inks: NIGHT on glass, LIT on the accent */
+const NIGHT = { felt: 'rgba(255,255,255,.16)', wall: 'rgba(255,255,255,.92)', water: '#5FB4E6', sand: '#E8B65A', ice: '#BFE4F2', mud: '#A9794A', fast: 'rgba(255,255,255,.42)', flag: ACCENT, cup: '#FFFFFF', tee: '#FFFFFF' };
+const LIT = { felt: ON_ACCENT + '24', wall: ON_ACCENT, water: '#2E7FB0', sand: '#A87A1C', ice: '#5F9DB8', mud: '#6E4A22', fast: ON_ACCENT + '57', flag: ON_ACCENT, cup: ON_ACCENT, tee: ON_ACCENT };
+/* a hole's layout s stage px tall, in a palette; drawn once and kept */
 const layouts = new Map();
-function layout(h, s, pal = PAPER) {
+function layout(h, s, pal = NIGHT) {
   const k = h.key + pal.felt + pal.wall;
   if (!layouts.has(k)) layouts.set(k, holeMapSvg(h, teeAim(h), pal));
-  return `<span class="lay" style="width:${s}px;height:${s}px">${layouts.get(k)}</span>`;
+  return `<span class="lay" style="height:${s}px">${layouts.get(k)}</span>`;
 }
 /* the tee sign's picture of the hole: its outline seen from the tee (the line of play points up), the
    walls, water and sand, the tee and the flag. Like the layout drawing on a real course's tee sign. */
-function holeMapSvg(h, aimDeg, pal = PAPER) {
+function holeMapSvg(h, aimDeg, pal = NIGHT) {
   const a = aimDeg * Math.PI / 180, fx = Math.sin(a), fz = Math.cos(a), rx = -Math.cos(a), rz = Math.sin(a);
   const P = ([x, z]) => [x * rx + z * rz, -(x * fx + z * fz)];
   const pts = h.floors.flat().map(P), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
@@ -2511,7 +2530,10 @@ function holeMapSvg(h, aimDeg, pal = PAPER) {
   const S = p => { const [x, y] = P(p); return `${(x * k + ox).toFixed(1)},${(y * k + oy).toFixed(1)}`; };
   const poly = (ring, fill, stroke = 'none', sw = 0) => `<polygon points="${ring.map(S).join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
   const [tx, ty] = S(h.tee).split(','), [cx, cy] = S(h.cup).split(',');
-  return '<svg viewBox="0 0 96 96" aria-hidden="true">' + h.floors.map(f => poly(f, pal.felt, pal.wall, 3)).join('') +
+  /* the box is the drawing's ink across, and has its middle at half height */
+  const X = [...pts.map(p => p[0] * k + ox - 1.5), ...pts.map(p => p[0] * k + ox + 1.5), tx - 5.25, +tx + 5.25, cx - 3, +cx + 9], Y = [y0 * k + oy - 1.5, y1 * k + oy + 1.5, ty - 5.25, +ty + 5.25, cy - 15, +cy + 3];
+  const bx = Math.min(...X), bw = Math.max(...X) - bx, by = (Math.min(...Y) + Math.max(...Y)) / 2 - 48;
+  return `<svg viewBox="${bx.toFixed(1)} ${by.toFixed(1)} ${bw.toFixed(1)} 96" aria-hidden="true">` + h.floors.map(f => poly(f, pal.felt, pal.wall, 3)).join('') +
     h.zones.filter(z => pal[z.surf]).map(z => poly(z.poly, pal[z.surf])).join('') +
     h.walls.map(w => `<polyline points="${w.map(S).join(' ')}" fill="none" stroke="${pal.wall}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`).join('') +
     `<circle cx="${tx}" cy="${ty}" r="4.5" fill="${pal.tee}" stroke="${pal.cup}" stroke-width="1.5"/><path d="M${cx} ${cy} V${+cy - 14}" stroke="${pal.wall}" stroke-width="2"/><path d="M${cx} ${+cy - 14} L${+cx + 9} ${+cy - 10.5} L${cx} ${+cy - 7} Z" fill="${pal.flag}"/><circle cx="${cx}" cy="${cy}" r="3" fill="${pal.cup}"/></svg>`;
@@ -2780,8 +2802,8 @@ function updateHud() {
   const [, n] = play.key.split('-');
   const par = play.hole.par, strokes = Math.min(play.round.strokes, capOf(play.hole));
   hudHoleN.textContent = n; hudParN.textContent = par; setNum(hudStrokesN, strokes);
-  /* a pip per stroke of par, filling as you play; past par they all turn */
-  hudPips.innerHTML = Array.from({ length: par }, (_, i) => `<i${i < strokes ? ' class="on"' : ''}></i>`).join(''); hudPips.classList.toggle('over', strokes > par);
+  /* a tick per stroke of par, filling as you play; past par they all turn */
+  hudPips.innerHTML = ticks(Array.from({ length: par }, (_, i) => i < strokes)); hudPips.classList.toggle('over', strokes > par);
 }
 /* leaving a hole: a ball already in the cup (or rolling itself in at the stroke cap) keeps its result,
    written now (before any profile can change, and with no fanfare over the next scene); a ball still
@@ -2792,9 +2814,9 @@ function leaveHole() {
   setRoll(0);
 }
 /* the face of a next button: the hole that follows and its number; after the last one, where the button leads instead */
-const nextFace = (k, end) => k ? layout(holeAt(k), 92, DARK) + `<span class="n">${k.split('-')[1]}${I('play')}</span>` : I(play.daily || play.friend ? end : 'card', 72);
+const nextFace = (k, end) => k ? layout(holeAt(k), 72, LIT) + `<span class="n">${k.split('-')[1]}</span>` + I('play') : I(play.daily || play.friend ? end : 'card') + I('play');
 function finishHole(quiet = false) {
-  play.phase = 'done';
+  play.phase = 'done'; play.fx.home = clearView();
   const { key, round, hole } = play;
   if (party.on) { updateMulligan(); partyFinish(round.score); return; }
   /* practice keeps nothing; a daily or friend's hole you have not reached yet counts only for itself */
@@ -2810,7 +2832,7 @@ function finishHole(quiet = false) {
   let won = counts ? onHoleFinished(key, round.score, hole.par) : 0;
   if (!play.practice) won += finishGoals(key, round, hole, counts);
   if (play.daily && !play.practice) won += finishDaily(round.score);
-  if (!play.practice) tallyHole(round.score, hole.par); else doneBadge.className = '';
+  if (!play.practice) tallyHole(round.score, hole.par);
   if (won && !quiet) showCoinPop(won);
   saveProgress();
   updateMulligan();
@@ -2821,7 +2843,8 @@ function finishHole(quiet = false) {
     s.classList.toggle('on', i < stars); s.classList.toggle('next', i === stars);
     s.querySelector('text').textContent = i === stars ? hole.par - (i - 1) : '';
   });
-  doneHoleN.textContent = key.split('-')[1]; donePar.textContent = hole.par;
+  const c = Number(key.split('-')[0]);
+  doneWorld.innerHTML = emblem(c) + (isExtra(c) ? '' : courseNum(c)); doneHoleN.textContent = key.split('-')[1]; donePar.textContent = hole.par;
   const d = round.score - hole.par;
   doneStrokes.textContent = round.score; doneStrokes.className = 'mk ' + markClass(round.score, hole.par);
   doneDiff.textContent = rel(d); doneDiff.className = d < 0 ? 'under' : d > 0 ? 'over' : '';
@@ -2832,7 +2855,7 @@ function finishHole(quiet = false) {
 /* blurred glass costs fill rate: under 50 frames a second for two seconds on a hole, it goes solid for the session */
 let fxT = 0, fxN = 0;
 function watchFrames(ms) {
-  if (currentScene === 'title' && homeDrawn && !homeStill) { homeSlow = ms > 100 ? homeSlow + 1 : 0; homeStill = homeSlow >= 3; }
+  if (homeShot && homeN > 1) homeSlow = ms > 100 ? homeSlow + 1 : 0;   /* the first look also builds the hole and its shaders */
   if (currentScene !== 'hole' || ms > 250) { fxT = fxN = 0; return; }
   fxT += ms; fxN++;
   if (fxT >= 2000) { if (fxN < 100) stage.classList.add('lowfx'); fxT = fxN = 0; }
@@ -2843,7 +2866,7 @@ function stepFrame(now) {
   watchFrames(now - lastNow);
   lastNow = now;
   if (!loopPaused) advance(dt);
-  /* a menu's backdrop covers the whole stage: the 3D hole behind it is not drawn */
+  /* home is a photograph, and a menu's room covers the whole stage: no live hole behind either */
   if (currentScene === 'title') homeFrame(dt); else if (!backdropOn) renderFrame(dt);
   return dt;
 }
@@ -3022,7 +3045,7 @@ function wipe() {
    the scorecard has a row per player and a crown for the winner. Nothing is saved: no stars, coins
    or mulligans, like practice. How many play is chosen in the options and kept in the save; with two
    or more, a course tees off as a party. */
-const PARTY_BALLS = ['#F3EEE0', '#E0B44E', '#B93A45', '#3A6A9F'];   /* --p1 to --p4: the balls on the green match the ones in the menus */
+const PARTY_BALLS = ['#FFFFFF', '#F2C14B', '#E5484D', '#3E8EDE'];   /* --p1 to --p4: the balls on the green match the ones in the menus */
 const party = { on: false, n: 0, course: 0, order: [], turn: 0, scores: {} };
 const partyBall = (p, size = 40) => `<span class="pball p${p + 1}" style="width:${size}px;height:${size}px;font-size:${Math.max(20, Math.round(size * 0.54))}px">${size < 30 ? '' : `<b>${p + 1}</b>`}</span>`;
 const partyPlayer = () => party.order[party.turn];
@@ -3065,21 +3088,22 @@ function partyFinish(score) {
   if (party.turn + 1 < party.n) {
     party.turn++;
     /* the device changes hands, so this waits for a tap: who has putted (and their score), who is up, who waits */
-    partyPassHole.innerHTML = hc(key.split('-')[1], play.hole.par, 92, 96, 42); partyPassBall.innerHTML = partyBall(partyPlayer(), 232);
-    partyPassRow.innerHTML = party.order.map((p, i) => i < party.turn ? `<span class="pp done">${partyBall(p, 38)}<span class="s">${mark(sc[p], play.hole.par, 36)}</span></span>`
-      : i === party.turn ? `<span class="pp up">${partyBall(p, 38)}<span class="s">${I('putter', 30)}</span></span>` : `<span class="pp wait">${partyBall(p, 38)}<span class="s"><i></i></span></span>`).join('');
+    partyPassHole.innerHTML = whereNow(key); partyPassBall.innerHTML = partyBall(partyPlayer(), 288);
+    partyPassRow.innerHTML = party.order.map((p, i) => i < party.turn ? `<span class="sg pp done">${partyBall(p, 48)}<span class="s">${mark(sc[p], play.hole.par, 48)}</span></span>`
+      : i === party.turn ? `<span class="sg pp up">${partyBall(p, 48)}<span class="s">${I('putter')}</span></span>` : `<span class="sg pp wait">${partyBall(p, 48)}<span class="s"><i></i></span></span>`).join('');
     partyPass.setAttribute('aria-label', 'player ' + (partyPlayer() + 1) + ' is up');
     partyPass.classList.add('show'); party.passAt = performance.now(); sfx('tap');
     return;
   }
-  /* everyone is in: the hole's scoreboard. One player alone with the best score gets the wash and the tee; running totals below */
+  /* everyone is in: the hole's scoreboard. One player alone with the best score turns the earned colour under the honour's tee; the bar keeps the running totals */
   const best = Math.min(...sc), alone = sc.filter(v => v === best).length === 1, keys = Object.keys(party.scores);
-  partyHoleN.textContent = key.split('-')[1]; partyParN.textContent = play.hole.par; partyNextBtn.innerHTML = nextFace(nextKey(key));
+  partyWorld.innerHTML = emblem(party.course) + (isExtra(party.course) ? '' : courseNum(party.course)); partyHoleN.textContent = key.split('-')[1]; partyParN.textContent = play.hole.par; partyNextBtn.innerHTML = nextFace(nextKey(key));
   partyRows.innerHTML = party.order.map(p => {
-    const tot = keys.reduce((a, k) => a + (party.scores[k][p] || 0), 0);
     const won = alone && sc[p] === best;
-    return `<div class="prow${won ? ' best' : ''}">${partyBall(p, 56)}${mark(sc[p], play.hole.par, 72)}<span class="pt">${tot}</span>${won ? `<span class="crown">${I('tee', 30)}</span>` : ''}</div>`;
+    return `<div class="prow${won ? ' best' : ''}">${won ? `<span class="crown">${I('tee', 40)}</span>` : ''}${partyBall(p, 64)}<span class="s">${sc[p]}</span><span class="r">${vsPar(sc[p] - play.hole.par)}</span></div>`;
   }).join('');
+  partyBar.querySelectorAll('.tot').forEach(e => e.remove());
+  partyMap.insertAdjacentHTML('beforebegin', party.order.map(p => `<span class="sg tot">${partyBall(p, 40)}${keys.reduce((a, k) => a + (party.scores[k][p] || 0), 0)}</span>`).join(''));
   partyDone.classList.add('show'); sfx('star', 2);
   /* the honour: lowest score on this hole putts first on the next, ties keep the order */
   party.order = party.order.slice().sort((a, b) => sc[a] - sc[b] || party.order.indexOf(a) - party.order.indexOf(b));
@@ -3124,7 +3148,7 @@ const addCoins = n => { progress.coins = Math.min(COIN_MAX, (progress.coins || 0
 const MODE_ICONS = { practice: 'target', daily: 'cal', friend: 'user' };
 function updateMode() {
   const m = party.on ? '' : play.practice ? 'practice' : play.daily ? 'daily' : play.friend ? 'friend' : '';
-  hudMode.className = 'chip' + (m ? ' show ' + m : '');
+  hudMode.className = 'plate' + (m ? ' show ' + m : '');
   if (!m) return;
   hudMode.querySelector('.g').innerHTML = I(MODE_ICONS[m]);
   hudModeN.textContent = m === 'friend' ? (friendScore(play.hole, play.friend) || '') : m === 'daily' ? liveStreak() || '' : '';
@@ -3227,13 +3251,9 @@ function liveStreak() {
 }
 function renderDaily() {
   const ds = dayStr(), d = progress.daily;
-  const key = dailyKey(ds), [c, n] = key.split('-').map(Number), w = worldOf(c);
   const done = !!d && d.d === ds, live = liveStreak();
-  dailyDay.textContent = new Date().getDate(); dailyWorld.innerHTML = medal(isExtra(c) ? c : w, 56); dailyHole.innerHTML = hc(n, holeAt(key).par, 68, 84, 30);
-  dailyBtn.classList.toggle('done', done); dailyGo.innerHTML = I(done ? 'check' : 'play', 28);
-  dailyStreakN.textContent = live;
-  /* the last seven days, today last: a dot fills for each day the streak covers */
-  dailyDots.innerHTML = [6, 5, 4, 3, 2, 1, 0].map(ago => `<i class="${(done ? ago < live : ago >= 1 && ago <= live) ? 'on' : ''}"></i>`).join('');
+  dailyDay.textContent = new Date().getDate(); dailyBtn.classList.toggle('done', done);
+  dailyStreakN.textContent = live; dailyStreakN.parentElement.classList.toggle('none', !live);
 }
 
 /* shot codes: a finished hole's putts as a link (?shot=1-7_12.5~0.62~0_...). Opening one plays
@@ -3409,29 +3429,27 @@ function tickNight(dt, t) {
 }
 
 /* the tracker: birdies, eagles, albatrosses and aces, counted for life, and the best on every
-   `crazy` hole of a world. Wordless: each is ringed the way a card rings it. */
-/* a feat without its number, the way it is ringed on a card */
-const feat = (k, s) => `<span class="feat ${k}" style="width:${s}px;height:${s}px;font-size:${s}px"></span>`;
+   `crazy` hole of a world. Wordless: each wears its score against par. */
+/* a feat on its chip: the score against par, or the 1 of a hole in one */
+const FEATS = { birdie: '\u22121', eagle: '\u22122', alb: '\u22123', ace: '1' };
+const feat = k => `<span class="feat cut ${k}">${FEATS[k]}</span>`;
 const BIRD_KINDS = ['birdie', 'eagle', 'alb', 'ace'];
 const birdFor = (score, par) => par - score >= 3 ? 'alb' : par - score === 2 ? 'eagle' : par - score === 1 ? 'birdie' : null;
 function tallyHole(score, par) {
   const t = progress.tally = Object.assign({ birdie: 0, eagle: 0, alb: 0, ace: 0 }, progress.tally), b = birdFor(score, par);
   if (b) t[b]++;
   if (score === 1) t.ace++;
-  /* the badge on the done card: the feat's rings, then the score against par */
-  doneBadge.className = b ? 'show ' + b : '';
-  doneBadge.innerHTML = b ? feat(score === 1 ? 'ace' : b, 28) + `<span>${rel(score - par)}</span>` : '';
   if (b) setTimeout(() => sfx(b === 'birdie' ? 'star' : 'fanfare', 2), 380);
 }
 function openTracker() {
   sfx('tap');
   const t = Object.assign({ birdie: 0, eagle: 0, alb: 0, ace: 0 }, progress.tally);
-  trackTotals.innerHTML = BIRD_KINDS.map(k => `<div class="tt ${k}" aria-label="${k}">${feat(k, 56)}<span>${num(t[k])}</span></div>`).join('');
+  trackTotals.innerHTML = BIRD_KINDS.map(k => `<div class="sg tt ${k}${t[k] ? '' : ' zero'}" aria-label="${k}">${feat(k)}<span>${num(t[k])}</span></div>`).join('');
   const w = worldOf(mapWorld), cells = [];
   coursesOf(w).forEach((c, ci) => WORLDS[c].holes.forEach((h, i) => {
     if (!h.crazy) return;
     const r = progress.holes[c + '-' + (i + 1)];
-    cells.push(`<div class="tc" aria-label="course ${ci + 1} hole ${i + 1}"><span class="pips">${'<i></i>'.repeat(ci + 1)}</span><span class="n">${i + 1}</span>${r ? mark(r.best, h.par, 40) : `<span class="p">${I('flag', 16)}${h.par}</span>`}</div>`);
+    cells.push(`<div class="tc" aria-label="course ${ci + 1} hole ${i + 1}"><span class="tk">${'<i></i>'.repeat(ci + 1)}</span><span class="n">${i + 1}</span>${r ? mark(r.best, h.par, 36) : flagPar(h.par)}</div>`);
   }));
   trackGrid.innerHTML = cells.join('');
   tracker.classList.add('show');
@@ -3447,46 +3465,44 @@ function initExtras() {
 }
 
 /* ============ 7. SCENES ============ */
-/* ---- the Clubhouse kit: small string helpers for the drawn parts (styles: section 0 of the stylesheet) ---- */
-/* a glyph from the sprite, s stage px across */
-const I = (n, s = 36) => `<svg class="ic" style="width:${s}px;height:${s}px" aria-hidden="true"><use href="#g-${n}"/></svg>`;
-const star = (s, on = true) => `<svg class="star st ${on ? 'on' : 'off'}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.2 3 6.5 7.1.8-5.3 4.8 1.5 7L12 17.7l-6.3 3.6 1.5-7L1.9 9.5 9 8.7Z"/></svg>`;
-const coin = (s = 36) => `<svg class="coin" width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="13.5" fill="#5E4620"/><circle cx="16" cy="15.5" r="13.5" fill="url(#gStar)" stroke="#8A6A30"/><circle cx="16" cy="15.5" r="10" fill="none" stroke="#FFF3CF" stroke-opacity=".75" stroke-width="1.4"/><path d="M13.5 22V9" stroke="#5E4620" stroke-width="2" stroke-linecap="round"/><path d="m13.5 9 7.5 2.7-7.5 2.8Z" fill="#5E4620"/></svg>`;
-const gold = (s = 36) => `<svg class="gold" width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="url(#gGold)" stroke="#7E6029"/><g fill="#7E5A1C" fill-opacity=".5"><circle cx="12" cy="11" r="1.5"/><circle cx="18" cy="10" r="1.5"/><circle cx="22.5" cy="14.5" r="1.4"/><circle cx="15" cy="16" r="1.5"/><circle cx="20.5" cy="20" r="1.5"/><circle cx="9.5" cy="17" r="1.4"/><circle cx="13.5" cy="22" r="1.5"/></g></svg>`;
-const tok = (s = 36) => `<svg class="tok" width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="#24573F" stroke="#D4B46C" stroke-width="1.5"/><circle cx="16" cy="16" r="10.5" fill="none" stroke="#D4B46C" stroke-dasharray="2 2.5"/><path d="M11.5 10.5V14H15M12 14a5.5 5.5 0 1 1-1 4" fill="none" stroke="#FBF8EF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-/* the hole's number over its par; cls 'inv' on brass */
-const hc = (n, par, w = 78, h = 100, fs = 40, cls = '') => `<span class="hc ${cls}" style="width:${w}px;height:${h}px;font-size:${fs}px"><b>${n}</b><i style="font-size:${Math.max(20, Math.round(fs * 0.62))}px">${I('flag', 18)}${par}</i></span>`;
-/* what each world dyes its menus: [hi, mid, lo]; 0 is the club's green, which the extras share */
-const ROOM = { 0: ['#24573F', '#133628', '#081D15'], 1: ['#66501C', '#3B2E12', '#1A1408'], 2: ['#7A3F22', '#472313', '#1F0F08'], 3: ['#2C6336', '#183A20', '#0A1C0F'], 4: ['#2F617C', '#193A4C', '#0A1B25'],
-  5: ['#1F6470', '#113B43', '#071D22'], 6: ['#74302A', '#421B18', '#1C0B0A'], 7: ['#51407E', '#2E244B', '#141022'], 8: ['#343C86', '#1C2150', '#0B0D24'], 9: ['#84375E', '#4C1F36', '#220D18'], 10: ['#35579B', '#1E335F', '#0C162B'] };
-const roomOf = c => !c || isExtra(c) ? 0 : worldOf(c);
-/* a dye for one element (give it class dye), and for the whole stage */
-const dye = w => (ROOM[w] || ROOM[0]).map((c, i) => `--room-${['hi', 'mid', 'lo'][i]}:${c};`).join('');
-function setRoom(w) { (ROOM[w] || ROOM[0]).forEach((c, i) => document.documentElement.style.setProperty('--room-' + ['hi', 'mid', 'lo'][i], c)); }
-/* a world's emblem on its dye; or any glyph or numeral on the club's green */
-const medal = (w, s, inner = I('w' + w, Math.round(s * 0.56))) => `<span class="medal dye" style="width:${s}px;height:${s}px;${dye(w)}">${inner}</span>`;
+/* ---- the kit: small string helpers for the drawn parts (styles: section 2 of the stylesheet) ---- */
+/* a glyph from the sprite, as tall as --ic where it stands (or s stage px) and as wide as its ink: each symbol's box is cut to that */
+const I = (n, s) => { const w = document.getElementById('g-' + n).getAttribute('viewBox').split(' ')[2]; return `<svg class="ic${n === 'play' ? ' tri' : ''}" viewBox="0 0 ${w} 26"${s ? ` style="height:${s}px"` : ''} aria-hidden="true"><use href="#g-${n}" width="${w}" height="26"/></svg>`; };
+const star = (on = true) => `<svg class="star st ${on ? 'on' : 'off'}" viewBox="1.8 1.6 20.4 20" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1 1-5.2 5 1.3 7.1L12 18l-6.3 3.4L7 14.3l-5.2-5 7.1-1z"/></svg>`;
+const coin = () => `<svg class="coin" viewBox="1 1 30 30" aria-hidden="true"><circle cx="16" cy="16" r="14.2" fill="url(#gCoin)" stroke="#A87A1C" stroke-width="1.6"/><circle cx="16" cy="16" r="10.8" fill="none" stroke="#FFE9A8" stroke-opacity=".85" stroke-width="1.6"/></svg>`;
+const gold = () => `<svg class="gold" viewBox="1.6 1.6 28.8 28.8" aria-hidden="true"><circle cx="16" cy="16" r="14.4" fill="url(#gGold)"/><g fill="#7A4C06" fill-opacity=".6"><circle cx="12" cy="10.5" r="1.7"/><circle cx="18.5" cy="9.5" r="1.7"/><circle cx="23.5" cy="14.5" r="1.6"/><circle cx="15.5" cy="16" r="1.8"/><circle cx="21.5" cy="20.5" r="1.7"/><circle cx="8.8" cy="17" r="1.6"/><circle cx="14" cy="22.5" r="1.7"/></g></svg>`;
+const tok = () => `<svg class="tok" viewBox="1.6 1.6 28.8 28.8" aria-hidden="true"><circle cx="16" cy="16" r="14.4" fill="url(#gTok)"/><circle cx="16" cy="16" r="11.4" fill="none" stroke="#0D0E10" stroke-opacity=".34" stroke-width="1.4" stroke-dasharray="2.2 2.3"/><path d="M11.4 10v3.7h3.7M12 13.4a5.6 5.6 0 1 1-1.2 4.2" fill="none" stroke="#0D0E10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+/* a course's world, as its emblem; an extra has its own */
+const emblem = (c, s) => I('w' + (isExtra(c) ? c : worldOf(c)), s);
+const flagPar = par => `<span class="fp">${I('flag')}${par}</span>`;
+/* where a hole is: its world and course, its number, its par */
+const whereNow = key => { const [c, n] = key.split('-').map(Number); return `<span>${emblem(c)}${isExtra(c) ? '' : courseNum(c)}</span><span>${n}</span>${flagPar(holeAt(key).par)}`; };
+/* a row of slanted ticks, one per true or false */
+const ticks = list => list.map(on => `<i${on ? ' class="on"' : ''}></i>`).join('');
 /* a score against par, the way a scoreboard writes it: a true minus, a plus, and plus-or-minus nothing */
 const rel = d => d < 0 ? '\u2212' + -d : d ? '+' + d : '\u00b10';
-const num = n => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f');   /* 1 240: thousands part with a thin space */
-/* the marks a golfer draws: a circle under par, two for two under, a box over, two for two over; a hole in one is a brass disc */
+/* the same, on a chip when it is under */
+const vsPar = d => d < 0 ? `<span class="cut">${rel(d)}</span>` : `<span>${rel(d)}</span>`;
+const num = n => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
+/* a score's mark: a hole in one, two or more under, one under, one over, two or more over */
 const markClass = (score, par) => { const d = score - par; return score === 1 ? 'a' : d <= -2 ? 'e' : d === -1 ? 'b' : d === 1 ? 'o' : d >= 2 ? 'd' : ''; };
-const mark = (score, par, s = 40) => { const c = markClass(score, par); return `<span class="mk${c ? ' ' + c : ''}" style="width:${s}px;height:${s}px;font-size:${Math.max(20, Math.round(s * 0.62))}px">${score}</span>`; };
+const mark = (score, par, s = 40) => { const c = markClass(score, par); return `<span class="mk${c ? ' ' + c : ''}" style="width:${s}px;height:${s}px;font-size:${Math.max(22.9, s / 1.4).toFixed(1)}px">${score}</span>`; };
 
+/* the stage wears the tint of the world it stands in */
+function tintWorld(c) { stage.style.setProperty('--world', WORLD_TINT[castOf(c)] || ''); }
 /* the course the map, the scorecard and the menus' room belong to */
 let mapWorld = 1;
-const hexA = (hex, a = 1) => { const v = parseInt(hex.slice(1), 16); return `rgba(${v >> 16 & 255},${v >> 8 & 255},${v & 255},${a})`; };
 /* ---- 7a. windows: a photograph of a real hole of each course, for the menus ----
    Taken with the game's own renderer, one at a time and only while a menu is up, kept in memory and in
-   IndexedDB for this build. Until one exists its window shows the room and the world's emblem. */
-const STILL_W = 720, STILL_H = 420, STILL_SCENES = ['worlds', 'world', 'map'];
-const windowOf = w => w;   /* the course whose photograph stands for its world */
+   IndexedDB for this build. Until one exists its card shows the world's emblem. */
+const STILL_W = 760, STILL_H = 840, STILL_SCENES = ['worlds', 'world', 'map', 'card', 'profiles'];
 const stills = new Map();
 let stillWant = [], stillTimer = 0, stillTouch = -1e9, stillDb = null;
 const courseStill = c => stills.get(c) || null;
 function shootStill(c) {
   const was = { hole: play.hole, neon: progress.neon }, pic = document.createElement('canvas'), pr = renderer.getPixelRatio();
   progress.neon = false;   /* the windows are always daylight */
-  const H = heroStart(c, STILL_W, STILL_H, { n: 20, wide: 0.39 });
+  const H = heroStart(c, STILL_W, STILL_H, { n: 20, wide: 0.206, samples: 0 });
   while (H.step());
   renderer.setPixelRatio(1); renderer.setSize(STILL_W, STILL_H, false); H.draw();
   pic.width = STILL_W; pic.height = STILL_H; pic.getContext('2d').drawImage(view, 0, 0);
@@ -3515,8 +3531,8 @@ const readStill = c => openStills().then(db => db && new Promise(ok => {
   const pic = document.createElement('canvas'); pic.width = STILL_W; pic.height = STILL_H; pic.getContext('2d').drawImage(img, 0, 0); return pic;
 }).catch(() => null);
 const saveStill = (c, pic) => pic.toBlob(blob => openStills().then(db => { if (db && blob) db.transaction('stills', 'readwrite').objectStore('stills').put(blob, BUILD_ID + ':' + c); }).catch(() => {}), 'image/jpeg', 0.8);
-/* a window w by h stage px on course c: its room, the emblem, and the photograph's place */
-const win = (c, w, h) => `<span class="pane">${I('w' + (isExtra(c) ? c : worldOf(c)), 96)}<canvas class="still" data-c="${c}" width="${Math.round(STILL_H * w / h)}" height="${STILL_H}"></canvas></span>`;
+/* a card's picture, w by h stage px of course c: the emblem, and the photograph's place */
+const win = (c, w, h) => `<span class="pane">${emblem(c, 84)}<canvas class="still" data-c="${c}" width="${Math.min(STILL_W, Math.round(STILL_H * w / h))}" height="${STILL_H}"></canvas></span>`;
 function hangStill(cv, fresh) {
   const pic = courseStill(Number(cv.dataset.c));
   if (!pic) return;
@@ -3545,24 +3561,33 @@ async function nextStill() {
   document.querySelectorAll(`.scene.active .still[data-c="${c}"]`).forEach(cv => hangStill(cv, true));
   paintRoom(); pumpStills(600);
 }
-/* the room behind the menus: the dye, and through it a soft blur of the course's own window. The blur is a
-   small copy drawn large, once: no live filter. */
-let roomPic = null, backdropOn = false;
+/* the room behind the menus: the course's own picture, far out of focus and dimmed. A tiny copy drawn large,
+   once: no live filter. */
+let roomPic = 'none', backdropOn = false;
 function paintRoom() {
   backdropOn = !['hole', 'title'].includes(currentScene);
   backdrop.classList.toggle('show', backdropOn); stage.classList.toggle('room', backdropOn);
-  const w = roomOf(mapWorld), pic = ['world', 'map', 'card'].includes(currentScene) ? courseStill(mapWorld) || courseStill(windowOf(worldOf(mapWorld))) : null;
-  if (pic === roomPic && pic === null || pic && pic === roomPic && backdrop.dataset.w === String(w)) return;
-  roomPic = pic; backdrop.dataset.w = w;
+  if (!backdropOn) return;
+  const c = ['world', 'map', 'card'].includes(currentScene) ? mapWorld : Number(carryOn().split('-')[0]);
+  tintWorld(c);
+  const near = [c, worldOf(c)].find(k => courseStill(k));
+  const pic = near ? courseStill(near) : homeKey ? homeView : null, id = near ? 'still ' + near : pic ? homeKey : 'none';
+  if (id === roomPic) return;
+  roomPic = id;
   backdrop.width = 600; backdrop.height = 350;
   if (!pic) return;
-  const x = backdrop.getContext('2d'), s = document.createElement('canvas'), g = x.createLinearGradient(0, 0, 0, 350);
-  s.width = 75; s.height = 44; s.getContext('2d').drawImage(pic, 0, 0, 75, 44);
-  x.imageSmoothingQuality = 'high'; x.drawImage(s, 1, 1, 73, 42, 0, 0, 600, 350);
-  g.addColorStop(0, hexA(ROOM[w][1], 0.74)); g.addColorStop(1, hexA(ROOM[w][2], 0.94));
-  x.fillStyle = g; x.fillRect(0, 0, 600, 350);
+  const x = backdrop.getContext('2d'), s = document.createElement('canvas'), q = s.getContext('2d', { willReadFrequently: true }), h = pic.width * 7 / 12, W = 48, H = 28;
+  s.width = W; s.height = H; q.imageSmoothingQuality = 'high'; q.drawImage(pic, 0, (pic.height - h) / 2, pic.width, h, 0, 0, W, H);
+  const im = q.getImageData(0, 0, W, H), d = im.data;
+  for (let pass = 0; pass < 6; pass++) for (const [n, m, a, b] of [[W, H, 4, W * 4], [H, W, W * 4, 4]]) for (let j = 0; j < m; j++) for (let c = 0; c < 3; c++) {
+    const row = Array.from({ length: n }, (_, i) => d[j * b + i * a + c]);
+    for (let i = 0; i < n; i++) { let sum = 0; for (let k = -2; k <= 2; k++) sum += row[Math.max(0, Math.min(n - 1, i + k))]; d[j * b + i * a + c] = sum / 5; }
+  }
+  q.putImageData(im, 0, 0);
+  x.imageSmoothingQuality = 'high'; x.drawImage(s, 0.5, 0.5, W - 1, H - 1, 0, 0, 600, 350);
+  x.fillStyle = 'rgba(6, 7, 8, .62)'; x.fillRect(0, 0, 600, 350);
 }
-/* home: the hole you would carry on with turns slowly behind the menu (4.1) */
+/* home: the course you would carry on with, as a photograph that comes into focus behind the menu */
 const carryOn = () => nextHoleFor(progress) || mapWorld + '-1';
 function showTitle() {
   /* leaving a hole for the title (a daily or shared hole on a course not yet open): settle it first,
@@ -3570,28 +3595,49 @@ function showTitle() {
   if (currentScene === 'hole') leaveHole();
   startHole(carryOn());   /* always built afresh: the last visit may have left a celebration running or another profile's flag */
   play.phase = 'title';
-  camera.setViewOffset(1200, 700, -230, 0, 1200, 700);   /* the subject sits right of the rows; the next startHole puts the player's view back */
-  showScene('title'); snapCamera(); homeDrawn = false;
+  showScene('title');
+  if (homeKey === homeOf()) { homeRest = true; homeView.classList.add('on'); }   /* it has been taken: it is simply there */
+  else { stage.classList.add('unlit'); homeStart(homeWait); }
   renderHome(); renderDaily();
 }
-/* thirty frames a second behind the rows, and one frame under reduced motion. The very first draw compiles
-   every shader, so it waits until the menu has made its entrance, then fades in. A device that cannot manage ten frames a
-   second keeps the course as a picture, and the menu stays quick. */
-let homeDrawn = false, homeClock = 0, homeWait = 0.5, homeSlow = 0, homeStill = false;
+/* The picture gathers one look through the lens per drawn frame, thirty a second at most: sharp from the first,
+   and the background melts away as the lens opens. Then it rests on homeView and nothing is drawn at all. The very
+   first look compiles every shader, so it waits until the menu has made its entrance. A device that cannot manage
+   ten looks a second stops with what it has. Reduced motion sees only the finished picture. */
+const HOME_LOOKS = 40, HOME_MAX_W = 1800;
+let homeShot = null, homeN = 0, homeKey = '', homeRest = false, homeWait = 0.5, homeClock = 0, homeSlow = 0;
+/* what the picture is of; a new course, night, flag or size needs another */
+const homeOf = () => [carryOn().split('-')[0], !!progress.neon, (progress.equipped || {}).flag || '', view.width, view.height].join();
+function homeStart(wait) { homeEnd(); homeWait = wait; homeKey = ''; homeRest = false; }
+function homeEnd() { if (homeShot) { homeShot.end(); homeShot = null; } }
+/* off home: the picture is kept, a half-taken one is not */
+function homeLeave() { homeEnd(); homeView.classList.remove('on'); stage.classList.remove('unlit'); }
 function homeFrame(dt) {
+  if (homeRest) return;
   homeClock += dt;
-  if (homeWait > 0) { homeWait -= dt; if (homeWait <= 0 && !reducedMotion()) view.animate([{ opacity: 0 }, { opacity: 1 }], 240); return; }
-  if (homeDrawn && (homeStill || reducedMotion() || homeClock < 1 / 31)) return;
-  renderFrame(homeClock); homeClock = 0; homeDrawn = true;
+  if (homeWait > 0) { homeWait -= dt; return; }
+  if (!homeShot) {
+    const was = play.hole, k = Math.min(1, HOME_MAX_W / view.width);
+    homeShot = heroStart(Number(carryOn().split('-')[0]), Math.round(view.width * k), Math.round(view.height * k), { n: HOME_LOOKS, samples: 0 });
+    play.hole = was; homeN = homeSlow = 0;
+  } else if (homeClock < 1 / 31) return;
+  homeClock = 0; homeN++;
+  const done = !homeShot.step() || homeSlow >= 3;
+  if (!done && reducedMotion()) return;
+  homeShot.draw(); homeView.classList.remove('on');
+  if (stage.classList.contains('unlit')) { stage.classList.remove('unlit'); if (!reducedMotion()) view.animate([{ opacity: 0, filter: 'blur(14px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 700, easing: 'ease-out' }); }
+  if (!done) return;
+  homeView.width = view.width; homeView.height = view.height; homeView.getContext('2d').drawImage(view, 0, 0);
+  homeView.classList.add('on'); homeEnd(); homeKey = homeOf(); homeRest = true;
 }
 function renderHome() {
-  const [c, n] = carryOn().split('-').map(Number), h = WORLDS[c].holes[n - 1], many = isParty(), all = WORLD_ORDER.flatMap(coursesOf), fwd = `<span class="fwd">${I('fwd', 26)}</span>`;
-  titleGo.innerHTML = `<span class="disc">${I('play', 44)}</span><span class="at">${courseMedal(c, 48)}${courseNum(c)}</span>` + (many ? balls(progress.players, 50) + hc(1, WORLDS[c].holes[0].par, 78, 100, 40, 'inv') : layout(h, 100, BRASS) + hc(n, h.par, 78, 100, 40, 'inv'));
-  const ico = n => medal(0, 52, I(n, 28));
-  homeCourses.innerHTML = ico('map') + star(30) + outOf(all.reduce((a, k) => a + starsOf(k), 0), all.reduce((a, k) => a + WORLDS[k].holes.length * 3, 0)) + fwd;
-  homePlayers.innerHTML = ico('users') + [1, 2, 3, 4].map(p => p <= progress.players ? `<i class="pball p${p}" style="width:30px;height:30px"></i>` : '<i class="none"></i>').join('') + `<span class="badge${many ? '' : ' one'}">${progress.players}</span>` + fwd;
-  homeShop.innerHTML = ico('bag') + coin(34) + `<span>${num(progress.coins)}</span>` + gold(34) + `<span>${goldLeft(progress)}</span>` + fwd;
-  homeProfile.innerHTML = medal(0, 52, String(slot));
+  const many = isParty(), next = carryOn(), c = Number(next.split('-')[0]), key = many ? c + '-1' : next, all = WORLD_ORDER.flatMap(coursesOf);
+  homeAt.innerHTML = `<span class="n">${key.split('-')[1]}</span><span class="by"><span>${flagPar(holeAt(key).par)}</span><span>${emblem(c)}${courseNum(c)}</span></span>`;
+  titleGo.innerHTML = many ? balls(progress.players, 56) + I('play') : I('play');
+  homeCourses.innerHTML = star() + num(all.reduce((a, k) => a + starsOf(k), 0));
+  homePlayers.innerHTML = I('users') + progress.players;
+  homeShop.innerHTML = `<span class="ct">${coin()}<span>${num(progress.coins)}</span></span><span class="ct">${gold()}<span>${goldLeft(progress)}</span></span>`;
+  homeProfile.innerHTML = I('user') + slot;
 }
 /* play: carry on, as one player or as a party on that course; a player with no save yet picks a profile first */
 function playOn() {
@@ -3602,7 +3648,7 @@ function playOn() {
 function refuse(b) { sfx('boink'); if (!reducedMotion()) b.animate([0, -6, 6, -4, 0].map(x => ({ transform: `translateX(${x}px)` })), 240); }
 const starsOf = c => WORLDS[c].holes.reduce((t, h) => t + ((progress.holes[h.key] || {}).stars || 0), 0);
 const courseDone = c => WORLDS[c].holes.every(h => progress.holes[h.key]);
-/* the ten worlds, each a window on one of its holes; a tap opens the world */
+/* the ten worlds, each a photograph of its first course; a tap opens the world */
 function showWorlds() {
   if (currentScene === 'title' || currentScene === 'world' || currentScene === 'card') wipe();
   setRead(false); play.swing = null; play.aimDrag = null; hideAim();
@@ -3611,45 +3657,43 @@ function showWorlds() {
   const up = nextHoleFor(progress), at = up ? worldOf(Number(up.split('-')[0])) : 0;
   WORLD_ORDER.forEach((w, i) => {
     const open = progress.worlds.includes(w) && !!WORLDS[w], b = document.createElement('button');
-    b.className = 'wcard dye' + (open ? w === at ? ' now' : '' : ' locked');
-    b.style.cssText = dye(w); b.style.animationDelay = (i * 0.03) + 's';
+    b.className = 'pc wcard' + (open ? w === at ? ' now' : '' : ' locked');
+    b.style.animationDelay = (i * 0.03) + 's';
     b.setAttribute('aria-label', 'world ' + w);
-    b.innerHTML = win(windowOf(w), 216, 184).replace('</span>', (open ? '' : '<i class="tint"></i>') + '</span>') + medal(w, 64) + (open ? `<span class="pips">${coursesOf(w).map(c => `<i class="${courseDone(c) ? 'on' : ''}"></i>`).join('')}</span>` : '')
-      + `<span class="foot"><span class="num">${w}</span><span class="tally">${open ? star(26) + coursesOf(w).reduce((a, c) => a + starsOf(c), 0) : `<span class="lock">${I('lock', 28)}</span>`}</span></span>`;
+    b.innerHTML = win(w, 224, 270) + `<span class="num">${w}</span><span class="tally">${open ? star() + coursesOf(w).reduce((a, c) => a + starsOf(c), 0) : I('lock')}</span>`;
     b.onclick = () => { if (open) { sfx('tap'); showWorld(w); } else refuse(b); };
     worldGrid.append(b);
   });
   for (const [b, c] of [[classicBtn, CLASSIC], [bonusBtn, BONUS]]) {
     b.classList.toggle('locked', !WORLDS[c]);
-    if (WORLDS[c]) b.innerHTML = medal(c, 52) + `<span><span class="n">${WORLDS[c].holes.length}</span><span class="w">${star(18)}${starsOf(c)}</span></span>`;
+    if (WORLDS[c]) b.innerHTML = emblem(c) + WORLDS[c].holes.length;
   }
   const all = WORLD_ORDER.flatMap(coursesOf);
-  worldsStars.innerHTML = star(32) + `<span>${outOf(all.reduce((a, c) => a + starsOf(c), 0), all.reduce((a, c) => a + WORLDS[c].holes.length * 3, 0))}</span>`;
+  worldsStars.innerHTML = star() + `<span>${outOf(all.reduce((a, c) => a + starsOf(c), 0), all.reduce((a, c) => a + WORLDS[c].holes.length * 3, 0))}</span>`;
   renderWallet();
-  wantStills([...WORLD_ORDER].sort((a, b) => progress.worlds.includes(b) - progress.worlds.includes(a)).map(windowOf));
+  wantStills([...WORLD_ORDER].sort((a, b) => progress.worlds.includes(b) - progress.worlds.includes(a)));
 }
-/* one world: its courses side by side; the one that holds the next hole stands taller */
+/* one world: its courses side by side; the one that holds the next hole stands wider, with the way in */
 function showWorld(w) {
   if (currentScene !== 'world') wipe();
   mapWorld = w;
   setRead(false); play.swing = null; play.aimDrag = null; hideAim();
   showScene('world');
   const cs = coursesOf(w), now = cs.find(c => progress.worlds.includes(c) && !courseDone(c));
-  worldBadge.querySelector('.g').innerHTML = medal(w, 56); worldBadgeN.textContent = w;
-  worldStars.innerHTML = star(32) + `<span>${outOf(cs.reduce((a, c) => a + starsOf(c), 0), cs.reduce((a, c) => a + WORLDS[c].holes.length * 3, 0))}</span>`;
+  worldBadge.querySelector('.g').innerHTML = emblem(w); worldBadgeN.textContent = w;
+  worldStars.innerHTML = star() + `<span>${outOf(cs.reduce((a, c) => a + starsOf(c), 0), cs.reduce((a, c) => a + WORLDS[c].holes.length * 3, 0))}</span>`;
   worldNodes.innerHTML = '';
+  worldNodes.style.gridTemplateColumns = cs.map(c => c === now ? '1.45fr' : '1fr').join(' ');
   cs.forEach((c, k) => {
-    const open = progress.worlds.includes(c), hs = WORLDS[c].holes, crazy = hs.filter(h => h.crazy).length, b = document.createElement('button');
-    b.className = 'cnode' + (open ? c === now ? ' now' : courseDone(c) ? ' done' : '' : ' locked');
-    b.style.left = 24 + 392 * k + 'px'; b.style.animationDelay = (k * 0.08) + 's';
+    const open = progress.worlds.includes(c), b = document.createElement('button');
+    b.className = 'pc cnode' + (open ? c === now ? ' now' : courseDone(c) ? ' done' : '' : ' locked');
+    b.style.animationDelay = (k * 0.08) + 's';
     b.setAttribute('aria-label', 'course ' + (k + 1));
-    b.innerHTML = win(c, 368, c === now ? 380 : 340) + `<span class="n">${k + 1}</span>` + (c === now ? `<span class="disc">${I('play', 42)}</span>` : open && courseDone(c) ? `<span class="tick">${I('check', 24)}</span>` : '')
-      + `<span class="foot"><span>${open ? star(32) : I('lock', 34)}<span class="tally">${open ? outOf(starsOf(c), hs.length * 3) : `<span class="den">/${hs.length * 3}</span>`}</span>${crazy ? `<span class="crazyN">${I('w99', 26)}${crazy}</span>` : ''}</span>`
-      + `<span class="run">${hs.map(h => `<i class="${progress.holes[h.key] ? 'on' : ''}"></i>`).join('')}</span></span>`;
+    b.innerHTML = win(c, c === now ? 471 : 325, 548) + `<span class="n">${k + 1}</span><span class="tally">${open ? star() + starsOf(c) : I('lock')}</span>`
+      + `<span class="tk run">${ticks(WORLDS[c].holes.map(h => !!progress.holes[h.key]))}</span>` + (c === now ? `<span class="go play">${I('play')}</span>` : '');
     b.onclick = () => { if (open) { sfx('tap'); showMap(c); } else refuse(b); };
     worldNodes.append(b);
   });
-  worldBall.classList.toggle('show', !!now); worldBall.style.left = 72 + 392 * cs.indexOf(now) + 'px';
   neonBtn.classList.toggle('on', !!progress.neon);
   wantStills([...cs].sort((a, b) => progress.worlds.includes(b) - progress.worlds.includes(a)));
 }
@@ -3657,11 +3701,11 @@ function setNeon(on) {
   progress.neon = !!on; saveProgress();
   neonBtn.classList.toggle('on', progress.neon); neonSet.classList.toggle('on', progress.neon);
   if (currentScene === 'world') showWorld(mapWorld); else if (currentScene === 'map') renderMap();
-  else if (currentScene === 'title') { buildHoleScene(play.hole); homeDrawn = false; }   /* the hole behind home, where it stands */
+  else if (currentScene === 'title') homeStart(0);   /* the same picture by the other light */
 }
 /* three profiles: a card per save with its ball, stars, coins and furthest world. A new profile
    tees straight off on world 1, course 1, hole 1. Erasing takes two taps: the first arms the bin. */
-const ballSvg = (b, n) => `<svg class="ball" viewBox="0 0 64 64"><defs><clipPath id="pball${n}"><circle cx="32" cy="32" r="26"/></clipPath></defs><circle cx="32" cy="34" r="27" fill="rgba(74,53,35,.18)"/><circle cx="32" cy="32" r="26" fill="${b.base}"/><g clip-path="url(#pball${n})"><rect x="0" y="27" width="64" height="10" fill="${b.band}"/><circle cx="44" cy="20" r="4" fill="${b.mark}"/></g><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(74,53,35,.35)" stroke-width="3"/><ellipse cx="23" cy="20" rx="7" ry="4" fill="#fff" opacity=".6" transform="rotate(-30 23 20)"/></svg>`;
+const ballSvg = (b, n) => `<svg class="ball" viewBox="0 0 64 64"><defs><clipPath id="pball${n}"><circle cx="32" cy="32" r="30"/></clipPath><radialGradient id="pshade${n}" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#0D0E10" stop-opacity=".45"/></radialGradient></defs><g clip-path="url(#pball${n})"><rect width="64" height="64" fill="${b.base}"/><rect x="-6" y="27" width="76" height="11" fill="${b.band}" transform="rotate(-9 32 32)"/><circle cx="45" cy="18" r="4.5" fill="${b.mark}"/><rect width="64" height="64" fill="url(#pshade${n})"/></g></svg>`;
 function slotSummary(n) {
   if (!slotUsed(n)) return null;
   const p = loadProgress(slotKey(n)), holes = Object.values(p.holes);
@@ -3693,52 +3737,55 @@ function showProfiles() {
 }
 function renderProfiles() {
   profileRow.innerHTML = '';
+  const pics = [];
   for (let n = 1; n <= SLOTS; n++) {
-    const sum = slotSummary(n), card = document.createElement('button'), x = 72 + (n - 1) * 368;
-    card.className = 'pcard' + (sum ? '' : ' empty') + (sum && n === slot ? ' last' : '');
+    const sum = slotSummary(n), card = document.createElement('button'), x = 24 + (n - 1) * (1152 + 16) / 3, p = sum && loadProgress(slotKey(n)), next = p && nextHoleFor(p), c = next ? Number(next.split('-')[0]) : sum && sum.world;
+    card.className = 'pc pcard' + (sum ? '' : ' empty') + (sum && n === slot ? ' last' : '');
     card.style.left = x + 'px'; card.style.animationDelay = ((n - 1) * 0.07) + 's';
     card.setAttribute('aria-label', 'profile ' + n);
-    card.innerHTML = `<span class="num">${n}</span>` + (sum
-      ? `${ballSvg(sum.ball, n)}<span class="row">${star(36)}${num(sum.stars)}${coin(30)}<span class="c">${num(sum.coins)}</span></span><span class="world">${medal(sum.world, 56)}${sum.world}</span>`
-      : `<span class="plus">${I('plus', 72)}</span>`);
+    /* the course it is on, its ball, and what it has won */
+    card.innerHTML = (sum ? win(c, 373, 428) + ballSvg(sum.ball, n) : '') + `<span class="num">${n}</span>` + (sum
+      ? `<span class="row"><span>${emblem(sum.world)}${sum.world}</span><span>${star()}${num(sum.stars)}</span><span>${coin()}${num(sum.coins)}</span></span>`
+      : `<span class="plus">${I('plus', 96)}</span>`);
     card.onclick = () => {
       useSlot(n);
       if (sum) { sfx('tap'); showWorlds(); } else goHole(playable()[0] + '-1');
     };
     profileRow.append(card);
     if (!sum) continue;
-    const bin = document.createElement('button');
-    bin.className = 'btn paper bin' + (binArmed === n ? ' armed' : '');
-    bin.style.left = (x + 50) + 'px';
+    pics.push(c);
+    const bar = document.createElement('div'), bin = document.createElement('button');
+    bar.className = 'bar slotBar'; bar.style.left = x + 'px'; profileRow.append(bar);
+    bin.className = 'sg bin' + (binArmed === n ? ' armed' : '');
     bin.setAttribute('aria-label', 'erase profile ' + n);
-    bin.innerHTML = I('bin', 40);
+    bin.innerHTML = I('bin');
     bin.onclick = () => {
       clearTimeout(binTimer);
       if (binArmed !== n) { binArmed = n; sfx('tick'); binTimer = setTimeout(() => { binArmed = 0; if (currentScene === 'profiles') renderProfiles(); }, 3000); }
       else { binArmed = 0; eraseSlot(n); sfx('boink'); if (n === slot) useSlot(n); }
       renderProfiles();
     };
-    profileRow.append(bin);
+    bar.append(bin);
     /* carry on: one tap from here to this profile's next unplayed hole */
-    const p = loadProgress(slotKey(n)), next = nextHoleFor(p);
     if (!next) continue;
     repairExtras(p);
     /* a profile set to two or more says so here, and carries on by teeing that course off as a party */
     if (p.players > 1) {
       const who = document.createElement('button');
-      who.className = 'btn who'; who.style.left = (x + 116) + 'px';
+      who.className = 'sg who';
       who.setAttribute('aria-label', p.players + ' players, profile ' + n);
-      who.innerHTML = I('users', 42) + `<span class="badge cnt">${p.players}</span>`;
+      who.innerHTML = I('users') + `<span class="cnt">${p.players}</span>`;
       who.onclick = () => { useSlot(n); openSettings(); };
-      profileRow.append(who); bin.style.left = (x + 12) + 'px';
+      bar.append(who);
     }
     const go = document.createElement('button');
-    go.className = 'btn go cont' + (p.players > 1 ? ' many' : ''); go.style.left = (x + (p.players > 1 ? 220 : 146)) + 'px';
+    go.className = 'go goR cont';
     go.setAttribute('aria-label', 'carry on with profile ' + n);
-    go.innerHTML = I('play', p.players > 1 ? 28 : 36) + `<span class="hn">${p.players > 1 ? 1 : next.split('-')[1]}</span>`;
+    go.innerHTML = `<span class="hn">${p.players > 1 ? 1 : next.split('-')[1]}</span>` + I('play');
     go.onclick = () => { useSlot(n); if (isParty()) startParty(progress.players, Number(next.split('-')[0])); else goHole(next); };
-    profileRow.append(go);
+    bar.append(go);
   }
+  wantStills([...new Set(pics)]);
 }
 /* the first hole a profile has open but not yet finished, course by course */
 function nextHoleFor(p) {
@@ -3758,52 +3805,51 @@ function showMap(w) {
   showScene('map');
   renderMap();
 }
-/* a course's medal and its number: the world's emblem and 1 to 3, or an extra's own emblem and its holes */
-const courseMedal = (c, s) => medal(isExtra(c) ? c : worldOf(c), s);
+/* a course's number in its world, 1 to 3; an extra says how many holes it has */
 const courseNum = c => isExtra(c) ? WORLDS[c].holes.length : coursesOf(worldOf(c)).indexOf(c) + 1;
 /* `n` of `of`, the second part quiet */
-const outOf = (n, of) => `${num(n)}<span class="den">/${num(of)}</span>`;
+const outOf = (n, of) => `${num(n)} <span class="den">${num(of)}</span>`;
 /* the balls of n players, overlapped like coins */
 const balls = (n, s) => `<span class="balls">${Array.from({ length: n }, (_, p) => partyBall(p, s)).join('')}</span>`;
 /* the hole a course carries on with: the first one not yet played, or the first tee once they all are */
 const upNext = c => WORLDS[c].holes.find(h => !progress.holes[h.key]) || WORLDS[c].holes[0];
-/* the map is the scorecard: a column a hole, and the whole column tees it off */
+/* the map: a cell a hole, and the whole cell tees it off; the next one wears the accent */
 function renderMap() {
   const holes = WORLDS[mapWorld].holes, recs = holes.map(h => progress.holes[h.key]);
   /* a party plays the whole course from the first tee, so its map has no locks, stars or bests: any hole tees it off */
-  const courseOpen = progress.worlds.includes(mapWorld) || isExtra(mapWorld), many = isParty() && courseOpen, next = upNext(mapWorld);
-  mapBadge.querySelector('.g').innerHTML = courseMedal(mapWorld, 56); mapBadgeN.textContent = courseNum(mapWorld);
+  const courseOpen = progress.worlds.includes(mapWorld) || isExtra(mapWorld), many = isParty() && courseOpen, next = upNext(mapWorld), plain = many || practiceMode;
+  mapBadge.querySelector('.g').innerHTML = emblem(mapWorld); mapBadgeN.textContent = courseNum(mapWorld);
   mapBadge.classList.toggle('night', !!progress.neon); map.classList.toggle('night', !!progress.neon);
   map.classList.toggle('practice', practiceMode && !many); practiceBtn.classList.toggle('on', practiceMode);
   partyBtn.style.display = courseOpen ? '' : 'none';
   practiceBtn.style.display = mapLost.style.display = mapStars.style.display = many ? 'none' : '';
   const stars = list => list.reduce((a, r) => a + (r ? r.stars : 0), 0), done = recs.filter(Boolean);
-  mapStars.innerHTML = star(32) + `<span>${outOf(stars(recs), holes.length * 3)}</span>`;
+  mapStars.innerHTML = star() + `<span>${outOf(stars(recs), holes.length * 3)}</span>`;
   mapLostN.innerHTML = outOf(holes.filter(h => progress.lost[h.key]).length, holes.length);
   holePath.classList.toggle('one', holes.length <= 9); holePath.classList.toggle('plain', many);
   holePath.innerHTML = '';
   for (let k = 0; k < holes.length; k += 9) {
-    const nine = document.createElement('div'), ns = holes.slice(k, k + 9), rs = recs.slice(k, k + 9), out = rs.filter(Boolean);
+    const nine = document.createElement('div');
     nine.className = 'nine';
-    ns.forEach((h, j) => {
-      const i = k + j, rec = many || practiceMode ? null : recs[i], open = many || holeUnlocked(progress, h.key) || (practiceMode && progress.worlds.includes(mapWorld));
-      const now = open && !many && !practiceMode && !rec && h === next, b = document.createElement('button');
+    holes.slice(k, k + 9).forEach((h, j) => {
+      const i = k + j, rec = plain ? null : recs[i], open = many || holeUnlocked(progress, h.key) || (practiceMode && progress.worlds.includes(mapWorld));
+      const now = open && !plain && !rec && h === next, b = document.createElement('button');
       b.className = 'node' + (open ? now ? ' next' : '' : ' locked') + (h.crazy ? ' crazy' : '');
       b.setAttribute('aria-label', 'hole ' + (i + 1));
-      b.innerHTML = `<span class="hd">${h.crazy ? `<span class="crazy">${I('w99', 16)}</span>` : ''}${i + 1}${open ? `<span class="par">${I('flag', 16)}${h.par}</span>` : `<span class="lock">${I('lock', 18)}</span>`}</span>${layout(h, many || practiceMode ? 112 : 88)}`
-        + `<span class="best">${rec ? mark(rec.best, h.par) : now ? I('play', 30) : ''}</span>` + (open && !many && !practiceMode ? `<span class="stars">${[0, 1, 2].map(s => star(22, !!rec && s < rec.stars)).join('')}</span>` : '');
+      b.innerHTML = `<span class="hd"><span>${i + 1}</span>${flagPar(h.par)}</span>${layout(h, plain ? 112 : 104, now ? LIT : NIGHT)}<span class="foot">`
+        + (rec ? `<span class="best${rec.best < h.par ? ' under' : ''}">${rec.best}</span><span class="stars">${[0, 1, 2].map(s => star(s < rec.stars)).join('')}</span>` : now ? I('play') : open ? '' : `<span class="lock">${I('lock')}</span>`) + '</span>';
       b.onclick = () => many ? startParty(progress.players, mapWorld) : open ? goHole(h.key) : refuse(b);
       nine.append(b);
     });
-    nine.insertAdjacentHTML('beforeend', `<div class="tot"><span class="hd">${k + 1}\u2013${k + ns.length}</span><span class="p">${I('flag', 22)}${ns.reduce((a, h) => a + h.par, 0)}</span>`
-      + (many || practiceMode ? '' : `<span class="s">${out.length ? out.reduce((a, r) => a + r.best, 0) : ''}</span><span class="w">${star(22)}${stars(rs)}</span>`) + '</div>');
     holePath.append(nine);
   }
-  mapSum.style.display = many || practiceMode || !done.length ? 'none' : '';
-  const spent = done.reduce((a, r) => a + r.best, 0);
-  mapSumN.textContent = spent; mapSumDiff.textContent = rel(spent - holes.reduce((a, h, i) => a + (recs[i] ? h.par : 0), 0));
+  /* the bar: strokes so far and against par, a tick a hole, and the way on */
+  mapSum.style.display = plain || !done.length ? 'none' : '';
+  const spent = done.reduce((a, r) => a + r.best, 0), d = spent - holes.reduce((a, h, i) => a + (recs[i] ? h.par : 0), 0);
+  mapSumN.textContent = spent; mapSumDiff.textContent = rel(d); mapSumDiff.className = d < 0 ? 'under' : '';
+  mapRun.className = many ? 'balls' : 'tk'; mapRun.innerHTML = many ? balls(progress.players, 56) : ticks(recs.map(r => !!r));
   const tee = many ? holes[0] : next;
-  teeBtn.innerHTML = (many ? balls(progress.players, 44) : layout(tee, 76, BRASS)) + hc(tee.key.split('-')[1], tee.par, 70, 76, 34, 'inv') + `<span class="disc">${I(practiceMode && !many ? 'target' : 'play', 32)}</span>`;
+  teeBtn.innerHTML = `<span class="n">${tee.key.split('-')[1]}</span>` + I(practiceMode && !many ? 'target' : 'play');
   teeBtn.onclick = () => { [...holePath.querySelectorAll('.node')][holes.indexOf(tee)].click(); };
   soundBtn.classList.toggle('off', !progress.sound);
   renderWallet(); wantStills([mapWorld]);
@@ -3813,31 +3859,31 @@ function showCard(w) {
   const holes = WORLDS[w].holes, inParty = party.on && party.course === w;
   /* a course played out of order (?hole=, or a gapped save) has no full card yet: back to its map */
   if (!inParty && holes.some(h => !progress.holes[h.key])) { showMap(w); return; }
-  /* a real paper scorecard: the hole numbers, the par row and a row per player, a subtotal for each nine,
-     scores marked the way golfers mark them: a circle under par, two for two under, a square over */
+  /* the scorecard: a plate for each nine, with the hole numbers, a row of scores per player, the pars and the
+     nine's own total; a score under par is on a chip, one over it is boxed */
   cardRow.innerHTML = '';
   let total = 0, par = 0, stars = 0;
-  const size = inParty ? [0, 0, 40, 34, 30][party.n] : 44;
-  const players = inParty ? Array.from({ length: party.n }, (_, p) => ({ icon: partyBall(p, 30), best: h => party.scores[h.key][p],
+  const size = inParty ? [0, 0, 48, 36, 32][party.n] : 56;
+  const players = inParty ? Array.from({ length: party.n }, (_, p) => ({ icon: partyBall(p, 32), best: h => party.scores[h.key][p],
     won: h => party.scores[h.key].every((v, q) => q === p || v > party.scores[h.key][p]) }))   /* alone with the hole's best: a tie washes nobody */
-    : [{ icon: I('putter', 32), best: h => progress.holes[h.key].best }];
+    : [{ best: h => progress.holes[h.key].best }];
   const sums = players.map(() => 0), feats = { ace: 0, eagle: 0, birdie: 0 };
-  cardPanel.className = 'sheet' + (inParty ? ' party p' + party.n : '');   /* more players, lower rows: two nines always fit */
-  cardBadge.innerHTML = courseMedal(w, 60); cardBadgeN.textContent = courseNum(w);
+  cardPanel.className = inParty ? 'party p' + party.n : '';   /* more players, lower rows: two nines always fit */
+  cardBadge.innerHTML = emblem(w); cardBadgeN.textContent = courseNum(w);
   for (let k = 0; k < holes.length; k += 9) {
-    const ns = holes.slice(k, k + 9), t = document.createElement('div');
-    const p9 = ns.reduce((a, h) => a + h.par, 0);
-    const rows = [[['', 'hd'], ...ns.map((h, i) => [String(k + i + 1), 'hd']), [`${k + 1}\u2013${k + ns.length}`, 'hd sub']],
-      [[I('flag', 22), 'lb'], ...ns.map(h => [String(h.par), 'par']), [String(p9), 'par sub']]];
-    players.forEach((pl, j) => {
+    const ns = holes.slice(k, k + 9), t = document.createElement('div'), p9 = ns.reduce((a, h) => a + h.par, 0);
+    const scores = players.map((pl, j) => {
       let s9 = 0;
-      const row = [[pl.icon, 'lb']];
+      const row = inParty ? [[pl.icon, 'lb']] : [];
       ns.forEach(h => { const b = pl.best(h), c = markClass(b, h.par); s9 += b; row.push([mark(b, h.par, size), pl.won && pl.won(h) ? 'me win' : 'me']); if (c === 'a') feats.ace++; else if (c === 'e') feats.eagle++; else if (c === 'b') feats.birdie++; });
-      row.push([String(s9), 'me sub']); rows.push(row); sums[j] += s9;
+      row.push([String(s9), 'me sub']); sums[j] += s9;
+      return row;
     });
+    const rows = [[...(inParty ? [['', 'hd lb']] : []), ...ns.map((h, i) => [String(k + i + 1), 'hd']), ['', 'hd sub']], ...scores,
+      [...(inParty ? [[I('flag', 16), 'par lb']] : []), ...ns.map(h => [inParty ? String(h.par) : flagPar(h.par), 'par']), [String(p9), 'par sub']]];
     if (!inParty) ns.forEach(h => { stars += progress.holes[h.key].stars; });
     par += p9;
-    t.className = 'nine'; t.style.gridTemplateColumns = `76px repeat(${ns.length}, 1fr) 92px`;
+    t.className = 'nine'; t.style.gridTemplateColumns = `${inParty ? '72px ' : ''}repeat(${ns.length}, 1fr) 144px`; t.style.gridTemplateRows = inParty ? `repeat(${rows.length}, 1fr)` : '56px 1fr 56px';
     t.innerHTML = rows.map(row => row.map(([v, c]) => `<div class="sc ${c}">${v}</div>`).join('')).join('');
     cardRow.append(t);
   }
@@ -3847,8 +3893,8 @@ function showCard(w) {
     /* the standings, best first: tied players share a rank and the next one is skipped; a trophy only for a winner alone */
     const rank = v => 1 + sums.filter(o => o < v).length, alone = sums.filter(v => v === total).length === 1;
     cardRanks.innerHTML = sums.map((v, p) => [v, p]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([v, p]) => { const win = v === total;
-      return `<span class="rk${win ? ' first' : ''}"><span class="r">${rank(v)}</span>${partyBall(p, win ? 56 : 42)}<span class="t">${v}</span><span class="d${v < par ? ' under' : ''}">${rel(v - par)}</span>${win && alone ? `<span class="crown">${I('trophy', 34)}</span>` : ''}</span>`; }).join('');
-    cardCount.innerHTML = I('users', 38) + party.n; cardAgain.innerHTML = I('retry', 38) + balls(party.n, 32);
+      return `<span class="rk${win ? ' first' : ''}"><span class="r">${rank(v)}</span>${partyBall(p, 40)}<span class="t">${v}</span><span class="d${v < par ? ' under' : ''}">${rel(v - par)}</span>${win && alone ? `<span class="crown">${I('trophy')}</span>` : ''}</span>`; }).join('');
+    cardCount.innerHTML = I('users') + party.n; cardAgain.innerHTML = balls(party.n, 48) + I('retry');
     cardNext.style.display = 'none';
     showScene('card');
     burst(new THREE.Vector3().copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(1.6)), 140);
@@ -3856,14 +3902,14 @@ function showCard(w) {
     return;
   }
   cardTotal.textContent = total;
-  cardDiff.textContent = rel(total - par); cardDiff.className = total < par ? 'under' : '';
-  cardStars.innerHTML = star(38) + `<span>${outOf(stars, holes.length * 3)}</span>`;
-  cardFeats.innerHTML = Object.entries(feats).map(([k, n]) => `<span class="ft">${feat(k, 44)}${n}</span>`).join('');
+  cardDiff.textContent = rel(total - par); cardDiff.className = 'cut' + (total < par ? ' under' : '');
+  cardStars.innerHTML = star() + `<span>${outOf(stars, holes.length * 3)}</span>`;
+  cardFeats.innerHTML = Object.entries(feats).map(([k, n]) => `<span class="ft${n ? '' : ' none'}">${feat(k)}${n}</span>`).join('');
   const list = playable(), d = w, nd = isExtra(w) ? null : WORLDS[d + COURSE_STEP] && worldOf(d + COURSE_STEP) === worldOf(d) ? d + COURSE_STEP : list[list.indexOf(worldOf(d)) + 1], next = nd;
   cardNext.style.display = next && progress.worlds.includes(next) ? '' : 'none';
-  if (next) cardNext.innerHTML = courseMedal(next, 52) + `<span>${courseNum(next)}</span>` + I('play', 34);
+  if (next) cardNext.innerHTML = emblem(next) + `<span>${courseNum(next)}</span>` + I('play');
   cardNext.onclick = () => { sfx('tap'); showWorld(worldOf((next))); };
-  showScene('card');
+  showScene('card'); wantStills([w]);
   burst(new THREE.Vector3().copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(1.6)), 140);
   sfx('fanfare');
 }
@@ -3900,7 +3946,7 @@ const activeConfetti = () => confetti.filter(m => m.visible).length;
 const PIN_NEAR = 1.2;
 function pinWanted() {
   const h = play.hole, b = play.ball, ph = play.phase;
-  if (ph === 'sunk' || ph === 'auto' || ph === 'done' || ph === 'replay') return 1;
+  if (ph === 'sunk' || ph === 'auto' || ph === 'replay') return 1;   /* and home in the cup again behind the score */
   if ((ph === 'roll' || ph === 'drift') && !b.tube && Math.hypot(b.x - h.cup[0], b.z - h.cup[1]) < PIN_NEAR) return 1;
   if (ph === 'aim' && Math.hypot(b.x - h.cup[0], b.z - h.cup[1]) < PIN_NEAR * 0.6) return 1;
   return 0;

@@ -188,14 +188,20 @@ const STAT_ICONS = ['spot', 'metro', 'line'];   /* contact, tempo, line */
 /* ---- the studio: shop pictures, drawn by the game's renderer ----
    The view canvas sits under the opaque shop scene, so its bottom-left corner is scratch space:
    render the item there, copy the pixels into a 2D canvas in the same task, put things back. */
-const studio = { item: null, id: null, v: new THREE.Vector4(), sc: new THREE.Vector4() };
-/* the shelf's large picture, drawn as often as it turns: the model stays made between looks */
+const studio = { item: null, id: null, fine: null, v: new THREE.Vector4(), sc: new THREE.Vector4() };
+/* the shelf's large picture, drawn as often as it turns: the model stays made between looks. A ball starts with a
+   small skin, and the fine one is painted a few rows a frame (studioFine) and put on when it is ready */
 function studioShot(canvas, id, w, h, spin, big, bg) {
   if (!renderer) return;
   const it = SHOP_ITEMS[id], mate = big && it.kind === 'putter' ? SHOP_ITEMS[progress.equipped.ball] : null, key = id + (mate ? '+' + mate.id : '');
-  if (studio.id !== key) { if (studio.item) gearFree(studio.item); studio.item = gearModel(it); studio.id = key; }
+  if (studio.id !== key) { if (studio.item) gearFree(studio.item); studio.item = gearModel(it, reducedMotion() ? 1024 : 512); studio.id = key; studio.fine = it.kind === 'ball' ? ballPaint(it, 1024) : null; }
   const t = gearStage(it, w, h, { big: mate, spin, model: studio.item }), e = t.cam.projectionMatrix.copy(t.P).elements; e[8] += t.ox; e[9] += t.oy; t.cam.projectionMatrixInverse.copy(t.cam.projectionMatrix).invert();
   t.st.s.background = bg.isTexture ? bg : new THREE.Color(bg); studioDraw(canvas, t.st.s, t.cam, w, h); t.st.s.background = null; t.off();
+}
+function studioFine() {
+  if (!studio.fine) return;
+  const t = performance.now(); let r; do r = studio.fine.next(); while (!r.done && performance.now() - t < 5);
+  if (r.done) { studio.fine = null; dressBall(studio.item.getObjectByName('ball').material, SHOP_ITEMS[studio.id], 1024); }
 }
 function studioDraw(canvas, scn, cam, w, h) {
   const st = studio, pr = renderer.getPixelRatio();
@@ -203,32 +209,41 @@ function studioDraw(canvas, scn, cam, w, h) {
   const scissor = renderer.getScissorTest();
   renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.setScissorTest(true);
   renderer.render(scn, cam);
-  const cw = Math.round(w * pr), ch = Math.round(h * pr);
+  const cw = Math.floor(w * pr), ch = Math.floor(h * pr);   /* as the renderer rounds its viewport */
   if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
   const x = canvas.getContext('2d');
   x.clearRect(0, 0, cw, ch);
   x.drawImage(view, 0, view.height - ch, cw, ch, 0, 0, cw, ch);
   renderer.setViewport(st.v); renderer.setScissor(st.sc); renderer.setScissorTest(scissor);
 }
-const THUMB_W = { putter: 144, ball: 118, gold: 182 }, THUMB_H = 160, VIEW_W = 352, VIEW_H = 238;
-/* pictures of coin gear stand on ivory; the market's sit in dark velvet, where a trail or a spark shows */
-const IVORY = '#F5F0E1', WELL = '#133628';
-let velvetTex = null;
-const velvet = () => velvetTex = velvetTex || canvasTex(128, 128, x => { const g = x.createRadialGradient(64, 38, 0, 64, 38, 110); g.addColorStop(0, '#1E4C38'); g.addColorStop(1, '#0A2018'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
-const thumbCache = {};
+const THUMB_W = 174, THUMB_H = 154, VIEW_W = 416, VIEW_H = 280, WELL = '#1B1D22';
+let duskTex = null;
+const dusk = () => duskTex = duskTex || canvasTex(128, 128, x => { const g = x.createRadialGradient(64, 38, 0, 64, 38, 110); g.addColorStop(0, '#2C3037'); g.addColorStop(1, '#101215'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+/* ---- the cards' pictures ----
+   A club or a ball is a cut-out, clear but for the item and its shadow; the market's stand in the dusk, where a trail
+   or a spark shows. One is drawn a frame, so a page of cards opens at once and fills in. */
+const thumbCache = {}, thumbWait = new Map(); let thumbRaf = 0;
+const thumbSize = () => { const k = renderer ? renderer.getPixelRatio() : 1; return [Math.floor(THUMB_W * k), Math.floor(THUMB_H * k)]; };
+function thumbShot(id) {
+  if (!thumbCache[id]) { const [w, h] = thumbSize(); thumbCache[id] = SHOP_ITEMS[id].gold ? goldThumb(id, w, h) : gearArt(id, w, h, { n: 5 }); }
+  return thumbCache[id];
+}
 function thumbFor(id) {
-  const it = SHOP_ITEMS[id];
-  if (!thumbCache[id]) { const c = document.createElement('canvas'); if (it.gold) goldThumb(c, id); else studioShot(c, id, THUMB_W[it.kind], THUMB_H, 0, false, IVORY); thumbCache[id] = c; }
-  const c = document.createElement('canvas'), src = thumbCache[id];
-  c.className = 'thumb'; c.width = src.width; c.height = src.height;
-  if (src.width) c.getContext('2d').drawImage(src, 0, 0);
+  const c = document.createElement('canvas'); c.className = 'thumb'; [c.width, c.height] = thumbSize();
+  if (thumbCache[id]) c.getContext('2d').drawImage(thumbCache[id], 0, 0);
+  else if (renderer) { c.classList.add('wait'); thumbWait.set(c, id); if (!thumbRaf) thumbRaf = requestAnimationFrame(thumbTick); }
   return c;
+}
+function thumbTick() {
+  thumbRaf = 0;
+  for (const [c, id] of thumbWait) { thumbWait.delete(c); if (!c.isConnected) continue; c.getContext('2d').drawImage(thumbShot(id), 0, 0); c.classList.remove('wait'); break; }
+  if (thumbWait.size) thumbRaf = requestAnimationFrame(thumbTick);
 }
 
 /* ---- the shop scene ----
    Four tabs: putters, balls, mulligan packs, the gold market. All but the packs show a page of cards
    at a time (wordless arrows, dots, or a swipe across the grid); packs fit on one page. */
-const PER_PAGE = { putter: 10, ball: 12, mull: 3, gold: 8 };
+const PER_PAGE = { putter: 8, ball: 8, mull: 3, gold: 8 };
 const shopList = kind => kind === 'putter' ? PUTTERS : kind === 'ball' ? BALLS : kind === 'gold' ? GOLD : PACKS;
 const shopUi = { tab: 'putter', sel: { putter: null, ball: null, mull: 'm10', gold: 'g1' }, page: { putter: 0, ball: 0, mull: 0, gold: 0 }, spin: 0, raf: 0, last: 0, swipe: null, swiped: 0 };
 const shopPages = (kind = shopUi.tab) => Math.ceil(shopList(kind).length / PER_PAGE[kind]);
@@ -293,7 +308,7 @@ function shopNudge(kind) {
   for (const el of els) { el.classList.remove('shake', 'pop'); void el.offsetWidth; el.classList.add(kind === 'poor' ? 'shake' : 'pop'); }
 }
 /* a stack of tokens for a pack card: more tokens for a bigger pack */
-const packArt = (pk, s) => `<span class="stack">${tok(s).repeat(pk.n >= 25 ? 5 : pk.n >= 10 ? 3 : 1)}</span><span class="plus">+${pk.n}</span>`;
+const packArt = pk => `<span class="stack">${tok().repeat(pk.n >= 25 ? 5 : pk.n >= 10 ? 3 : 1)}</span><span class="plus">+${pk.n}</span>`;
 function renderShop() {
   shopRepair(progress);
   const kind = shopUi.tab, list = shopList(kind), per = PER_PAGE[kind], pages = shopPages(kind);
@@ -312,7 +327,7 @@ function renderShop() {
       const poor = progress.coins < it.price;
       b.className = 'card pack' + (it.id === sel ? ' sel' : '') + (poor ? ' poor' : '');
       b.setAttribute('aria-label', it.n + ' mulligans, costs ' + it.price);
-      b.innerHTML = `<span class="art">${packArt(it, 84)}</span><span class="tag">${coin(36)}<span class="n">${it.price}</span></span>`;
+      b.innerHTML = `<span class="art">${packArt(it)}</span><span class="tag">${coin()}<span class="n">${num(it.price)}</span></span>`;
       shopGrid.append(b);
       return;
     }
@@ -323,7 +338,7 @@ function renderShop() {
     b.append(thumbFor(it.id));
     const tag = document.createElement('span');
     tag.className = 'tag';
-    tag.innerHTML = own ? I('check', 30) : coin(kind === 'ball' ? 24 : 28) + `<span class="n">${it.price}</span>`;
+    tag.innerHTML = own ? I('check') : coin() + `<span class="n">${num(it.price)}</span>`;
     b.append(tag);
     shopGrid.append(b);
   });
@@ -335,11 +350,11 @@ function renderShop() {
   shopBack.innerHTML = I(shopUi.from === 'title' ? 'home' : 'back');
   if (kind === 'mull') {
     const pk = PACKS.find(p => p.id === sel) || PACKS[1], poor = progress.coins < pk.price, now = progress.mulligans;
-    shopMullArt.innerHTML = packArt(pk, 84);
-    shopStats.innerHTML = `<div class="tokens" aria-label="mulligans ${now}, then ${Math.min(MULL_MAX, now + pk.n)}">${tok(40)}<span class="n">${now}</span>${I('fwd', 30)}${tok(40)}<span class="n up">${Math.min(MULL_MAX, now + pk.n)}</span></div>`;
-    shopAction.className = 'btn ' + (poor ? 'paper locked' : 'go');
+    shopMullArt.innerHTML = packArt(pk);
+    shopStats.innerHTML = `<div class="tokens" aria-label="mulligans ${now}, then ${Math.min(MULL_MAX, now + pk.n)}"><span class="ct">${tok()}<span class="n">${num(now)}</span></span>${I('fwd')}<span class="ct">${tok()}<span class="n up">${num(Math.min(MULL_MAX, now + pk.n))}</span></span></div>`;
+    shopAction.className = 'btn ' + (poor ? 'locked' : 'go');
     shopAction.setAttribute('aria-label', 'buy for ' + pk.price);
-    shopAction.innerHTML = coin(44) + `<span class="n">${pk.price}</span>` + (poor ? I('lock') : '');
+    shopAction.innerHTML = coin() + `<span class="n">${num(pk.price)}</span>` + (poor ? I('lock') : '');
     renderWallet();
     return;
   }
@@ -349,16 +364,16 @@ function renderShop() {
   if (kind === 'putter') {
     shopStats.innerHTML = STAT_ICONS.map((icon, k) => {
       const lv = it.f[k] + 1, was = eqIt.f[k] + 1;
-      return `<div class="stat" aria-label="forgiveness ${lv} of 5">${I(icon, 32)}<span class="pips">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= Math.min(lv, was) ? 'on' : n <= lv ? 'on up' : n <= was ? 'down' : ''}"></i>`).join('')}</span></div>`;
+      return `<div class="stat" aria-label="forgiveness ${lv} of 5">${I(icon)}<span class="tk">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= Math.min(lv, was) ? 'on' : n <= lv ? 'on up' : n <= was ? 'down' : ''}"></i>`).join('')}</span></div>`;
     }).join('');
   } else {
     const sw = it.pat === 'rainbow' || it.pat === 'holo' ? ['#ef7d6d', '#ffd66e', '#74c465', '#6fc0df'] : [it.base, it.band, it.mark];
     shopStats.innerHTML = `<div class="swatches" aria-label="colours">${sw.map(c => `<i style="background:${c}"></i>`).join('')}</div>`;
   }
   const own = owns(sel), eq = isEquipped(sel), poor = !own && progress.coins < it.price;
-  shopAction.className = 'btn ' + (eq ? 'eq' : own ? 'paper' : poor ? 'paper locked' : 'go');
+  shopAction.className = 'btn ' + (eq ? 'eq' : own ? '' : poor ? 'locked' : 'go');
   shopAction.setAttribute('aria-label', eq ? 'equipped' : own ? 'equip' : 'buy for ' + it.price);
-  shopAction.innerHTML = eq || own ? I('check') : coin(44) + `<span class="n">${it.price}</span>` + (poor ? I('lock') : '');
+  shopAction.innerHTML = eq || own ? I('check') : coin() + `<span class="n">${num(it.price)}</span>` + (poor ? I('lock') : '');
   shopWake();
 }
 /* the wallet, the first picture, and the loop that keeps it alive */
@@ -380,7 +395,7 @@ function shopLoop(now) {
   const dt = shopUi.last ? Math.min(0.1, (now - shopUi.last) / 1000) : 0;
   shopUi.last = now;
   shopUi.spin = Math.sin(now / 1000 * 0.7) * (shopUi.tab === 'ball' ? 1.6 : 0.35) + (shopUi.tab === 'ball' ? now / 1000 * 0.4 : 0);
-  if (studio.item) pulseGroup(studio.item, now / 1000);
+  studioFine(); if (studio.item) pulseGroup(studio.item, now / 1000);
   if (shopUi.tab === 'gold') goldPreviewStep(dt);
   if (dt) drawShopView();
   shopUi.raf = requestAnimationFrame(shopLoop);
@@ -1087,25 +1102,25 @@ function goldTakeOff(id) {
 }
 const KIND_ICONS = { trail: 'trail', ace: 'burst', sink: 'sink', flag: 'flag', ball: 'ballg', putter: 'putter' };
 /* a feat in one glyph: holes in one, all three goals, a course's gold balls, a world's */
-const featIcon = (feat, f) => feat.kind === 'ace' ? I('target', 26) : feat.kind === 'goals' ? I('trophy', 26) : gold(26) + (feat.kind === 'course' ? I('flag', 26) : I('w' + worldOf(f.c), 26));
+const featIcon = (feat, f) => feat.kind === 'ace' ? I('target') : feat.kind === 'goals' ? I('trophy') : gold() + (feat.kind === 'course' ? I('flag') : I('w' + worldOf(f.c)));
 function goldCard(b, it, i, sel) {
   const own = owns(it.id), eq = isEquipped(it.id), f = !own && it.feat ? goldFeat(progress, it.feat) : null, shut = f && f.n < f.of, poor = !own && (shut || goldLeft(progress) < it.price);
   b.className = 'card' + (own ? ' owned' : '') + (eq ? ' equipped' : '') + (it.id === sel ? ' sel' : '') + (poor ? ' poor' : '') + (shut ? ' shut' : '');
   b.setAttribute('aria-label', 'gold ' + it.kind + ' ' + (i + 1) + (eq ? ', equipped' : own ? ', owned' : ', costs ' + it.price + ' gold balls') + (f ? ', done ' + f.n + ' of ' + f.of : ''));
   if (shut) b.insertAdjacentHTML('beforeend', '<span class="dark"></span>');
   b.append(thumbFor(it.id));
-  b.insertAdjacentHTML('beforeend', `<span class="kind">${I(KIND_ICONS[it.kind], 26)}</span>` + (shut ? `<span class="shutter">${I('lock', 32)}</span>` : '')
-    + `<span class="tag">${own ? I('check', 30) : shut ? featIcon(it.feat, f) + `<span>${outOf(f.n, f.of)}</span>` : gold(28) + `<span class="n">${it.price}</span>`}</span>` + (shut ? `<i class="done" style="width:${f.n / f.of * 100}%"></i>` : ''));
+  b.insertAdjacentHTML('beforeend', `<span class="kind">${I(KIND_ICONS[it.kind])}</span>` + (shut ? `<span class="shutter">${I('lock')}</span>` : '')
+    + `<span class="tag">${own ? I('check') : shut ? featIcon(it.feat, f) + `<span>${outOf(f.n, f.of)}</span>` : gold() + `<span class="n">${it.price}</span>`}</span>` + (shut ? `<i class="done" style="width:${f.n / f.of * 100}%"></i>` : ''));
 }
 function goldPanel(it) {
   const own = owns(it.id), eq = isEquipped(it.id), f = !own && it.feat ? goldFeat(progress, it.feat) : null, poor = goldLeft(progress) < it.price || f && f.n < f.of;
   /* which slot it fills, and, while a feat guards it, how far along that is */
   shopStage.classList.toggle('guarded', !!f);
-  shopStats.innerHTML = `<div class="kinds" aria-label="${it.kind}">${Object.entries(KIND_ICONS).map(([k, icon]) => `<span class="${k === it.kind ? 'on' : ''}">${I(icon, 28)}</span>`).join('')}</div>`
+  shopStats.innerHTML = `<div class="kinds" aria-label="${it.kind}">${Object.entries(KIND_ICONS).map(([k, icon]) => `<span class="${k === it.kind ? 'on' : ''}">${I(icon)}</span>`).join('')}</div>`
     + (f ? `<div class="meter" aria-label="done ${f.n} of ${f.of}">${featIcon(it.feat, f)}<span class="gauge"><i style="width:${Math.min(100, f.n / f.of * 100)}%"></i></span><span>${outOf(f.n, f.of)}</span></div>` : '');
-  shopAction.className = 'btn ' + (eq ? 'eq' : own ? 'paper' : poor ? 'paper locked' : 'go');
+  shopAction.className = 'btn ' + (eq ? 'eq' : own ? '' : poor ? 'locked' : 'go');
   shopAction.setAttribute('aria-label', eq ? 'take off' : own ? 'equip' : 'buy for ' + it.price + ' gold balls');
-  shopAction.innerHTML = own ? I('check') : gold(44) + `<span class="n">${it.price}</span>` + (poor ? I('lock') : '');
+  shopAction.innerHTML = own ? I('check') : gold() + `<span class="n">${it.price}</span>` + (poor ? I('lock') : '');
 }
 
 /* ---- the shop: the little stage every effect plays on, before it is bought ---- */
@@ -1113,7 +1128,7 @@ let goldStage = null;
 function shadowBlobTex() {
   return canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(74,53,35,0.45)'); g.addColorStop(1, 'rgba(74,53,35,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
 }
-const GOLD_CAMS = { trail: [[0, 0.52, 0.76], [0, 0, 0.03]], ball: [[0, 0.17, 0.3], [0, 0.03, 0]], sink: [[0, 0.44, 0.62], [0, 0.045, 0]], ace: [[0, 0.68, 1.16], [0, 0.25, 0]], flag: [[0.1, 0.62, 1.5], [0.085, 0.42, 0]] };
+const GOLD_CAMS = { trail: [[0, 0.52, 0.76], [0, 0, 0.03]], ball: [[0, 0.135, 0.25], [0, 0.036, 0]], sink: [[0, 0.44, 0.62], [0, 0.045, 0]], ace: [[0, 0.68, 1.16], [0, 0.25, 0]], flag: [[0.1, 0.62, 1.5], [0.085, 0.42, 0]] };
 function goldStageGet() {
   if (goldStage) return goldStage;
   const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 0.01, 20);
@@ -1173,19 +1188,20 @@ function goldStageDraw(canvas, w, h, bg) {
 }
 /* a card's picture: the effect stopped at its best moment. The putter has the club studio's own */
 const GOLD_SNAP = { trail: 1.5, ball: 0.04, flag: 0.6, splash: 1, kintsugi: 1.6, frost: 1.35, ghost: 1.6, treasure: 1.15, fireworks: 2.8, ufo: 2, volcano: 2.1, dragon: 2.55 };
-function goldThumb(canvas, id) {
+function goldThumb(id, w, h) {
   const it = SHOP_ITEMS[id];
-  if (it.kind === 'putter' || it.kind === 'ball') { const pr = renderer.getPixelRatio(), w = canvas.width = Math.round(THUMB_W.gold * pr), h = canvas.height = Math.round(THUMB_H * pr), x = canvas.getContext('2d'); x.drawImage(velvet().image, 0, 0, w, h); x.drawImage(gearArt(it, w, h), 0, 0); return; }
+  const canvas = document.createElement('canvas');
+  if (it.kind === 'putter' || it.kind === 'ball') { canvas.width = w; canvas.height = h; const x = canvas.getContext('2d'); x.drawImage(dusk().image, 0, 0, w, h); x.drawImage(gearArt(it, w, h, { n: 5 }), 0, 0); return canvas; }
   goldStageSet(id); const st = goldStageGet(); if (it.kind === 'flag') { st.cam.position.set(0.115, 0.6, 0.86); st.cam.lookAt(0.115, 0.6, 0); }
   for (let i = Math.round((GOLD_SNAP[it.style] || GOLD_SNAP[it.kind]) * 50); i > 0; i--) goldStageStep(0.02, false);
-  goldStageDraw(canvas, THUMB_W.gold, THUMB_H, velvet());
-  st.id = null;
+  goldStageDraw(canvas, THUMB_W, THUMB_H, dusk()); st.id = null;
+  return canvas;
 }
 /* the panel's picture: set up when the choice changes, moved on by the shop's loop, still under reduced motion */
 function goldPreview(id) {
   const st = goldStageGet();
   if (st.id !== id) { goldStageSet(id); goldStageStep(0, reducedMotion()); }
-  goldStageDraw(shopView, VIEW_W, shopStage.classList.contains('guarded') ? 262 : 316, velvet());
+  goldStageDraw(shopView, VIEW_W, shopStage.classList.contains('guarded') ? 264 : 328, dusk());
 }
 function goldPreviewStep(dt) { if (goldStage && goldStage.id === shopUi.sel.gold) goldStageStep(dt, reducedMotion()); }
 
@@ -1228,7 +1244,7 @@ function onHoleFinished(key, score, par) {
 }
 function renderWallet() {
   shopRepair(progress);
-  for (const el of [mapCoinsN, shopCoinsN, goldCoinsN]) el.innerHTML = String(progress.coins).replace(/\B(?=(\d{3})+$)/g, '<i class="th"></i>');   /* thousands part by a gap; the text stays the plain number */
+  for (const el of [mapCoinsN, shopCoinsN, goldCoinsN]) el.innerHTML = String(progress.coins).replace(/\B(?=(\d{3})+$)/g, '<i class="th"></i>');   /* the stylesheet draws the comma; the text stays the plain number */
   shopMullN.textContent = progress.mulligans;
   goldLeftN.textContent = goldLeft(progress); goldFoundN.textContent = goldFound(progress);
 }

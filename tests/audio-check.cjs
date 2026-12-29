@@ -45,10 +45,10 @@ const { check, done, open, fresh } = require('./lib.cjs');
   /* a hole brings its own ambience (water, wind or neither); a photograph for the menus brings none */
   const amble = await page.evaluate(() => {
     const kind = h => { const w = worldOf(holeWorld(h)); return [h.zones.some(z => z.surf === 'water'), [2, 4, 10].includes(w)].join(); };
-    const shots = {}; for (const c in SHOT_AT) shots[kind(holeAt(SHOT_AT[c][0]))] = shots[kind(holeAt(SHOT_AT[c][0]))] || c;
+    const shots = {}; for (const c in HERO_AT) shots[kind(holeAt(HERO_AT[c][0]))] = shots[kind(holeAt(HERO_AT[c][0]))] || c;
     const kinds = Object.keys(shots), bad = [], beds = [];
     for (const k of kinds) {
-      startHole(SHOT_AT[shots[k]][0]); loopPaused = true;
+      startHole(HERO_AT[shots[k]][0]); loopPaused = true;
       const bed = amb.bed; beds.push(!!bed);
       if (amb.key !== k || !!bed !== k.includes('true')) bad.push('hole ' + k + ' got ' + amb.key);
       for (const o of kinds) { shootStill(shots[o]); if (amb.key !== k || amb.bed !== bed) { bad.push(k + ' shot ' + o + ' got ' + amb.key); amb.key = k; amb.bed = bed; } }
