@@ -8,7 +8,7 @@ async function run(reduced) {
   const { browser, page, errors } = await open('', { reducedMotion: reduced ? 'reduce' : 'no-preference' });
   await fresh(page);
   const r = await page.evaluate(() => {
-    registerWorld(97, { holes: [{ par: 3, tee: [0, 0.5], cup: [0, 3.5], shape: rect(-0.6, 0, 0.6, 4) }] });
+    registerWorld(97, { holes: [{ par: 3, tee: [0, 0.5], cup: [0, 3.5], shape: rect(-0.6, 0, 0.6, 4) }] }); HERO_AT[97] = ['97-1', 0];
     startHole('97-1'); loopPaused = true;
     let trail = 0, squash = 1, flag = 0, conf = 0;
     const frames = n => { for (let i = 0; i < n; i++) { advance(1 / 60); renderFrame(1 / 60); trail = Math.max(trail, visibleTrail()); squash = Math.min(squash, ballMesh.scale.y); flag = Math.max(flag, flagGroup.rotation.y); conf = Math.max(conf, activeConfetti()); } };

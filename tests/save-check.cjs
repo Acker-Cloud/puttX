@@ -41,7 +41,7 @@ const { check, done, open, URL } = require('./lib.cjs');
   const cont = await page.evaluate(() => {
     showProfiles();
     const gos = profileRow.querySelectorAll('.cont'), f = playable()[0];
-    const label = gos[1] && gos[1].querySelector('.hn').textContent;
+    const label = gos[1] && gos[1].querySelector('.go .lab span').textContent;
     gos[0].click();
     return { n: gos.length, label, key: play.key, slot, scene: currentScene, want: f + '-2' };
   });
