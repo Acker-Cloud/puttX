@@ -74,7 +74,7 @@ const SHOTS = process.env.PUTTX_SHOTS;
   const trk = await page.evaluate(`(() => {
     const t0 = Object.assign({ birdie: 0, eagle: 0, alb: 0, ace: 0 }, progress.tally);
     goHole(playable()[0] + '-3'); skipIntro(); ${sinkHere};
-    const t1 = progress.tally, badge = doneBadge.classList.contains('show') && /^-[0-9]$/.test(doneBadge.textContent);
+    const t1 = progress.tally, badge = doneBadge.classList.contains('show') && /^\u2212[0-9]$/.test(doneBadge.textContent);
     showMap(playable()[0]); trophyBtn.click();
     const totals = trackTotals.children.length, cells = trackGrid.children.length;
     const crazy = allCourses().map(c => WORLDS[c].holes.filter(h => h.crazy).length);

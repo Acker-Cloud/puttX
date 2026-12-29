@@ -118,6 +118,10 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   await page.evaluate(() => renderFrame(0));
   check('result card: one home button, not two', (await seen(['homeBtn', 'doneMap'])).join() === 'doneMap');
   const row = await page.evaluate(() => ['doneMap', 'doneRetry', 'doneNext'].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [r.left, r.right, Math.round(r.bottom)]; }));
+  const dock = await page.evaluate(() => { const s = stage.getBoundingClientRect(), r = holeDone.getBoundingClientRect(), h = play.hole; for (const a of document.getAnimations()) { try { a.finish(); } catch (e) {} }
+    return { top: Math.round((holeDone.getBoundingClientRect().top - s.top) / stageScale), hole: doneHoleN.textContent, diff: doneDiff.textContent, want: rel(play.round.score - h.par), mark: doneStrokes.className, wantMark: 'mk ' + markClass(play.round.score, h.par),
+      next: !!doneNext.querySelector('.lay') && doneNext.textContent.trim(), scrim: getComputedStyle(holeDone).position }; });
+  check('the result docks low, under the cup, with the score marked and signed and the next hole drawn', dock.top >= 390 && dock.hole === '1' && dock.diff === dock.want && dock.mark === dock.wantMark && dock.next === '2', JSON.stringify(dock));
   check('home, again and next stand in one row, next the last', row[0][2] === row[1][2] && row[1][2] === row[2][2] && row[0][1] < row[1][0] && row[1][1] < row[2][0], JSON.stringify(row));
   const need = await page.evaluate(() => { const h = play.hole, was = play.round.score, keep = JSON.stringify(progress), out = [];
     for (const s of [h.par - 1, h.par, h.par + 1]) { play.round.score = s; finishHole(true); out.push([...holeDone.querySelectorAll('.star')].map(e => (e.classList.contains('on') ? '*' : e.classList.contains('next') ? e.textContent.trim() : '-')).join('')); }

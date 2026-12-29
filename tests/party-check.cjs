@@ -88,7 +88,7 @@ const clean = async (page, what) => {
   const wait = await page.evaluate(() => ({ done: [...partyPass.querySelectorAll('.pp.done')].map(e => e.querySelector('.pball').textContent + ':' + e.querySelector('.s').textContent).join(),
     up: [...partyPass.querySelectorAll('.pp.up .pball')].map(e => e.textContent).join(), waiting: partyPass.querySelectorAll('.pp.wait').length }));
   check('the pass screen shows who has putted, with the score, and who is up', wait.done === '1:1' && wait.up === '2' && wait.waiting === 0, JSON.stringify(wait));
-  await page.waitForTimeout(2200);
+  await page.waitForTimeout(3000);
   check('the pass screen waits for a tap: it never moves on by itself', await page.evaluate(() => partyPass.classList.contains('show') && play.phase === 'done'));
   await tap(page, 'partyPass');
   const s2 = await page.evaluate(() => ({ key: play.key, strokes: play.round.strokes, colour: ballMesh.material.color.getHexString(), chip: partyChipBall.textContent }));
@@ -98,6 +98,7 @@ const clean = async (page, what) => {
   await page.evaluate(sink(2));
   const board = await page.evaluate(() => ({ show: partyDone.classList.contains('show'), rows: partyRows.children.length, crowns: partyRows.querySelectorAll('.crown').length, order: party.order.join() }));
   check('the hole scoreboard lists both players and crowns the best', board.show && board.rows === 2 && board.crowns === 1, JSON.stringify(board));
+  check('the best score alone wears the wash', await page.evaluate(() => [...partyRows.children].map(r => r.classList.contains('best')).join()) === 'true,false');
   check('the honour goes to the lowest score', board.order === '0,1', JSON.stringify(board));
   await clean(page, 'hole scoreboard');
 
@@ -154,6 +155,19 @@ const clean = async (page, what) => {
   await clean(page, 'four player pass screen');
   /* the card is only ever reached with every hole played */
   await page.evaluate(() => { WORLDS[party.course].holes.forEach(h => { party.scores[h.key] = [3, 3, 3, 3]; }); showCard(party.course); });
+  /* a tie on a hole: nobody is washed or crowned, and the order of play stays */
+  const drawn = await page.evaluate(() => { startParty(3, playable()[0]); for (const s of [2, 2, 3]) { play.phase = 'done'; partyFinish(s); partyGo(); }
+    return { rows: partyRows.children.length, best: partyRows.querySelectorAll('.best').length, crowns: partyRows.querySelectorAll('.crown').length, order: party.order.join() }; });
+  check('a tie on a hole washes and crowns nobody', drawn.rows === 3 && drawn.best === 0 && drawn.crowns === 0 && drawn.order === '0,1,2', JSON.stringify(drawn));
+  /* a finger still on the glass must not skip the hand-over; the next tap moves on */
+  await page.evaluate(() => { startParty(2, playable()[0]); });
+  const early = await page.evaluate(() => { play.phase = 'done'; partyFinish(2); return partyPass.classList.contains('show') && performance.now() - party.passAt < 350; });
+  await page.evaluate(() => { party.passAt = performance.now() + 60000; });
+  await page.mouse.click(512, 384);
+  const held = await page.evaluate(() => { const on = partyPass.classList.contains('show'); party.passAt = 0; return on; });
+  await page.mouse.click(512, 384);
+  check('the pass screen ignores a tap in its first moment and takes the next', early && held && await page.evaluate(() => !partyPass.classList.contains('show')), JSON.stringify([early, held]));
+  await page.evaluate(() => { startParty(4, playable()[0]); WORLDS[party.course].holes.forEach(h => { party.scores[h.key] = [3, 3, 3, 3]; }); showCard(party.course); });
   await tap(page, 'cardMap');
   const end = await page.evaluate(() => ({ scene: currentScene, on: party.on, colour: ballMesh.material.color.getHexString() }));
   check('leaving the card ends the party and gives the ball back', end.scene === 'map' && !end.on && end.colour === 'ffffff', JSON.stringify(end));

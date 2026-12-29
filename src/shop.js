@@ -1720,7 +1720,6 @@ function showCoinPop(n) {
 function initShop() {
   shopRepair(progress);
   saveProgress();
-  holeDone.insertAdjacentHTML('beforeend', `<div class="chip" id="doneCoins" aria-label="coins won">${COIN_SVG}<span class="n">+0</span></div>`);
   shopBtn.addEventListener('click', openShop);
   shopBack.addEventListener('click', () => { sfx('tap'); showWorlds(); });
   shopTabPutters.addEventListener('click', () => shopSetTab('putter'));
