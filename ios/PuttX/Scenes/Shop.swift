@@ -22,8 +22,7 @@ struct ShopView: View {
     private let shop = Shop.shared
     private var tabs: [Tab] { [.putter, .ball, .mull, .gold] }
     private var box: ClubLayout.Shop { ClubLayout(st).shop(tabs: tabs.count) }
-    private func cols(_ t: Tab) -> Int { box.cols(t == .putter ? "putter" : t == .ball ? "ball" : t == .gold ? "gold" : "mull") }
-    private func perOf(_ t: Tab) -> Int { t == .mull ? 3 : cols(t) * box.rows }
+    private func perOf(_ t: Tab) -> Int { t == .mull ? ClubLayout.Shop.packs : ClubLayout.Shop.page }
     private var per: Int { perOf(tab) }
     private var ids: [String] { tab == .putter ? shop.putters.map(\.id) : tab == .ball ? shop.balls.map(\.id) : tab == .gold ? market.items.map(\.id) : shop.packs.map(\.id) }
     private var pages: Int { max(1, (ids.count + per - 1) / per) }
@@ -131,7 +130,7 @@ struct ShopView: View {
 
     /// the cards, a page wide of the grid each. The strip runs 8 past the grid on every side, so a ring is never cut
     private var grid: some View {
-        let box = box, per = per, cols = cols(tab), ids = ids, out: CGFloat = 8, w = st.s(box.grid.width), gap = st.s(box.gap)
+        let box = box, per = per, cols = tab == .mull ? ClubLayout.Shop.packs : ClubLayout.Shop.cols, ids = ids, out: CGFloat = 8, w = st.s(box.grid.width), gap = st.s(box.gap)
         let one = (w - gap * CGFloat(cols - 1)) / CGFloat(cols)
         return ScrollView(.horizontal) {
             LazyHStack(alignment: .top, spacing: 0) {
@@ -141,7 +140,7 @@ struct ShopView: View {
                         ForEach(Array(stride(from: 0, to: slice.count, by: cols)), id: \.self) { from in
                             HStack(spacing: gap) {
                                 ForEach(slice[from..<min(slice.count, from + cols)], id: \.self) { id in
-                                    Group { if tab == .gold, let g = shop.gold(id) { GoldCard(market: market, item: g, height: box.card(rows: box.rows)) } else { card(id) } }.frame(width: one)
+                                    Group { if tab == .gold, let g = shop.gold(id) { GoldCard(market: market, item: g, height: box.card(rows: ClubLayout.Shop.rows)) } else { card(id) } }.frame(width: one)
                                 }
                             }
                         }
@@ -169,7 +168,7 @@ struct ShopView: View {
         } else {
             let own = app.progress.owned.contains(id), eq = app.progress.equipped.values.contains(id), price = shop.price(id) ?? 0
             Button { tap(id); Haptics.select() } label: {
-                ShopCard(height: box.card(rows: box.rows), selected: selected) { ShopPicture(id: id) } foot: {
+                ShopCard(height: box.card(rows: ClubLayout.Shop.rows), selected: selected) { ShopPicture(id: id) } foot: {
                     if own { CheckMark(33).foregroundStyle(eq ? Club.accent : .white) } else { Money(.coin, 25); Fig(price, 35.5) }
                 }
             }
@@ -274,18 +273,15 @@ struct ShopCard<Picture: View, Foot: View>: View {
             .foregroundStyle(.white).frame(height: st.s(height)).pictureCard(st, on: selected)
     }
 }
-/// an item's own picture (scripts/export-gear.cjs), on the card's dark. The head is low in it, so it stands a little high
+/// the one place that knows where an item's picture (scripts/export-gear.cjs) is kept
+enum ShopArt {
+    static func image(_ id: String) -> Image { Image("shop-" + id) }
+}
+/// an item as wide as its card, standing over the price
 private struct ShopPicture: View {
     @Environment(\.stage) private var st
     let id: String
-    var body: some View {
-        GeometryReader { g in
-            // it fills a phone's card; in an iPad's tall one it stops at 1.3 cards wide, so the whole head shows. A
-            // putter hangs from the top, where its shaft leaves the picture
-            let img = UIImage(named: "shop-" + id) ?? UIImage(), a = img.size.width / max(img.size.height, 1), room = g.size.height - st.s(34), h = min(room, g.size.width * 1.3 / max(a, 0.1))
-            Image(uiImage: img).resizable().frame(width: h * a, height: h).position(x: g.size.width / 2, y: Shop.shared.putter(id) != nil ? h / 2 : room / 2)
-        }
-    }
+    var body: some View { ShopArt.image(id).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: .infinity).padding(.bottom, st.s(38)) }
 }
 /// a card goes down a little under the finger
 struct CardPress: ButtonStyle {

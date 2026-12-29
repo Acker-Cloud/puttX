@@ -233,17 +233,9 @@ public struct ClubLayout: Sendable {
         public let back, tabs, wallet, view, stats, action, grid, ticks: CGRect, gap: CGFloat
         /// how much of their full size the wallet's figures have
         public let k: CGFloat
-        /// as many as fit, up to the design's five; the gold market's pictures want more room
-        public func cols(_ kind: String) -> Int {
-            switch kind {
-            case "putter", "ball": min(5, max(3, Int((grid.width + gap) / 102)))
-            case "gold": 4
-            default: 3
-            }
-        }
-        /// rows on a page: two on a phone, three on an iPad. A page is always this many cards of this one size, however many
-        /// the tab holds
-        public let rows: Int
+        /// a page is two rows of four, as on the web, always of this one size, however many items a tab holds. The three
+        /// packs stand in one row
+        public static let cols = 4, rows = 2, page = cols * rows, packs = 3
         /// how tall a card is: a page's rows over its ticks, or one tall pack
         public func card(rows n: Int) -> CGFloat { n == 1 ? grid.height : (ticks.minY - gap - grid.minY - gap * CGFloat(n - 1)) / CGFloat(n) }
     }
@@ -252,7 +244,7 @@ public struct ClubLayout: Sendable {
         let tw = CGFloat(n) * T, ww: CGFloat = !short ? up(purse(1) + 12) : cw >= 800 ? 240 : cw >= 700 ? 224 : 208, pw = min(456, max(200, cw - 32 - tw - ww)), gx = x0 + pw + 16
         let y = c1 + v, sh: CGFloat = short ? 64 : 112, ay = yf - T, sy = ay - v - sh, tx = min(gx, x1 - ww - 16 - tw)
         return Shop(back: left(0), tabs: box(tx, 24, tw, T), wallet: box(x1 - ww, 24, ww, T), view: box(x0, y, pw, sy - v - y), stats: box(x0, sy, pw, sh), action: box(x0, ay, pw, T),
-                    grid: box(gx, y, x1 - gx, yf - y), ticks: box(gx, yf - 8, x1 - gx, 8), gap: near, k: min(1, (ww - 44) / (purse(1) - 32)), rows: short ? 2 : 3)
+                    grid: box(gx, y, x1 - gx, yf - y), ticks: box(gx, yf - 8, x1 - gx, 8), gap: near, k: min(1, (ww - 44) / (purse(1) - 32)))
     }
 
     // MARK: the HUD

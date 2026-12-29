@@ -200,16 +200,18 @@ import Testing
                 #expect(l.grid.minY - 4 > l.tabs.maxY, "\(s)")
                 // the wallet has room for the most coins and balls there can be
                 #expect(l.k >= 0.69 && l.wallet.width * k >= 207.99, "\(s) \(l.wallet) \(l.k)")
-                for kind in ["putter", "ball", "gold", "mull"] {
-                    let n = l.cols(kind), one = kind == "mull", w = (l.grid.width - CGFloat(n - 1) * l.gap) / CGFloat(n), rows = one ? 1 : l.rows, h = l.card(rows: rows)
-                    #expect(w > 87.99 && h > 119.99, "\(kind) \(s) \(w) \(h)")
+                for one in [false, true] {
+                    let n = one ? ClubLayout.Shop.packs : ClubLayout.Shop.cols, w = (l.grid.width - CGFloat(n - 1) * l.gap) / CGFloat(n), rows = one ? 1 : ClubLayout.Shop.rows, h = l.card(rows: rows)
+                    #expect(w > 131.99 && h > 119.99, "\(s) \(w) \(h)")
                     // a page's rows and its ticks, 8 apart; a page holds the same number of the same cards however many there are
-                    if !one { #expect(near(l.grid.minY + CGFloat(rows) * (h + l.gap), l.ticks.minY) && near(l.gap * k, 8) && rows >= 2, "\(kind) \(s)") }
+                    if !one { #expect(near(l.grid.minY + CGFloat(rows) * (h + l.gap), l.ticks.minY) && near(l.gap * k, 8), "\(s)") }
                     #expect(l.grid.minX > l.view.maxX && l.grid.maxX <= st.w)
                 }
             }
         }
-        #expect(ClubLayout(Layouts.stage(CGSize(width: 1210, height: 814))).shop(tabs: 4).cols("putter") == 5)
+        // eight a page, as the web has it; ten pages' ticks still fit under the narrowest grid
+        #expect(ClubLayout.Shop.page == 8)
+        each { s, m, l in #expect(l.shop(tabs: 4).ticks.width * m.scale >= 10 * 36, "\(s)") }
     }
 
     /// a cup round the corner: its distance tag stays on the stage and beside the pad, and its caret leans to the cup
