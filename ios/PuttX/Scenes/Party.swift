@@ -248,7 +248,7 @@ struct PartyCard: View {
                     ForEach(ns.indices, id: \.self) { i in
                         // the hole's one best score, washed in gold
                         t(party.scores[ns[i].key]?[p].map { "\($0)" } ?? "", cell, Color(hex: "#8fd3ff"))
-                            .background { if party.won(ns[i].key, p) { Toy.yellow.opacity(0.3).overlay(Rectangle().strokeBorder(Toy.yellow, lineWidth: st.s(2))) } }
+                            .background { if party.won(ns[i].key, p) { Toy.yellow.opacity(0.3).overlay(Rectangle().strokeBorder(Toy.yellow, lineWidth: st.s(2))).padding(.bottom, st.s(2)) } }   // clear of the ruling
                     }
                     t("\(ns.reduce(0) { $0 + (party.scores[$1.key]?[p] ?? 0) })", subW, Toy.inkStrong)
                 }
