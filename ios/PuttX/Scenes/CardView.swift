@@ -1,6 +1,6 @@
-// The scorecard (src/game.js showCard): a paper sheet in the course's own room, a row of hole numbers, a
-// par row and a row per player for each nine, scores marked as golfers mark them. One player gets a total
-// and a tally of feats down the side; a party gets its standings. Boxes from ClubLayout.card.
+// The scorecard (docs/design/glass/9-card.jpg): the total large, a row of glass a nine, scores marked against par,
+// and a bar with the feats and the way on. A party gets the winner's total, a row a player from the best down, and
+// the same players again. Boxes from ClubLayout.card.
 import SwiftUI
 import PuttXCore
 
@@ -11,68 +11,40 @@ struct CardView: View {
 
     var body: some View {
         let party = app.party.flatMap { $0.course == course ? $0 : nil }, holes = app.catalog.holes(course: course)
-        let box = ClubLayout(st).card(nines: (holes.count + 8) / 9, players: party?.n ?? 1)
         ZStack(alignment: .topLeading) {
-            RoomBackground(world: app.catalog.isExtra(course) ? 0 : app.catalog.world(of: course), course: course)
-            ZStack(alignment: .topLeading) {
-                VStack(spacing: 0) {
-                    HeaderBand(room: Club.room(course: course), height: box.header) {
-                        Medal(course: course, box.header * 0.62)
-                        Text("\(app.catalog.badge(course))").font(Club.font(40, .bold, st)).foregroundStyle(Club.ivory50)
-                        FadeLine()
-                        if let party {
-                            HStack(spacing: st.s(12)) { Ic(.users, 38).foregroundStyle(Club.brass300); Text("\(party.n)") }.accessibilityElement(children: .ignore).tag("cardCount", "\(party.n) players")
-                        } else {
-                            let stars = app.progress.stars(course: course, catalog: app.catalog)
-                            HStack(spacing: st.s(12)) { Star(38); Text("\(stars)"); Den(holes.count * 3) }.accessibilityElement(children: .ignore).tag("cardStars", "\(stars) of \(holes.count * 3) stars")
-                        }
-                    }
-                    .font(Club.font(40, .bold, st)).foregroundStyle(Club.ivory50)
-                    Spacer(minLength: 0)
-                }
-                .paperSheet(st).at(box.sheet, st)
-                ForEach(Array(stride(from: 0, to: holes.count, by: 9)), id: \.self) { k in
-                    CardNine(holes: Array(holes[k..<min(k + 9, holes.count)]), from: k, rows: rows(party, holes), box: box, room: Club.room(course: course)).at(box.nine(k / 9), st)
-                }
-                if let party { standings(party, holes, box) } else { solo(holes, box) }
-            }
-            .modifier(RiseIn(t: Club.sheet))
+            RoomBackground(course: course)
+            Group { if let party { standings(party, holes) } else { solo(holes) } }.modifier(RiseIn(t: Club.sheet))
         }
         .onAppear { SFX.fanfare() }
     }
 
-    private func rows(_ party: Party?, _ holes: [Hole]) -> [CardRow] {
-        guard let party else { return [CardRow(player: nil, score: { app.progress.holes[$0.key]?.best }, won: { _ in false })] }
-        return (0..<party.n).map { p in CardRow(player: p, score: { party.scores[$0.key]?[p] }, won: { party.won($0.key, p) }) }
-    }
-
     // MARK: one player
-    @ViewBuilder private func solo(_ holes: [Hole], _ box: ClubLayout.Card) -> some View {
-        let total = holes.reduce(0) { $0 + (app.progress.holes[$1.key]?.best ?? $1.par) }, diff = total - holes.reduce(0) { $0 + $1.par }
-        let marks = holes.compactMap { h in app.progress.holes[h.key].map { ScoreMark(score: $0.best, par: h.par) } }, tight = box.rail.height < 300
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: st.s(18)) {
-                Text("\(total)").font(Club.font(tight ? 72 : 96, .bold, st)).foregroundStyle(Club.ink900).tag("cardTotal", "\(total) strokes")
-                Text(ScoreText.relative(diff)).font(Club.font(tight ? 40 : 52, .bold, st)).foregroundStyle(diff < 0 ? Club.claret500 : Club.ink700).tag("cardDiff", "\(ScoreText.relative(diff)) against par")
+    private func solo(_ holes: [Hole]) -> some View {
+        let next = nextCourse, box = ClubLayout(st).card(holes: holes.count, players: 1, onward: next != nil), segs = box.bar.segs
+        let total = holes.reduce(0) { $0 + (app.progress.holes[$1.key]?.best ?? $1.par) }, diff = total - holes.reduce(0) { $0 + $1.par }, stars = app.progress.stars(course: course, catalog: app.catalog)
+        let feats = holes.compactMap { h in app.progress.holes[h.key].map { ($0.best, h.par) } }
+        let tally = [("ace", feats.filter { $0.0 == 1 }.count), ("eagle", feats.filter { $0.0 > 1 && $0.0 <= $0.1 - 2 }.count), ("birdie", feats.filter { $0.0 > 1 && $0.0 == $0.1 - 1 }.count)]
+        return ZStack(alignment: .topLeading) {
+            HStack(spacing: st.s(28)) {
+                Fig(total, 115).tag("cardTotal", "\(total) strokes")
+                Against(diff: diff, size: 58).tag("cardDiff", "\(diff == 0 ? "even" : ScoreText.relative(diff)) against par")
             }
-            .fixedSize()
-            Hair(color: Club.ruleStrong, across: true).padding(.vertical, st.s(tight ? 8 : 24))
-            let tally = [("ace", marks.filter { $0 == .ace }.count), ("eagle", marks.filter { $0 == .doubleCircle }.count), ("birdie", marks.filter { $0 == .circle }.count)]
-            VStack(alignment: .leading, spacing: st.s(tight ? 8 : 14)) {
-                ForEach(tally, id: \.0) { k, n in
-                    HStack(spacing: st.s(18)) { Feat(kind: k, size: tight ? 36 : 44).foregroundStyle(Club.claret500); Text("\(n)").font(Club.font(tight ? 30 : 36, .semibold, st)).foregroundStyle(Club.ink900) }
-                        .accessibilityElement(children: .ignore).accessibilityLabel("\(Feat.name(k)), \(n)")
-                }
+            .foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading).at(box.total, st)
+            HStack(spacing: st.s(36)) {
+                CourseMark(c: course, size: 52)
+                StarCount(n: stars, of: holes.count * 3, size: 52).accessibilityElement(children: .ignore).tag("cardStars", "\(stars) of \(holes.count * 3) stars")
             }
-            Spacer(minLength: 0)
-        }
-        .at(box.rail, st)
-        ClubButton(glyph: .map, id: "cardMap", label: "course map", kind: .paper) { app.go(.map(course)) }.at(box.map, st)
-        if let next = nextCourse {
-            Button { app.go(.world(app.catalog.world(of: next))) } label: {
-                HStack(spacing: st.s(14)) { Medal(course: next, 52); Text("\(app.catalog.badge(next))"); Ic(.play, 34) }
+            .foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .trailing).at(box.info, st)
+            ForEach(box.rows.indices, id: \.self) { k in
+                NineRow(holes: Array(holes[(k * 9)..<min(k * 9 + 9, holes.count)]), from: k * 9, box: box, height: box.rows[k].height) { app.progress.holes[$0.key]?.best }.at(box.rows[k], st)
             }
-            .buttonStyle(ClubButtonStyle(kind: .green, size: box.next.size)).tag("cardNext", "next course").at(box.next, st)
+            let ids = (id: next == nil ? "cardMap" : "cardNext", label: next == nil ? "course map" : "next course")
+            GlassBar(bar: box.bar, id: ids.id, label: ids.label, action: { app.go(next.map { .world(app.catalog.world(of: $0)) } ?? .map(course)) }) {
+                Snug { HStack(spacing: st.s(36)) { ForEach(tally, id: \.0) { FeatCount(kind: $0.0, n: $0.1, size: 38) } } }.foregroundStyle(.white).padding(.horizontal, st.s(20)).at(segs[0], st)
+                if next != nil { BarButton(id: "cardMap", label: "course map", action: { app.go(.map(course)) }) { Ic(.map, 38) }.at(segs[1], st) }
+            } end: {
+                if let next { CourseMark(c: next, size: 58); PlayMark(38) } else { Ic(.map, 46); PlayMark(38) }
+            }
         }
     }
 
@@ -87,78 +59,90 @@ struct CardView: View {
     }
 
     // MARK: a party
-    /// best first: tied players share a rank and are dressed alike; the trophy is only for a winner alone
-    @ViewBuilder private func standings(_ party: Party, _ holes: [Hole], _ box: ClubLayout.Card) -> some View {
-        let totals = (0..<party.n).map(party.total), ranks = Standings.ranks(totals), par = holes.reduce(0) { $0 + $1.par }
-        // the rail holds four rows, the first the tallest
-        let row = min(76, box.rail.height / 4.4), firstH = min(92, row * 1.2)
-        VStack(spacing: 0) {
-            ForEach(Standings.order(totals), id: \.self) { p in
-                let first = ranks[p] == 1, d = totals[p] - par, shape = RoundedRectangle(cornerRadius: st.s(Club.rMd), style: .continuous)
-                HStack(spacing: st.s(box.rail.width < 280 ? 8 : 14)) {
-                    Text("\(ranks[p])").font(Club.font(24, .semibold, st)).foregroundStyle(Club.ink500).frame(width: st.s(16))
-                    PartyBall(p: p, size: st.s(min(first ? 56 : 42, row - 14)))
-                    Text("\(totals[p])").font(Club.font(first ? min(48, row * 0.66) : 36, .bold, st)).foregroundStyle(Club.ink900)
-                    Spacer(minLength: 0)
-                    Text(ScoreText.relative(d)).font(Club.font(28, .semibold, st)).foregroundStyle(d < 0 ? Club.claret500 : Club.ink900)
-                    if party.winner == p { Ic(.trophy, 34).foregroundStyle(Club.brass600).accessibilityIdentifier("crown") }
-                }
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .padding(.horizontal, st.s(box.rail.width < 280 ? 10 : 16)).frame(height: st.s(first ? firstH : row))
-                .background { if first { shape.fill(Club.best); shape.strokeBorder(Club.brass500, lineWidth: st.s(2)) } }
-                .overlay(alignment: .bottom) { if !first { Hair(color: Club.ruleStrong, across: true) } }
-                .padding(.bottom, st.s(first ? 4 : 0))
-                .accessibilityElement(children: .ignore).accessibilityLabel("rank \(ranks[p]), player \(p + 1), total \(totals[p])" + (party.winner == p ? ", winner" : ""))
+    /// best first: tied players share the head of the card; the trophy is only for a winner alone
+    private func standings(_ party: Party, _ holes: [Hole]) -> some View {
+        let box = ClubLayout(st).card(holes: holes.count, players: party.n), segs = box.bar.segs
+        let totals = (0..<party.n).map(party.total), ranks = Standings.ranks(totals), order = Standings.order(totals), par = holes.reduce(0) { $0 + $1.par }, lead = order.filter { ranks[$0] == 1 }
+        return ZStack(alignment: .topLeading) {
+            HStack(spacing: st.s(24)) {
+                if party.winner != nil { Ic(.trophy, 72).foregroundStyle(Club.lime).accessibilityIdentifier("crown") }
+                HStack(spacing: st.s(10)) { ForEach(lead, id: \.self) { PartyBall(p: $0, size: 80) } }
+                Fig(totals[lead[0]], 115)
+                Against(diff: totals[lead[0]] - par, size: 58)
             }
-            Spacer(minLength: 0)
+            .foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading).at(box.total, st).accessibilityHidden(true)
+            HStack(spacing: st.s(36)) {
+                CourseMark(c: course, size: 52)
+                HStack(spacing: st.s(13)) { Ic(.users, 40); Fig(party.n, 52) }.accessibilityElement(children: .ignore).tag("cardCount", "\(party.n) players")
+            }
+            .foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .trailing).at(box.info, st)
+            PartyHead(holes: holes, box: box).at(box.head, st)
+            ForEach(Array(order.enumerated()), id: \.element) { i, p in
+                PartyRow(party: party, p: p, holes: holes, box: box, height: box.rows[i].height, first: ranks[p] == 1).at(box.rows[i], st)
+                    .accessibilityElement(children: .ignore).accessibilityLabel("rank \(ranks[p]), player \(p + 1), total \(totals[p])" + (party.winner == p ? ", winner" : ""))
+            }
+            // the same players, the same course, again
+            GlassBar(bar: box.bar, id: "cardRetry", label: "play again, same players", action: { app.startParty(party.n, course: party.course) }) {
+                Snug {
+                    HStack(spacing: st.s(36)) { ForEach(order, id: \.self) { p in let d = totals[p] - par; HStack(spacing: st.s(12)) { PartyBall(p: p, size: 38); Fig(ScoreText.relative(d), 41).foregroundStyle(d < 0 ? Club.lime : .white) } } }
+                }
+                .foregroundStyle(.white).padding(.horizontal, st.s(20)).at(segs[0], st).accessibilityHidden(true)
+                BarButton(id: "cardMap", label: "map", action: { app.endParty(); app.go(.map(party.course)) }) { Ic(.map, 38) }.at(segs[1], st)
+            } end: { Ic(.retry, 44); PartyBalls(n: party.n, size: 44) }
         }
-        .at(box.rail, st)
-        ClubButton(glyph: .map, id: "cardMap", label: "map", kind: .paper) { app.endParty(); app.go(.map(party.course)) }.at(box.map, st)
-        // the same players, the same course, again
-        Button { app.startParty(party.n, course: party.course) } label: { HStack(spacing: st.s(14)) { Ic(.retry, 38); PartyBalls(n: party.n, size: 32, overlap: 10) } }
-            .buttonStyle(ClubButtonStyle(kind: .green, size: box.next.size)).tag("cardRetry", "play again, same players").at(box.next, st)
     }
 }
 
-/// one line of the card under par: whose, their score on a hole, and whether it was the hole's one best
-struct CardRow { let player: Int?, score: (Hole) -> Int?, won: (Hole) -> Bool }
-
-/// nine holes: the numbers on the room's dye, par, then a line a player, with the nine's totals at the end
-private struct CardNine: View {
+/// nine holes on one row of glass: number, score, par, and the nine's totals at the end
+private struct NineRow: View {
     @Environment(\.stage) private var st
-    let holes: [Hole], from: Int, rows: [CardRow], box: ClubLayout.Card, room: Club.Room
+    let holes: [Hole], from: Int, box: ClubLayout.Card, height: CGFloat, score: (Hole) -> Int?
     var body: some View {
-        let solo = rows.count == 1, size: CGFloat = min(solo ? 27 : 22, box.rowH * 0.74), shape = RoundedRectangle(cornerRadius: st.s(Club.rMd), style: .continuous)
-        let mark = min(solo ? 44 : 40, box.rowH - (box.rowH < 40 ? 3 : 8))
-        VStack(spacing: 0) {
-            line(Color.clear, holes.indices.map { "\(from + $0 + 1)" }, "\(from + 1)\u{2013}\(from + holes.count)", size: size, ink: Club.ivory50, sum: Club.brass300, weight: .bold, fill: room.mid, end: room.lo)
-            line(Ic(.flag, 22).foregroundStyle(Club.ink500), holes.map { "\($0.par)" }, "\(holes.reduce(0) { $0 + $1.par })", size: size, ink: Club.ink500, sum: Club.ink500, weight: .medium, fill: Club.paperCell, end: Club.paperLow)
-            ForEach(rows.indices, id: \.self) { j in
-                HStack(spacing: 0) {
-                    Group { if let p = rows[j].player { PartyBall(p: p, size: st.s(min(30, box.rowH - 4))) } else { Ic(.putter, 32).foregroundStyle(Club.ink500) } }
-                        .frame(width: st.s(box.lab)).frame(maxHeight: .infinity).background(Club.paperCell)
-                    ForEach(holes.indices, id: \.self) { i in
-                        Group { if let s = rows[j].score(holes[i]) { MarkView(score: s, par: holes[i].par, size: mark, numeral: size) } else { Color.clear } }
-                            .frame(width: st.s(box.cell)).frame(maxHeight: .infinity)
-                            .background(rows[j].won(holes[i]) ? Club.best : Club.paperCell)
-                            .overlay(alignment: .leading) { Hair(color: Club.rule) }
-                    }
-                    Text("\(holes.reduce(0) { $0 + (rows[j].score($1) ?? 0) })").font(Club.font(size, .bold, st)).foregroundStyle(Club.ink900)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity).background(Club.paperLow).overlay(alignment: .leading) { Hair(color: Club.rule) }
+        // the score and its mark take what the two quiet lines leave
+        let mark = min(box.cell - 12, height - 82, 76), pad: CGFloat = 18
+        HStack(spacing: 0) {
+            ForEach(holes.indices, id: \.self) { i in
+                VStack(spacing: 0) {
+                    Fig(from + i + 1, 28).opacity(0.62)
+                    Spacer(minLength: 0)
+                    if let s = score(holes[i]) { ScoreCell(score: s, par: holes[i].par, size: mark, numeral: mark * 0.79) }
+                    Spacer(minLength: 0)
+                    ParMark(holes[i].par, 24).opacity(0.62)
                 }
-                .overlay(alignment: .top) { Hair(color: Club.rule, across: true) }
+                .padding(.vertical, st.s(pad)).frame(width: st.s(box.cell)).frame(maxHeight: .infinity)
             }
+            VStack(spacing: st.s(16)) { Fig(holes.reduce(0) { $0 + (score($1) ?? 0) }, 52, even: true); Fig(holes.reduce(0) { $0 + $1.par }, 28, even: true).opacity(0.62) }
+                .frame(maxWidth: .infinity, maxHeight: .infinity).background(.white.opacity(0.08))
         }
-        .lineLimit(1)
-        .clipShape(shape).overlay(shape.strokeBorder(Club.ruleStrong, lineWidth: max(0.5, st.s(1))))
+        .foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: st.s(Club.rCard), style: .continuous)).glass(st, radius: Club.rCard, cell: true)
         .accessibilityElement(children: .contain)
     }
-    private func line(_ label: some View, _ cells: [String], _ sum: String, size: CGFloat, ink: Color, sum sumInk: Color, weight: Font.Weight, fill: Color, end: Color) -> some View {
+}
+/// a party's card: the holes and their pars once, over everyone's rows
+private struct PartyHead: View {
+    @Environment(\.stage) private var st
+    let holes: [Hole], box: ClubLayout.Card
+    var body: some View {
         HStack(spacing: 0) {
-            label.frame(width: st.s(box.lab))
-            ForEach(cells.indices, id: \.self) { i in Text(cells[i]).foregroundStyle(ink).frame(width: st.s(box.cell)).frame(maxHeight: .infinity).overlay(alignment: .leading) { Hair(color: Club.rule) } }
-            Text(sum).foregroundStyle(sumInk).font(Club.font(min(size, 24), weight, st)).minimumScaleFactor(0.7).padding(.horizontal, st.s(6)).frame(maxWidth: .infinity, maxHeight: .infinity).background(end).overlay(alignment: .leading) { Hair(color: Club.rule) }
+            Color.clear.frame(width: st.s(box.lab))
+            ForEach(holes.indices, id: \.self) { i in VStack(spacing: st.s(9)) { Fig(i + 1, 27, even: true).foregroundStyle(.white); Fig(holes[i].par, 22, even: true).foregroundStyle(Club.quiet) }.frame(width: st.s(box.cell)) }
+            HStack(spacing: st.s(6)) { Ic(.flag, 20); Fig(holes.reduce(0) { $0 + $1.par }, 27, even: true) }.foregroundStyle(Club.quiet).frame(maxWidth: .infinity)
         }
-        .font(Club.font(size, weight, st)).frame(maxHeight: .infinity).background(fill)
+        .frame(maxHeight: .infinity)
+    }
+}
+private struct PartyRow: View {
+    @Environment(\.stage) private var st
+    let party: Party, p: Int, holes: [Hole], box: ClubLayout.Card, height: CGFloat, first: Bool
+    var body: some View {
+        let mark = min(box.cell - 4, height - 12, 64)
+        HStack(spacing: 0) {
+            PartyBall(p: p, size: min(44, height - 12)).frame(width: st.s(box.lab))
+            ForEach(holes, id: \.key) { h in
+                Group { if let s = party.scores[h.key]?[p] { ScoreCell(score: s, par: h.par, size: mark, numeral: mark * 0.79) } else { Color.clear } }.frame(width: st.s(box.cell))
+            }
+            Fig(party.total(p), min(52, height * 0.72), even: true).foregroundStyle(first ? Club.lime : .white).frame(maxWidth: .infinity, maxHeight: .infinity).background(.white.opacity(0.08))
+        }
+        .foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: st.s(Club.rCell), style: .continuous)).glass(st, radius: Club.rCell, cell: true)
     }
 }

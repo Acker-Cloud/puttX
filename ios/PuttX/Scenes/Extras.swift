@@ -1,30 +1,30 @@
-// The extras on the hole (src/shell.html section 3): the mulligan button and its token count, the pop when
-// the gold lost ball is picked up, and the replay's tag. No words: glyphs and numerals.
+// The extras on the hole: the mulligan button and its token count, the pop when the gold lost ball is picked up,
+// and the replay's tag. No words: glyphs and numerals.
 import SwiftUI
 import PuttXCore
 
-/// take the last putt back for a token, the ones left on its corner (practice: without end)
+/// take the last putt back for a token, how many are left beside it (practice: without end, so no count)
 struct MulliganButton: View {
     @Environment(\.stage) private var st
     /// tokens left; nil in practice (free)
     let tokens: Int?
     let action: () -> Void
     var body: some View {
-        ClubButton(glyph: .rew, id: "mulliganBtn", label: "take the last putt back" + (tokens.map { ", \($0) left" } ?? ""), live: true, action: action)
-            .badge(tokens.map { "\($0)" } ?? "\u{221E}", st)
+        Button(action: action) { VStack(spacing: st.s(8)) { Ic(.rew, tokens == nil ? 40 : 34); if let tokens { Snug { Fig(tokens, 30) } } } }
+            .buttonStyle(ClubButtonStyle(live: true)).tag("mulliganBtn", "take the last putt back" + (tokens.map { ", \($0) left" } ?? ""))
     }
 }
 
-/// the gold lost ball, just found: it and a "+1" token
-struct LostPop: View {
+/// a tag for a moment: the lost ball found, the replay
+struct HudPill<Content: View>: View {
     @Environment(\.stage) private var st
-    var body: some View {
-        HudPill { Money(.gold, 36); Text("+1") }.popIn()
-            .accessibilityElement(children: .ignore).tag("lostPop", "lost ball found")
-    }
+    @ViewBuilder let content: Content
+    var body: some View { HStack(spacing: st.s(14)) { content }.foregroundStyle(.white).padding(.horizontal, st.s(26)).frame(height: st.s(76)).glass(st, radius: 26, live: true).fixedSize() }
 }
-
-/// the replay's tag
+/// the gold lost ball, just found: it and what it pays
+struct LostPop: View {
+    var body: some View { HudPill { Money(.gold, 44); Fig("+1", 47) }.popIn().accessibilityElement(children: .ignore).tag("lostPop", "lost ball found") }
+}
 struct ReplayTag: View {
-    var body: some View { HudPill { Ic(.rew).foregroundStyle(Club.brass300); Ic(.play).foregroundStyle(Club.brass300) }.accessibilityElement(children: .ignore).tag("replayTag", "replay") }
+    var body: some View { HudPill { Ic(.rew, 40); PlayMark(38) }.accessibilityElement(children: .ignore).tag("replayTag", "replay") }
 }

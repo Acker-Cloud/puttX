@@ -1,5 +1,5 @@
-// The tracker (src/game.js openTracker), behind the trophy on a world: the feats for life, and every crazy
-// hole of the world with the best score it has given up. Boxes from ClubLayout.tracker.
+// The tracker, behind the trophy on a world: the feats for life, and every crazy hole of the world with the best
+// score it has given up. Boxes from ClubLayout.tracker.
 import SwiftUI
 import PuttXCore
 
@@ -13,29 +13,20 @@ struct TrackerPanel: View {
     var body: some View {
         let box = ClubLayout(st).tracker, t = app.progress.tally
         ZStack(alignment: .topLeading) {
-            Club.scrim.ignoresSafeArea().onTapGesture(perform: close)
+            SheetShade(close: close)
             ZStack(alignment: .topLeading) {
-                VStack(spacing: 0) {
-                    HeaderBand(room: Club.room(world), height: box.header, pad: 28) { Ic(.trophy, 42).foregroundStyle(Club.brass300); FadeLine().padding(.trailing, st.s(88)) }
-                    Spacer(minLength: 0)
-                }
-                .paperSheet(st).at(box.sheet, st)
-                ClubButton(glyph: .check, id: "trackClose", label: "close", kind: .brass, action: close).at(box.close, st)
-                ForEach(Array(TrackerPanel.kinds.enumerated()), id: \.element) { i, k in
-                    let shape = RoundedRectangle(cornerRadius: st.s(Club.rLg), style: .continuous)
-                    HStack(spacing: st.s(20)) { Feat(kind: k, size: 56).foregroundStyle(Club.claret500); Text("\(t[k] ?? 0)").font(Club.font(44, .bold, st)).foregroundStyle(Club.ink900) }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity).background(shape.fill(Club.paperCell)).overlay(shape.strokeBorder(Club.ruleStrong, lineWidth: max(0.5, st.s(1))))
-                        .at(box.totals[i], st)
-                        .accessibilityElement(children: .ignore).accessibilityLabel("\(Feat.name(k)), \(t[k] ?? 0)")
-                }
+                Color.clear.glass(st, radius: Club.rSheet).at(box.sheet, st)
+                Ic(.trophy, 50).foregroundStyle(.white).position(st.pt(box.grid.minX + 28, box.close.midY))
+                ForEach(Array(TrackerPanel.kinds.enumerated()), id: \.element) { i, k in Snug { FeatCount(kind: k, n: t[k] ?? 0, size: 55) }.foregroundStyle(.white).at(box.totals[i], st) }
+                Button(action: close) { CheckMark(44) }.buttonStyle(ClubButtonStyle(kind: .lime, radius: Club.rCard)).tag("trackClose", "close").at(box.close, st)
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: st.s(92), maximum: st.s(110)), spacing: st.s(12))], spacing: st.s(12)) { ForEach(cells, id: \.hole.key) { cell($0) } }
-                        .padding(st.s(2))
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: st.s(12)), count: max(6, Int(box.grid.width / 112))), spacing: st.s(12)) { ForEach(cells, id: \.hole.key) { cell($0) } }.padding(1)
                 }
                 .scrollIndicators(.hidden).at(box.grid, st)
             }
             .modifier(RiseIn(t: Club.sheet))
         }
+        .accessibilityAddTraits(.isModal)
     }
 
     private struct Cell { let hole: Hole, course: Int, best: Int? }
@@ -44,19 +35,18 @@ struct TrackerPanel: View {
             app.catalog.holes(course: c).filter(\.data.crazy).map { Cell(hole: $0, course: ci + 1, best: app.progress.holes[$0.key]?.best) }
         }
     }
-    /// a dot for each course in, the hole, and the mark it has given up (or its par, not played yet)
+    /// a tick for each course in, the hole, and the score it has given up (or its par, not played yet)
     private func cell(_ c: Cell) -> some View {
-        let shape = RoundedRectangle(cornerRadius: st.s(Club.rMd), style: .continuous), n = Catalog.number(of: c.hole.key)
-        return HStack(alignment: .bottom, spacing: 0) {
-            Text("\(n)").font(Club.font(22, .bold, st)).foregroundStyle(Club.ink900).padding(.bottom, st.s(6))
+        let n = Catalog.number(of: c.hole.key)
+        return HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: st.s(12)) {
+                Fig(n, 36)
+                Ticks(c.course, of: 3, height: 7).frame(width: st.s(38))
+            }
             Spacer(minLength: 0)
-            if let b = c.best { MarkView(score: b, par: c.hole.par, size: 40) }
-            else { HStack(spacing: st.s(2)) { Ic(.flag, 16); Text("\(c.hole.par)").font(Club.font(20, .medium, st)) }.foregroundStyle(Club.ink500).padding(.bottom, st.s(6)) }
+            if let b = c.best { ScoreCell(score: b, par: c.hole.par, size: 48, numeral: 40) } else { ParMark(c.hole.par, 27).opacity(0.62) }
         }
-        .padding(.leading, st.s(10)).padding([.trailing, .bottom], st.s(6))
-        .frame(height: st.s(76), alignment: .bottom)
-        .background(shape.fill(Club.paperCell)).overlay(shape.strokeBorder(Club.ruleStrong, lineWidth: max(0.5, st.s(1))))
-        .overlay(alignment: .topLeading) { HStack(spacing: st.s(4)) { ForEach(0..<c.course, id: \.self) { _ in Circle().fill(Club.brass600).frame(width: st.s(8), height: st.s(8)) } }.padding(st.s(10)) }
+        .foregroundStyle(.white).padding(.leading, st.s(14)).padding(.trailing, st.s(10)).frame(height: st.s(82)).glass(st, radius: Club.rCell, cell: true)
         .accessibilityElement(children: .ignore).accessibilityLabel("course \(c.course) hole \(n), " + (c.best.map { "best \($0)" } ?? "par \(c.hole.par)"))
     }
 }

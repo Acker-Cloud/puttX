@@ -1,7 +1,8 @@
-// The Clubhouse look (docs/design/ui-overhaul/final-spec.md, tokens in src/shell.html section 0): green rooms,
-// paper scorecards, engraved brass, one serif. `Club` holds the tokens; below it are the buttons, the smoke
-// plates over 3D, the paper and the room.
+// The look (docs/design/glass/spec.md): the course fills the screen, one bar of glass floats at its foot, every
+// number is a heavy slanted figure, and one lime accent says "do this", "chosen", "under par" or "earned". `Club`
+// holds the tokens; below it are the glass, the figures and the buttons.
 import SwiftUI
+import CoreText
 import PuttXCore
 
 extension Color {
@@ -13,138 +14,154 @@ extension Color {
 }
 
 enum Club {
-    // green: rooms, primary buttons
-    static let green950 = Color(hex: "#081D15"), green900 = Color(hex: "#0E2A1F"), green800 = Color(hex: "#133628"), green700 = Color(hex: "#1B4532"), green600 = Color(hex: "#24573F"), green500 = Color(hex: "#2F6B4E")
-    // ivory: text on dark, paper
-    static let ivory50 = Color(hex: "#FBF8EF"), ivory100 = Color(hex: "#F5F0E1"), ivory200 = Color(hex: "#EAE2CB"), ivory300 = Color(hex: "#D9CDAB")
-    static let paperCell = Color(hex: "#FDFBF4"), paperLow = Color(hex: "#EFE8D4"), track = Color(hex: "#E7DFC8")
-    // ink: text on paper
-    static let ink900 = Color(hex: "#17231C"), ink700 = Color(hex: "#34443A"), ink500 = Color(hex: "#57635A")
-    // brass: the one accent
-    static let brass200 = Color(hex: "#F2E2B4"), brass300 = Color(hex: "#E6CC8C"), brass400 = Color(hex: "#D4B46C"), brass500 = Color(hex: "#B8934B"), brass600 = Color(hex: "#7E6029"), brass700 = Color(hex: "#5E4620")
-    // scores and changes only
-    static let claret500 = Color(hex: "#A5333F"), claret300 = Color(hex: "#F29086"), rise = Color(hex: "#9FD7B0"), fall = Color(hex: "#E9A3A0"), best = Color(hex: "#F4DDA0"), next = Color(hex: "#FFF4D6")
+    static let ink = Color(hex: "#0D0E10"), lime = Color(hex: "#D4FF3A")
+    /// quiet text, "of" totals, and what is only there (never for something you must read)
+    static let quiet = Color.white.opacity(0.62), of = Color.white.opacity(0.55), faint = Color.white.opacity(0.38)
+    static let hair = Color.white.opacity(0.2)
+    /// a surface over a blurred room, and the shop's stage and cards, lit like a product photo
+    static let cell = ink.opacity(0.44), stage = Color(hex: "#1B1D22"), card = Color(hex: "#23262C")
     /// players 1 to 4
     static let players = Party.balls.map(Color.init(hex:))
-    // glass over 3D and over rooms
-    static let smoke = Color(hex: "#0B110E").opacity(0.80), smokeSolid = Color(hex: "#0B110E").opacity(0.92), smokeLine = Color(hex: "#E6CC8C").opacity(0.34), smokeTop = Color.white.opacity(0.10)
-    static let rule = Color(hex: "#5E4620").opacity(0.22), ruleStrong = Color(hex: "#5E4620").opacity(0.42), scrim = Color(hex: "#050E0A").opacity(0.74)
-    /// the shadow every plate casts
-    static let shade = Color(hex: "#040C08")
-    // faces: two stops, never more
-    static let brassFace = LinearGradient(colors: [Color(hex: "#E9CF92"), Color(hex: "#CDA862")], startPoint: .top, endPoint: .bottom)
-    static let greenFace = LinearGradient(colors: [green600, green700], startPoint: .top, endPoint: .bottom)
-    static let paperFace = LinearGradient(colors: [.white, Color(hex: "#F6F1E3")], startPoint: .top, endPoint: .bottom)
-    static let starFace = LinearGradient(colors: [Color(hex: "#EFD592"), Color(hex: "#C39A4C")], startPoint: .top, endPoint: .bottom)
-    // radii, stage px
-    static let rXs: CGFloat = 4, rSm: CGFloat = 8, rMd: CGFloat = 14, rLg: CGFloat = 18, rXl: CGFloat = 24
-
-    /// what each world dyes its menus; 0 is the club's green, which the extras share
-    struct Room { let hi: Color, mid: Color, lo: Color
-        init(_ hi: String, _ mid: String, _ lo: String) { self.hi = Color(hex: hi); self.mid = Color(hex: mid); self.lo = Color(hex: lo) }
-        var head: LinearGradient { LinearGradient(colors: [hi, mid], startPoint: .top, endPoint: .bottom) }
-    }
-    private static let rooms = [Room("#24573F", "#133628", "#081D15"), Room("#66501C", "#3B2E12", "#1A1408"), Room("#7A3F22", "#472313", "#1F0F08"), Room("#2C6336", "#183A20", "#0A1C0F"), Room("#2F617C", "#193A4C", "#0A1B25"),
-                                Room("#1F6470", "#113B43", "#071D22"), Room("#74302A", "#421B18", "#1C0B0A"), Room("#51407E", "#2E244B", "#141022"), Room("#343C86", "#1C2150", "#0B0D24"), Room("#84375E", "#4C1F36", "#220D18"), Room("#35579B", "#1E335F", "#0C162B")]
-    static func room(_ world: Int) -> Room { rooms.indices.contains(world) ? rooms[world] : rooms[0] }
-
-    /// the one family: New York, as Safari's ui-serif is, with every figure as wide as the next
-    static func font(_ size: CGFloat, _ weight: Font.Weight = .semibold, _ st: StageMetrics) -> Font { .system(size: st.s(size), weight: weight, design: .serif).monospacedDigit() }
+    // radii, stage px: the pictures' 22, 18, 14, 30 at 1.375 stage px a point
+    static let rBar: CGFloat = 30, rCard: CGFloat = 25, rCell: CGFloat = 19, rSheet: CGFloat = 41
+    /// 9 degrees: every slanted edge
+    static let slant: CGFloat = 0.158
 
     // motion: --ease-out and the durations; nil under reduced motion, so the change is instant
     static func ease(_ t: Double, _ still: Bool = UIAccessibility.isReduceMotionEnabled) -> Animation? { still ? nil : .timingCurve(0.2, 0.7, 0.2, 1, duration: t) }
-    static let press = 0.09, state = 0.18, card = 0.26, sheet = 0.28
+    static let press = 0.09, state = 0.18, arrive = 0.26, sheet = 0.28
 }
 
-extension View {
-    /// the soft shadow under a plate (--e2) or a sheet (--e3)
-    func e2(_ st: StageMetrics) -> some View { shadow(color: Club.shade.opacity(0.36), radius: st.s(9), y: st.s(6)) }
-    func e3(_ st: StageMetrics) -> some View { shadow(color: Club.shade.opacity(0.5), radius: st.s(24), y: st.s(14)) }
-    /// brass or green, two stops, a hairline round it and a lit top edge
-    func brassPlate(_ st: StageMetrics, radius: CGFloat = Club.rLg) -> some View { modifier(FacePlate(face: Club.brassFace, line: Color(hex: "#A47F3C"), lit: 0.55, radius: st.s(radius))) }
-    func greenPlate(_ st: StageMetrics, radius: CGFloat = Club.rLg) -> some View { modifier(FacePlate(face: Club.greenFace, line: Club.green900, lit: 0.14, radius: st.s(radius))) }
-    /// smoked glass. `live` blurs what is behind it: only over the 3D course and home, never in a room
-    func smokePlate(_ st: StageMetrics, radius: CGFloat = Club.rLg, live: Bool = false) -> some View { background(SmokeGlass(shape: RoundedRectangle(cornerRadius: st.s(radius), style: .continuous), live: live)) }
-    /// the paper sheet scorecards and options are printed on
-    func paperSheet(_ st: StageMetrics, radius: CGFloat = Club.rXl) -> some View {
-        let shape = RoundedRectangle(cornerRadius: st.s(radius), style: .continuous)
-        return background(Paper()).clipShape(shape).overlay(shape.strokeBorder(.white, lineWidth: st.s(1)).allowsHitTesting(false)).background(shape.fill(Club.paperLow).e3(st))
-    }
-    /// chosen or current: a brass ring outside, then a dark one
-    @ViewBuilder func ringed(_ on: Bool, _ st: StageMetrics, radius: CGFloat = Club.rXl) -> some View {
-        if on {
-            background {
-                RoundedRectangle(cornerRadius: st.s(radius + 7), style: .continuous).fill(Color(hex: "#08120D").opacity(0.8)).padding(-st.s(7))
-                RoundedRectangle(cornerRadius: st.s(radius + 4), style: .continuous).fill(Club.brass300).padding(-st.s(4))
-            }
-        } else { self }
-    }
+// MARK: figures
+/// Barlow Condensed ExtraBold Italic, cut down to figures, signs and P U T X (Resources/Fonts)
+enum Figures {
+    static let name = "BarlowCondensed-ExtraBoldItalic"
+    /// whether the font answers to its name: the app says so in the log at launch, and stops a debug build when it does not
+    static let loaded: Bool = {
+        if UIFont(name: name, size: 20) != nil { return true }
+        // the Info.plist entry should have done it; the file itself, in case it did not
+        if let u = Bundle.main.url(forResource: name, withExtension: "ttf") { CTFontManagerRegisterFontsForURL(u as CFURL, .process, nil) }
+        return UIFont(name: name, size: 20) != nil
+    }()
+    static func check() { NSLog("FIGURES \(loaded ? UIFont(name: name, size: 20)!.fontName : "MISSING")"); assert(loaded, "\(name) is not in the bundle") }
 }
-
-private struct FacePlate: ViewModifier {
-    let face: LinearGradient, line: Color, lit: Double, radius: CGFloat
+private struct FigScaleKey: EnvironmentKey { static let defaultValue: CGFloat = 1 }
+extension EnvironmentValues {
+    /// how much smaller figures and glyphs are drawn where a row would not fit (see `Snug`)
+    var figScale: CGFloat { get { self[FigScaleKey.self] } set { self[FigScaleKey.self] = newValue } }
+}
+/// a number. Its box is as high as its capitals, so it centres and stands on a line by eye, not by the font's own spacing
+struct Fig: View {
     @Environment(\.stage) private var st
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        content.background {
-            shape.fill(face).e2(st)
-            shape.strokeBorder(line, lineWidth: max(0.5, st.s(1)))
-            shape.inset(by: st.s(1)).strokeBorder(LinearGradient(colors: [.white.opacity(lit), .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.2)), lineWidth: max(0.5, st.s(1)))
+    @Environment(\.figScale) private var k
+    let text: String, size: CGFloat
+    /// every figure as wide as the next, for columns and numbers that change
+    var even = false
+    init(_ text: String, _ size: CGFloat, even: Bool = false) { self.text = text; self.size = size; self.even = even }
+    init(_ n: Int, _ size: CGFloat, even: Bool = false) { self.init(ScoreText.number(n), size, even: even) }
+    var body: some View {
+        let s = st.s(size * k), font = Font.custom(Figures.name, fixedSize: s)
+        // ascent 1000, descent 200, capitals 700 of 1000: the capitals' middle is .05 under the line's
+        Text(text).font(even ? font.monospacedDigit() : font).tracking(-0.005 * s).lineLimit(1).fixedSize().offset(y: -0.05 * s).frame(height: 0.7 * s)
+    }
+}
+/// draws a row at full size, or smaller where that would run out of its box: nothing is ever cut to dots
+struct Snug<Content: View>: View {
+    @Environment(\.figScale) private var k
+    @ViewBuilder let content: Content
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            content.fixedSize()
+            content.environment(\.figScale, k * 0.86).fixedSize()
+            content.environment(\.figScale, k * 0.74).fixedSize()
+            content.environment(\.figScale, k * 0.62).fixedSize()
         }
     }
 }
 
-/// smoke never goes under .80 (contrast is measured over pure white); with Reduce Transparency it is all but solid
-struct SmokeGlass<S: InsettableShape>: View {
+// MARK: glass
+/// the system's thinnest dark material carries some ink of its own: with this much more the plate measures as the pictures' 62%
+private enum GlassTint { static let live = 0.46 }
+/// 62% ink over what is behind it. `live` blurs that first: over the 3D course and the pictures. A room is already
+/// blurred, so there the ink is enough. With Reduce Transparency it is all but solid
+struct GlassPane<S: InsettableShape>: View {
     let shape: S
     var live = false
+    var cell = false
     @Environment(\.accessibilityReduceTransparency) private var solid
     @Environment(\.stage) private var st
     var body: some View {
         ZStack {
-            if live && !solid { shape.fill(.ultraThinMaterial).environment(\.colorScheme, .dark) }
-            shape.fill(solid ? Club.smokeSolid : Club.smoke)
-            shape.strokeBorder(Club.smokeLine, lineWidth: max(0.5, st.s(1)))
-            shape.inset(by: st.s(1)).strokeBorder(LinearGradient(colors: [Club.smokeTop, .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.2)), lineWidth: max(0.5, st.s(1)))
+            if solid { shape.fill(Club.ink.opacity(0.88)) }
+            else if live { shape.fill(.ultraThinMaterial).environment(\.colorScheme, .dark); shape.fill(Club.ink.opacity(GlassTint.live)) }
+            else { shape.fill(Club.ink.opacity(cell ? 0.44 : 0.62)) }
+            shape.strokeBorder(.white.opacity(cell ? 0.10 : 0.11), lineWidth: 1)
+            if !cell { shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.16), .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.12)), lineWidth: 1) }
         }
-        .compositingGroup().e2(st)
+        .background { if !cell { shape.fill(.black.opacity(0.01)).shadow(color: .black.opacity(0.26), radius: st.s(23), y: st.s(16)) } }
+        .allowsHitTesting(false)
+    }
+}
+extension View {
+    func glass(_ st: StageMetrics, radius: CGFloat = Club.rBar, live: Bool = false, cell: Bool = false) -> some View {
+        background(GlassPane(shape: RoundedRectangle(cornerRadius: st.s(radius), style: .continuous), live: live, cell: cell))
+    }
+    /// chosen or current: a 3 pt lime ring
+    @ViewBuilder func ringed(_ on: Bool, _ st: StageMetrics, radius: CGFloat = Club.rCard) -> some View {
+        if on { overlay(RoundedRectangle(cornerRadius: st.s(radius + 4), style: .continuous).strokeBorder(Club.lime, lineWidth: st.s(4)).padding(-st.s(4)).allowsHitTesting(false)) } else { self }
     }
 }
 
-/// --paper: lit from the top middle, with a faint grain
-struct Paper: View {
-    var body: some View {
-        EllipticalGradient(stops: [.init(color: Club.paperCell, location: 0), .init(color: Club.ivory100, location: 0.62), .init(color: Club.paperLow, location: 1)], center: .top, startRadiusFraction: 0, endRadiusFraction: 1.25)
-            .overlay(Grain.tile.resizable(resizingMode: .tile).opacity(0.05).allowsHitTesting(false))
+// MARK: slanted shapes
+/// a parallelogram leaning as the figures do
+struct Slant: Shape {
+    /// corners a little round
+    var round: CGFloat = 0
+    func path(in r: CGRect) -> Path {
+        let c = min(r.height * Club.slant, r.width / 2)
+        let pts = [CGPoint(x: r.minX + c, y: r.minY), CGPoint(x: r.maxX, y: r.minY), CGPoint(x: r.maxX - c, y: r.maxY), CGPoint(x: r.minX, y: r.maxY)]
+        guard round > 0 else { return Path { $0.addLines(pts); $0.closeSubpath() } }
+        return Path { p in
+            p.move(to: CGPoint(x: (pts[0].x + pts[1].x) / 2, y: r.minY))
+            for i in 0..<4 { p.addArc(tangent1End: pts[(i + 1) % 4], tangent2End: pts[(i + 2) % 4], radius: round) }
+            p.closeSubpath()
+        }
     }
 }
-enum Grain {
-    /// a 160 px square of fixed brown noise
-    static let tile: Image = {
-        let n = 160
-        var px = [UInt8](repeating: 0, count: n * n * 4), x: UInt32 = 2_463_534_242
-        for i in 0..<(n * n) {
-            x ^= x << 13; x ^= x >> 17; x ^= x << 5
-            let a = UInt8(x & 0xff)
-            for (k, c) in [51, 38, 13].enumerated() { px[i * 4 + k] = UInt8(Int(c) * Int(a) / 255) }
-            px[i * 4 + 3] = a
+/// the lime end of a bar: round where the bar ends, cut at the slant where it meets the glass
+struct BarEnd: Shape {
+    let radius: CGFloat
+    /// at the bar's left (home), not its right
+    var leading = false
+    func path(in r: CGRect) -> Path {
+        let c = r.height * Club.slant
+        return Path { p in
+            if leading {
+                p.move(to: CGPoint(x: r.maxX, y: r.minY)); p.addLine(to: CGPoint(x: r.maxX - c, y: r.maxY))
+                p.addArc(tangent1End: CGPoint(x: r.minX, y: r.maxY), tangent2End: CGPoint(x: r.minX, y: r.minY), radius: radius)
+                p.addArc(tangent1End: CGPoint(x: r.minX, y: r.minY), tangent2End: CGPoint(x: r.maxX, y: r.minY), radius: radius)
+            } else {
+                p.move(to: CGPoint(x: r.minX, y: r.maxY)); p.addLine(to: CGPoint(x: r.minX + c, y: r.minY))
+                p.addArc(tangent1End: CGPoint(x: r.maxX, y: r.minY), tangent2End: CGPoint(x: r.maxX, y: r.maxY), radius: radius)
+                p.addArc(tangent1End: CGPoint(x: r.maxX, y: r.maxY), tangent2End: CGPoint(x: r.minX, y: r.maxY), radius: radius)
+            }
+            p.closeSubpath()
         }
-        let ctx = CGContext(data: &px, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-        return Image(decorative: ctx.makeImage()!, scale: 1)
-    }()
+    }
 }
 
-/// the four faces a Clubhouse button has: smoked glass over the course and rooms, white paper on a sheet,
-/// green for the way on from paper, brass for the way on from a dark room, claret for an armed bin
+// MARK: buttons
+/// how a button looks and answers: a square of glass, a plate of lime (the way on, or a thing switched on), or
+/// nothing of its own (a segment of a bar, a picture)
 struct ClubButtonStyle: ButtonStyle {
-    enum Kind { case smoke, paper, green, brass, claret, clear }
-    var kind: Kind = .smoke
-    /// the least size in stage px; nil lets the label's own frame stand
-    var size: CGSize? = CGSize(width: 88, height: 88)
-    var radius: CGFloat = Club.rLg
+    enum Kind { case glass, lime, clear }
+    var kind: Kind = .glass
+    var radius: CGFloat = Club.rBar
     var live = false
     /// a locked thing boinks and shakes, and leads nowhere
     var locked = false
+    /// a light under the finger where there is no plate to press
+    var glow = true
     func makeBody(configuration: Configuration) -> some View { Face(style: self, configuration: configuration) }
 
     private struct Face: View {
@@ -152,27 +169,22 @@ struct ClubButtonStyle: ButtonStyle {
         @Environment(\.stage) private var st
         @Environment(\.accessibilityReduceMotion) private var still
         @State private var shakes = 0
-        private var ink: Color { switch style.kind { case .smoke, .clear, .claret: Club.ivory50; case .paper: Club.ink700; case .green: Club.brass200; case .brass: Club.green900 } }
         var body: some View {
-            let down = configuration.isPressed, shape = RoundedRectangle(cornerRadius: st.s(style.radius), style: .continuous)
-            let label = configuration.label.font(Club.font(40, .bold, st)).foregroundStyle(ink)
-                .frame(minWidth: style.size.map { st.s($0.width) }, minHeight: style.size.map { st.s($0.height) })
+            let down = configuration.isPressed && !style.locked, shape = RoundedRectangle(cornerRadius: st.s(style.radius), style: .continuous)
+            let label = configuration.label.frame(maxWidth: .infinity, maxHeight: .infinity)
             Group {
                 switch style.kind {
-                case .smoke: label.smokePlate(st, radius: style.radius, live: style.live)
-                case .paper: label.background { shape.fill(Club.paperFace).shadow(color: Club.ink900.opacity(0.16), radius: st.s(3), y: st.s(2)); shape.strokeBorder(Club.ruleStrong, lineWidth: max(0.5, st.s(1))) }
-                case .green: label.greenPlate(st, radius: style.radius)
-                case .brass: label.brassPlate(st, radius: style.radius)
-                case .claret: label.background { shape.fill(Club.claret500).e2(st) }
-                case .clear: label
+                case .glass: label.foregroundStyle(.white).glass(st, radius: style.radius, live: style.live)
+                case .lime: label.foregroundStyle(Club.ink).background(shape.fill(Club.lime))
+                case .clear: label.background { if down && style.glow { Color.white.opacity(0.10) } }
                 }
             }
-            .brightness(down && !style.locked ? -0.05 : 0)
-            .scaleEffect(down && !still && !style.locked ? 0.96 : 1)
+            .brightness(down && style.kind != .clear ? -0.06 : 0)
+            .scaleEffect(down && !still && style.kind != .clear ? 0.96 : 1)
             .animation(Club.ease(Club.press, still), value: down)
             .modifier(Shake(n: shakes))
-            .contentShape(shape)
-            .onChange(of: down) { _, down in
+            .contentShape(Rectangle())
+            .onChange(of: configuration.isPressed) { _, down in
                 guard down else { return }
                 if style.locked { SFX.boink(); withAnimation(.linear(duration: 0.35)) { shakes += 1 } } else { SFX.tap(); Haptics.tap() }
             }

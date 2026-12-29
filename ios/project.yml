@@ -52,6 +52,9 @@ targets:
         # game controllers drive play; Game Mode gives the game the device's full attention
         GCSupportsControllerUserInteraction: true
         GCSupportsGameMode: true
+        # the one typeface: the figures (UI/Theme.swift checks that it loaded)
+        UIAppFonts:
+          - BarlowCondensed-ExtraBoldItalic.ttf
         # the launch screen is the title's sky, so the app opens into its own colour, not white
         UILaunchScreen:
           UIColorName: LaunchSky

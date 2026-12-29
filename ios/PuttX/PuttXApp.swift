@@ -5,13 +5,14 @@ import PuttXCore
 struct PuttXApp: App {
     @State private var app = AppModel()
     @Environment(\.scenePhase) private var phase
+    init() { Figures.check() }
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(app)
                 .statusBarHidden()
                 .persistentSystemOverlays(.hidden)
-                .preferredColorScheme(.light)
+                .preferredColorScheme(.dark)
         }
         // a holed ball counts even if the app never comes back from the background
         .onChange(of: phase) { if phase == .background { app.play?.finishNow() } }
@@ -38,6 +39,6 @@ struct RootView: View {
             }
             .transition(.opacity)
         }
-        .background(Club.green950.ignoresSafeArea())
+        .background(Club.ink.ignoresSafeArea())
     }
 }

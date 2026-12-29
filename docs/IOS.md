@@ -1,6 +1,6 @@
 # PuttX for iOS
 
-A full native port: Swift, SwiftUI for the Clubhouse UI (`docs/design/ui-overhaul/final-spec.md`), RealityKit for the course, iPad and iPhone.
+A full native port: Swift, SwiftUI for the glass and broadcast UI (`docs/design/glass/spec.md`), RealityKit for the course, iPad and iPhone.
 Free, no in-app purchases, no ads, no analytics. Core Haptics, Game Center, iCloud saves, game controllers.
 
 ## The one rule: JS stays the source of truth for holes
@@ -46,17 +46,25 @@ Also from the web, so the app never re-authors what the web already draws:
   real tick for 3 s before it is written; the flagstick is a named rig the game poses. Then
   `node scripts/pack-scene.cjs`. `scripts/check-scene.cjs` holds a rebuilt frame to the web's pixels.
 - `scripts/export-gear.cjs` builds every pro shop putter and ball with `src/shop.js`'s builders, plus
-  each card's studio picture.
+  each card's studio picture on the card's own dark. `--out <dir>` writes elsewhere: enough when only the pictures change.
 - `scripts/export-stills.cjs` photographs a hole of every course with the web's renderer: `still-<course>` for the
   windows on the worlds and courses and the blurred rooms behind them, `home-<course>` for the picture behind home
-  (`ios/PuttX/Assets.xcassets/Stills`). Rerun it when a course's last hole changes (or 2-2-8, world 2's window).
+  (`ios/PuttX/Assets.xcassets/Stills`). Rerun it when a course's look or the hole it shows changes.
 - `export-ios` also writes `shop.json` (stock and coin table) and golden values for the extras (lost-ball
   spots, daily keys) and the shop (coins per finish, every putter's feel), held bit-exact by `swift test`.
 
-The UI is the Clubhouse (docs/design/ui-overhaul/final-spec.md). `ClubLayout` in PuttXCore holds every screen's
-boxes, computed from the stage and its safe area and tested at iPhone and iPad sizes; `UI/Theme.swift` (`Club`) has
-the tokens, `UI/ClubKit.swift` the parts; `Ic` draws the web's glyph sprite, exported by `export-ios.cjs` to
+The UI is glass and broadcast (`docs/design/glass/spec.md`, with ten pictures): the course fills the screen, one bar
+of glass stands at its foot with a lime end, and every number is a heavy slanted figure. `ClubLayout` in PuttXCore
+holds every screen's boxes, computed from the stage and its safe area and tested at iPhone and iPad sizes;
+`UI/Theme.swift` (`Club`) has the tokens, the glass and the buttons, `UI/ClubKit.swift` the parts (`GlassBar`, `Plate`,
+`Chip`, `Ticks`, `Still`, `RoomBackground`); `Ic` draws the web's glyph sprite, exported by `export-ios.cjs` to
 `Art/g-*`. Score text, score marks and tie ranks are in `Clubhouse.swift`, also in PuttXCore.
+
+- Figures are Barlow Condensed ExtraBold Italic (`Resources/Fonts`, OFL), cut down to digits, signs and `P U T X`:
+  any other letter falls back to the system's face, so nothing else may be set in it. `Fig` draws one with a box as
+  high as its capitals. The app logs `FIGURES BarlowCondensed-ExtraBoldItalic` at launch once the font has loaded.
+- Glass blurs what is behind it only over the live course and home's picture. Menus stand on a room, a course's
+  picture blurred once and kept, so their plates are plain ink. Under Reduce Transparency every plate is 88% ink.
 
 The bundle id is a placeholder (`com.puttx.app` in `ios/project.yml`); set yours and a team before
 running on a device.
