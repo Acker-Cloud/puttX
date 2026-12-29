@@ -7,8 +7,6 @@ const C27_GATE = (ax, az, bx, bz, len, ang, period, phase) => ({ kind: 'gate', a
 const C27_GHOST = (ax, az, bx, bz, period, phase) => ({ kind: 'slide', ax, az, bx, bz, r: 0.17, period, phase, look: 'ghost' });
 const C27_GARG = (x, z) => ({ x, z, r: 0.12, top: 0.3, look: 'gargoyle' });
 const C27_MOAT = poly => ({ surf: 'water', poly });
-/* a slice of the round moat: the band between radius 1.15 and 2.0 round (0, 5), from heading a0 round to a1 */
-const C27_RING = (a0, a1, n) => C7_ARC(0, 5, 2.0, a0, a1, n).concat(C7_ARC(0, 5, 1.15, a1, a0, n));
 /* a skee pocket: a shallow dish with a pipe mouth in the bottom */
 const C27_POCKET = (x, z) => ({ x, z, r: 0.3, depth: 0.05, flat: 0.13 });
 registerWorld(27, { holes: [
@@ -24,19 +22,23 @@ registerWorld(27, { holes: [
     ramps: [{ x0: -1.8, z0: 5.0, x1: 1.8, z1: 6.0, axis: 'z', h0: 0, h1: 0.14 }],
     tiers: [{ poly: rect(-1.8, 6.0, 1.8, 12.8), h: 0.2, sz: -0.01 }],
     bumps: [{ x: -0.6, z: 2.8, r: 1.3, h: -0.09 }, { x: 0.9, z: 1.8, r: 0.9, h: 0.06 }, { x: -0.3, z: 9.0, r: 1.5, h: 0.13 }] },
-  /* 3: the first switchback stair: across, up, back and up again to the cup */
-  { par: 3, sol: [[62,1,0],[44,1,0]], tee: [-1.1, 0.5], cup: [-1.1, 4.2], aim0: 90, shape: rect(-1.6, 0, 1.6, 5),
-    inner: [[[-1.6, 2.5], [0.6, 2.5]]],
-    tiers: [{ poly: rect(0.6, 0, 1.6, 5), h: 0.15 }, { poly: rect(-1.6, 2.5, -0.2, 5), h: 0.3 }],
-    ramps: [{ x0: -0.4, z0: 0, x1: 0.6, z1: 2.5, axis: 'x', h0: 0, h1: 0.15 }, { x0: -0.2, z0: 2.5, x1: 0.6, z1: 5, axis: 'x', h0: 0.3, h1: 0.15 }],
-    posts: [C27_GARG(1.1, 1.9)],
-    movers: [C27_MILL(-0.75, 1.4, 0.45, 1.5, 0)] },
-  /* 4: the moat island: a round green in a ring of water; straight over the narrow plank from the
-     tee, or round the side lawn to the wide causeway */
-  { par: 2, sol: [[0,0.56,0]], tee: [0, 0.5], cup: [-0.4, 5.5], shape: rect(-2.7, 0, 2.7, 7.6),
-    zones: [C27_MOAT(C27_RING(174, 101.5, 8)), C27_MOAT(C27_RING(78.5, -174, 28))],
-    inner: [C7_ARC(0, 5, 1.15, 112, 167, 6), C7_ARC(0, 5, 1.15, -167, 67, 26)],
-    bumps: [{ x: 0.2, z: 4.9, r: 0.7, h: 0.07 }] },
+  /* 3: the clock tower: time the great hand and go straight through the dial from six to twelve, or run
+     round the outside of the hours; then up through the door to the belfry and the cup */
+  { par: 3, sol: [[30,0.7,0],[27,0.6,0]], tee: [0, 0.5], cup: [0.75, 7.1], aim0: 0,
+    shape: [[-0.6, 0], [0.6, 0]].concat(C7_ARC(0, 3.7, 1.9, 161.6, 12.2, 14), [[0.4, 6.2], [1.2, 6.2], [1.2, 7.8], [-1.0, 7.8], [-1.0, 6.2], [-0.4, 6.2]], C7_ARC(0, 3.7, 1.9, -12.2, -161.6, 14)),
+    ramps: [{ x0: -0.52, z0: 5.6, x1: 0.52, z1: 6.2, axis: 'z', h0: 0, h1: 0.15 }],
+    tiers: [{ poly: rect(-1.12, 6.2, 1.32, 7.92), h: 0.15 }],
+    posts: [1, 2, 3, 4, 5, 7, 8, 9, 10, 11].map(k => ({ x: 1.3 * dsin(k * Math.PI / 6), z: 3.7 + 1.3 * dcos(k * Math.PI / 6), r: 0.07, top: 0.2, look: 'hour' })),
+    movers: [{ kind: 'spin', x: 0, z: 3.7, len: 0.82, w: -2.8, phase: 0.6, look: 'clockhand' }] },
+  /* 4: the dragon's mouth: across the court, up the tongue, between the teeth and down its throat, out by the
+     curl of the tail where the cup is; miss the tongue and it is the long way round the head */
+  { par: 2, sol: [[316,0.875,0],[8,0.625,0]], tee: [1.0, 0.5], cup: [-0.75, 7.0], aim0: -18, shape: rect(-1.8, 0, 1.8, 8),
+    ramps: [{ x0: -0.3, z0: 2.6, x1: 0.3, z1: 3.4, axis: 'z', h0: 0, h1: 0.24 }, { x0: -0.3, z0: 3.4, x1: 0.3, z1: 4.2, axis: 'z', h0: 0.24, h1: 0.1 }],
+    tiers: [{ poly: rect(-0.9, 3.4, 0.9, 4.8), h: 0.24 }, { poly: rect(-0.3, 4.2, 0.3, 4.75), h: 0.1 }],
+    inner: [[[-0.3, 3.4], [-0.9, 3.4], [-0.9, 4.8], [0.9, 4.8], [0.9, 3.4], [0.3, 3.4]], [[-0.3, 2.65], [-0.3, 4.8]], [[0.3, 2.65], [0.3, 4.8]],
+      C7_ARC(-0.75, 7.0, 0.55, 230, 70, 8)],
+    posts: [{ x: -0.52, z: 3.2, r: 0.06, top: 0.34, look: 'tooth' }, { x: 0.52, z: 3.2, r: 0.06, top: 0.34, look: 'tooth' }],
+    tubes: [{ a: [0, 4.35], b: [0.4, 5.2], dir: 20, keep: 0.3, add: 0.9 }] },
   /* 5: three cellars in a row: a chain of passages, a pair of mouths where only one goes on */
   { par: 3, sol: [[0,0.8,0],[62,0.56,0]], tee: [1.2, 0.5], cup: [-1.2, 4.2], aim0: 0, shape: rect(-1.8, 0, 1.8, 5),
     inner: [[[-0.6, 0], [-0.6, 5]], [[0.6, 0], [0.6, 5]]],
@@ -124,15 +126,19 @@ registerWorld(27, { holes: [
     bumps: [{ x: -0.2, z: 7.0, r: 0.6, h: 0.08 }],
     tubes: [{ a: [0, 3.0], b: [-0.95, 5.65], dir: 0, keep: 0, add: 0.7 }, { a: [0.75, 3.9], b: [0, 5.65], dir: 0, keep: 0, add: 0.9 },
       { a: [-0.6, 4.6], b: [0.7, 5.65], dir: 0, keep: 0, add: 1.25 }] },
-  /* 15: the crypt descent: four floating floors, a portcullis on the first drop, passages to skip ahead */
-  { par: 4, sol: [[330,0.8,0],[42,0.56,0]], tee: [0, 0.5], cup: [-0.3, 9.7], floors: [rect(-0.7, 0, 0.7, 2.6), rect(-1.2, 2.9, 1.2, 5.1), rect(-1.2, 5.4, 1.2, 7.6), rect(-1.0, 7.9, 1.0, 10.5)],
-    tiers: [{ poly: rect(-0.7, 0, 0.7, 2.6), h: 0.45 }, { poly: rect(-1.2, 2.9, 1.2, 5.1), h: 0.3 }, { poly: rect(-1.2, 5.4, 1.2, 7.6), h: 0.15 }],
-    walls: [[[-0.25, 2.6], [-0.7, 2.6], [-0.7, 0], [0.7, 0], [0.7, 2.6], [0.25, 2.6]],
-      [[-0.5, 2.9], [-1.2, 2.9], [-1.2, 5.1], [0.3, 5.1]], [[0.5, 2.9], [1.2, 2.9], [1.2, 5.1], [0.9, 5.1]],
-      [[0.1, 5.4], [-1.2, 5.4], [-1.2, 7.6], [-0.9, 7.6]], [[1.1, 5.4], [1.2, 5.4], [1.2, 7.6], [-0.3, 7.6]],
-      [[-1.0, 7.9], [-1.0, 10.5], [1.0, 10.5], [1.0, 7.9], [-0.2, 7.9]]],
-    tubes: [{ a: [-0.8, 4.6], b: [-0.6, 5.9], dir: 0 }, { a: [0.8, 7.1], b: [0.5, 8.4], dir: 0 }],
-    movers: [C27_GATE(0, 2.6, 0.45, 2.6, 0.25, 90, 2.8, 0), C27_MILL(-0.2, 6.5, 0.4, 1.5, 0)] },
+  /* 15: the cannon battery: three guns on the rampart, each with its own charge. The near gun drops the ball
+     short in the bailey, the far gun overshoots, and the middle one, behind the portcullis, lands it by the gate */
+  { par: 2, crazy: true, sol: [[0,1,0],[16,0.8125,0]], tee: [0, 0.5], cup: [1.2, 8.5], aim0: 0,
+    floors: [rect(-1.5, 0, 1.5, 4.2), rect(-1.8, 4.35, 1.8, 9.4)],
+    walls: [[[-1.5, 4.2], [-1.5, 3.3], [-1.5, 2.6], [-1.5, 0], [1.5, 0], [1.5, 2.6], [1.5, 3.3], [1.5, 4.2]], [[-1.5, 2.6], [1.5, 2.6]],
+      [[-0.5, 2.6], [-0.5, 3.3], [-0.5, 4.2]], [[0.5, 2.6], [0.5, 3.3], [0.5, 4.2]], [[-1.8, 4.35], [-1.8, 9.4], [1.8, 9.4], [1.8, 4.35]],
+      [[-1.8, 7.2], [-0.35, 7.2]], [[0.35, 7.2], [1.8, 7.2]], [[-0.45, 8.5], [0.45, 9.4]]],
+    tiers: [{ poly: rect(-1.62, -0.12, 1.62, 3.3), h: 0.4 }],
+    ramps: [{ x0: -1.62, z0: 3.3, x1: 1.62, z1: 4.32, axis: 'z', h0: 0.4, h1: 0.7 }],
+    zones: [C27_MOAT(rect(-1.8, 4.35, 1.8, 5.0)), { surf: 'sand', poly: rect(-1.8, 5.9, -0.7, 7.2) }],
+    posts: [C27_GARG(0.5, 2.15), C27_GARG(-0.5, 2.15), C27_GARG(1.36, 8.92)],
+    tubes: [{ a: [1, 2.2], b: [1, 2.95], dir: 0, keep: 0, add: 2.9 }, { a: [0, 2.2], b: [0, 2.95], dir: 0, keep: 0, add: 3.3 }, { a: [-1, 2.2], b: [-1, 2.95], dir: 0, keep: 0, add: 4.4 }],
+    movers: [C27_GATE(0, 1.55, -0.65, 1.55, 0.42, 90, 2.4, -0.3)] },
   /* 16: the twin towers: up the stair to the near tower, through the passage to the far one,
      then drop through the portcullis to the courtyard; or jump down and take the long way */
   { par: 4, crazy: true, sol: [[331.75,0.58,1]], tee: [0, 0.5], cup: [-0.6, 8.7], shape: rect(-1.6, 0, 1.6, 9.5),

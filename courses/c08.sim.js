@@ -23,6 +23,8 @@
     }
     return out;
   };
+  /* an arc of wall points round (cx, cz), radius R, from heading a0 to a1 degrees (0 is +z, 90 is +x), n segments */
+  const ARC = (cx, cz, R, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + R * dsin(a), cz + R * dcos(a)]; });
   registerWorld(8, { g: 0.427, feltMu: 0.19, holes: [
     /* 1. launch pad: one ramp jump over the void, then round the bulkhead to the cup */
     { par: 3, sol: [[334,1,0],[0,0.08,0]], tee: [0, 0.5], cup: [2.85, 5.5],
@@ -44,13 +46,13 @@
     { par: 3, sol: [[10,1,0],[86,0.88,0]], tee: [0, 0.5], cup: [3.6, 2.8], aim0: 0,
       shape: [[-0.6, 0], [0.6, 0], [0.6, 3.6], [1.2, 3.6], [1.2, 1.2], [2.4, 0], [3, 0], [4.2, 1.2], [4.2, 3.6], [3, 3.6], [3, 1.2], [2.4, 1.2], [2.4, 3.6],
         [1.2, 4.8], [0.6, 4.8], [-0.6, 3.6]] },
-    /* 5. teleporter: jump the gap the long way, or drop into the tube */
-    { par: 2, sol: [[330,0.96,0],[8,0.88,0]], tee: [0.3, 0.5], cup: [0.95, 6.05], aim0: -15,
-      floors: [rect(-1, 0, 1, 2.6), rect(-1.4, 3.6, 1.4, 6.8)],
-      walls: [[[-1, 2.6], [-1, 0], [1, 0], [1, 2.6], [0, 2.6], [0, 1.8]], [[-1.4, 3.6], [-1.4, 6.8], [1.4, 6.8], [1.4, 3.6], [-1.4, 3.6]]],
-      inner: [[[0.25, 5.2], [1.4, 5.2]]],
-      ramps: [{ x0: -1, z0: 1.8, x1: 0, z1: 2.6, axis: 'z', h0: 0, h1: 0.24 }],
-      tubes: [{ a: [0.6, 2.1], b: [-0.95, 4.1], dir: 0 }] },
+    /* 5. the double slingshot: two planets in their gravity wells stand in the way. Let the first bend the ball
+       one way and the second bend it back, and glide through the bulkhead into dock */
+    { par: 2, sol: [[0,0.9,0],[17,0.3,0]], tee: [0, 0.5], cup: [0, 8.8], aim0: 0,
+      shape: [[-0.6, 0], [0.6, 0], [1.7, 1.6], [1.7, 7.2], [0.9, 8.2], [0.9, 9.5], [-0.9, 9.5], [-0.9, 8.2], [-1.7, 7.2], [-1.7, 1.6]],
+      drains: [{ x: 0.35, z: 3.0, r: 1.3, depth: 0.35, flat: 0.35 }, { x: -0.35, z: 5.8, r: 1.3, depth: 0.35, flat: 0.35 }],
+      inner: [[[-0.9, 8.2], [-0.3, 8.2]], [[0.3, 8.2], [0.9, 8.2]]],
+      posts: [{ x: 0.35, z: 3.0, r: 0.38, top: 0.45, look: 'planet' }, { x: -0.35, z: 5.8, r: 0.38, top: 0.45, look: 'planet' }] },
     /* 6. airlocks: time the doors, jump to the crater deck */
     { par: 4, sol: [[353.5,0.84,0.5]], tee: [0, 0.5], cup: [-0.9, 7.6],
       floors: [rect(-0.6, 0, 0.6, 4.6), rect(-1.6, 5.6, 1, 8.4)],
@@ -96,13 +98,15 @@
     { par: 2, sol: [[9.25,0.63,0]], tee: [0, 0.5], cup: [0, 4.6], shape: rect(-1.6, 0, 1.6, 6.6),
       bumps: [{ x: 0, z: 4.6, r: 0.95, h: 0.3 }],
       posts: [ALIEN(0, 3.55), ALIEN(-0.85, 3.95), ALIEN(0.85, 3.95), ALIEN(-1.05, 4.95), ALIEN(1.05, 4.95), ALIEN(-0.5, 5.75), ALIEN(0.5, 5.75)] },
-    /* 13. double jump: launch, slip the airlock, then turn and launch off the side ramp */
-    { par: 4, crazy: true, sol: [[0,0.84,1.5],[114,0.84,0]], tee: [0, 0.5], cup: [-2.8, 7.3],
-      floors: [rect(-0.6, 0, 0.6, 3), rect(-1, 3.8, 1, 7.2), rect(-3.6, 5.4, -1.6, 8.2)],
-      walls: [...box(-0.6, 0, 0.6, 3, 'n'), [[-1, 5.9], [-1, 3.8], [1, 3.8], [1, 7.2], [-1, 7.2]], [[-1.6, 8.2], [-1.6, 5.4], [-3.6, 5.4], [-3.6, 8.2]]],
-      ramps: [{ x0: -0.6, z0: 2.2, x1: 0.6, z1: 3, axis: 'z', h0: 0, h1: 0.22 }, { x0: -1, z0: 5.9, x1: -0.3, z1: 7.2, axis: 'x', h0: 0.22, h1: 0 }],
-      bumps: [{ x: -2.2, z: 6.4, r: 0.4, h: -0.18 }],
-      movers: [LOCK(0, 5.1, 2.05, 5.1, 1, 90, 3.4)] },
+    /* 13. skipping stones: hit it hard and flat and the ball skims pad to pad over the void to the far deck;
+       lose your nerve and it drops between them. The gantry on the left is the long safe walk */
+    { par: 3, crazy: true, sol: [[180,0.8125,0],[76,0.75,0]], tee: [0, 0.5], cup: [-0.9, 8.6], aim0: 0,
+      floors: [[[-0.6, 0], [2.6, 0], [2.6, 8.0], [1.6, 8.0], [1.6, 0.9], [0.6, 0.9], [0.6, 2.2], [-0.6, 2.2]],
+        rect(-0.4, 2.6, 0.4, 3.35), rect(-0.4, 3.7, 0.4, 4.45), rect(-0.4, 4.8, 0.4, 5.55), rect(-0.4, 5.9, 0.4, 6.65), [[-1.6, 7.05], [0.6, 7.05], [0.6, 8.0], [2.6, 8.0], [2.6, 9.4], [-1.6, 9.4]]],
+      walls: [[[-0.6, 2.2], [-0.6, 0], [2.6, 0], [2.6, 4], [2.6, 9.4], [-1.6, 9.4], [-1.6, 7.05]], [[0.6, 2.2], [0.6, 0.9], [1.6, 0.9], [1.6, 4], [1.6, 8.0], [0.6, 8.0], [0.6, 7.05]], [[-0.3, 7.9], [-1.6, 7.9]]],
+      tiers: [{ poly: rect(-0.72, -0.12, 2.72, 2.4), h: 0.4 }, { poly: rect(-0.6, 2.4, 0.6, 3.5), h: 0.32 }, { poly: rect(-0.6, 3.5, 0.6, 4.6), h: 0.24 }, { poly: rect(-0.6, 4.6, 0.6, 5.7), h: 0.16 }, { poly: rect(-0.6, 5.7, 0.6, 6.8), h: 0.08 }],
+      ramps: [{ x0: 1.48, z0: 2.4, x1: 2.72, z1: 6.4, axis: 'z', h0: 0.4, h1: 0 }],
+      bumps: [{ x: -0.9, z: 8.6, r: 0.45, h: -0.06 }] },
     /* 14. skee ball: up the rise and over the gap, skip down the lane, roll back off the backboard into the
        bullseye crater, and its teleporter drops you by the cup; the side craters leave a long putt */
     { par: 4, auto: true, crazy: true, sol: [[0,0.66,0]], tee: [0, 0.5], cup: [3.6, 6.2], aim0: 0,
@@ -129,12 +133,12 @@
       tiers: [{ poly: rect(-3, 7.6, 3, 13.5), h: 0.18 }],
       ramps: [{ x0: -2.7, z0: 6.4, x1: 2.7, z1: 7.6, axis: 'z', h0: 0, h1: 0.18 }],
       bumps: [{ x: -1, z: 3.5, r: 1.8, h: 0.14 }, { x: 1.2, z: 10.5, r: 1.6, h: -0.1 }, { x: -0.8, z: 11.6, r: 1.2, h: 0.1 }] },
-    /* 17. airlock maze: two doors to time, or thread the rock to the tube */
-    { par: 3, sol: [[206,0.96,0],[0,0.28,0]], tee: [0, 0.5], cup: [1.1, 6.3], shape: rect(-1.8, 0, 1.8, 7),
-      inner: [[[-1.8, 2.2], [0.9, 2.2]], [[-0.9, 4.4], [1.8, 4.4]]],
-      posts: [ALIEN(0.2, 5.6), ALIEN(-0.5, 3.3)],
-      tubes: [{ a: [-1.35, 1.6], b: [-1.3, 6.5], dir: 90, keep: 0.6, add: 0.2 }],
-      movers: [LOCK(1.35, 2.2, 0.45, 2.2, 0.45, 90, 2.8), LOCK(-1.35, 4.4, -0.45, 4.4, 0.45, 90, 3.3, 2), ROCK(-1.35, 0.55, -1.35, 1.05, 2, 0, 0.15)] },
+    /* 17. the rings of saturn: two hull rings round the cup, each with its own doors. Bank round the outer ring
+       to a door, then round the inner one; or thread the wormhole at the back that drops you inside */
+    { par: 3, sol: [[6,0.5,0],[316,0.3,0]], tee: [0, 0.5], cup: [0, 4.7], aim0: 0,
+      shape: [[-0.6, 0], [0.6, 0]].concat(ARC(0, 4.7, 2.5, 166.1, -166.1, 28)),
+      inner: [ARC(0, 4.7, 1.6, 55, 161, 11), ARC(0, 4.7, 1.6, 199, 367, 17), ARC(0, 4.7, 0.8, 148, 392, 18)],
+      tubes: [{ a: [-0.45, 6.75], b: [-1.15, 4.3], dir: 170, keep: 0.4, add: 0.3 }] },
     /* 18. the grand tour: three jumps, each one turning, between floating decks to the crater cup */
     { par: 5, crazy: true, sol: [[340,0.92,0],[198,0.92,0]], tee: [0, 0.5], cup: [-3, 8.8],
       floors: [rect(-0.6, 0, 0.6, 2.8), rect(-1, 3.6, 1, 6), rect(-3.8, 4.2, -1.6, 6.6), rect(-4.4, 7.4, -1.8, 9.8)],
