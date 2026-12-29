@@ -262,3 +262,19 @@ import Testing
         }
     }
 }
+
+/// a glowing picture in its colour: three multiplies the two in linear light
+@Suite struct GlowTests {
+    @Test func whiteLeavesThePictureAlone() {
+        var px: [UInt8] = [0, 1, 128, 255, 200, 40, 9, 77]
+        let was = px
+        Glow.tint(&px, by: [1, 1, 1])
+        #expect(px == was)
+    }
+    @Test func aColourMultipliesInLinearLight() {
+        // mid grey 188 is 0.503 linear; half of it is 0.2516, which is 137 again
+        var px: [UInt8] = [188, 255, 255, 10]
+        Glow.tint(&px, by: [0.5, 0.5, 0])
+        #expect(abs(Int(px[0]) - 137) <= 1 && px[1] == 188 && px[2] == 0 && px[3] == 10)
+    }
+}
