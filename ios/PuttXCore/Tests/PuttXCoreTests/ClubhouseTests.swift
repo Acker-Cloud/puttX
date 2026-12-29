@@ -79,6 +79,33 @@ import Testing
         let l = ClubLayout(StageMetrics(size: StageMetrics.design, scale: 1)).home
         #expect(l.go == CGRect(x: 48, y: 176, width: 496, height: 144) && l.shop == CGRect(x: 48, y: 538, width: 496, height: 90) && l.daily == CGRect(x: 704, y: 564, width: 472, height: 108))
     }
+    @Test func shop() {
+        for s in Layouts.screens {
+            for tabs in [3, 4] {
+                let l = ClubLayout(StageMetrics.fit(s)).shop(tabs: tabs)
+                check("shop", s, [l.back, l.tabs, l.panel, l.prev, l.next])
+                check("panel", s, [l.view, l.stats, l.action], targets: false, in: l.panel)
+                #expect(l.action.height > 87.99 && l.tabs.width / CGFloat(tabs) > 87.99, "\(s)")
+                #expect(l.view.height >= 120 && l.stats.height >= 104, "\(s)")
+                // the picked card's ring (7 px) clears the tabs
+                #expect(l.grid.minY - 7 > l.tabs.maxY, "\(s)")
+                // the wallet has room for five figures and a count, clear of the tabs
+                #expect(l.wallet.minX >= l.tabs.maxX + 8 && l.wallet.width >= 250, "\(s) \(l.wallet)")
+                for kind in ["putter", "ball", "gold", "mull"] {
+                    let n = l.cols(kind), one = kind == "mull", w = (l.grid.width - CGFloat(n - 1) * l.gap) / CGFloat(n), h = l.card(rows: one ? 1 : 2)
+                    #expect(w > 87.99 && h > 119.99, "\(kind) \(s) \(w) \(h)")
+                    #expect(l.grid.minY + (one ? h : 2 * h + l.gap) <= (one ? l.grid.maxY : l.prev.minY) + 0.01, "\(kind) \(s)")
+                    #expect(l.grid.minX > l.panel.maxX && l.grid.maxX <= StageMetrics.fit(s).w)
+                }
+            }
+        }
+        // the design's own numbers, on its own stage
+        let l = ClubLayout(StageMetrics(size: StageMetrics.design, scale: 1)).shop(tabs: 4)
+        #expect(l.panel == CGRect(x: 24, y: 136, width: 372, height: 540) && l.tabs == CGRect(x: 124, y: 20, width: 404, height: 100))
+        #expect(l.view == CGRect(x: 34, y: 146, width: 352, height: 238) && l.action == CGRect(x: 42, y: 572, width: 336, height: 92))
+        #expect(l.grid.minX == 416 && l.grid.width == 760 && l.cols("putter") == 5 && l.cols("ball") == 6 && l.card(rows: 2) == 214 && l.card(rows: 1) == 440)
+    }
+
     /// the last shot's panel leaves the ball and the putter's head in the open, whichever hand holds the club
     @Test func shotPanelClearsTheBall() {
         for s in Layouts.screens {

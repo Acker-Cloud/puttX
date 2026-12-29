@@ -23,6 +23,8 @@ final class AppModel {
     static let slots = 3
 
     private(set) var route: Route = .title
+    /// where the shop's way out leads: home when home opened it, else the worlds
+    private(set) var shopFrom: Route = .worlds
     private(set) var slot: Int
     var progress: PlayerProgress
     /// the hole being played
@@ -93,6 +95,7 @@ final class AppModel {
         // leaving the holes and the card ends a party
         switch r { case .hole, .card: break; default: party = nil }
         switch r { case .hole, .map, .card: break; default: practice = false }
+        if r == .shop { shopFrom = route == .title ? .title : .worlds }
         switch r { case .map(let c), .card(let c): lastCourse = c; case .hole(let k): lastCourse = Catalog.course(of: k); default: break }
         if case .hole(let key) = r, let h = catalog.hole(key) {
             let c = Catalog.course(of: key), lk = look(c), p = HolePlay(hole: h, look: lk)

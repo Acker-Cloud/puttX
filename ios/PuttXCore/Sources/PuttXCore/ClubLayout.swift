@@ -143,6 +143,36 @@ public struct ClubLayout: Sendable {
                    pad: pad, gap: gap, nineH: nineH, colW: colW, totW: inner - 9 * colW, header: short ? 32 : 44)
     }
 
+    // MARK: 4.14 shop
+    /// gap: between cards both ways. The grid runs to the foot of the panel; the pager takes its last 88
+    public struct Shop: Sendable {
+        public let back, tabs, wallet, panel, view, stats, action, grid, prev, next: CGRect, gap: CGFloat
+        /// as many as fit, up to the design's five putters and six balls
+        public func cols(_ kind: String) -> Int {
+            switch kind {
+            case "putter": min(5, max(3, Int(grid.width / 132)))
+            case "ball": min(6, max(4, Int(grid.width / 108)))
+            case "gold": 4
+            default: 3
+            }
+        }
+        /// how tall a card is: two rows over the pager, or one tall pack
+        public func card(rows: Int) -> CGFloat { rows == 1 ? min(440, grid.height) : min(230, ((prev.minY - grid.minY - gap * 2) / 2).rounded(.down)) }
+    }
+    public func shop(tabs n: Int) -> Shop {
+        let y = short ? bar + 16 : bar + 24, h = H - y - (short ? 12 : 24), pw: CGFloat = W >= 1100 ? 372 : 330
+        let ah: CGFloat = short ? T : 92, foot: CGFloat = 12, sh: CGFloat = short ? 112 : 150
+        let action = box(m + 18, y + h - foot - ah, pw - 36, ah)
+        let vh = short ? action.minY - 8 - sh - 8 - (y + 10) : min(330, h - 302)
+        let view = box(m + 10, y + 10, pw - 20, vh)
+        let left = action.minY - view.maxY, stats = box(m + 24, view.maxY + (left - sh) / 2, pw - 48, sh)
+        let gx = m + pw + (W >= 1100 ? 20 : 12), gw = W - m - gx
+        let tw = CGFloat(n) * 100 + 4, tx = m + T + g, pager = y + h - T
+        return Shop(back: box(m, top, T, T), tabs: box(tx, top - 4, tw, 100), wallet: box(tx + tw + g, top, W - m - tx - tw - g, T),
+                    panel: box(m, y, pw, h), view: view, stats: stats, action: action, grid: box(gx, y, gw, h),
+                    prev: box(gx, pager, T, T), next: box(W - m - T, pager, T, T), gap: 12)
+    }
+
     // MARK: 4.7 the HUD
     public struct Hud: Sendable { public let home, bug, mulligan, chip, tools, aim, pad, panel: CGRect, dock: CGFloat }
     /// tools: how many buttons stand over the aim pair (three in practice, for the guide)
