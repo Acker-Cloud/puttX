@@ -712,16 +712,38 @@ function sweepRelief(h, x, z) {
   }
   return [x, z];
 }
-function restSpot(h, x0, z0) {
+/* and the same rule for the foot of a step: a deck's face leaves the putter no more room than a wall */
+const FACE_DIRS = 16;
+function faceRelief(h, x, z) {
+  if (!h.tiers.length && !h.ramps.length) return [x, z];
+  const y0 = groundH(h, x, z), d = BALL_R + RELIEF_GAP;
+  let nx = 0, nz = 0;
+  for (let i = 0; i < FACE_DIRS; i++) {
+    const a = i * 2 * Math.PI / FACE_DIRS, sx = dsin(a), sz = dcos(a);
+    if (onFloor(h, x + sx * d, z + sz * d) && groundH(h, x + sx * d, z + sz * d) - y0 > STEP_MAX) { nx -= sx; nz -= sz; }
+  }
+  const n = hyp(nx, nz);
+  if (n < 1e-6) return [x, z];
+  nx /= n; nz /= n;
+  for (const to of [RELIEF_TO, RELIEF_TO * 0.7, RELIEF_TO * 0.45]) {
+    const tx = x + nx * to, tz = z + nz * to;
+    if (fairRest(h, y0, tx, tz)) return [tx, tz];
+  }
+  return [x, z];
+}
+/* may a ball be placed at (tx, tz) from ground at height y0: on the floor, level enough, clear of everything */
+function fairRest(h, y0, tx, tz) {
+  if (inSweep(h, tx, tz, SWEEP_PAD)) return false;
+  const zn = zoneAt(h, tx, tz), gg = groundGrad(h, tx, tz);
+  if (!onFloor(h, tx, tz) || (zn && zn.surf === 'water') || Math.abs(groundH(h, tx, tz) - y0) > 0.02 || hyp(gg[0], gg[1]) * ROLL > STATIC_MU) return false;
+  if (hyp(tx - h.cup[0], tz - h.cup[1]) < DISH_R || h.tubes.some(tb => hyp(tx - tb.a[0], tz - tb.a[1]) < TUBE_R + BALL_R + 0.03)) return false;
+  if (h.segs.some(s => { const p = closestOnSeg(s[0], s[1], s[2], s[3], tx, tz); return hyp(tx - p[0], tz - p[1]) < WALL_HALF + BALL_R + RELIEF_GAP * 1.5; })) return false;
+  return !h.posts.some(p => hyp(tx - p.x, tz - p.z) < p.r + BALL_R + RELIEF_GAP * 1.5);
+}
+function restSpot(h, x0, z0) { const p = wallRelief(h, x0, z0); return faceRelief(h, p[0], p[1]); }
+function wallRelief(h, x0, z0) {
   const [x, z] = h.movers.length ? sweepRelief(h, x0, z0) : [x0, z0];
-  const y0 = groundH(h, x, z), fair = (tx, tz) => {
-    if (inSweep(h, tx, tz, SWEEP_PAD)) return false;
-    const zn = zoneAt(h, tx, tz), gg = groundGrad(h, tx, tz);
-    if (!onFloor(h, tx, tz) || (zn && zn.surf === 'water') || Math.abs(groundH(h, tx, tz) - y0) > 0.02 || hyp(gg[0], gg[1]) * ROLL > STATIC_MU) return false;
-    if (hyp(tx - h.cup[0], tz - h.cup[1]) < DISH_R || h.tubes.some(tb => hyp(tx - tb.a[0], tz - tb.a[1]) < TUBE_R + BALL_R + 0.03)) return false;
-    if (h.segs.some(s => { const p = closestOnSeg(s[0], s[1], s[2], s[3], tx, tz); return hyp(tx - p[0], tz - p[1]) < WALL_HALF + BALL_R + RELIEF_GAP * 1.5; })) return false;
-    return !h.posts.some(p => hyp(tx - p.x, tz - p.z) < p.r + BALL_R + RELIEF_GAP * 1.5);
-  };
+  const y0 = groundH(h, x, z), fair = (tx, tz) => fairRest(h, y0, tx, tz);
   /* the nearest face: the ball goes RELIEF_TO out from it, square to it (or a little less) */
   let bd = Infinity, px = 0, pz = 0, reach = 0;
   for (const s of h.segs) { const p = closestOnSeg(s[0], s[1], s[2], s[3], x, z), d = hyp(x - p[0], z - p[1]); if (d - WALL_HALF < bd - reach) { bd = d; px = p[0]; pz = p[1]; reach = WALL_HALF; } }
@@ -1011,7 +1033,7 @@ const lookOf = w => {
 };
 /* what the player has equipped; the pro shop fills these in (see applyGear) */
 const GEAR = { putter: { style: 'heelblade', head: '#c9ced6', shaft: 'steel', grip: '#26282d' } };
-let ballShadow = null, renderer = null, hemi = null, scene, camera, sun, holeGroup = null, ballMesh, flagGroup, moverMeshes = [], flowTex = [];
+let ballShadow = null, ballSpot = null, renderer = null, hemi = null, scene, camera, sun, holeGroup = null, ballMesh, flagGroup, moverMeshes = [], flowTex = [];
 const camNow = { pos: null, look: null };
 const play = { key: null, hole: null, round: null, ball: null, phase: 'idle', time: 0, from: null, t0: 0, aim: 0, swing: null, aimDrag: null,
   overview: false, cam: { yaw: 0 }, fx: {}, lastShot: null };
@@ -1036,8 +1058,12 @@ function initRenderer() {
   scene.add(sun, sun.target);
   initSky();
   ballMesh = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 24), new THREE.MeshPhysicalMaterial({ roughness: 0.45, clearcoat: 1, clearcoatRoughness: 0.07, normalScale: new THREE.Vector2(0.9, 0.9), clearcoatNormalScale: new THREE.Vector2(0.6, 0.6) }));
-  ballMesh.castShadow = true;
-  scene.add(ballMesh);
+  ballMesh.castShadow = true; ballMesh.renderOrder = 2;
+  /* where scenery or a passing obstacle covers the ball, its place shows in gold: drawn after the course and
+     before the ball, only where something stands in front */
+  ballSpot = new THREE.Mesh(new THREE.SphereGeometry(BALL_R * 0.8, 24, 16), new THREE.MeshBasicMaterial({ color: '#FFC83D', depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false, toneMapped: false }));
+  ballSpot.renderOrder = 1; ballSpot.visible = false;
+  scene.add(ballMesh, ballSpot);
   /* a soft contact shadow under the ball: the sun's shadow map is too coarse to ground a 5 cm ball */
   ballShadow = new THREE.Mesh(new THREE.CircleGeometry(BALL_R * 1.25, 24), new THREE.MeshBasicMaterial({ map: canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(0.6, 'rgba(0,0,0,0.25)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }),
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
@@ -1977,6 +2003,8 @@ function syncBall(dt) {
     p.set(pl.from[0] + (b.x - pl.from[0]) * e, b.y + BALL_R + Math.sin(k * Math.PI) * 0.04, pl.from[1] + (b.z - pl.from[1]) * e);
     if (k >= 1 || reducedMotion()) play.fx.place = null;
   }
+  ballSpot.position.copy(p);
+  ballSpot.visible = ballMesh.visible && ['aim', 'roll', 'drift'].includes(play.phase) && Math.hypot(b.x - play.hole.cup[0], b.z - play.hole.cup[1]) > CUP_R + BALL_R;
 }
 /* aiming: behind the ball along the aim, pitched to frame the ball and the ground ahead (the cup
    when the aim is near it). Rolling: chase the ball, turning with it. Overview: the whole hole. */
@@ -1998,6 +2026,19 @@ function clearView() {
   return [play.cam.yaw, 1];
 }
 const AHEAD_MIN = 1.4, AHEAD_MAX = 5.5;
+/* how steeply the camera has to look down on a ball at (x, y, z) to see it from `far` behind it, over the ground, the
+   walls and the posts on the way: metres up for each metre back. Most of the ball must show, not just its top */
+const POST_SEEN = 0.34, STEEPEST = 1.54, BALL_LOW = 0.72;
+function sightSlope(h, x, y, z, ux, uz, far) {
+  let s = 0; const eye = y + BALL_R * 1.2;
+  for (let d = BALL_R * 0.8; d < far; d *= 1.1) {
+    const px = x - ux * d, pz = z - uz * d; let top = groundH(h, px, pz);
+    h.segs.forEach((w, i) => { const t = h.segTop[i][0]; if (t > top) { const q = closestOnSeg(w[0], w[1], w[2], w[3], px, pz); if (Math.hypot(px - q[0], pz - q[1]) < WALL_HALF + 0.02) top = t + 0.01; } });
+    for (const o of h.posts) if (Math.hypot(px - o.x, pz - o.z) < o.r * 1.35) top = Math.max(top, groundH(h, o.x, o.z) + POST_SEEN);
+    s = Math.max(s, (top - eye) / d);
+  }
+  return s;
+}
 function cameraGoal() {
   const h = play.hole, b = play.ball, B = holeBounds(h);
   const over = () => { const hi = Math.max(B.x1 - B.x0, (B.z1 - B.z0) * 1.7) * 0.75 + 2; return { pos: new THREE.Vector3(B.cx, hi, B.cz - hi * 0.3), look: new THREE.Vector3(B.cx, 0, B.cz) }; };
@@ -2032,13 +2073,19 @@ function cameraGoal() {
   if (cd > 0.05 && (cdx * ux + cdz * uz) / cd > Math.cos(35 * Math.PI / 180)) ahead = cd;
   ahead = clamp(ahead, AHEAD_MIN, AHEAD_MAX);
   const by = b.tube ? groundH(h, b.tube.def.b[0], b.tube.def.b[1]) : b.y, bx = b.tube ? b.tube.def.b[0] : b.x, bz = b.tube ? b.tube.def.b[1] : b.z;
-  const z = play.camZoom || 0, back = (aiming ? 0.62 + 0.2 * ahead : 1.25) * (1 + z * 0.9), high = (aiming ? 0.6 + 0.27 * ahead : 1.0) * (1 + z * 1.3);
+  const z = play.camZoom || 0;
+  let back = (aiming ? 0.62 + 0.2 * ahead : 1.25) * (1 + z * 0.9), high = (aiming ? 0.6 + 0.27 * ahead : 1.0) * (1 + z * 1.3);
+  /* something stands between: up and over it, as far from the ball as before */
+  const need = b.tube ? 0 : sightSlope(h, bx, by, bz, ux, uz, back), eye = BALL_R * 1.2;
+  if (need * back + eye > high) { const far = Math.hypot(back, high), up = Math.min(Math.atan(need) + 0.05, STEEPEST); back = far * Math.cos(up); high = far * Math.sin(up) + eye; }
   const pos = new THREE.Vector3(bx - ux * back, by + high, bz - uz * back);
   /* never inside a hill or a raised tier behind the ball */
   pos.y = Math.max(pos.y, groundH(h, pos.x, pos.z) + 0.45);
   if (!aiming) return { pos, look: new THREE.Vector3(bx, by, bz) };
   const ty = groundH(h, bx + ux * ahead, bz + uz * ahead) + (ahead === cd ? 0.4 : 0);
-  const aBall = Math.atan2(pos.y - by, back), aFar = Math.atan2(pos.y - ty, back + ahead), pitch = aBall * 0.62 + aFar * 0.38;   /* ball in the lower third, the putter behind it in frame */
+  const aBall = Math.atan2(pos.y - by, back), aFar = Math.atan2(pos.y - ty, back + ahead);
+  /* ball in the lower third, the putter behind it in frame; looking steeply down, never lower than that */
+  const pitch = Math.max(aBall * 0.62 + aFar * 0.38, aBall - Math.atan(BALL_LOW * Math.tan(camera.fov * Math.PI / 360)));
   return { pos, look: pos.clone().add(new THREE.Vector3(ux * Math.cos(pitch), -Math.sin(pitch), uz * Math.cos(pitch)).multiplyScalar(3)) };
 }
 function applyCamera() { camera.position.copy(camNow.pos); camera.lookAt(camNow.look); }
@@ -2302,6 +2349,7 @@ function buildPutter(gear) {
 function setPutter(gear) {
   if (putter) { scene.remove(putter); disposeGroup(putter); }
   putter = buildPutter(gear); scene.add(putter);
+  putter.traverse(o => { if (o.isMesh) o.renderOrder += 2; });   /* after ballSpot, so the club never sets it off */
 }
 /* how far back the head can go before it would touch a wall, a post, a cliff or leave the floor */
 function putterRoom(h, b, angDeg) {

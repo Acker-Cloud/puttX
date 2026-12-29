@@ -585,7 +585,7 @@ const t="170",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN
    4. audio   5. render (+ world looks)   6. play   7. scenes   8. fx   9. boot */
 'use strict';
 /* this build's fingerprint (scripts/build.cjs fills it in): a home-screen app compares it with the live page to pick up updates */
-const BUILD_ID = '31ba3b98a413';
+const BUILD_ID = '0f925be59457';
 /* ============ 1. STAGE ============ */
 let stageScale = 1, currentScene = '';
 function fit() {
@@ -1294,16 +1294,38 @@ function sweepRelief(h, x, z) {
   }
   return [x, z];
 }
-function restSpot(h, x0, z0) {
+/* and the same rule for the foot of a step: a deck's face leaves the putter no more room than a wall */
+const FACE_DIRS = 16;
+function faceRelief(h, x, z) {
+  if (!h.tiers.length && !h.ramps.length) return [x, z];
+  const y0 = groundH(h, x, z), d = BALL_R + RELIEF_GAP;
+  let nx = 0, nz = 0;
+  for (let i = 0; i < FACE_DIRS; i++) {
+    const a = i * 2 * Math.PI / FACE_DIRS, sx = dsin(a), sz = dcos(a);
+    if (onFloor(h, x + sx * d, z + sz * d) && groundH(h, x + sx * d, z + sz * d) - y0 > STEP_MAX) { nx -= sx; nz -= sz; }
+  }
+  const n = hyp(nx, nz);
+  if (n < 1e-6) return [x, z];
+  nx /= n; nz /= n;
+  for (const to of [RELIEF_TO, RELIEF_TO * 0.7, RELIEF_TO * 0.45]) {
+    const tx = x + nx * to, tz = z + nz * to;
+    if (fairRest(h, y0, tx, tz)) return [tx, tz];
+  }
+  return [x, z];
+}
+/* may a ball be placed at (tx, tz) from ground at height y0: on the floor, level enough, clear of everything */
+function fairRest(h, y0, tx, tz) {
+  if (inSweep(h, tx, tz, SWEEP_PAD)) return false;
+  const zn = zoneAt(h, tx, tz), gg = groundGrad(h, tx, tz);
+  if (!onFloor(h, tx, tz) || (zn && zn.surf === 'water') || Math.abs(groundH(h, tx, tz) - y0) > 0.02 || hyp(gg[0], gg[1]) * ROLL > STATIC_MU) return false;
+  if (hyp(tx - h.cup[0], tz - h.cup[1]) < DISH_R || h.tubes.some(tb => hyp(tx - tb.a[0], tz - tb.a[1]) < TUBE_R + BALL_R + 0.03)) return false;
+  if (h.segs.some(s => { const p = closestOnSeg(s[0], s[1], s[2], s[3], tx, tz); return hyp(tx - p[0], tz - p[1]) < WALL_HALF + BALL_R + RELIEF_GAP * 1.5; })) return false;
+  return !h.posts.some(p => hyp(tx - p.x, tz - p.z) < p.r + BALL_R + RELIEF_GAP * 1.5);
+}
+function restSpot(h, x0, z0) { const p = wallRelief(h, x0, z0); return faceRelief(h, p[0], p[1]); }
+function wallRelief(h, x0, z0) {
   const [x, z] = h.movers.length ? sweepRelief(h, x0, z0) : [x0, z0];
-  const y0 = groundH(h, x, z), fair = (tx, tz) => {
-    if (inSweep(h, tx, tz, SWEEP_PAD)) return false;
-    const zn = zoneAt(h, tx, tz), gg = groundGrad(h, tx, tz);
-    if (!onFloor(h, tx, tz) || (zn && zn.surf === 'water') || Math.abs(groundH(h, tx, tz) - y0) > 0.02 || hyp(gg[0], gg[1]) * ROLL > STATIC_MU) return false;
-    if (hyp(tx - h.cup[0], tz - h.cup[1]) < DISH_R || h.tubes.some(tb => hyp(tx - tb.a[0], tz - tb.a[1]) < TUBE_R + BALL_R + 0.03)) return false;
-    if (h.segs.some(s => { const p = closestOnSeg(s[0], s[1], s[2], s[3], tx, tz); return hyp(tx - p[0], tz - p[1]) < WALL_HALF + BALL_R + RELIEF_GAP * 1.5; })) return false;
-    return !h.posts.some(p => hyp(tx - p.x, tz - p.z) < p.r + BALL_R + RELIEF_GAP * 1.5);
-  };
+  const y0 = groundH(h, x, z), fair = (tx, tz) => fairRest(h, y0, tx, tz);
   /* the nearest face: the ball goes RELIEF_TO out from it, square to it (or a little less) */
   let bd = Infinity, px = 0, pz = 0, reach = 0;
   for (const s of h.segs) { const p = closestOnSeg(s[0], s[1], s[2], s[3], x, z), d = hyp(x - p[0], z - p[1]); if (d - WALL_HALF < bd - reach) { bd = d; px = p[0]; pz = p[1]; reach = WALL_HALF; } }
@@ -1664,7 +1686,7 @@ registerWorld(2, { holes: [
     zones: [{ surf: 'sand', poly: rect(1.2, 11.6, 2.2, 12.5) }],
     posts: [C2_CACTUS(-1.7, 1.8), C2_CACTUS(1.9, 7.4)] },
   /* 16. the slot canyon: drop off the tee mesa, a tumbleweed in each leg, then up to the green */
-  { par: 5, crazy: true, sol: [[354,0.96,1],[116,0.8,2],[134,0.94,0]], tee: [0, 0.5], cup: [3.1, 9.2],
+  { par: 5, crazy: true, sol: [[354,0.96,1],[116,0.8,2],[132.75,0.98,0]], tee: [0, 0.5], cup: [3.1, 9.2],
     shape: [[-0.5, 0], [0.5, 0], [0.5, 4.2], [3.6, 4.2], [3.6, 10], [2.7, 10], [2.7, 5.0], [-0.5, 5.0]],
     ramps: [{ x0: 3.0, z0: 6.6, x1: 3.6, z1: 7.6, axis: 'z', h0: 0, h1: 0.3 }],
     tiers: [{ poly: rect(-0.6, -0.1, 0.6, 2.6), h: 0.35 }, { poly: rect(2.6, 7.6, 3.7, 10.1), h: 0.3 }],
@@ -3416,7 +3438,7 @@ registerWorld(15, (() => {
       bumps: [{ x: 0.9, z: 3.8, r: 1.4, h: 0.12 }, { x: -0.6, z: 6.2, r: 1.8, h: 0.15 }, { x: 1.2, z: 8.2, r: 1.1, h: -0.1 }, { x: -1.2, z: 10.2, r: 0.9, h: 0.07 }],
       zones: [sand(rect(-2, 1.6, -1.3, 2.8)), lagoon(rect(1.5, 5.0, 2, 6.8))], posts: [ANCHOR(-1.6, 8.4)] },
     /* 7 the galleon: up the stern plank, then past the cannon to starboard, or down the sandy port side into the hatch that comes up on the foredeck by the cup in the bow */
-    { par: 4, sol: [[348,0.96,0.5],[170,0.72,0]], tee: [0, 0.5], cup: [-0.3, 8.75], aim0: 0,
+    { par: 4, sol: [[348,0.96,0.5],[168.25,0.92,0]], tee: [0, 0.5], cup: [-0.3, 8.75], aim0: 0,
       shape: [[-0.5, 0], [0.5, 0], [0.5, 2.0], [1.3, 2.0], [1.62, 3.4], [1.7, 5.0], [1.55, 6.6], [1.15, 8.0], [0.62, 9.0], [0, 9.8], [-0.62, 9.0], [-1.15, 8.0], [-1.55, 6.6], [-1.7, 5.0], [-1.62, 3.4], [-1.3, 2.0], [-0.5, 2.0]],
       ramps: [{ x0: -0.5, z0: 1.1, x1: 0.5, z1: 2.0, axis: 'z', h0: 0, h1: 0.25 }, { x0: -0.35, z0: 6.9, x1: 0.35, z1: 7.7, axis: 'z', h0: 0.25, h1: 0.4 }],
       tiers: [{ poly: rect(-1.8, 2.0, 1.8, 9.9), h: 0.25 }, { poly: rect(-1.8, 7.7, 1.8, 9.9), h: 0.4 }, { poly: rect(-0.45, 3.65, 0.45, 5.55), h: 0.38 }],
@@ -3478,7 +3500,7 @@ registerWorld(15, (() => {
       movers: [BRIDGE(-0.6, 2.35, 0.6, 2.35, 0.26, 90, 3.2, 0), BRIDGE(-0.6, 4.75, 0.6, 4.75, 0.26, 90, 3.2, 1.53), BRIDGE(-0.6, 7.15, 0.6, 7.15, 0.26, 90, 3.2, 2.88)],
       zones: [sand(rect(0.55, 2.7, 1.1, 4.2)), lagoon(rect(-1.1, 5.1, -0.55, 6.6))], posts: [BARREL(-0.2, 8.45)] },
     /* 15 treasure vault: through a drawbridge off the top deck, across the cannon deck, down to the vault */
-    { par: 4, crazy: true, sol: [[24.5,0.6,0],[89,0.52,0],[48,0.99,0]], tee: [0, 0.5], cup: [-0.8, 8.6], shape: rect(-1.6, 0, 1.6, 9.4),
+    { par: 4, crazy: true, sol: [[24.5,0.6,0],[89,0.52,0],[51.25,0.58,0.5]], tee: [0, 0.5], cup: [-0.8, 8.6], shape: rect(-1.6, 0, 1.6, 9.4),
       tiers: [{ poly: rect(-1.7, -0.1, 1.7, 3), h: 0.4 }, { poly: rect(-1.7, 3, 1.7, 6.2), h: 0.2 }],
       inner: [[[-1.6, 3], [-1.2, 3]], [[-0.6, 3], [0.6, 3]], [[1.2, 3], [1.6, 3]], [[-1.6, 6.2], [-0.4, 6.2]], [[0.4, 6.2], [1.6, 6.2]]],
       movers: [BRIDGE(-1.15, 2.75, -0.65, 2.75, 0.2, 90, 3.0), BRIDGE(1.15, 2.75, 0.65, 2.75, 0.2, 90, 3.4, 1.5), CANNON(-1.0, 4.4, 1.0, 4.4, 2.4)],
@@ -6348,7 +6370,7 @@ const lookOf = w => {
 };
 /* what the player has equipped; the pro shop fills these in (see applyGear) */
 const GEAR = { putter: { style: 'heelblade', head: '#c9ced6', shaft: 'steel', grip: '#26282d' } };
-let ballShadow = null, renderer = null, hemi = null, scene, camera, sun, holeGroup = null, ballMesh, flagGroup, moverMeshes = [], flowTex = [];
+let ballShadow = null, ballSpot = null, renderer = null, hemi = null, scene, camera, sun, holeGroup = null, ballMesh, flagGroup, moverMeshes = [], flowTex = [];
 const camNow = { pos: null, look: null };
 const play = { key: null, hole: null, round: null, ball: null, phase: 'idle', time: 0, from: null, t0: 0, aim: 0, swing: null, aimDrag: null,
   overview: false, cam: { yaw: 0 }, fx: {}, lastShot: null };
@@ -6373,8 +6395,12 @@ function initRenderer() {
   scene.add(sun, sun.target);
   initSky();
   ballMesh = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 24), new THREE.MeshPhysicalMaterial({ roughness: 0.45, clearcoat: 1, clearcoatRoughness: 0.07, normalScale: new THREE.Vector2(0.9, 0.9), clearcoatNormalScale: new THREE.Vector2(0.6, 0.6) }));
-  ballMesh.castShadow = true;
-  scene.add(ballMesh);
+  ballMesh.castShadow = true; ballMesh.renderOrder = 2;
+  /* where scenery or a passing obstacle covers the ball, its place shows in gold: drawn after the course and
+     before the ball, only where something stands in front */
+  ballSpot = new THREE.Mesh(new THREE.SphereGeometry(BALL_R * 0.8, 24, 16), new THREE.MeshBasicMaterial({ color: '#FFC83D', depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false, toneMapped: false }));
+  ballSpot.renderOrder = 1; ballSpot.visible = false;
+  scene.add(ballMesh, ballSpot);
   /* a soft contact shadow under the ball: the sun's shadow map is too coarse to ground a 5 cm ball */
   ballShadow = new THREE.Mesh(new THREE.CircleGeometry(BALL_R * 1.25, 24), new THREE.MeshBasicMaterial({ map: canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(0.6, 'rgba(0,0,0,0.25)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }),
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
@@ -7314,6 +7340,8 @@ function syncBall(dt) {
     p.set(pl.from[0] + (b.x - pl.from[0]) * e, b.y + BALL_R + Math.sin(k * Math.PI) * 0.04, pl.from[1] + (b.z - pl.from[1]) * e);
     if (k >= 1 || reducedMotion()) play.fx.place = null;
   }
+  ballSpot.position.copy(p);
+  ballSpot.visible = ballMesh.visible && ['aim', 'roll', 'drift'].includes(play.phase) && Math.hypot(b.x - play.hole.cup[0], b.z - play.hole.cup[1]) > CUP_R + BALL_R;
 }
 /* aiming: behind the ball along the aim, pitched to frame the ball and the ground ahead (the cup
    when the aim is near it). Rolling: chase the ball, turning with it. Overview: the whole hole. */
@@ -7335,6 +7363,19 @@ function clearView() {
   return [play.cam.yaw, 1];
 }
 const AHEAD_MIN = 1.4, AHEAD_MAX = 5.5;
+/* how steeply the camera has to look down on a ball at (x, y, z) to see it from `far` behind it, over the ground, the
+   walls and the posts on the way: metres up for each metre back. Most of the ball must show, not just its top */
+const POST_SEEN = 0.34, STEEPEST = 1.54, BALL_LOW = 0.72;
+function sightSlope(h, x, y, z, ux, uz, far) {
+  let s = 0; const eye = y + BALL_R * 1.2;
+  for (let d = BALL_R * 0.8; d < far; d *= 1.1) {
+    const px = x - ux * d, pz = z - uz * d; let top = groundH(h, px, pz);
+    h.segs.forEach((w, i) => { const t = h.segTop[i][0]; if (t > top) { const q = closestOnSeg(w[0], w[1], w[2], w[3], px, pz); if (Math.hypot(px - q[0], pz - q[1]) < WALL_HALF + 0.02) top = t + 0.01; } });
+    for (const o of h.posts) if (Math.hypot(px - o.x, pz - o.z) < o.r * 1.35) top = Math.max(top, groundH(h, o.x, o.z) + POST_SEEN);
+    s = Math.max(s, (top - eye) / d);
+  }
+  return s;
+}
 function cameraGoal() {
   const h = play.hole, b = play.ball, B = holeBounds(h);
   const over = () => { const hi = Math.max(B.x1 - B.x0, (B.z1 - B.z0) * 1.7) * 0.75 + 2; return { pos: new THREE.Vector3(B.cx, hi, B.cz - hi * 0.3), look: new THREE.Vector3(B.cx, 0, B.cz) }; };
@@ -7369,13 +7410,19 @@ function cameraGoal() {
   if (cd > 0.05 && (cdx * ux + cdz * uz) / cd > Math.cos(35 * Math.PI / 180)) ahead = cd;
   ahead = clamp(ahead, AHEAD_MIN, AHEAD_MAX);
   const by = b.tube ? groundH(h, b.tube.def.b[0], b.tube.def.b[1]) : b.y, bx = b.tube ? b.tube.def.b[0] : b.x, bz = b.tube ? b.tube.def.b[1] : b.z;
-  const z = play.camZoom || 0, back = (aiming ? 0.62 + 0.2 * ahead : 1.25) * (1 + z * 0.9), high = (aiming ? 0.6 + 0.27 * ahead : 1.0) * (1 + z * 1.3);
+  const z = play.camZoom || 0;
+  let back = (aiming ? 0.62 + 0.2 * ahead : 1.25) * (1 + z * 0.9), high = (aiming ? 0.6 + 0.27 * ahead : 1.0) * (1 + z * 1.3);
+  /* something stands between: up and over it, as far from the ball as before */
+  const need = b.tube ? 0 : sightSlope(h, bx, by, bz, ux, uz, back), eye = BALL_R * 1.2;
+  if (need * back + eye > high) { const far = Math.hypot(back, high), up = Math.min(Math.atan(need) + 0.05, STEEPEST); back = far * Math.cos(up); high = far * Math.sin(up) + eye; }
   const pos = new THREE.Vector3(bx - ux * back, by + high, bz - uz * back);
   /* never inside a hill or a raised tier behind the ball */
   pos.y = Math.max(pos.y, groundH(h, pos.x, pos.z) + 0.45);
   if (!aiming) return { pos, look: new THREE.Vector3(bx, by, bz) };
   const ty = groundH(h, bx + ux * ahead, bz + uz * ahead) + (ahead === cd ? 0.4 : 0);
-  const aBall = Math.atan2(pos.y - by, back), aFar = Math.atan2(pos.y - ty, back + ahead), pitch = aBall * 0.62 + aFar * 0.38;   /* ball in the lower third, the putter behind it in frame */
+  const aBall = Math.atan2(pos.y - by, back), aFar = Math.atan2(pos.y - ty, back + ahead);
+  /* ball in the lower third, the putter behind it in frame; looking steeply down, never lower than that */
+  const pitch = Math.max(aBall * 0.62 + aFar * 0.38, aBall - Math.atan(BALL_LOW * Math.tan(camera.fov * Math.PI / 360)));
   return { pos, look: pos.clone().add(new THREE.Vector3(ux * Math.cos(pitch), -Math.sin(pitch), uz * Math.cos(pitch)).multiplyScalar(3)) };
 }
 function applyCamera() { camera.position.copy(camNow.pos); camera.lookAt(camNow.look); }
@@ -10383,6 +10430,7 @@ function buildPutter(gear) {
 function setPutter(gear) {
   if (putter) { scene.remove(putter); disposeGroup(putter); }
   putter = buildPutter(gear); scene.add(putter);
+  putter.traverse(o => { if (o.isMesh) o.renderOrder += 2; });   /* after ballSpot, so the club never sets it off */
 }
 /* how far back the head can go before it would touch a wall, a post, a cliff or leave the floor */
 function putterRoom(h, b, angDeg) {
@@ -13013,6 +13061,9 @@ function gearStage(it, w, h, { big = null, spin = 0, model = null, W } = {}) {
 function gearArt(it, w, h, o = {}) {
   const t = gearStage(typeof it === 'string' ? SHOP_ITEMS[it] : it, w, h, o);
   const canvas = castShoot(w, h, o.n || 8, (k, jx, jy) => { k.position.copy(t.cam.position); k.quaternion.copy(t.cam.quaternion); k.projectionMatrix.copy(t.P); const e = k.projectionMatrix.elements; e[8] += t.ox + jx * 2 / w; e[9] += t.oy + jy * 2 / h; });
+  /* a long shadow thins out before the picture ends */
+  const x = canvas.getContext('2d'), g = x.createLinearGradient(0, 0, w, 0); for (const [k, a] of [[0, 0], [0.05, 1], [0.92, 1], [1, 0]]) g.addColorStop(k, `rgba(0,0,0,${a})`);
+  x.globalCompositeOperation = 'destination-in'; x.fillStyle = g; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'source-over';
   t.off(); return canvas;
 }
 /* ---- src/shop.js ---- */
@@ -14212,7 +14263,7 @@ function goldThumb(id, w, h) {
   if (it.kind === 'putter' || it.kind === 'ball') { canvas.width = w; canvas.height = h; const x = canvas.getContext('2d'); x.drawImage(dusk().image, 0, 0, w, h); x.drawImage(gearArt(it, w, h, { n: 5 }), 0, 0); return canvas; }
   goldStageSet(id); const st = goldStageGet(); if (it.kind === 'flag') { st.cam.position.set(0.115, 0.6, 0.86); st.cam.lookAt(0.115, 0.6, 0); }
   for (let i = Math.round((GOLD_SNAP[it.style] || GOLD_SNAP[it.kind]) * 50); i > 0; i--) goldStageStep(0.02, false);
-  goldStageDraw(canvas, THUMB_W, THUMB_H, dusk()); st.id = null;
+  const k = renderer.getPixelRatio(); goldStageDraw(canvas, (w + 0.01) / k, (h + 0.01) / k, dusk()); st.id = null;
   return canvas;
 }
 /* the panel's picture: set up when the choice changes, moved on by the shop's loop, still under reduced motion */

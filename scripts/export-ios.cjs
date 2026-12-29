@@ -83,10 +83,11 @@ function playGolden() {
 }
 
 /* the glyphs: every symbol of the sprite in src/shell.html as a template (g-home, g-w1, ...),
-   its filled parts (class s) spelled out for Xcode */
+   its filled parts (class s) spelled out for Xcode. The web crops each symbol to its ink; the app trims its own, so here
+   they all keep the 32 grid they are drawn on */
 function readSprite() {
   const src = fs.readFileSync(path.join(ROOT, 'src/shell.html'), 'utf8'), out = {};
-  for (const [, id, body] of src.matchAll(/<symbol id="(g-[A-Za-z0-9]+)" viewBox="0 0 32 32">(.*?)<\/symbol>/g)) {
+  for (const [, id, body] of src.matchAll(/<symbol id="(g-[A-Za-z0-9]+)" viewBox="[^"]*">(.*?)<\/symbol>/g)) {
     out[id] = `<svg viewBox="0 0 32 32"><g fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body.replace(/class="s"/g, 'fill="#000" stroke="none"')}</g></svg>`;
   }
   return out;
@@ -173,12 +174,13 @@ function extrasGolden() {
   for (let i = 0; i < 40; i++) { const d = new Date(Date.UTC(2026, 0, 1 + i * 37)), ds = d.toISOString().slice(0, 10); daily[ds] = dailyKey(ds); }
   return JSON.stringify({ v: 1, lost, daily }) + '\n';
 }
-/* the pro shop's stock and economy, straight from src/shop.js: the app's catalogue (shop.json) and
+/* the pro shop's stock (src/gear.js) and economy (src/shop.js): the app's catalogue (shop.json) and
    golden values for its pure rules (coins per finish, each putter's feel) */
 function shopData() {
   const src = fs.readFileSync(path.join(ROOT, 'src/shop.js'), 'utf8');
   const g = fs.readFileSync(path.join(ROOT, 'src/game.js'), 'utf8'), base = g.slice(g.indexOf('const FEEL_BASE'), g.indexOf(';', g.indexOf('const FEEL_BASE')) + 1);
-  const body = src.slice(src.indexOf('const COIN ='), src.indexOf('/* ---- save repair'));
+  const gear = fs.readFileSync(path.join(ROOT, 'src/gear.js'), 'utf8'), stock = gear.slice(gear.indexOf('const putterOf ='), gear.indexOf('/* ---- the kit'));
+  const body = stock + src.slice(src.indexOf('const COIN ='), src.indexOf('/* ---- save repair'));
   return new Function('clamp', 'holeAt', 'coursesOf', 'playable', 'WORLDS', base + body + '\nreturn { COIN, COIN_MAX, coinsFor, PUTTERS, BALLS, PACKS, MULL_START, MULL_MAX, PREMIUM, STARTER, feelOf, FEEL_BASE, GOLD, goldFound, goldSpent, goldLeft, goldFeat, goldMet };')((v, a, b) => Math.min(b, Math.max(a, v)), S.holeAt, S.coursesOf, S.playable, S.WORLDS);
 }
 const SHOP = shopData();

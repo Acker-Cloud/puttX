@@ -16,7 +16,7 @@ enum GoldDress {
         for c in Array(stick.children) { c.removeFromParent() }
         for p in m.parts(of: "stick") {
             var mat = m.material(p.mat, driven: false, look: look)
-            if p.cloth > 0, let t = m.mats[p.mat].map, let tex = cloth(id, t.t, number: number) { mat = clothMaterial(m.mats[p.mat], tex, back: p.cloth == 2) }
+            if p.cloth > 0, let t = m.mats[p.mat].map, let tex = cloth(id, t.t, number: number, m.num) { mat = clothMaterial(m.mats[p.mat], tex, back: p.cloth == 2) }
             let e = ModelEntity(mesh: p.mesh, materials: [mat]); e.transform = Transform(matrix: p.x)
             if m.mats[p.mat].transparent { GoldLook.order(e, 4) }
             stick.addChild(e)
@@ -58,26 +58,23 @@ enum GoldDress {
         return p
     }
     private static var cloths: [String: TextureResource] = [:]
-    /// the web's number on each cloth: its font, colour, middle and widest (on the web's 256 x 176 canvas)
-    private static func style(_ id: String) -> (font: UIFont, color: String, x: CGFloat, y: CGFloat, w: CGFloat) {
-        switch id {
-        case "g3": (.systemFont(ofSize: 76, weight: .black), "#ffd66e", 187, 88, 84)
-        case "g5": (UIFont(name: "Georgia-Bold", size: 78) ?? .boldSystemFont(ofSize: 78), "#f6efdd", 125, 90, 84)
-        default: (.systemFont(ofSize: 118, weight: .black), "#fffdf7", 86, 94, 126)
-        }
+    /// the web's number on each cloth, on its 256 x 176 canvas (src/shop.js GOLD_NUM, exported with the flag)
+    private static func font(_ n: SceneGear.Number) -> UIFont {
+        if n.serif == true, let f = UIFont(name: "Georgia-Bold", size: n.size) { return f }
+        return .systemFont(ofSize: n.size, weight: n.weight > 800 ? .black : .bold)
     }
-    private static func cloth(_ id: String, _ tex: String, number: String) -> TextureResource? {
+    private static func cloth(_ id: String, _ tex: String, number: String, _ num: SceneGear.Number?) -> TextureResource? {
         let key = id + number
         if let t = cloths[key] { return t }
-        guard let url = Bundle.main.url(forResource: "Scene/tex/\(tex)", withExtension: "png"), let img = UIImage(contentsOfFile: url.path) else { return nil }
-        let s = style(id), size = CGSize(width: 256, height: 176), f = UIGraphicsImageRendererFormat(); f.scale = 2; f.opaque = false
+        guard let num, let url = Bundle.main.url(forResource: "Scene/tex/\(tex)", withExtension: "png"), let img = UIImage(contentsOfFile: url.path) else { return nil }
+        let font = font(num), size = CGSize(width: 256, height: 176), f = UIGraphicsImageRendererFormat(); f.scale = 2; f.opaque = false
         let drawn = UIGraphicsImageRenderer(size: size, format: f).image { ctx in
             img.draw(in: CGRect(origin: .zero, size: size))
-            let line = CTLineCreateWithAttributedString(NSAttributedString(string: number, attributes: [.font: s.font, .foregroundColor: UIColor(gold: s.color)]))
-            let w = CTLineGetTypographicBounds(line, nil, nil, nil), k = min(1, s.w / CGFloat(max(1, w)))
+            let line = CTLineCreateWithAttributedString(NSAttributedString(string: number, attributes: [.font: font, .foregroundColor: UIColor(gold: num.color)]))
+            let w = CTLineGetTypographicBounds(line, nil, nil, nil), k = min(1, num.w / CGFloat(max(1, w)))
             // the canvas's "middle" is the middle of the letter's em box
-            let em = s.font.pointSize, asc = s.font.ascender / (s.font.ascender - s.font.descender) * em, base = s.y + asc - em / 2, c = ctx.cgContext
-            c.translateBy(x: s.x - CGFloat(w) * k / 2, y: base); c.scaleBy(x: k, y: -1); c.textPosition = .zero
+            let em = font.pointSize, asc = font.ascender / (font.ascender - font.descender) * em, base = num.y + asc - em / 2, c = ctx.cgContext
+            c.translateBy(x: num.x - CGFloat(w) * k / 2, y: base); c.scaleBy(x: k, y: -1); c.textPosition = .zero
             CTLineDraw(line, c)
         }
         guard let cg = drawn.cgImage, let t = try? TextureResource.generate(from: cg, options: .init(semantic: .color, mipmapsMode: .allocateAndGenerateAll)) else { return nil }
@@ -88,7 +85,7 @@ enum GoldDress {
     /// the crown that floats over the royal ball
     static func crown(_ look: GoldLook) -> Entity {
         let e = Entity(); e.isEnabled = false
-        guard let id = Shop.shared.gold.first(where: { $0.kind == "ball" })?.id, let m = look.model(id) else { return e }
+        guard let id = Shop.shared.gold.first(where: { $0.kind == "ball" && $0.style == "royal" })?.id, let m = look.model(id) else { return e }
         for p in m.parts(of: "crown") { let c = ModelEntity(mesh: p.mesh, materials: [m.material(p.mat, driven: false, look: look)]); c.transform = Transform(matrix: p.x); e.addChild(c) }
         return e
     }

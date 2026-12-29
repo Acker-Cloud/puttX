@@ -41,7 +41,7 @@ import Testing
 extension ShopRules {
     @Test func goldSumsMatchTheWeb() {
         let c = Catalog.shared
-        #expect(g.gold.count == 7 && shop.gold.count >= 12)
+        #expect(g.gold.count == 7 && shop.gold.count == 24)
         for k in g.gold {
             var p = PlayerProgress(catalog: c)
             p.lost = k.save.lost; p.obj = k.save.obj; p.holes = k.save.holes; p.gold = k.save.gold
@@ -51,7 +51,7 @@ extension ShopRules {
         }
     }
     @Test func goldBuysOnceAndNeverOverspends() {
-        let c = Catalog.shared, a = shop.gold[0], b = shop.gold[1]
+        let c = Catalog.shared, a = shop.gold("g1")!, b = shop.gold("g2")!
         var p = PlayerProgress(catalog: c); p.coins = 9999
         for h in c.holes(course: 1).prefix(a.price + 1) { _ = p.findLost(h.key) }
         let coins = p.coins, lost = p.lost
@@ -112,16 +112,16 @@ extension ShopRules {
 @Suite struct CloudMerge {
     /// gold: receipts are united, so nothing bought is lost, refunded or paid for twice, in any order
     @Test func goldSpendingSurvivesAnyMerge() {
-        let c = Catalog.shared, shop = Shop.shared, ids = shop.gold.map(\.id), keys = c.holes(course: 1).map(\.key)
+        let c = Catalog.shared, shop = Shop.shared, ids = ["g1", "g4"], keys = c.holes(course: 1).map(\.key)
         var base = PlayerProgress(catalog: c); for k in keys.prefix(9) { _ = base.findLost(k) }
         var a = base, b = base
         let gotA = a.buyGold(ids[0], shop: shop, catalog: c)          // 3
         #expect(a.merged(with: base).goldLeft(shop, catalog: c) == 6 && base.merged(with: a).goldLeft(shop, catalog: c) == 6)
-        let gotB = b.buyGold(ids[2], shop: shop, catalog: c)          // 8: the same nine gold balls spent again
+        let gotB = b.buyGold(ids[1], shop: shop, catalog: c)          // 8: the same nine gold balls spent again
         #expect(gotA && gotB)
         _ = b.findLost(keys[9])
         let m = a.merged(with: b), n = b.merged(with: a)
-        #expect(m.gold == n.gold && m.gold == [ids[0]: 3, ids[2]: 8] && m.goldFound(c) == 10 && m.goldLeft(shop, catalog: c) == 0)
+        #expect(m.gold == n.gold && m.gold == [ids[0]: 3, ids[1]: 8] && m.goldFound(c) == 10 && m.goldLeft(shop, catalog: c) == 0)
         #expect(m.merged(with: a).merged(with: b).merged(with: base) == m)
         // the debt is paid off by finding more, then there is gold to spend again
         var later = m; for k in keys[10..<14] { _ = later.findLost(k) }
@@ -140,8 +140,8 @@ extension ShopRules {
         b.gold["g900"] = 2
         #expect(bought.allSatisfy { $0 })
         let m = a.merged(with: b), n = b.merged(with: a)
-        #expect(m.gold == n.gold && m.gold == ["g1": 3, "g4": 10, "g900": 2] && Set(m.owned) == Set(n.owned) && Set(m.owned).isSuperset(of: ["p2", "b2"]))
-        #expect(m.goldSpent(shop) == 15 && n.goldSpent(shop) == 15 && m.goldLeft(shop, catalog: c) == n.goldLeft(shop, catalog: c) && m.coins == n.coins && m.coinsSpent == n.coinsSpent)
+        #expect(m.gold == n.gold && m.gold == ["g1": 3, "g4": 8, "g900": 2] && Set(m.owned) == Set(n.owned) && Set(m.owned).isSuperset(of: ["p2", "b2"]))
+        #expect(m.goldSpent(shop) == 13 && n.goldSpent(shop) == 13 && m.goldLeft(shop, catalog: c) == n.goldLeft(shop, catalog: c) && m.coins == n.coins && m.coinsSpent == n.coinsSpent)
         #expect(m.equipped == a.equipped && n.equipped == b.equipped && m.equipped != n.equipped)
     }
     @Test func aPurchaseIsNotRefundedByAnOlderCopy() {

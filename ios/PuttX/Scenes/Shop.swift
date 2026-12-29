@@ -10,6 +10,7 @@ import PuttXCore
 
 struct ShopView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.displayScale) private var scale
     @Environment(\.stage) private var st
     enum Tab: Hashable { case putter, ball, mull, gold }
     @State private var tab: Tab = .putter
@@ -85,7 +86,7 @@ struct ShopView: View {
             Group {
                 if tab == .mull, let pk = shop.packs.first(where: { $0.id == current }) { PackArt(n: pk.n, token: min(110, box.view.height * 0.42)) }
                 else if tab == .gold && market.item.kind != "putter" { GoldPreview(id: current, ball: market.ball, held: app.marketHeld).id(current + market.ball) }
-                else { ShopPreview(id: current, ball: app.progress.coinGear("ball", shop: shop)).id(current + app.progress.coinGear("ball", shop: shop)) }
+                else { ShopPreview(id: current, ball: app.progress.coinGear("ball", shop: shop), wide: Float(box.view.width / box.view.height)).id(current + app.progress.coinGear("ball", shop: shop)) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity).background(Club.stage)
             .clipShape(RoundedRectangle(cornerRadius: st.s(Club.rBar), style: .continuous)).at(box.view, st)
@@ -100,7 +101,7 @@ struct ShopView: View {
             VStack(spacing: box.stats.height < 130 ? 4 : 16) {
                 ForEach(0..<3, id: \.self) { k in
                     let lv = it.f[k] + 1, was = eq.f[k] + 1
-                    HStack(spacing: 16) { Ic([.spot, .metro, .line][k], 27.5).frame(width: st.s(27.5)); ForgiveBar(level: lv, was: was) }
+                    HStack(spacing: 16) { Ic([.spot, .metro, .line][k], 27.5).frame(width: st.s(27.5), height: st.s(24)); ForgiveBar(level: lv, was: was) }
                         .accessibilityElement(children: .ignore).accessibilityLabel("forgiveness \(lv) of 5" + (lv == was ? "" : ", yours has \(was)"))
                 }
             }
@@ -150,6 +151,12 @@ struct ShopView: View {
             }
             .scrollTargetLayout()
         }
+        // the pages either side are ready before they are turned to
+        .task(id: "\(tab)\(page[tab] ?? 0)") {
+            guard tab != .mull else { return }
+            let at = page[tab] ?? 0
+            for pg in [at, at + 1, at - 1] where pg >= 0 && pg < pages { for id in ids.dropFirst(pg * per).prefix(per) { await ShopArt.load(id, one * scale) } }
+        }
         .scrollTargetBehavior(.paging).scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
         .scrollPosition(id: Binding { page[tab] ?? 0 } set: { to in if let to, to != page[tab] { page[tab] = to; SFX.tick() } })
         .id(tab)
@@ -168,13 +175,18 @@ struct ShopView: View {
         } else {
             let own = app.progress.owned.contains(id), eq = app.progress.equipped.values.contains(id), price = shop.price(id) ?? 0
             Button { tap(id); Haptics.select() } label: {
-                ShopCard(height: box.card(rows: ClubLayout.Shop.rows), selected: selected) { ShopPicture(id: id) } foot: {
+                ShopCard(height: box.card(rows: ClubLayout.Shop.rows), selected: selected) { ShopPicture(id: id, putter: tab == .putter) } foot: {
                     if own { CheckMark(33).foregroundStyle(eq ? Club.accent : .white) } else { Money(.coin, 25); Fig(price, 35.5) }
                 }
             }
             .buttonStyle(CardPress())
-            .tag(id, (tab == .putter ? "putter " : "ball ") + (eq ? "equipped" : own ? "owned" : "costs \(price)")).accessibilityAddTraits(selected ? .isSelected : [])
+            .tag(id, said(id) + (eq ? "equipped" : own ? "owned" : "costs \(price)")).accessibilityAddTraits(selected ? .isSelected : [])
         }
+    }
+    /// what it looks like, what it is, and where in the shop: "dragon putter, 50 of 50, "
+    private func said(_ id: String) -> String {
+        let look = tab == .putter ? shop.putter(id)?.look.style ?? "" : shop.ball(id)?.pat ?? ""
+        return "\(look) \(tab == .putter ? "putter" : "ball"), \((ids.firstIndex(of: id) ?? 0) + 1) of \(ids.count), "
     }
     /// which page this is: ticks under the cards, never a target. VoiceOver turns the page with its up and down
     private var pager: some View {
@@ -273,15 +285,58 @@ struct ShopCard<Picture: View, Foot: View>: View {
             .foregroundStyle(.white).frame(height: st.s(height)).pictureCard(st, on: selected)
     }
 }
-/// the one place that knows where an item's picture (scripts/export-gear.cjs) is kept
-enum ShopArt {
-    static func image(_ id: String) -> Image { Image("shop-" + id) }
+/// the one place that knows where an item's picture (scripts/export-gear.cjs) is kept: decoded off the main thread at
+/// about the size it is shown, and kept
+@MainActor enum ShopArt {
+    /// every picture is this shape
+    static let shape: CGFloat = 800.0 / 708
+    private static let kept: NSCache<NSString, UIImage> = { let c = NSCache<NSString, UIImage>(); c.totalCostLimit = 48 << 20; return c }()
+    private static var coming: [String: Task<UIImage?, Never>] = [:]
+    /// `px`: how many pixels wide it is on the screen
+    private static func share(_ px: CGFloat) -> Int { px <= 400 ? 400 : px <= 560 ? 560 : 800 }
+    static func now(_ id: String, _ px: CGFloat) -> UIImage? { kept.object(forKey: "\(id)@\(share(px))" as NSString) }
+    @discardableResult static func load(_ id: String, _ px: CGFloat) async -> UIImage? {
+        let wide = share(px), key = "\(id)@\(wide)"
+        if let i = kept.object(forKey: key as NSString) { return i }
+        if let t = coming[key] { return await t.value }
+        let t = Task.detached(priority: .userInitiated) { decode(id, wide) }
+        coming[key] = t
+        let i = await t.value
+        coming[key] = nil
+        if let i, let c = i.cgImage { kept.setObject(i, forKey: key as NSString, cost: c.bytesPerRow * c.height) }
+        return i
+    }
+    nonisolated private static func decode(_ id: String, _ wide: Int) -> UIImage? {
+        guard let u = Bundle.main.url(forResource: "shop-" + id, withExtension: "webp", subdirectory: "Gear"), let src = CGImageSourceCreateWithURL(u as CFURL, nil) else { return nil }
+        let o: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceShouldCacheImmediately: true, kCGImageSourceThumbnailMaxPixelSize: wide]
+        return CGImageSourceCreateThumbnailAtIndex(src, 0, o as CFDictionary).map { UIImage(cgImage: $0) }
+    }
 }
-/// an item as wide as its card, standing over the price
-private struct ShopPicture: View {
+/// an item's picture, `width` points wide
+struct ShopImage: View {
+    @Environment(\.displayScale) private var scale
+    let id: String, width: CGFloat
+    @State private var image: UIImage?
+    var body: some View {
+        let px = width * scale
+        ZStack { if let i = image ?? ShopArt.now(id, px) { Image(uiImage: i).resizable() } }
+            .frame(width: width, height: width / ShopArt.shape)
+            .task(id: id) { image = await ShopArt.load(id, px) }
+    }
+}
+/// an item on its card, over the price. A putter's shaft runs out of the picture's top: on a card no taller than the
+/// picture that is the card's edge, and on a tall one the shaft fades out
+struct ShopPicture: View {
     @Environment(\.stage) private var st
-    let id: String
-    var body: some View { ShopArt.image(id).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: .infinity).padding(.bottom, st.s(38)) }
+    let id: String, putter: Bool
+    var body: some View {
+        GeometryReader { g in
+            let room = g.size.height - st.s(44), w = min(g.size.width, room * ShopArt.shape * 1.12), h = w / ShopArt.shape, tall = room - h > 24
+            ShopImage(id: id, width: w)
+                .mask(LinearGradient(stops: [.init(color: putter && tall ? .clear : .black, location: 0), .init(color: .black, location: 0.24)], startPoint: .top, endPoint: .bottom))
+                .position(x: g.size.width / 2, y: putter && !tall ? h / 2 : room / 2)
+        }
+    }
 }
 /// a card goes down a little under the finger
 struct CardPress: ButtonStyle {
@@ -312,11 +367,13 @@ private struct PackArt: View {
 struct ShopPreview: UIViewRepresentable {
     let id: String
     let ball: String
+    /// its box, width over height
+    let wide: Float
     func makeUIView(context: Context) -> ARView {
         let v = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
         v.environment.background = .color(UIColor(Club.stage))
         v.renderOptions.formUnion([.disableMotionBlur, .disableDepthOfField])
-        context.coordinator.build(v, id: id, ball: ball)
+        context.coordinator.build(v, id: id, ball: ball, wide: wide)
         return v
     }
     func updateUIView(_ v: ARView, context: Context) {}
@@ -327,7 +384,7 @@ struct ShopPreview: UIViewRepresentable {
         var sub: Cancellable?
         private let model = Entity()
         private var t = 0.0
-        func build(_ v: ARView, id: String, ball: String) {
+        func build(_ v: ARView, id: String, ball: String, wide: Float) {
             let anchor = AnchorEntity(world: .zero), cam = PerspectiveCamera()
             cam.camera.fieldOfViewInDegrees = 30; cam.camera.near = 0.01
             anchor.addChild(cam); anchor.addChild(model)
@@ -337,19 +394,28 @@ struct ShopPreview: UIViewRepresentable {
             rim.look(at: .zero, from: [-2, 1, -1.5], relativeTo: nil); anchor.addChild(rim)
             v.scene.addAnchor(anchor)
             let isPutter = Shop.shared.putter(id) != nil || Shop.shared.gold(id)?.kind == "putter", R = Float(Sim.BALL_R)
+            let rest: Float = isPutter ? .pi : 0
             if isPutter, let p = Gear.putter(id) {
                 model.addChild(p)
-                let b = ModelEntity(mesh: Gear.sphere(radius: R), materials: [Gear.ballMaterial(ball) ?? SimpleMaterial()])
-                b.position = [-Float(PlayProps.HEAD_W) * 0.42, R, R + 0.055]; b.orientation = simd_quatf(angle: -0.6, axis: [0, 1, 0])
+                // the club is built full size and the ball is not, so here the ball grows to match it
+                let grow = 1 / PlayProps.PUTTER_SCALE, b = ModelEntity(mesh: Gear.sphere(radius: R * grow), materials: [Gear.ballMaterial(ball) ?? SimpleMaterial()])
+                b.position = [-0.02, R * grow, R * grow + 0.012]
+                for e in p.children + [b] { e.position.z += 0.036 }
                 model.addChild(b)
-                // frame the head: look along (0.34, 0.42, 0.84), far enough to fit it 1.1 times
-                model.orientation = simd_quatf(angle: 0.45, axis: [0, 1, 0])
-                var box = BoundingBox.empty
+                // the web's shot (src/gear.js gearStage): seen from behind and above as its owner sees it, measured at rest
+                model.orientation = simd_quatf(angle: rest, axis: [0, 1, 0])
+                var box = b.visualBounds(relativeTo: nil)
                 for e in p.children where e.name == "head" { box = box.union(e.visualBounds(relativeTo: nil)) }
-                if box.isEmpty { box = p.visualBounds(relativeTo: nil) }
-                let c = box.center, len = simd_length(box.extents), half = Float(15 * Double.pi / 180)
-                let dist = len / 2 / sin(half) * 1.1, dir = simd_normalize(SIMD3<Float>(0.34, 0.42, 0.84))
-                cam.look(at: c + [0, len * 0.1, 0], from: c + dir * dist, relativeTo: nil)
+                let dir = simd_normalize(SIMD3<Float>(0.42, 0.62, 1)), right = simd_normalize(simd_cross([0, 1, 0], dir)), up = simd_cross(dir, right), c = box.center
+                var lo = SIMD2<Float>(repeating: 9), hi = -lo
+                for i in 0..<8 {
+                    let q = SIMD3(i & 1 > 0 ? box.max.x : box.min.x, i & 2 > 0 ? box.max.y : box.min.y, i & 4 > 0 ? box.max.z : box.min.z) - c
+                    let at = SIMD2(simd_dot(q, right), simd_dot(q, up)); lo = simd_min(lo, at); hi = simd_max(hi, at)
+                }
+                // half the picture's height: the head fills it but for the room its shaft needs above
+                let half = max((hi.y - lo.y) / 2 / 0.62, (hi.x - lo.x) / 2 / 0.9 / wide), mid = (lo + hi) / 2, aim = c + right * mid.x + up * (mid.y + half * 0.2)
+                cam.camera.fieldOfViewInDegrees = 12
+                cam.look(at: aim, from: aim + dir * half / tan(6 * .pi / 180), relativeTo: nil)
             } else {
                 let b = ModelEntity(mesh: Gear.sphere(radius: R), materials: [Gear.ballMaterial(id) ?? SimpleMaterial()])
                 b.position.y = R + 0.002
@@ -366,7 +432,7 @@ struct ShopPreview: UIViewRepresentable {
                     guard let self, !still else { return }
                     self.t += e.deltaTime
                     let spin = isPutter ? sin(self.t * 0.7) * 0.35 : sin(self.t * 0.7) * 1.6 + self.t * 0.4
-                    self.model.orientation = simd_quatf(angle: Float((isPutter ? 0.45 : -0.35) + spin), axis: [0, 1, 0])
+                    self.model.orientation = simd_quatf(angle: rest + Float(spin), axis: [0, 1, 0])
                 }
             }
         }

@@ -45,8 +45,9 @@ Also from the web, so the app never re-authors what the web already draws:
   Anything a course look's `tick` moves becomes a rig with a formula per channel, checked against the
   real tick for 3 s before it is written; the flagstick is a named rig the game poses. Then
   `node scripts/pack-scene.cjs`. `scripts/check-scene.cjs` holds a rebuilt frame to the web's pixels.
-- `scripts/export-gear.cjs` builds every pro shop putter and ball with `src/shop.js`'s builders, plus
-  each card's studio picture on the card's own dark. `--out <dir>` writes elsewhere: enough when only the pictures change.
+- `scripts/export-gear.cjs` builds every pro shop item with `src/gear.js`'s builders, and photographs it for its card
+  (`ios/PuttX/Resources/Gear/shop-<id>.webp`): a coin putter or ball cut out, so the card shows through, and a gold item
+  in the market's dusk. `--only p1,g3` does those alone, and `--out <dir>` writes elsewhere.
 - `scripts/export-stills.cjs` photographs a hole of every course with the web's renderer: `still-<course>` for the
   windows on the worlds and courses and the blurred rooms behind them, `home-<course>` for the picture behind home
   (`ios/PuttX/Assets.xcassets/Stills`). Rerun it when a course's look or the hole it shows changes.
@@ -79,7 +80,8 @@ buttons, `UI/ClubKit.swift` the parts (`GlassBar`, `Plate`, `Lab`, `Against`, `S
   layers, and holds the last pose under Reduce Motion. Pictures are decoded off the main thread, a hole's while it is played.
 - Glass blurs what is behind it only over the live course and home's picture. Menus stand on a room, a course's
   picture blurred once and kept, so their plates are plain ink. Under Reduce Transparency every plate is 88% ink.
-- Every shop picture is asked for through `ShopArt.image(id)` in `Scenes/Shop.swift`.
+- A shop picture is a file in the bundle (`Resources/Gear`), drawn by `ShopImage` in `Scenes/Shop.swift`. `ShopArt` decodes
+  it off the main thread at about the size it is shown and keeps it; the pages either side of the open one are readied too.
 
 The bundle id is a placeholder (`com.puttx.app` in `ios/project.yml`); set yours and a team before
 running on a device.
@@ -107,7 +109,7 @@ Notes:
   in PuttXCore, checked against the web's numbers in `goldfx.json`. The app only draws them: `Render/Gold*.swift`
   (sprites, ribbon, shows, flags, crown), `Audio/GoldSounds.swift`, and the shop's tab, whose logic
   (`Model/GoldMarket.swift`) is apart from its looks (`Scenes/GoldMarketView.swift`, `Scenes/GoldPreview.swift`).
-  After changing an effect on the web run `node scripts/export-gear.cjs --gold && node scripts/pack-scene.cjs`, which
+  After changing an effect on the web run `node scripts/export-gear.cjs --only g1,g2 && node scripts/pack-scene.cjs` (the ids that changed), which
   rewrites the meshes, the cards and `goldfx.json`, and match it in `GoldFX.swift`.
 - Renderer is RealityKit, not SceneKit (deprecated in 2025).
 - Minimum iOS 18.

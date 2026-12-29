@@ -1,20 +1,20 @@
 #!/usr/bin/env node
 /* export-gear: the pro shop's gear for the iOS app, straight out of the web's own builders
-   (src/shop.js buildPutter + dressPutter, shopBallTexture, studioShot), so a putter or a ball looks
-   the same on both:
+   (src/gear.js buildClub, dressBall and gearArt, src/shop.js's gold market), so an item looks the
+   same on both:
 
      ios/PuttX/Scene/gear/<putter id>.json   its meshes (in the putter's frame) and materials
      ios/PuttX/Scene/gear/<ball id>.json     its skin (a texture) and finish
      ios/PuttX/Scene/geo, tex                the meshes and textures, content-hashed with the scenery's
-     ios/PuttX/Assets.xcassets/Shop/         each item's shop card picture, as the web's studio draws it, on the
-                                             card's own dark (Club.card), gold items under a little light
+     ios/PuttX/Resources/Gear/shop-<id>.webp each item's picture, as the web's shop draws it: a putter or a ball cut out
+                                             with its shadow, a gold item in the market's dusk
      ios/PuttX/Scene/gear/<gold id>.json     the gold market: its putter, its ball (and crown), its flags, and the
                                              meshes of its shows, each under the named node the app poses
      ios/PuttX/Scene/gear/gold.json          the sprite atlas and the shop's little stage
      ios/PuttXCore/Tests/.../goldfx.json     what the web's effects do at set moments (tests hold Gold*.swift to it)
 
-   Usage: node scripts/export-gear.cjs [--gold] [--out dir]   (CHROMIUM=/path/to/chrome when needed); then pack-scene.
-   --gold writes the gold market's things only and leaves the coin gear as it is. */
+   Usage: node scripts/export-gear.cjs [--only p1,g3] [--out dir]   (CHROMIUM=/path/to/chrome when needed); then pack-scene.
+   --only writes those items (and the effects' goldens) and leaves the rest as they are. Four pages work side by side. */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -24,8 +24,8 @@ const { build, ROOT } = require('./build.cjs');
 const { sceneWriter } = require('./scene-writer.cjs');
 const { encode: geoBin } = require('./scene-format.cjs');
 
-const args = process.argv.slice(2), goldOnly = args.includes('--gold'), outArg = args.includes('--out') ? path.resolve(args[args.indexOf('--out') + 1]) : null;
-const OUT = outArg || path.join(ROOT, 'ios/PuttX/Scene'), ART = outArg ? path.join(outArg, 'Shop') : path.join(ROOT, 'ios/PuttX/Assets.xcassets/Shop');
+const args = process.argv.slice(2), only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null, outArg = args.includes('--out') ? path.resolve(args[args.indexOf('--out') + 1]) : null;
+const OUT = outArg || path.join(ROOT, 'ios/PuttX/Scene'), ART = outArg ? path.join(outArg, 'art') : path.join(ROOT, 'ios/PuttX/Resources/Gear');
 for (const d of ['geo', 'tex', 'gear']) fs.mkdirSync(path.join(OUT, d), { recursive: true });
 const GOLDEN = outArg ? path.join(outArg, 'goldfx.json') : path.join(ROOT, 'ios/PuttXCore/Tests/PuttXCoreTests/Resources/goldfx.json');
 const page = `preview/gear-${process.pid}.html`;
@@ -37,22 +37,15 @@ const srv = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); fs.createReadStream(p).pipe(res);
 });
 
-/* the shop's cards (docs/design/glass/spec.md), and the light that falls on a gold one */
-const CARD = '#23262C', LIT = '#343841';
-
-/* runs in the page: a gold item's card, behind whatever the web's studio draws meanwhile */
-function onDark(shoot, card, lit) {
-  const raw = studioDraw, dark = canvasTex(128, 128, x => { const g = x.createRadialGradient(64, 38, 0, 64, 38, 110); g.addColorStop(0, lit); g.addColorStop(1, card); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
-  studioDraw = (canvas, scene, ...rest) => { const was = scene.background; scene.background = dark; raw(canvas, scene, ...rest); scene.background = was; };
-  try { shoot(); } finally { studioDraw = raw; }
-}
+/* a picture's size: the shop card's shape, sharp enough for the big preview too */
+const ART_W = 800, ART_H = 708;
 
 /* runs in the page: one item's records and its card picture */
-function grabItem([id, card, lit]) {
+function grabItem(id) {
   const warn = [], W = sceneWriter(warn), it = SHOP_ITEMS[id];
   const out = { id, kind: it.kind };
   if (it.kind === 'putter') {
-    const g = dressPutter(buildPutter(it.look), it.look); shine(g);
+    const g = buildPutter(it.look);
     /* the game keeps its putter hidden until there is a ball to address; this one is for keeps */
     g.visible = true;
     g.updateMatrixWorld(true);
@@ -68,16 +61,14 @@ function grabItem([id, card, lit]) {
     out.pulse = [];
     g.traverse(o => { if (o.isMesh && o.material && o.material.userData && o.material.userData.pulse) out.pulse.push(W.matOf(o.material)); });
   } else {
-    const m = new THREE.MeshStandardMaterial({ roughness: 0.32 });
+    const m = new THREE.MeshPhysicalMaterial();
     dressBall(m, it);
     out.mat = W.matOf(m);
     out.pulse = it.pulse ? it.glow || 0 : 0;
   }
   out.mats = W.mats;
-  /* the card picture, at the device's 3x */
-  const c = document.createElement('canvas');
-  if (it.gold) onDark(() => goldThumb(c, id), card, lit); else studioShot(c, id, THUMB_W[it.kind], THUMB_H, 0, false, card);
-  return { out, geos: Object.fromEntries(W.geos), texs: Object.fromEntries(W.texs), thumb: c.toDataURL('image/png'), warn };
+  const pic = it.gold ? goldThumb(id, ART_W, ART_H) : gearArt(it, ART_W, ART_H);
+  return { out, geos: Object.fromEntries(W.geos), texs: Object.fromEntries(W.texs), thumb: pic.toDataURL('image/webp', 0.9), warn };
 }
 
 /* runs in the page: a show's parts by name, in the order its make() adds them. The app poses each node; a
@@ -98,7 +89,7 @@ function goldNodes(style, g) {
 
 /* runs in the page: a gold item's meshes under their nodes (a flag's stick and cup, a show's posed parts, the
    royal ball's crown, the shop's stage), its card picture, and its materials */
-function grabGold([id, card, lit]) {
+function grabGold(id) {
   const warn = [], W = sceneWriter(warn), it = SHOP_ITEMS[id], out = { id, kind: it ? it.kind : 'fx' };
   let roots = [];
   const flat = o => {
@@ -115,11 +106,13 @@ function grabGold([id, card, lit]) {
   if (!it) {
     /* the sprites' atlas, and the stage every effect plays on in the shop */
     const st = goldStageGet(), quad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: goldAtlas(), transparent: true }));
-    roots = [{ name: 'atlas', o: quad }, { name: 'turf', o: st.scene.children.find(o => o.geometry && o.geometry.type === 'RingGeometry') }, { name: 'lid', o: st.lid }, { name: 'cup', o: st.cup }];
+    roots = [{ name: 'atlas', o: quad }, { name: 'turf', o: st.turf }, { name: 'lid', o: st.lid }, { name: 'cup', o: st.cup }];
+    /* the ripples every opening ring is painted with, in white: the app lays them on the green itself */
+    const w = new THREE.Group(); goldWave(w, '#ffffff', 0, 1, 0, 1, true); w.children[0].material.opacity = 1; roots.push({ name: 'wave', o: w.children[0] });
   } else if (it.kind === 'flag') {
     const fg = new THREE.Group(), cup = new THREE.Group(); goldDressFlag(fg, cup, '', it.style);
-    roots = [{ name: 'stick', o: fg }, { name: 'cup', o: cup }]; out.flame = fg.userData.flame || 0;
-  } else if (it.kind === 'ball') roots = [{ name: 'crown', o: goldCrownMesh() }];
+    roots = [{ name: 'stick', o: fg }, { name: 'cup', o: cup }]; out.flame = fg.userData.flame || 0; out.num = GOLD_NUM[it.style];
+  } else if (it.kind === 'ball') roots = it.style === 'royal' ? [{ name: 'crown', o: goldCrownMesh() }] : [];
   else if (it.kind === 'sink' || it.kind === 'ace') {
     const g = new THREE.Group(), cam = new THREE.PerspectiveCamera(); (it.kind === 'sink' ? GOLD_SINKS : GOLD_ACES)[it.style].make(goldRig(new THREE.Group(), cam), g, new THREE.Vector3());
     /* the rings and the seams the app draws itself */
@@ -143,11 +136,9 @@ function grabGold([id, card, lit]) {
       o.children.forEach(walk);
     })(n.o);
   });
-  if (it && it.kind === 'ball') { const m = new THREE.MeshStandardMaterial({ roughness: 0.32 }); dressBall(m, it); out.mat = W.matOf(m); }
+  if (it && it.kind === 'ball') { const m = new THREE.MeshPhysicalMaterial(); dressBall(m, it); out.mat = W.matOf(m); out.pulse = it.pulse ? it.glow || 0 : 0; }
   out.mats = W.mats;
-  const c = document.createElement('canvas');
-  if (it) onDark(() => goldThumb(c, id), card, lit);
-  return { out, geos: Object.fromEntries(W.geos), texs: Object.fromEntries(W.texs), thumb: it ? c.toDataURL('image/png') : null, warn };
+  return { out, geos: Object.fromEntries(W.geos), texs: Object.fromEntries(W.texs), thumb: it ? goldThumb(id, ART_W, ART_H).toDataURL('image/webp', 0.9) : null, warn };
 }
 
 /* runs in the page: what the web's own effects do, for the Swift port's tests. Each show runs on a sloped green at
@@ -215,39 +206,40 @@ function goldGolden() {
 const hash = buf => crypto.createHash('sha256').update(buf).digest('hex').slice(0, 20);
 srv.listen(0, '127.0.0.1', async () => {
   const pw = require('playwright-core');
-  const browser = await pw.chromium.launch({ executablePath: process.env.CHROMIUM || pw.chromium.executablePath(), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const tab = await browser.newPage({ viewport: { width: 1200, height: 700 }, deviceScaleFactor: 3 });
-  tab.on('pageerror', e => console.error('page: ' + e));
-  tab.setDefaultTimeout(600000);
-  await tab.goto(`http://127.0.0.1:${srv.address().port}/${page}`);
-  await tab.waitForFunction(() => window.booted === true);
-  await tab.addScriptTag({ content: sceneWriter.toString() });
-  await tab.evaluate(() => renderer.setPixelRatio(3));
-  await tab.addScriptTag({ content: goldNodes.toString() + '\n' + onDark.toString() });
-  const { coin, gold } = await tab.evaluate(() => ({ coin: Object.keys(SHOP_ITEMS).filter(id => !SHOP_ITEMS[id].gold), gold: GOLD.map(it => it.id) }));
-  const ids = (goldOnly ? [] : coin).concat(gold, 'gold');
-  if (!goldOnly) fs.rmSync(ART, { recursive: true, force: true });
-  fs.mkdirSync(ART, { recursive: true });
-  fs.writeFileSync(path.join(ART, 'Contents.json'), JSON.stringify({ info: { author: 'export-gear', version: 1 }, properties: { 'provides-namespace': false } }, null, 2) + '\n');
+  const browser = await pw.chromium.launch({ executablePath: process.env.CHROMIUM || pw.chromium.executablePath(), args: ['--use-gl=angle', ...(process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])] });
+  const openTab = async () => {
+    const tab = await (await browser.newContext({ viewport: { width: 1200, height: 750 }, deviceScaleFactor: 1 })).newPage();
+    tab.on('pageerror', e => { console.error('page: ' + e); process.exitCode = 1; });
+    tab.setDefaultTimeout(600000);
+    await tab.goto(`http://127.0.0.1:${srv.address().port}/${page}`);
+    await tab.waitForFunction(() => window.booted === true);
+    await tab.addScriptTag({ content: `const ART_W = ${ART_W}, ART_H = ${ART_H};\n` + sceneWriter.toString() + '\n' + goldNodes.toString() });
+    /* the game's own loop and the market's pictures share one canvas: it must be at least a picture tall */
+    await tab.evaluate(() => { loopPaused = true; renderer.setPixelRatio(1.5); });
+    return tab;
+  };
+  const first = await openTab(), all = await first.evaluate(() => Object.values(SHOP_ITEMS).filter(it => it.kind !== 'mull').map(it => ({ id: it.id, fx: !!it.gold && it.kind !== 'putter' })));
+  const jobs = all.concat({ id: 'gold', fx: true }).filter(j => !only || only.includes(j.id)), count = jobs.length;
+  if (!only) for (const d of [ART, path.join(OUT, 'gear')]) fs.rmSync(d, { recursive: true, force: true });
+  for (const d of [ART, path.join(OUT, 'gear')]) fs.mkdirSync(d, { recursive: true });
   let bytes = 0;
-  for (const id of ids) {
-    const { out, geos, texs, thumb, warn } = await tab.evaluate(id === 'gold' || gold.includes(id) && !(await tab.evaluate(i => SHOP_ITEMS[i].kind === 'putter', id)) ? grabGold : grabItem, [id, CARD, LIT]);
-    for (const w of warn) console.warn(`${id}: ${w}`);
-    const gmap = {}, tmap = {};
-    for (const [k, g] of Object.entries(geos)) { const b = geoBin(g), h = hash(b), f = path.join(OUT, 'geo', h + '.bin'); if (!fs.existsSync(f)) { fs.writeFileSync(f, b); bytes += b.length; } gmap[k] = h; }
-    for (const [k, url] of Object.entries(texs)) { const b = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'), h = hash(b), f = path.join(OUT, 'tex', h + '.png'); if (!fs.existsSync(f)) { fs.writeFileSync(f, b); bytes += b.length; } tmap[k] = h; }
-    for (const p of out.parts || []) p.g = gmap[p.g];
-    for (const m of out.mats) for (const k of Object.keys(m)) if (m[k] && typeof m[k] === 'object' && 't' in m[k]) m[k].t = tmap[m[k].t];
-    fs.writeFileSync(path.join(OUT, 'gear', id + '.json'), JSON.stringify(out) + '\n');
-    process.stdout.write(id + ' ');
-    if (!thumb) continue;
-    const name = 'shop-' + id, dir = path.join(ART, name + '.imageset'), png = Buffer.from(thumb.slice(thumb.indexOf(',') + 1), 'base64');
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, name + '.png'), png);
-    fs.writeFileSync(path.join(dir, 'Contents.json'), JSON.stringify({ images: [{ filename: name + '.png', idiom: 'universal', scale: '3x' }], info: { author: 'export-gear', version: 1 } }, null, 2) + '\n');
-    bytes += png.length;
-  }
-  fs.writeFileSync(GOLDEN, JSON.stringify(await tab.evaluate(goldGolden)) + '\n');
-  console.log(`\n${ids.length} items, ${(bytes / 1024) | 0} KB written`);
+  const put = (f, b) => { if (!fs.existsSync(f)) { fs.writeFileSync(f, b); bytes += b.length; } }, raw = url => Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
+  const work = async tab => {
+    for (let job; (job = jobs.shift());) {
+      const { id } = job, { out, geos, texs, thumb, warn } = await tab.evaluate(job.fx ? grabGold : grabItem, id);
+      for (const w of warn) console.warn(`${id}: ${w}`);
+      const gmap = {}, tmap = {};
+      for (const [k, g] of Object.entries(geos)) { const b = geoBin(g), h = hash(b); put(path.join(OUT, 'geo', h + '.bin'), b); gmap[k] = h; }
+      for (const [k, url] of Object.entries(texs)) { const b = raw(url), h = hash(b); put(path.join(OUT, 'tex', h + '.png'), b); tmap[k] = h; }
+      for (const p of out.parts || []) p.g = gmap[p.g];
+      for (const m of out.mats) for (const k of Object.keys(m)) if (m[k] && typeof m[k] === 'object' && 't' in m[k]) m[k].t = tmap[m[k].t];
+      fs.writeFileSync(path.join(OUT, 'gear', id + '.json'), JSON.stringify(out) + '\n');
+      if (thumb) { const b = raw(thumb); fs.writeFileSync(path.join(ART, `shop-${id}.webp`), b); bytes += b.length; }
+      process.stdout.write(id + ' ');
+    }
+  };
+  const golden = async () => { const tab = await openTab(); fs.writeFileSync(GOLDEN, JSON.stringify(await tab.evaluate(goldGolden)) + '\n'); };
+  await Promise.all([work(first), golden(), openTab().then(work), openTab().then(work)]);
+  console.log(`\n${count} items, ${(bytes / 1024) | 0} KB written`);
   await browser.close(); srv.close(); fs.rmSync(path.join(ROOT, page), { force: true });
 });

@@ -55,6 +55,7 @@ public enum Sim {
     public static let SWEEP_PAD = BALL_R + 0.03
     static let SWEEP_REACH = 1.0, SWEEP_RING = 0.03
     static let SWEEP_DIRS = 24
+    static let FACE_DIRS = 16
 }
 
 // MARK: helpers

@@ -936,5 +936,8 @@ function gearStage(it, w, h, { big = null, spin = 0, model = null, W } = {}) {
 function gearArt(it, w, h, o = {}) {
   const t = gearStage(typeof it === 'string' ? SHOP_ITEMS[it] : it, w, h, o);
   const canvas = castShoot(w, h, o.n || 8, (k, jx, jy) => { k.position.copy(t.cam.position); k.quaternion.copy(t.cam.quaternion); k.projectionMatrix.copy(t.P); const e = k.projectionMatrix.elements; e[8] += t.ox + jx * 2 / w; e[9] += t.oy + jy * 2 / h; });
+  /* a long shadow thins out before the picture ends */
+  const x = canvas.getContext('2d'), g = x.createLinearGradient(0, 0, w, 0); for (const [k, a] of [[0, 0], [0.05, 1], [0.92, 1], [1, 0]]) g.addColorStop(k, `rgba(0,0,0,${a})`);
+  x.globalCompositeOperation = 'destination-in'; x.fillStyle = g; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'source-over';
   t.off(); return canvas;
 }

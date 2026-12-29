@@ -11,7 +11,7 @@ struct GoldCard: View {
         let o = market.offer(item), selected = market.picked == item.id
         Button { market.pick(item.id); Haptics.select() } label: {
             ShopCard(height: height, selected: selected) {
-                GoldPicture(item: item).saturation(o.locked ? 0.25 : 1).colorMultiply(Color(white: o.locked ? 0.5 : 1))
+                GoldPicture(item: item).saturation(o.locked ? 0.4 : 1).colorMultiply(Color(white: o.locked ? 0.62 : 1))
             } foot: {
                 if o.owned { CheckMark(33).foregroundStyle(o.worn ? Club.accent : .white) }
                 else if o.locked, let f = o.feat { FeatGlyph(feat: f, size: 27.5); Fig(f.n, 35.5); Of(f.of, 24) }
@@ -24,19 +24,15 @@ struct GoldCard: View {
     }
 }
 
-/// a ball or a putter stands on its card as the coin shop's do; an effect's scene fills the card, or its head on a tall
-/// one, and fades out below
+/// a gold item in the market's dusk: the picture fills the card. On a tall one it keeps to the head, as wide as the card's
+/// middle needs, and fades out into the card below
 private struct GoldPicture: View {
-    @Environment(\.stage) private var st
     let item: ShopGold
     var body: some View {
         GeometryReader { g in
-            if item.kind == "ball" || item.kind == "putter" { ShopArt.image(item.id).resizable().scaledToFit().frame(width: g.size.width, height: g.size.height - st.s(38)) }
-            else {
-                let h = min(g.size.height, g.size.width * 1.25), tall = g.size.height > h + 1
-                Color.clear.overlay(alignment: item.kind == "flag" || item.kind == "ace" ? .top : .center) { ShopArt.image(item.id).resizable().scaledToFill() }.frame(width: g.size.width, height: h).clipped()
-                    .mask(LinearGradient(stops: [.init(color: .black, location: tall ? 0.7 : 1), .init(color: tall ? .clear : .black, location: 1)], startPoint: .top, endPoint: .bottom))
-            }
+            let h = min(g.size.height, g.size.width * 1.25), tall = g.size.height > h + 1
+            Color.clear.overlay { ShopImage(id: item.id, width: max(g.size.width, h * ShopArt.shape)) }.frame(width: g.size.width, height: h).clipped()
+                .mask(LinearGradient(stops: [.init(color: .black, location: tall ? 0.7 : 1), .init(color: tall ? .clear : .black, location: 1)], startPoint: .top, endPoint: .bottom))
         }
     }
 }
