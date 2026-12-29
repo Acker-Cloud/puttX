@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="pxField" cx="50%" cy="28%" r="86%"><stop offset="0" stop-color="#2A6648"/><stop offset=".5" stop-color="#174030"/><stop offset="1" stop-color="#091E16"/></radialGradient>
+    <linearGradient id="pxRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7E8BC"/><stop offset=".38" stop-color="#D3B067"/><stop offset=".62" stop-color="#A98240"/><stop offset="1" stop-color="#E3C685"/></linearGradient>
+    <linearGradient id="pxEnamel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D5039"/><stop offset="1" stop-color="#0B261B"/></linearGradient>
+    <linearGradient id="pxShaft" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EBD398"/><stop offset="1" stop-color="#C29C54"/></linearGradient>
+    <linearGradient id="pxGrip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8A2A35"/><stop offset="1" stop-color="#5E1821"/></linearGradient>
+    <linearGradient id="pxHead" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0DCA6"/><stop offset="1" stop-color="#B08A48"/></linearGradient>
+    <radialGradient id="pxBall" cx="38%" cy="30%" r="76%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#F6F1E3"/><stop offset="1" stop-color="#BDB08C"/></radialGradient>
+    <clipPath id="pxClip"><path d="M512 172C606 210 700 222 800 214V506C800 676 690 792 512 870 334 792 224 676 224 506V214C324 222 418 210 512 172Z"/></clipPath>
+  </defs>
+  <!-- the field: scripts/render-icons.cjs sets rx to 0 for the full-bleed sizes -->
+  <rect id="field" width="1024" height="1024" rx="228" fill="url(#pxField)"/>
+  <!-- the crest: brass rim, enamel mown in stripes, an engraved inner line -->
+  <path d="M512 118C606 164 716 178 846 164V506C846 706 716 838 512 922 308 838 178 706 178 506V164C308 178 418 164 512 118Z" transform="translate(0 14)" fill="#04120C" fill-opacity=".45"/>
+  <path d="M512 118C606 164 716 178 846 164V506C846 706 716 838 512 922 308 838 178 706 178 506V164C308 178 418 164 512 118Z" fill="url(#pxRim)"/>
+  <path d="M512 172C606 210 700 222 800 214V506C800 676 690 792 512 870 334 792 224 676 224 506V214C324 222 418 210 512 172Z" fill="url(#pxEnamel)" stroke="#4F3A19" stroke-width="5"/>
+  <g clip-path="url(#pxClip)" fill="#FBF8EF" fill-opacity=".045"><path d="M224 150h72v760h-72ZM368 150h72v760h-72ZM512 150h72v760h-72ZM656 150h72v760h-72ZM800 150h72v760h-72Z"/></g>
+  <path d="M512 200C604 234 690 246 774 240V506C774 662 674 768 512 840 350 768 250 662 250 506V240C334 246 420 234 512 200Z" fill="none" stroke="#D9BC78" stroke-opacity=".6" stroke-width="5"/>
+  <!-- crossed putters: the X of PuttX -->
+  <g transform="translate(1024 0) scale(-1 1)">
+    <path d="M349 338 658 700" stroke="#0A2219" stroke-opacity=".55" stroke-width="58" stroke-linecap="butt" fill="none"/>
+    <path d="M349 338 655 696" stroke="url(#pxShaft)" stroke-width="38" stroke-linecap="round" fill="none"/>
+    <path d="M354 330 660 688" stroke="#FFF3CF" stroke-opacity=".75" stroke-width="6" stroke-linecap="round" fill="none"/>
+    <path d="M322 306 430 432" stroke="url(#pxGrip)" stroke-width="66" stroke-linecap="round" fill="none"/>
+    <path d="M345 377 385 343M369 405 409 371M393 433 433 399M321 349 361 315" stroke="#D9BC78" stroke-width="7" stroke-linecap="round" fill="none"/>
+    <path d="M628 668h122c22 0 36 14 36 34v14c0 20-14 34-36 34H652c-22 0-38-16-38-38v-26c0-10 6-18 14-18Z" fill="url(#pxHead)" stroke="#5E4620" stroke-width="6"/>
+    <path d="M636 682h112c12 0 20 6 23 15H631c0-6 1-11 5-15Z" fill="#FFF6DC" fill-opacity=".7"/>
+    <path d="M702 700v34" stroke="#0E2A1F" stroke-width="9" stroke-linecap="round"/>
+  </g>
+  <g>
+    <path d="M349 338 658 700" stroke="#0A2219" stroke-opacity=".55" stroke-width="58" stroke-linecap="butt" fill="none"/>
+    <path d="M349 338 655 696" stroke="url(#pxShaft)" stroke-width="38" stroke-linecap="round" fill="none"/>
+    <path d="M354 330 660 688" stroke="#FFF3CF" stroke-opacity=".75" stroke-width="6" stroke-linecap="round" fill="none"/>
+    <path d="M322 306 430 432" stroke="url(#pxGrip)" stroke-width="66" stroke-linecap="round" fill="none"/>
+    <path d="M345 377 385 343M369 405 409 371M393 433 433 399M321 349 361 315" stroke="#D9BC78" stroke-width="7" stroke-linecap="round" fill="none"/>
+    <path d="M628 668h122c22 0 36 14 36 34v14c0 20-14 34-36 34H652c-22 0-38-16-38-38v-26c0-10 6-18 14-18Z" fill="url(#pxHead)" stroke="#5E4620" stroke-width="6"/>
+    <path d="M636 682h112c12 0 20 6 23 15H631c0-6 1-11 5-15Z" fill="#FFF6DC" fill-opacity=".7"/>
+    <path d="M702 700v34" stroke="#0E2A1F" stroke-width="9" stroke-linecap="round"/>
+  </g>
+  <!-- the ball, resting in the V -->
+  <circle cx="512" cy="352" r="104" fill="#04120C" fill-opacity=".4" transform="translate(0 10)"/>
+  <circle cx="512" cy="352" r="102" fill="url(#pxBall)"/>
+  <g fill="#8F8463" fill-opacity=".3"><ellipse cx="512.0" cy="352.0" rx="10.7" ry="10.7" transform="rotate(11 512.0 352.0)"/><ellipse cx="543.1" cy="379.5" rx="9.8" ry="10.7" transform="rotate(41 543.1 379.5)"/><ellipse cx="503.8" cy="392.7" rx="9.8" ry="10.7" transform="rotate(101 503.8 392.7)"/><ellipse cx="472.7" cy="365.2" rx="9.8" ry="10.7" transform="rotate(161 472.7 365.2)"/><ellipse cx="480.9" cy="324.5" rx="9.8" ry="10.7" transform="rotate(221 480.9 324.5)"/><ellipse cx="520.2" cy="311.3" rx="9.8" ry="10.7" transform="rotate(281 520.2 311.3)"/><ellipse cx="551.3" cy="338.8" rx="9.8" ry="10.7" transform="rotate(341 551.3 338.8)"/><ellipse cx="586.3" cy="367.1" rx="7.2" ry="10.7" transform="rotate(11 586.3 367.1)"/><ellipse cx="568.8" cy="402.2" rx="7.2" ry="10.7" transform="rotate(41 568.8 402.2)"/><ellipse cx="536.1" cy="423.9" rx="7.2" ry="10.7" transform="rotate(71 536.1 423.9)"/><ellipse cx="496.9" cy="426.3" rx="7.2" ry="10.7" transform="rotate(101 496.9 426.3)"/><ellipse cx="461.8" cy="408.8" rx="7.2" ry="10.7" transform="rotate(131 461.8 408.8)"/><ellipse cx="440.1" cy="376.1" rx="7.2" ry="10.7" transform="rotate(161 440.1 376.1)"/><ellipse cx="437.7" cy="336.9" rx="7.2" ry="10.7" transform="rotate(191 437.7 336.9)"/><ellipse cx="455.2" cy="301.8" rx="7.2" ry="10.7" transform="rotate(221 455.2 301.8)"/><ellipse cx="487.9" cy="280.1" rx="7.2" ry="10.7" transform="rotate(251 487.9 280.1)"/><ellipse cx="527.1" cy="277.7" rx="7.2" ry="10.7" transform="rotate(281 527.1 277.7)"/><ellipse cx="562.2" cy="295.2" rx="7.2" ry="10.7" transform="rotate(311 562.2 295.2)"/><ellipse cx="583.9" cy="327.9" rx="7.2" ry="10.7" transform="rotate(341 583.9 327.9)"/></g>
+</svg>

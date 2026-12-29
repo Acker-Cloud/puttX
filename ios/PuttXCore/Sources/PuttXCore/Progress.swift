@@ -173,6 +173,8 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
         if all == 7 && prev != 7 { mulligans += 1 }
         return (addCoins(10 * ((fresh & 1) + ((fresh >> 1) & 1) + ((fresh >> 2) & 1))), fresh, all)
     }
+    /// the streak still alive: the daily played today, or yesterday with today to come
+    public func liveStreak(day: String, yesterday: String) -> Int? { daily.flatMap { $0.d == day || $0.d == yesterday ? $0.streak : nil } }
     /// the daily hole finished: the first finish of a day pays 25 and a token, days in a row grow the streak
     public mutating func finishDaily(day: String, yesterday: String, score: Int) -> Int {
         if let d = daily, d.d == day { daily!.best = Swift.min(d.best, score); return 0 }

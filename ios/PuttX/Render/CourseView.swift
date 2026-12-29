@@ -166,7 +166,7 @@ struct CourseView: UIViewRepresentable {
             let toCup = world - camera.position(relativeTo: nil), fwd = -camera.transform.matrix.columns.2
             guard simd_dot(toCup, SIMD3(fwd.x, fwd.y, fwd.z)) > 0, var p = v.project(world) else { play.pinOnScreen = nil; return }
             p.x = max(v.bounds.width * 0.11, min(v.bounds.width * 0.8, p.x))
-            p.y = max(v.bounds.height * 0.22, p.y)
+            p.y = max(v.bounds.height * 0.27, p.y)   // the web's .46 of clip space
             if let o = play.pinOnScreen, abs(o.x - p.x) < 0.5, abs(o.y - p.y) < 0.5 { return }
             play.pinOnScreen = p
         }

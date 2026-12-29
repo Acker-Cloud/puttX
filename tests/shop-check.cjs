@@ -318,6 +318,22 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
   /* back to the worlds */
   await page.evaluate(() => { showWorlds(); shopBtn.click(); shopBack.click(); });
   check('the house button goes back to the worlds with the wallet', await page.evaluate(() => currentScene === 'worlds' && mapCoinsN.textContent === '160'));
+  check('opened from home, the shop goes back home', await page.evaluate(() => { showTitle(); homeShop.click(); const there = currentScene; shopBack.click(); return there === 'shop' && currentScene === 'title'; }));
+  /* the four counters: each its own page, with nothing over anything else and one tab lit */
+  const counters = await page.evaluate(() => {
+    const r = el => el.getBoundingClientRect(), hit = (a, b) => a.width && b.width && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1, bad = [], all = [shopTabPutters, shopTabBalls, shopTabMull, shopTabGold], stage = r(document.getElementById('stage'));
+    showWorlds(); shopBtn.click();
+    for (const t of all) {
+      t.click();
+      const els = { shopBack, shopStage, shopGrid, shopPager, shopWallet, goldWallet, ...Object.fromEntries(all.map(b => [b.id, b])) }, on = all.filter(b => b.getAttribute('aria-pressed') === 'true');
+      if (on.length !== 1 || on[0] !== t) bad.push([t.id, 'lit', on.map(b => b.id)]);
+      const names = Object.keys(els); names.forEach((a, i) => names.slice(i + 1).forEach(b => { if (hit(r(els[a]), r(els[b]))) bad.push([t.id, a, b]); }));
+      for (const n of names) if (r(els[n]).width && (r(els[n]).right > stage.right + 1 || r(els[n]).bottom > stage.bottom + 1)) bad.push([t.id, n, 'off the stage']);
+      const inside = [shopView, shopMullArt, shopStats, shopAction].filter(e => r(e).width); inside.forEach((a, i) => { for (const b of inside.slice(i + 1)) if (hit(r(a), r(b))) bad.push([t.id, a.id, b.id]); if (r(a).bottom > r(shopStage).bottom + 1) bad.push([t.id, a.id, 'out of the panel']); });
+    }
+    shopBack.click(); return bad;
+  });
+  check('all four counters lay out with nothing overlapping, one tab lit', counters.length === 0, JSON.stringify(counters));
 
   /* ---- the gold market ---- */
   await fresh(page, '?map');
@@ -392,8 +408,11 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
       keys.filter((k, i) => i % 2).forEach(k => { progress.lost[k] = 1; });
       showScene('shop'); shopUi.tab = 'gold'; shopTap(it.id);
       const f = goldFeat(progress, it.feat), rich = goldLeft(progress) >= it.price, no = goldBuy(it.id) === false && !owns(it.id), said = shopStats.textContent.includes(f.n + '/' + f.of), lock = shopAction.classList.contains('locked');
+      /* its card says so too, and pressing buy changes nothing */
+      shopGoPage(Math.floor(GOLD.indexOf(it) / PER_PAGE.gold)); const card = shopGrid.querySelector(`[data-id="${it.id}"]`), told = card.classList.contains('shut') && card.textContent.trim() === f.n + '/' + f.of, was = JSON.stringify(progress);
+      shopAction.click(); const kept = JSON.stringify(progress) === was;
       keys.forEach(k => { progress.lost[k] = 1; progress.obj[k] = 7; progress.holes[k] = { best: 1, stars: 3 }; });
-      out.push([it.id, rich, no, said, lock, goldBuy(it.id) === true]);
+      out.push([it.id, rich, no, said, lock, told, kept, goldBuy(it.id) === true]);
     }
     progress = JSON.parse(base); saveProgress(); applyGear();
     return out.filter(o => o.includes(false));

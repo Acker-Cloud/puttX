@@ -11,7 +11,8 @@ putting game on an iPad. v1 (27 gentle holes for a 3-5 year old) is superseded.
   (double par auto-sinks) and stars and bests only go up.
 - Every tap target is at least 64 px rendered at iPad landscape (1024x768).
 - Every touch answers instantly with motion and a synthesized sound.
-- Toybox UI: vroom's `--v-*` tokens, flat `0 6px 0` shadows, big radii for every button, chip and card.
+- Clubhouse UI: club green rooms, ivory scorecard paper, one brass accent, serif numerals, soft shadows.
+  Exact tokens and components: `docs/design/ui-overhaul/final-spec.md`.
 - Real course: the 3D scene looks like a real mini golf course (turf with fibre and nap, timber,
   stone, brick and steel borders, landscaping, a real cup and flag), all drawn procedurally.
 - Honour `prefers-reduced-motion` for anything decorative. No em dashes anywhere.

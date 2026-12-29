@@ -4,8 +4,8 @@
    replay plus a fixed fan of extra shots, with every contact) to
    ios/PuttXCore/Tests/PuttXCoreTests/Resources/golden.json. The Swift sim must match them to the bit.
    It also writes each course's look palette (resolved as lookOf resolves it, by day) to
-   ios/PuttX/Resources/looks.json, and the course icons and UI glyphs, as the same SVGs the web draws,
-   into ios/PuttX/Assets.xcassets/Art.
+   ios/PuttX/Resources/looks.json, and the sprite's glyphs and the wordmark, as the same SVGs the web draws, into
+   ios/PuttX/Assets.xcassets/Art.
 
    node scripts/export-ios.cjs          write both
    node scripts/export-ios.cjs --check  fail if either file is stale (CI) */
@@ -23,7 +23,7 @@ const ART_DIR = path.join(ROOT, 'ios/PuttX/Assets.xcassets/Art');
 const S = loadSim();
 
 /* course looks: run courses/cNN.look.js in a sandbox where THREE and every other name is an inert
-   stub, and keep only plain data (colors, the jingle, the icon); the 3D builders are ported by hand */
+   stub, and keep only plain data (colors, the jingle); the 3D builders are ported by hand */
 function readLooks() {
   const vm = require('vm');
   const stub = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : stub), apply: () => stub, construct: () => stub });
@@ -82,15 +82,15 @@ function playGolden() {
   return JSON.stringify({ v: 1, feels, strokes, fixed }) + '\n';
 }
 
-/* the UI glyphs the web inlines as SVG strings */
-function readGlyphs() {
-  const src = ['src/game.js', 'src/shop.js'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
-  const out = {};
-  for (const n of ['STAR', 'LOCK', 'COIN', 'CROWN', 'FLAG', 'BIN', 'CRAZY', 'CLASSIC', 'BONUS']) {
-    let svg = src.match(new RegExp(`^const ${n}_SVG = '(<svg[^\\n]*</svg>)';$`, 'm'))[1];
-    if (n === 'STAR') svg = svg.replace('<path ', '<path fill="#000" ');   /* the page fills it from CSS: a template here */
-    out[n.toLowerCase()] = svg;
+/* the Clubhouse glyphs: every symbol of the sprite in src/shell.html as a template (g-home, g-w1, ...),
+   its filled parts (class s) spelled out for Xcode; and the wordmark, from the approved mockup */
+function readSprite() {
+  const src = fs.readFileSync(path.join(ROOT, 'src/shell.html'), 'utf8'), out = {};
+  for (const [, id, body] of src.matchAll(/<symbol id="(g-[A-Za-z0-9]+)" viewBox="0 0 32 32">(.*?)<\/symbol>/g)) {
+    out[id] = `<svg viewBox="0 0 32 32"><g fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body.replace(/class="s"/g, 'fill="#000" stroke="none"')}</g></svg>`;
   }
+  const word = fs.readFileSync(path.join(ROOT, 'docs/design/ui-overhaul/final/mockup.html'), 'utf8').match(/WORD\s*=\s*(["'`])(.*?)\1/)[2];
+  out.wordmark = `<svg viewBox="0 -1 288 104"><path fill="#FBF8EF" d="${word}"/></svg>`;
   return out;
 }
 /* an asset catalog image set holding one SVG, kept as vectors */
@@ -152,10 +152,14 @@ const holesJson = JSON.stringify({ v: 1, worldOrder: S.WORLD_ORDER, courseStep: 
 const goldenJson = JSON.stringify({ v: 1, putts: gold }) + '\n';
 
 const looks = readLooks();
-const looksJson = JSON.stringify({ v: 1, looks: looks.map(({ icon, ...l }) => ({ ...l, icon: icon ? 'course' + l.course : null })) }, null, 1) + '\n';
+const looksJson = JSON.stringify({ v: 1, looks: looks.map(({ icon, ...l }) => l) }, null, 1) + '\n';
 const art = { 'Contents.json': JSON.stringify({ info: { author: 'export-ios', version: 1 }, properties: { 'provides-namespace': false } }, null, 2) + '\n' };
-for (const l of looks) if (l.icon) Object.assign(art, imageSet('course' + l.course, l.icon, false));
-for (const [n, svg] of Object.entries(readGlyphs())) Object.assign(art, imageSet('glyph-' + n, svg, n === 'star'));
+const sprite = readSprite();
+for (const [n, svg] of Object.entries(sprite)) Object.assign(art, imageSet(n, svg, n !== 'wordmark'));
+/* every glyph the app draws by name (ClubKit.swift's ClubGlyph) must be in the sprite: a renamed or lost symbol is caught here */
+const kit = fs.readFileSync(path.join(ROOT, 'ios/PuttX/UI/ClubKit.swift'), 'utf8').match(/enum ClubGlyph: String \{([\s\S]*?)\n\}/)[1];
+const missing = [...kit.matchAll(/^ *case ([\w, ]+)$/gm)].flatMap(m => m[1].split(',')).map(g => 'g-' + g.trim()).filter(g => !sprite[g]);
+for (const g of missing) console.error(`missing: ${g} is drawn by the app and is not in the sprite of src/shell.html`);
 
 /* the extras, from the web's own code (src/game.js 6c): lost-ball spots for a hole of every fourth
    course, and the daily hole for a spread of dates */
@@ -216,9 +220,11 @@ if (process.argv.includes('--check')) {
     return a === b;
   };
   const same = (f, s) => f === PLAY_OUT ? near(JSON.parse(fs.readFileSync(f, 'utf8')), JSON.parse(s)) : fs.readFileSync(f, 'utf8') === s;
-  const stale = files.filter(([f, s]) => !fs.existsSync(f) || !same(f, s));
-  for (const [f] of stale) console.error('stale: ' + path.relative(ROOT, f) + ' (run node scripts/export-ios.cjs)');
-  process.exit(stale.length ? 1 : 0);
+  const stale = files.filter(([f, s]) => !fs.existsSync(f) || !same(f, s)).map(([f]) => f);
+  /* and nothing left over: an image set the web no longer has */
+  for (const f of fs.readdirSync(ART_DIR, { recursive: true })) if (path.extname(f) && path.extname(f) !== '.imageset' && !(f in art)) stale.push(path.join(ART_DIR, f));
+  for (const f of stale) console.error('stale: ' + path.relative(ROOT, f) + ' (run node scripts/export-ios.cjs)');
+  process.exit(stale.length || missing.length ? 1 : 0);
 }
 fs.rmSync(ART_DIR, { recursive: true, force: true });
 for (const [f, s] of files) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s); }

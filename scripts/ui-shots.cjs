@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* ui-shots: screenshots of every scene and overlay (home, profiles, courses, a world, the map, the
-   options, the shop, a hole, its intro banner, the done card, the scorecard, pass and play) at iPad landscape
+   options, the shop and the gold market, a hole by day, on snow, on candy and at neon night, its intro banner, the done card, the scorecard, pass and play) at iPad landscape
    (1024x768) and a phone (844x390), for UI work. Builds a preview of the sources, serves the repo,
    and writes ipad-NAME.png and phone-NAME.png into the folder you give.
    Usage: node scripts/ui-shots.cjs <out-dir> [scene,scene]   (CHROMIUM=/path/to/chrome, else playwright-core's) */
@@ -29,7 +29,13 @@ const SHOTS = [
   ['map', 'showMap(playable()[0])'],
   ['options', 'showMap(playable()[0]); partyBtn.click()'],
   ['shop', 'openShop()'],
+  ['gold', "openShop(); shopSetTab('gold')"],
+  /* the course windows before their photographs are taken: the painted ones */
+  ['worlds-bare', 'stills.clear(); showWorlds()'],
   ['hole', `goHole(WORLDS[playable()[0]].holes[2].key); play.intro = null; holeBanner.classList.remove('show')`],
+  ['snow', `goHole('4-1'); play.intro = null; holeBanner.classList.remove('show')`],
+  ['candy', `goHole('9-3'); play.intro = null; holeBanner.classList.remove('show')`],
+  ['night', `progress.neon = true; goHole(WORLDS[playable()[0]].holes[2].key); play.intro = null; holeBanner.classList.remove('show'); progress.neon = false`],
   ['banner', `goHole(WORLDS[playable()[0]].holes[3].key)`],
   ['done', `(() => { goHole(WORLDS[playable()[0]].holes[0].key); play.intro = null; loopPaused = true; const h = play.hole;
     play.ball = newBall(h, h.cup[0], h.cup[1] - 0.2); beginPutt(0, 0); for (let i = 0; i < 400 && play.phase !== 'done'; i++) advance(1 / 60); })()`],

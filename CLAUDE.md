@@ -19,8 +19,10 @@ Never hand-edit or Read `index.html` (the three.js line is ~690 KB). Edit the so
   logo on the title sign (`data-logo`).
 - No fail states: every hole finishes (the stroke cap, double par, auto-sinks); stars and bests only go up.
 - Tap targets at least 64 px rendered at 1024x768 (88 stage px buttons).
-- Toybox UI: the `--v-*` tokens from vroom, flat shadows, big radii for the DOM (buttons, chips, cards).
-  The 3D course is realistic: procedural turf, material borders, landscaping, a real cup.
+- Clubhouse UI: the tokens and components in `docs/design/ui-overhaul/final-spec.md` (green rooms, paper, brass, one serif).
+  Two-stop faces, soft shadows, one accent. No numeral under 20 stage px, no endless animation. Each world has its own room
+  colours and emblem. `contrast-check` measures every pair. The 3D course is realistic: procedural turf, material
+  borders, landscaping, a real cup.
 - The `// #region sim` block is DOM-free, THREE-free and deterministic (no Math.random, no
   clocks). `tests/sim.cjs` runs it in Node straight from `src/` and `courses/`. Keep it that way.
   The pro shop may change how a swing gesture becomes (angle, power) via `FEEL`, never the sim.

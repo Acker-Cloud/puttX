@@ -1,6 +1,6 @@
 # PuttX for iOS
 
-A full native port: Swift, SwiftUI for the toybox UI, RealityKit for the course, iPad and iPhone.
+A full native port: Swift, SwiftUI for the Clubhouse UI (`docs/design/ui-overhaul/final-spec.md`), RealityKit for the course, iPad and iPhone.
 Free, no in-app purchases, no ads, no analytics. Core Haptics, Game Center, iCloud saves, game controllers.
 
 ## The one rule: JS stays the source of truth for holes
@@ -23,14 +23,18 @@ fails while the exported JSON is stale; the `ios` workflow runs the parity tests
     cd ios/PuttXCore && swift test -c release       # parity, about 2 s
     cd ios && xcodegen && open PuttX.xcodeproj      # the app (brew install xcodegen)
 
-The app takes launch arguments for testing: `-route title|profiles|worlds|world:N|map:N|hole:N-M|card:N`
-and `-demo` (a profile with every course played; with it, `-neon` or `-gold` nothing is saved, here or in iCloud). `-route market:g7` opens the shop on a gold item, and `market:g7@2.8`
-holds its preview 2.8 seconds in. `-gold g1,g7` wears those items for a run, `-gold all` owns them all and wears none;
-with `-route done:1-1` (the hole plays its own ace) that shows an effect on the course, and `-held 1.2` stops it 1.2 seconds in. `ios/scripts/shots.sh` screenshots every scene on an
+The app takes launch arguments for testing: `-route title|profiles|worlds|world:N|map:N|hole:N-M|card:N|shop`,
+`-demo` (a profile with every course played), `-mid` (one part way through world 2), `-players N`, `-hand L`,
+`-neon` and `-options` (the options sheet open). A profile any of these makes up is never saved, here or in iCloud.
+The routes `done:N-M`, `pass:N-M`, `board:N-M`, `partycard:N` and `tiecard:N` open the end-of-hole and party screens
+directly. `-route market:g7` opens the shop on a gold item, and `market:g7@2.8` holds its preview 2.8 seconds in.
+`-gold g1,g7` wears those items for a run, `-gold all` owns them all and wears none; with `-route done:1-1` (the hole
+plays its own ace) that shows an effect on the course, and `-held 1.2` stops it 1.2 seconds in. `ios/scripts/shots.sh`
+screenshots every scene on an
 iPad and an iPhone simulator; CI uploads them as the `shots` artifact.
 
 What else export-ios writes for the app: `ios/PuttX/Resources/looks.json` (each course's palette, as
-`lookOf` resolves it), the course icons and UI glyphs as vector SVGs in `ios/PuttX/Assets.xcassets/Art`,
+`lookOf` resolves it), the UI glyphs and the wordmark as vector SVGs in `ios/PuttX/Assets.xcassets/Art`,
 and `play.json` (720 pad gestures scored by the web's `computeStroke`, and `toFixed` cases) for the
 stroke tests.
 
@@ -43,9 +47,16 @@ Also from the web, so the app never re-authors what the web already draws:
   `node scripts/pack-scene.cjs`. `scripts/check-scene.cjs` holds a rebuilt frame to the web's pixels.
 - `scripts/export-gear.cjs` builds every pro shop putter and ball with `src/shop.js`'s builders, plus
   each card's studio picture.
-- `scripts/export-ui.cjs` rasterises the title illustration's layers.
+- `scripts/export-stills.cjs` photographs a hole of every course with the web's renderer: `still-<course>` for the
+  windows on the worlds and courses and the blurred rooms behind them, `home-<course>` for the picture behind home
+  (`ios/PuttX/Assets.xcassets/Stills`). Rerun it when a course's last hole changes (or 2-2-8, world 2's window).
 - `export-ios` also writes `shop.json` (stock and coin table) and golden values for the extras (lost-ball
   spots, daily keys) and the shop (coins per finish, every putter's feel), held bit-exact by `swift test`.
+
+The UI is the Clubhouse (docs/design/ui-overhaul/final-spec.md). `ClubLayout` in PuttXCore holds every screen's
+boxes, computed from the stage and its safe area and tested at iPhone and iPad sizes; `UI/Theme.swift` (`Club`) has
+the tokens, `UI/ClubKit.swift` the parts; `Ic` draws the web's glyph sprite, exported by `export-ios.cjs` to
+`Art/g-*`. Score text, score marks and tie ranks are in `Clubhouse.swift`, also in PuttXCore.
 
 The bundle id is a placeholder (`com.puttx.app` in `ios/project.yml`); set yours and a team before
 running on a device.

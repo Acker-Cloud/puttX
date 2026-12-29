@@ -25,6 +25,15 @@ import Testing
         #expect(p.finishGoals("1-1", bits: 4).coins == 10 && p.obj["1-1"] == 7 && p.mulligans == t0 + 1)
         #expect(p.findLost("2-1") == 15 && p.findLost("2-1") == 0 && p.mulligans == t0 + 2)
     }
+    /// the streak on show: alive if the daily was played today or yesterday, gone after a missed day
+    @Test func liveStreak() {
+        var p = PlayerProgress(catalog: Catalog.shared)
+        #expect(p.liveStreak(day: "2026-11-12", yesterday: "2026-11-11") == nil)
+        p.daily = DailyRecord(d: "2026-11-11", best: 3, streak: 11)
+        #expect(p.liveStreak(day: "2026-11-11", yesterday: "2026-11-10") == 11)
+        #expect(p.liveStreak(day: "2026-11-12", yesterday: "2026-11-11") == 11)
+        #expect(p.liveStreak(day: "2026-11-13", yesterday: "2026-11-12") == nil)
+    }
     @Test func dailyStreaks() {
         var p = PlayerProgress(catalog: Catalog.shared)
         #expect(p.finishDaily(day: "2026-11-12", yesterday: "2026-11-11", score: 4) == 25)

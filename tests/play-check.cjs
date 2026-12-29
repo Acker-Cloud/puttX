@@ -63,6 +63,28 @@ const { check, done, open, fresh, visibleLetters } = require('./lib.cjs');
   check('pushing through the address line strikes the ball along the aim', real.phase === 'roll' && Math.abs(real.ang - (aim0 + real.shot.turn)) < 0.5 && real.shot.length > 140, JSON.stringify(real));
   check('the shot readout shows after the stroke', real.readout);
 
+  /* three gestures recorded on the build before the Clubhouse restyle ([ms, dx, dy] in stage px from the touch):
+     the pad may move and change its look, but the same finger must still make the same putt */
+  const GESTURES = {
+    straight: { g: [[60, 0, 40], [140, 0, 90], [260, 1, 140], [360, 1, 160], [420, 1, 150], [460, 1, 110], [500, 0, 60], [530, 0, 20], [545, 0, -6]], power: 0.7425598040570028, turn: 0, vx: 0.49980562765171727, vz: 4.070590178246864 },
+    pushed: { g: [[80, 2, 60], [200, 4, 150], [320, 5, 205], [380, 6, 190], [430, 10, 120], [470, 17, 50], [495, 22, -4]], power: 0.9664448916687577, turn: -4.088003565648551, vx: 0.26571812113133736, vz: 5.223700518845026 },
+    heel: { g: [[70, -4, 50], [180, -9, 110], [240, -11, 118], [330, -13, 80], [420, -14, 30], [470, -15, -3]], power: 0.48892731129476624, turn: 1.638761385373154, vx: 0.4237361176382991, vz: 2.78898348821236 },
+  };
+  const same0 = await page.evaluate(G => {
+    const fire = (el, type, x, y, ms) => { const e = new PointerEvent(type, { pointerId: 9, clientX: x, clientY: y, bubbles: true, cancelable: true }); Object.defineProperty(e, 'timeStamp', { value: 5000 + ms }); el.dispatchEvent(e); };
+    const out = {};
+    for (const [name, { g }] of Object.entries(G)) {
+      startHole('1-1'); loopPaused = true; play.intro = null; play.aim = 7;
+      const r = swingPad.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + 100 * stageScale;
+      fire(swingPad, 'pointerdown', x, y, 0);
+      for (const [ms, dx, dy] of g) fire(window, 'pointermove', x + dx * stageScale, y + dy * stageScale, ms);
+      fire(window, 'pointerup', x, y, 600);
+      out[name] = { power: play.lastShot.power, turn: play.lastShot.turn, vx: play.ball.vx, vz: play.ball.vz, drawn: padFwd.getAttribute('points').split(' ').length > 2 };
+    }
+    return out;
+  }, GESTURES);
+  check('a recorded gesture still makes the same power, angle and putt', Object.entries(GESTURES).every(([k, w]) => ['power', 'turn', 'vx', 'vz'].every(f => Math.abs(same0[k][f] - w[f]) < 1e-9) && same0[k].drawn), JSON.stringify(same0));
+
   /* 3. let go before the ball: no stroke */
   await page.evaluate(() => { startHole('97-1'); loopPaused = true; });
   await page.mouse.move(pad.x, pad.y); await page.mouse.down(); await page.mouse.move(pad.x, pad.y + 150 * pad.s, { steps: 5 }); await page.mouse.up();

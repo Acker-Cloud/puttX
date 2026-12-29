@@ -14,7 +14,9 @@ function showScene(id) {
   if (updateReady && id !== 'hole' && id !== 'card' && !party.on) { location.reload(); return; }   /* an update waiting: take it between holes, never mid-putt, never over a scorecard or a party */
   if (currentScene === 'hole' && id !== 'hole') leaveHole();
   currentScene = id;
+  setRoom(['world', 'map', 'card'].includes(id) ? roomOf(mapWorld) : 0);   /* a world's own scenes wear its dye; everywhere else is club green */
   for (const s of document.querySelectorAll('.scene')) s.classList.toggle('active', s.id === id);
+  paintRoom();
 }
 
 /* ============ 2. SIM ============ */
@@ -940,7 +942,7 @@ let wallKindNow = 'wood';
 /* ---- the course's soundscape: very quiet, under everything. Water burbles where a hole has water,
    wind blows on the peaks and in the sky, birds call by day and crickets by night ---- */
 const amb = { key: '', bed: null, birds: 0, crickets: 0, next: 0 };
-function setAmbience(look, h) {
+function setAmbience(h) {
   const water = h.zones.some(z => z.surf === 'water'), w = worldOf(holeWorld(h)), wind = w === 4 || w === 10 || w === 2;
   /* no synthesised birds or crickets: they read as bleeps, not wildlife */
   amb.birds = 0; amb.crickets = 0;
@@ -958,7 +960,7 @@ function setAmbience(look, h) {
 }
 function tickAmbience(dt) {
   /* the audio wakes on the first touch, often mid-hole: start this hole's bed then */
-  if (actx && master && !amb.key && play.hole) setAmbience(lookOf(holeWorld(play.hole)), play.hole);
+  if (actx && master && !amb.key && play.hole) setAmbience(play.hole);
   if (!actx || !master || currentScene !== 'hole') { if (amb.bed && actx) amb.bed.g.gain.setTargetAtTime(0, actx.currentTime, 0.3); return; }
   if (amb.bed) amb.bed.g.gain.setTargetAtTime(amb.key.startsWith('true') ? 0.025 : 0.03, actx.currentTime, 0.6);
   if ((amb.next -= dt) > 0) return;
@@ -1046,7 +1048,7 @@ function initRenderer() {
 function resizeRenderer() {
   if (!renderer) return;
   renderer.setPixelRatio(Math.min(2, devicePixelRatio * stageScale));
-  renderer.setSize(1200, 700, false);
+  renderer.setSize(1200, 700, false); homeDrawn = false;
 }
 const mat = (color, o) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.8 }, o));
 /* seeded so props and textures look the same every visit */
@@ -1940,7 +1942,6 @@ function buildHoleScene(h) {
   /* daylight: a warm low sun for long soft shadows and real modelling of every slope, the sky itself as
      image-based light (so turf, water, ice, the ball and the putter all reflect the world they are in) */
   wallKindNow = look.night ? 'paint' : look.wallKind || WALL_KIND_OF[worldOf(holeWorld(h))] || 'wood';
-  setAmbience(look, h);
   /* the sky carries the ambient light now; the hemisphere only lifts the shade a touch */
   scene.environmentIntensity = look.night ? 0.35 : 1.0;
   hemi.intensity = look.night ? 0.35 : 0.35; hemi.color.set(look.night ? 0x9a7cff : 0xfff4e0);
@@ -2057,7 +2058,7 @@ function renderFrame(dt) {
   if (hs.dataset.intro !== intro) hs.dataset.intro = intro;
   /* the 2D scenes cover the whole stage: no point drawing a hole behind them */
   tickAmbience(dt);
-  if (!play.hole || ['map', 'shop', 'title', 'worlds', 'world', 'profiles'].includes(currentScene)) return;
+  if (!play.hole || ['map', 'shop', 'worlds', 'world', 'profiles'].includes(currentScene)) return;
   updateMovers(play.time);
   if (!reducedMotion()) for (const f of flowTex) f.t.offset.y -= dt * 0.4 * Math.min(3, f.speed);
   if (!reducedMotion()) FX_TIME.value += dt;
@@ -2333,8 +2334,10 @@ function setHand(h) {
   if (putter) putter.scale.x = (progress.hand === 'L' ? -1 : 1) * PUTTER_SCALE;
   document.getElementById('hole').classList.toggle('lefty', progress.hand === 'L');
   handR.classList.toggle('on', progress.hand !== 'L'); handL.classList.toggle('on', progress.hand === 'L');
-  if (camera) camera.setViewOffset(1200, 700, progress.hand === 'L' ? -60 : 60, 0, 1200, 700);
+  if (currentScene !== 'title') handView();   /* home keeps its own view; the next startHole takes the hand's */
 }
+/* the course sits a little to the side, clear of the swing pad */
+function handView() { if (camera) camera.setViewOffset(1200, 700, progress.hand === 'L' ? -60 : 60, 0, 1200, 700); }
 function setOverview(on) { play.overview = on; viewBtn.classList.toggle('on', on); }
 /* the putter meets the ball */
 function strike(st) {
@@ -2378,21 +2381,25 @@ function drawShot(st) {
   shotPanel.classList.add('show');
   const k = clamp(-st.turn / 6, -1, 1);
   shotMark.setAttribute('cx', (110 + k * 92).toFixed(1));
-  shotMark.setAttribute('fill', Math.abs(st.turn) < 0.75 ? '#74c465' : Math.abs(st.turn) < 2.5 ? '#ffd66e' : '#ef7d6d');
+  shotMark.setAttribute('fill', Math.abs(st.turn) < 0.75 ? '#9FD7B0' : Math.abs(st.turn) < 2.5 ? '#E6CC8C' : '#F29086');
   shotPower.textContent = Math.round(st.power * 100);
 }
 
+/* where a hole is played from the tee: its own first line, or straight at the cup */
+const teeAim = h => h.aim0 !== undefined ? h.aim0 : Math.atan2(h.cup[0] - h.tee[0], h.cup[1] - h.tee[1]) * 180 / Math.PI;
 function startHole(key, opts = {}) {
+  handView();
   const h = holeAt(key);
   if (!h) return false;
   Object.assign(play, { key, hole: h, round: newRound(h), ball: newBall(h, h.tee[0], h.tee[1]), phase: 'aim', time: 0, from: null, t0: 0, swing: null, aimDrag: null, fx: {}, lastOutcome: null, lastShot: null,
     log: [], undo: null, mulls: 0, touched: false, ghost: null, intro: null, replay: null, camZoom: play.key === key ? play.camZoom : 0,
     practice: !opts.daily && !opts.friend && (practiceMode || party.on), daily: opts.daily || null, friend: opts.friend || null, lost: null });
-  play.aim = h.aim0 !== undefined ? h.aim0 : Math.atan2(h.cup[0] - h.tee[0], h.cup[1] - h.tee[1]) * 180 / Math.PI;
+  play.aim = teeAim(h);
   setOverview(false);
   simAcc = 0;
   for (const k in lastHitSfx) delete lastHitSfx[k];
   buildHoleScene(h);
+  setAmbience(h);   /* here, not in the build: a photograph for the menus builds a hole too, and is silent */
   hideAim();
   for (const m of trailDots.concat(confetti)) m.visible = false;
   holeDone.classList.remove('show'); shotPanel.classList.remove('show'); play.lastPath = null; holeBanner.classList.remove('show');
@@ -2405,19 +2412,38 @@ function startHole(key, opts = {}) {
   snapCamera();
   return true;
 }
+/* centimetres up or down to the cup, in the colour of the change; under two is flat */
+function setRise(el, rise) {
+  el.classList.toggle('flat', Math.abs(rise) < 2); el.classList.toggle('down', rise <= -2);
+  el.querySelector('span').textContent = Math.abs(rise) >= 2 ? Math.abs(rise) : '';
+}
 function goHole(key, opts) {
   sfx('tap'); wipe(); startHole(key, opts); sfx('jingle', (Number(key.split('-')[0])));
   /* the hole introduces itself: a sweep from over the cup back to the tee, with its number and par */
   if (!reducedMotion()) { play.intro = { t: 0, dur: 2.4 }; snapCamera(); }
-  holeBannerN.textContent = key.split('-')[1]; holeBannerPar.textContent = play.hole.par;
-  holeBannerMap.innerHTML = holeMapSvg(play.hole, play.aim);
+  const h = play.hole, c = Number(key.split('-')[0]), rise = Math.round((groundH(h, ...h.cup) - groundH(h, ...h.tee)) * 100);
+  holeBannerN.textContent = key.split('-')[1]; holeBannerPar.textContent = h.par;
+  holeBannerMap.innerHTML = holeMapSvg(h, play.aim, DARK);
+  holeBannerFar.textContent = Math.hypot(h.cup[0] - h.tee[0], h.cup[1] - h.tee[1]).toFixed(1); setRise(holeBannerRise, rise);
+  holeBannerCourse.innerHTML = medal(isExtra(c) ? c : worldOf(c), 64) + (isExtra(c) ? '' : coursesOf(worldOf(c)).indexOf(c) + 1);
   holeBanner.classList.remove('show'); void holeBanner.offsetWidth; holeBanner.classList.add('show');
   /* with no intro flight (reduced motion) the banner still steps aside after a moment */
   clearTimeout(holeBanner._t); if (!play.intro) holeBanner._t = setTimeout(() => holeBanner.classList.remove('show'), 1600);
 }
+/* the drawing's inks: PAPER on a scorecard, BRASS on a brass row, DARK on smoke */
+const PAPER = { felt: '#5E8F63', wall: '#34443A', water: '#7FA9BE', sand: '#D9B878', ice: '#BFD6DF', mud: '#8A6A4A', fast: '#8FB78E', flag: '#A5333F', cup: '#17231C', tee: '#FBF8E0' };
+const BRASS = Object.assign({}, PAPER, { felt: '#2F6B4E', wall: '#0E2A1F' });
+const DARK = { felt: '#2F6B4E', wall: '#E6CC8C', water: '#5F93AD', sand: '#B8934B', ice: '#A9C7D2', mud: '#6E5427', fast: '#4E8A68', flag: '#F29086', cup: '#081D15', tee: '#FBF8E0' };
+/* a hole's layout s stage px across, in a palette; drawn once and kept */
+const layouts = new Map();
+function layout(h, s, pal = PAPER) {
+  const k = h.key + pal.felt + pal.wall;
+  if (!layouts.has(k)) layouts.set(k, holeMapSvg(h, teeAim(h), pal));
+  return `<span class="lay" style="width:${s}px;height:${s}px">${layouts.get(k)}</span>`;
+}
 /* the tee sign's picture of the hole: its outline seen from the tee (the line of play points up), the
    walls, water and sand, the tee and the flag. Like the layout drawing on a real course's tee sign. */
-function holeMapSvg(h, aimDeg) {
+function holeMapSvg(h, aimDeg, pal = PAPER) {
   const a = aimDeg * Math.PI / 180, fx = Math.sin(a), fz = Math.cos(a), rx = -Math.cos(a), rz = Math.sin(a);
   const P = ([x, z]) => [x * rx + z * rz, -(x * fx + z * fz)];
   const pts = h.floors.flat().map(P), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
@@ -2425,12 +2451,11 @@ function holeMapSvg(h, aimDeg) {
   const ox = 48 - (x0 + x1) / 2 * k, oy = 48 - (y0 + y1) / 2 * k;
   const S = p => { const [x, y] = P(p); return `${(x * k + ox).toFixed(1)},${(y * k + oy).toFixed(1)}`; };
   const poly = (ring, fill, stroke = 'none', sw = 0) => `<polygon points="${ring.map(S).join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
-  const zf = { water: '#6fc0df', sand: '#e9cf9a', ice: '#cfeaf5', mud: '#8a6a4a', fast: '#5f8fc4' };
   const [tx, ty] = S(h.tee).split(','), [cx, cy] = S(h.cup).split(',');
-  return '<svg viewBox="0 0 96 96" aria-hidden="true">' + h.floors.map(f => poly(f, '#74c465', '#fffdf7', 3)).join('') +
-    h.zones.filter(z => zf[z.surf]).map(z => poly(z.poly, zf[z.surf])).join('') +
-    h.walls.map(w => `<polyline points="${w.map(S).join(' ')}" fill="none" stroke="#fffdf7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`).join('') +
-    `<circle cx="${tx}" cy="${ty}" r="4.5" fill="#fffdf7" stroke="#2f241a" stroke-width="1.5"/><path d="M${cx} ${cy} V${+cy - 14}" stroke="#fffdf7" stroke-width="2"/><path d="M${cx} ${+cy - 14} L${+cx + 9} ${+cy - 10.5} L${cx} ${+cy - 7} Z" fill="#ef7d6d"/><circle cx="${cx}" cy="${cy}" r="3" fill="#2f241a"/></svg>`;
+  return '<svg viewBox="0 0 96 96" aria-hidden="true">' + h.floors.map(f => poly(f, pal.felt, pal.wall, 3)).join('') +
+    h.zones.filter(z => pal[z.surf]).map(z => poly(z.poly, pal[z.surf])).join('') +
+    h.walls.map(w => `<polyline points="${w.map(S).join(' ')}" fill="none" stroke="${pal.wall}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`).join('') +
+    `<circle cx="${tx}" cy="${ty}" r="4.5" fill="${pal.tee}" stroke="${pal.cup}" stroke-width="1.5"/><path d="M${cx} ${cy} V${+cy - 14}" stroke="${pal.wall}" stroke-width="2"/><path d="M${cx} ${+cy - 14} L${+cx + 9} ${+cy - 10.5} L${cx} ${+cy - 7} Z" fill="${pal.flag}"/><circle cx="${cx}" cy="${cy}" r="3" fill="${pal.cup}"/></svg>`;
 }
 function skipIntro() { if (play.intro) { play.intro = null; holeBanner.classList.remove('show'); } }
 function beginPutt(angle, power, clean = true) {
@@ -2687,9 +2712,17 @@ function endReplay() {
   play.phase = 'sunk'; play.fx.sunkT = 1.31;
   finishHole();
 }
+/* a value that changes rolls in from below */
+function setNum(el, v) {
+  if (el.textContent === String(v)) return;
+  el.textContent = v; el.classList.remove('roll'); void el.offsetWidth; el.classList.add('roll');
+}
 function updateHud() {
   const [, n] = play.key.split('-');
-  hudHoleN.textContent = n; hudParN.textContent = play.hole.par; hudStrokesN.textContent = Math.min(play.round.strokes, capOf(play.hole));
+  const par = play.hole.par, strokes = Math.min(play.round.strokes, capOf(play.hole));
+  hudHoleN.textContent = n; hudParN.textContent = par; setNum(hudStrokesN, strokes);
+  /* a pip per stroke of par, filling as you play; past par they all turn */
+  hudPips.innerHTML = Array.from({ length: par }, (_, i) => `<i${i < strokes ? ' class="on"' : ''}></i>`).join(''); hudPips.classList.toggle('over', strokes > par);
 }
 /* leaving a hole: a ball already in the cup (or rolling itself in at the stroke cap) keeps its result,
    written now (before any profile can change, and with no fanfare over the next scene); a ball still
@@ -2699,12 +2732,14 @@ function leaveHole() {
   if (play.phase !== 'title') play.phase = 'idle';
   setRoll(0);
 }
+/* the face of a next button: the hole that follows and its number; after the last one, where the button leads instead */
+const nextFace = (k, end) => k ? layout(holeAt(k), 92, DARK) + `<span class="n">${k.split('-')[1]}${I('play')}</span>` : I(play.daily || play.friend ? end : 'card', 72);
 function finishHole(quiet = false) {
   play.phase = 'done';
   const { key, round, hole } = play;
   if (party.on) { updateMulligan(); partyFinish(round.score); return; }
   /* practice keeps nothing; a daily or friend's hole you have not reached yet counts only for itself */
-  const counts = !play.practice && holeUnlocked(progress, key), prev = progress.holes[key];
+  const counts = !play.practice && holeUnlocked(progress, key), prev = progress.holes[key], tokens = progress.mulligans;
   if (counts) {
     recordHole(progress, key, round.score, hole.par);
     /* a new best (or a first finish) becomes this hole's ghost, unless the cap rolled it in */
@@ -2727,18 +2762,30 @@ function finishHole(quiet = false) {
     s.classList.toggle('on', i < stars); s.classList.toggle('next', i === stars);
     s.querySelector('text').textContent = i === stars ? hole.par - (i - 1) : '';
   });
-  doneStrokes.textContent = round.score; donePar.textContent = hole.par;
-  { const d = round.score - hole.par; doneDiff.textContent = d === 0 ? '\u00b10' : d > 0 ? '+' + d : String(d); doneDiff.className = d < 0 ? 'under' : d > 0 ? 'over' : ''; }
+  doneHoleN.textContent = key.split('-')[1]; donePar.textContent = hole.par;
+  const d = round.score - hole.par;
+  doneStrokes.textContent = round.score; doneStrokes.className = 'mk ' + markClass(round.score, hole.par);
+  doneDiff.textContent = rel(d); doneDiff.className = d < 0 ? 'under' : d > 0 ? 'over' : '';
+  doneCoins.classList.toggle('show', won > 0); doneTok.classList.toggle('show', progress.mulligans > tokens); doneNext.innerHTML = nextFace(play.daily || play.friend ? null : nextKey(key), 'map');
   holeDone.classList.add('show');
   if (!quiet) for (let i = 0; i < stars; i++) setTimeout(() => sfx('star', i), 250 + i * 150);
+}
+/* blurred glass costs fill rate: under 50 frames a second for two seconds on a hole, it goes solid for the session */
+let fxT = 0, fxN = 0;
+function watchFrames(ms) {
+  if (currentScene === 'title' && homeDrawn && !homeStill) { homeSlow = ms > 100 ? homeSlow + 1 : 0; homeStill = homeSlow >= 3; }
+  if (currentScene !== 'hole' || ms > 250) { fxT = fxN = 0; return; }
+  fxT += ms; fxN++;
+  if (fxT >= 2000) { if (fxN < 100) stage.classList.add('lowfx'); fxT = fxN = 0; }
 }
 /* one animation frame: dt is clamped so a backgrounded tab never jumps */
 function stepFrame(now) {
   const dt = lastNow ? Math.min(0.1, Math.max(0, (now - lastNow) / 1000)) : 0;
+  watchFrames(now - lastNow);
   lastNow = now;
   if (!loopPaused) advance(dt);
   /* a menu's backdrop covers the whole stage: the 3D hole behind it is not drawn */
-  if (!backdropOn) renderFrame(dt);
+  if (currentScene === 'title') homeFrame(dt); else if (!backdropOn) renderFrame(dt);
   return dt;
 }
 function frame(now) { stepFrame(now); requestAnimationFrame(frame); }
@@ -2772,14 +2819,14 @@ function stepGhost() {
   const end = stepBall(play.hole, g.b, g.t); g.t += SIM_DT; g.b.hits.length = 0;
   if (end) { g.live = false; g.wait = 0.6; if (end === 'sunk') g.done = true; if (end === 'oob') g.b = newBall(play.hole, ...(g.from || [g.b.x, g.b.z])); else if (end === 'stop') { const [x, z] = restSpot(play.hole, g.b.x, g.b.z); g.b = newBall(play.hole, x, z); } }
 }
-/* show me: in practice, a green ghost plays the hole's proven line (its par, by the solver) from the tee */
+/* show me: in practice, a brass ghost plays the hole's proven line (its par, by the solver) from the tee */
 const canGuide = () => play.practice && !party.on && play.phase === 'aim' && !!play.hole && Array.isArray(play.hole.sol) && play.hole.sol.length > 0;
 function updateGuide() { guideBtn.classList.toggle('show', canGuide()); }
 function showGuide() {
   if (!canGuide()) return false;
   const h = play.hole;
   play.ghost = { log: h.sol, k: 0, b: newBall(h, h.tee[0], h.tee[1]), live: false, t: 0, auto: true, wait: 0 };
-  ghostMesh.material.color.set(0x9df2a0);
+  ghostMesh.material.color.set(0xe6cc8c);
   ghostPutt(0); sfx('tubeOut');
   return true;
 }
@@ -2862,14 +2909,14 @@ function updatePinTag() {
      straight above it, so it is there whenever you aim (the aim camera keeps the ball low in frame) */
   const h = play.hole, b = play.ball, cy = groundH(h, h.cup[0], h.cup[1]), v = new THREE.Vector3(h.cup[0], cy + 0.12, h.cup[1]).project(camera);
   if (v.z > 1 || Math.abs(v.x) > 0.95 || v.y < -0.9) { pinTag.classList.remove('show'); return; }
-  const fx = v.x, fy = (1 - v.y) / 2 * 700, over = fy < 175;
+  const fx = v.x, fy = (1 - v.y) / 2 * 700, over = fy < 190;
   v.x = clamp(v.x, -0.78, 0.6);
   const d = Math.hypot(h.cup[0] - b.x, h.cup[1] - b.z), rise = Math.round((cy - b.y) * 100), key = d.toFixed(1) + '/' + rise;
   if (key !== pinTagKey) {
     pinTagKey = key; pinTagD.textContent = d.toFixed(1);
-    pinTagR.textContent = Math.abs(rise) >= 2 ? Math.abs(rise) : ''; pinTag.classList.toggle('up', rise >= 2); pinTag.classList.toggle('down', rise <= -2);
+    setRise(pinTagR.parentElement, rise);
   }
-  pinTag.style.left = ((v.x + 1) / 2 * 1200) + 'px'; pinTag.style.top = (over ? Math.max(131, fy + 14) : fy) + 'px';
+  pinTag.style.left = ((v.x + 1) / 2 * 1200) + 'px'; pinTag.style.top = (over ? Math.max(134, fy + 16) : fy) + 'px';
   /* its pointer leans to the flag's side; a flag too high for the tag to stand over has it hanging below, pointing up */
   pinTag.style.setProperty('--px', clamp((fx - v.x) * 600, -30, 30) + 'px'); pinTag.classList.toggle('over', over);
   pinTag.classList.add('show');
@@ -2916,11 +2963,9 @@ function wipe() {
    the scorecard has a row per player and a crown for the winner. Nothing is saved: no stars, coins
    or mulligans, like practice. How many play is chosen in the options and kept in the save; with two
    or more, a course tees off as a party. */
-const PARTY_BALLS = ['#fffdf7', '#ffd66e', '#ef7d6d', '#6fc0df'];
+const PARTY_BALLS = ['#F3EEE0', '#E0B44E', '#B93A45', '#3A6A9F'];   /* --p1 to --p4: the balls on the green match the ones in the menus */
 const party = { on: false, n: 0, course: 0, order: [], turn: 0, scores: {} };
-const CROWN_SVG = '<svg class="crown" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 50 L12 18 L24 32 L32 12 L40 32 L52 18 L56 50 Z" fill="#ffd66e" stroke="#dca63f" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="40" r="5" fill="#ef7d6d"/></svg>';
-const WAIT_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#9aa3b0"><circle cx="12" cy="32" r="7"/><circle cx="32" cy="32" r="7"/><circle cx="52" cy="32" r="7"/></g></svg>';
-const partyBall = (p, size = 40) => `<span class="pball" style="width:${size}px;height:${size}px;background:${PARTY_BALLS[p]}"><b>${p + 1}</b></span>`;
+const partyBall = (p, size = 40) => `<span class="pball p${p + 1}" style="width:${size}px;height:${size}px;font-size:${Math.max(20, Math.round(size * 0.54))}px">${size < 30 ? '' : `<b>${p + 1}</b>`}</span>`;
 const partyPlayer = () => party.order[party.turn];
 const isParty = () => progress.players > 1;
 function setPlayers(n) { progress.players = n; saveProgress(); updatePlayers(); }
@@ -2929,7 +2974,7 @@ function updatePlayers() {
   for (const b of setPanel.querySelectorAll('.pn')) { const on = b.id === 'partyN' + progress.players; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
   for (const c of document.querySelectorAll('#partyBtn .cnt, #setBtn .cnt')) c.textContent = progress.players;
   setBtn.classList.toggle('many', isParty());
-  if (currentScene === 'map') renderMap(); else if (currentScene === 'profiles') renderProfiles();
+  if (currentScene === 'map') renderMap(); else if (currentScene === 'profiles') renderProfiles(); else if (currentScene === 'title') renderHome();
 }
 function openSettings() { sfx('tap'); settings.classList.add('show'); }
 function startParty(n, course) {
@@ -2950,7 +2995,8 @@ function partyDress() {
   /* a plain ball under the player's colour, so a shop skin (or its glow) never hides whose ball it is */
   if (!party.plain) { dressBall(ballMesh.material, SHOP_ITEMS[STARTER.ball]); party.plain = true; }
   ballMesh.material.color.set(p === 0 ? '#ffffff' : PARTY_BALLS[p]);
-  partyChipBall.innerHTML = partyBall(p, 44); partyChip.classList.add('show');
+  partyChipBall.innerHTML = partyBall(p, 52); partyChip.classList.add('show');
+  partyChipOrder.innerHTML = party.order.map(q => partyBall(q, 28).replace('pball', q === p ? 'pball up' : 'pball')).join('');
   play.ghost = null; play.lost = null; if (lostMesh) lostMesh.visible = false;
 }
 /* the hole is finished for this player: next player, or the hole's scoreboard */
@@ -2960,17 +3006,20 @@ function partyFinish(score) {
   if (party.turn + 1 < party.n) {
     party.turn++;
     /* the device changes hands, so this waits for a tap: who has putted (and their score), who is up, who waits */
-    partyPassRow.innerHTML = party.order.map((p, i) => i < party.turn ? `<span class="pp done">${partyBall(p, 84)}<span class="s">${sc[p]}</span></span>`
-      : i === party.turn ? `<span class="pp up">${partyBall(p, 150)}</span>` : `<span class="pp wait">${partyBall(p, 84)}<span class="s">${WAIT_SVG}</span></span>`).join('');
+    partyPassHole.innerHTML = hc(key.split('-')[1], play.hole.par, 92, 96, 42); partyPassBall.innerHTML = partyBall(partyPlayer(), 232);
+    partyPassRow.innerHTML = party.order.map((p, i) => i < party.turn ? `<span class="pp done">${partyBall(p, 38)}<span class="s">${mark(sc[p], play.hole.par, 36)}</span></span>`
+      : i === party.turn ? `<span class="pp up">${partyBall(p, 38)}<span class="s">${I('putter', 30)}</span></span>` : `<span class="pp wait">${partyBall(p, 38)}<span class="s"><i></i></span></span>`).join('');
     partyPass.setAttribute('aria-label', 'player ' + (partyPlayer() + 1) + ' is up');
-    partyPass.classList.add('show'); sfx('tap');
+    partyPass.classList.add('show'); party.passAt = performance.now(); sfx('tap');
     return;
   }
-  /* everyone is in: the hole's scoreboard, the best score crowned, running totals beside */
-  const best = Math.min(...sc), keys = Object.keys(party.scores);
+  /* everyone is in: the hole's scoreboard. One player alone with the best score gets the wash and the tee; running totals below */
+  const best = Math.min(...sc), alone = sc.filter(v => v === best).length === 1, keys = Object.keys(party.scores);
+  partyHoleN.textContent = key.split('-')[1]; partyParN.textContent = play.hole.par; partyNextBtn.innerHTML = nextFace(nextKey(key));
   partyRows.innerHTML = party.order.map(p => {
     const tot = keys.reduce((a, k) => a + (party.scores[k][p] || 0), 0);
-    return `<div class="prow">${partyBall(p, 56)}<span class="ps">${sc[p]}</span><span class="pc">${sc[p] === best ? CROWN_SVG : ''}</span><span class="pt">${tot}</span></div>`;
+    const won = alone && sc[p] === best;
+    return `<div class="prow${won ? ' best' : ''}">${partyBall(p, 56)}${mark(sc[p], play.hole.par, 72)}<span class="pt">${tot}</span>${won ? `<span class="crown">${I('tee', 30)}</span>` : ''}</div>`;
   }).join('');
   partyDone.classList.add('show'); sfx('star', 2);
   /* the honour: lowest score on this hole putts first on the next, ties keep the order */
@@ -3013,17 +3062,13 @@ const PHYS_VERSION = 4;
 const addCoins = n => { progress.coins = Math.min(COIN_MAX, (progress.coins || 0) + n); return n; };
 
 /* the mode chip: practice (a target), the daily hole (a calendar), a friend's putt (their score) */
-const MODE_ICONS = {
-  practice: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#fffdf7" stroke="#ef7d6d" stroke-width="6"/><circle cx="32" cy="32" r="15" fill="none" stroke="#ef7d6d" stroke-width="6"/><circle cx="32" cy="32" r="5" fill="#ef7d6d"/></svg>',
-  daily: '<svg viewBox="0 0 64 64"><rect x="8" y="12" width="48" height="44" rx="8" fill="#fffdf7" stroke="#a8804e" stroke-width="5"/><path d="M8 24 H56" stroke="#ef7d6d" stroke-width="10"/><path d="M20 6 V16 M44 6 V16" stroke="#a8804e" stroke-width="5" stroke-linecap="round"/></svg>',
-  friend: '<svg viewBox="0 0 64 64"><path d="M12 56 V28 A20 20 0 0 1 52 28 V56 L45 50 L38 56 L32 50 L26 56 L19 50 Z" fill="#fffdf7" stroke="#d38bbf" stroke-width="4" stroke-linejoin="round"/><circle cx="25" cy="30" r="4" fill="#4a3826"/><circle cx="39" cy="30" r="4" fill="#4a3826"/></svg>',
-};
+const MODE_ICONS = { practice: 'target', daily: 'cal', friend: 'user' };
 function updateMode() {
   const m = party.on ? '' : play.practice ? 'practice' : play.daily ? 'daily' : play.friend ? 'friend' : '';
   hudMode.className = 'chip' + (m ? ' show ' + m : '');
   if (!m) return;
-  hudMode.querySelector('.ic').innerHTML = MODE_ICONS[m];
-  hudModeN.textContent = m === 'friend' ? (friendScore(play.hole, play.friend) || '') : m === 'daily' && progress.daily && progress.daily.d === play.daily ? progress.daily.best : '';
+  hudMode.querySelector('.g').innerHTML = I(MODE_ICONS[m]);
+  hudModeN.textContent = m === 'friend' ? (friendScore(play.hole, play.friend) || '') : m === 'daily' ? liveStreak() || '' : '';
 }
 
 /* lost balls: one gold ball per hole, resting somewhere off the obvious line. Its spot is where
@@ -3116,15 +3161,20 @@ function finishDaily(score) {
   progress.mulligans++;
   return addCoins(25);
 }
+/* the streak still alive: played today, or yesterday with today to come */
+function liveStreak() {
+  const d = progress.daily, y = new Date(); y.setDate(y.getDate() - 1);
+  return d && (d.d === dayStr() || d.d === dayStr(y)) ? d.streak : 0;
+}
 function renderDaily() {
-  const ds = dayStr(), d = progress.daily, y = new Date(); y.setDate(y.getDate() - 1);
+  const ds = dayStr(), d = progress.daily;
   const key = dailyKey(ds), [c, n] = key.split('-').map(Number), w = worldOf(c);
-  dailyWorld.innerHTML = c === CLASSIC ? CLASSIC_SVG : c === BONUS ? BONUS_SVG : lookOf(w).icon || ''; dailyHole.textContent = n;
-  dailyPips.innerHTML = isExtra(c) ? '' : '<i></i>'.repeat(coursesOf(w).indexOf(c) + 1);
-  dailyBtn.classList.toggle('done', !!d && d.d === ds);
-  const live = d && (d.d === ds || d.d === dayStr(y));
-  dailyStreakN.textContent = live ? d.streak : '';
-  dailyStreak.classList.toggle('show', !!live);
+  const done = !!d && d.d === ds, live = liveStreak();
+  dailyDay.textContent = new Date().getDate(); dailyWorld.innerHTML = medal(isExtra(c) ? c : w, 56); dailyHole.innerHTML = hc(n, holeAt(key).par, 68, 84, 30);
+  dailyBtn.classList.toggle('done', done); dailyGo.innerHTML = I(done ? 'check' : 'play', 28);
+  dailyStreakN.textContent = live;
+  /* the last seven days, today last: a dot fills for each day the streak covers */
+  dailyDots.innerHTML = [6, 5, 4, 3, 2, 1, 0].map(ago => `<i class="${(done ? ago < live : ago >= 1 && ago <= live) ? 'on' : ''}"></i>`).join('');
 }
 
 /* shot codes: a finished hole's putts as a link (?shot=1-7_12.5~0.62~0_...). Opening one plays
@@ -3300,33 +3350,29 @@ function tickNight(dt, t) {
 }
 
 /* the tracker: birdies, eagles, albatrosses and aces, counted for life, and the best on every
-   `crazy` hole of a world. Wordless: a bird for each, bigger birds for rarer scores. */
-const BIRD_SVG = {
-  birdie: '<svg viewBox="0 0 64 64"><ellipse cx="30" cy="38" rx="18" ry="13" fill="#6fc0df"/><circle cx="43" cy="24" r="10" fill="#6fc0df"/><path d="M51 22 L60 25 L51 28 Z" fill="#ffb347"/><circle cx="45" cy="22" r="2.5" fill="#2f241a"/><path d="M16 34 Q28 24 36 36 Q26 44 16 34 Z" fill="#4a94b5"/><path d="M13 40 L4 34 L6 45 Z" fill="#4a94b5"/></svg>',
-  eagle: '<svg viewBox="0 0 64 64"><path d="M2 26 Q18 10 30 26 Q42 10 62 26 Q48 24 40 34 L24 34 Q16 24 2 26 Z" fill="#a8804e"/><ellipse cx="32" cy="38" rx="9" ry="12" fill="#8a6538"/><circle cx="32" cy="24" r="7" fill="#fffdf7"/><path d="M32 26 L38 30 L32 32 Z" fill="#ffd66e"/><circle cx="34" cy="22" r="1.8" fill="#2f241a"/><path d="M27 50 L32 58 L37 50 Z" fill="#8a6538"/></svg>',
-  alb: '<svg viewBox="0 0 64 64"><path d="M0 30 Q14 22 28 30 L36 30 Q50 22 64 30 Q50 34 36 36 L28 36 Q14 34 0 30 Z" fill="#fffdf7" stroke="#7d6bb8" stroke-width="3"/><ellipse cx="32" cy="34" rx="10" ry="6" fill="#fffdf7" stroke="#7d6bb8" stroke-width="3"/><circle cx="42" cy="30" r="5" fill="#fffdf7" stroke="#7d6bb8" stroke-width="3"/><path d="M46 30 L56 32 L46 34 Z" fill="#ffd66e"/><path d="M2 30 L10 29 M54 29 L62 30" stroke="#2f241a" stroke-width="3"/></svg>',
-  ace: '<svg viewBox="0 0 64 64"><path d="M22 58 V8" stroke="#8a7360" stroke-width="5" stroke-linecap="round"/><path d="M24 9 L54 19 L24 29 Z" fill="#ef7d6d"/><ellipse cx="34" cy="56" rx="20" ry="6" fill="#5a4634"/><circle cx="44" cy="44" r="8" fill="#fffdf7" stroke="#e6d2ab" stroke-width="3"/><path d="M50 34 L54 28 M44 32 V25 M38 34 L34 28" stroke="#ffd66e" stroke-width="4" stroke-linecap="round"/></svg>',
-};
+   `crazy` hole of a world. Wordless: each is ringed the way a card rings it. */
+/* a feat without its number, the way it is ringed on a card */
+const feat = (k, s) => `<span class="feat ${k}" style="width:${s}px;height:${s}px;font-size:${s}px"></span>`;
 const BIRD_KINDS = ['birdie', 'eagle', 'alb', 'ace'];
 const birdFor = (score, par) => par - score >= 3 ? 'alb' : par - score === 2 ? 'eagle' : par - score === 1 ? 'birdie' : null;
 function tallyHole(score, par) {
   const t = progress.tally = Object.assign({ birdie: 0, eagle: 0, alb: 0, ace: 0 }, progress.tally), b = birdFor(score, par);
   if (b) t[b]++;
   if (score === 1) t.ace++;
-  /* the badge on the done card: the bird, then the score against par */
+  /* the badge on the done card: the feat's rings, then the score against par */
   doneBadge.className = b ? 'show ' + b : '';
-  doneBadge.innerHTML = b ? BIRD_SVG[b] + `<span>${score - par}</span>` : '';
+  doneBadge.innerHTML = b ? feat(score === 1 ? 'ace' : b, 28) + `<span>${rel(score - par)}</span>` : '';
   if (b) setTimeout(() => sfx(b === 'birdie' ? 'star' : 'fanfare', 2), 380);
 }
 function openTracker() {
   sfx('tap');
   const t = Object.assign({ birdie: 0, eagle: 0, alb: 0, ace: 0 }, progress.tally);
-  trackTotals.innerHTML = BIRD_KINDS.map(k => `<div class="tt ${k}" aria-label="${k}">${BIRD_SVG[k]}<span>${t[k]}</span></div>`).join('');
+  trackTotals.innerHTML = BIRD_KINDS.map(k => `<div class="tt ${k}" aria-label="${k}">${feat(k, 56)}<span>${num(t[k])}</span></div>`).join('');
   const w = worldOf(mapWorld), cells = [];
   coursesOf(w).forEach((c, ci) => WORLDS[c].holes.forEach((h, i) => {
     if (!h.crazy) return;
-    const key = c + '-' + (i + 1), r = progress.holes[key], b = r && (r.best === 1 && !birdFor(1, h.par) ? 'ace' : birdFor(r.best, h.par));
-    cells.push(`<div class="tc${b ? ' ' + b : ''}${h.auto ? ' auto' : ''}" aria-label="course ${ci + 1} hole ${i + 1}"><span class="pips">${'<i></i>'.repeat(ci + 1)}</span><span class="n">${i + 1}</span>${b ? BIRD_SVG[b] : `<span class="best">${r ? r.best + '/' + h.par : h.par}</span>`}</div>`);
+    const r = progress.holes[c + '-' + (i + 1)];
+    cells.push(`<div class="tc" aria-label="course ${ci + 1} hole ${i + 1}"><span class="pips">${'<i></i>'.repeat(ci + 1)}</span><span class="n">${i + 1}</span>${r ? mark(r.best, h.par, 40) : `<span class="p">${I('flag', 16)}${h.par}</span>`}</div>`);
   }));
   trackGrid.innerHTML = cells.join('');
   tracker.classList.add('show');
@@ -3342,442 +3388,229 @@ function initExtras() {
 }
 
 /* ============ 7. SCENES ============ */
-const STAR_SVG = '<svg class="star" viewBox="0 0 64 64"><path d="M32 4 L40 23 L60 24 L44 37 L50 58 L32 46 L14 58 L20 37 L4 24 L24 23 Z"/></svg>';
-const BONUS_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3 L40 22 L61 24 L45 38 L50 59 L32 48 L14 59 L19 38 L3 24 L24 22 Z" fill="#ff3df2" stroke="#2ef2ff" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="34" r="9" fill="#fffdf7"/></svg>';
-/* the classic: a straight carpet lane between silver rails, the cup and its flag */
-const CLASSIC_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="6" width="40" height="54" rx="4" fill="#2e8a46" stroke="#c9ced6" stroke-width="5"/><circle cx="32" cy="18" r="5" fill="#1d150e"/><path d="M32 18 V4" stroke="#fffdf7" stroke-width="3"/><path d="M33 4 L44 8 L33 12 Z" fill="#ef7d6d"/><circle cx="32" cy="50" r="4" fill="#fffdf7"/></svg>';
-const CRAZY_SVG = '<svg class="crazy" viewBox="0 0 64 64" aria-hidden="true"><path d="M36 2 L12 36 H30 L24 62 L52 24 H34 Z" fill="#ffd66e" stroke="#c95a4c" stroke-width="4" stroke-linejoin="round"/></svg>';
-const LOCK_SVG = '<svg class="lock" viewBox="0 0 64 64"><rect x="12" y="28" width="40" height="30" rx="6" fill="#a3916d"/><path d="M20 28 V20 A12 12 0 0 1 44 20 V28" fill="none" stroke="#a3916d" stroke-width="7"/></svg>';
-/* 18 holes in a snake: left to right along the top row, back along the bottom */
-const NODE_POS = Array.from({ length: HOLES_PER }, (_, i) => i < 9 ? [130 + i * 117, 310] : [1066 - (i - 9) * 117, 550]);
-let mapWorld = 1;
-/* ============ 7b. THE WORLD OF THE DAY: the title's loud scenes, and every menu's backdrop ============
-   Each of the ten worlds drawn the same way (ios/PuttX/Scenes/TitleWorlds.swift, TitleMetal.swift): a
-   dramatic sky, its landmark black against it and rim-lit, its own weather, its own accent. The title
-   shows the world of the day (the day's number mod ten, the same for everyone), a world's menus show
-   that world. One 2D canvas behind the menus, in stage px, at most 30 frames a second, still under
-   reduced motion and stopped while a hole is played. */
-const TITLE_ACCENT = { 1: ['#fff3a8', '#ffd02e', '#f39a12', '#9a5a05'], 2: ['#fff0c8', '#ffb35c', '#e8642a', '#8a2a10'], 3: ['#eaffc8', '#7fe36b', '#2fa34a', '#0f4f25'],
-  4: ['#ffffff', '#bff2ff', '#4cc3f0', '#145a86'], 5: ['#fff6d0', '#ffd36b', '#e0a030', '#7a4a10'], 6: ['#fff2a8', '#ffb02e', '#ff5a1a', '#b3200f'],
-  7: ['#f6e0ff', '#c88cff', '#8a4dff', '#3a1680'], 8: ['#e0fff6', '#6bffd8', '#2ec2c8', '#0e4f66'], 9: ['#fff0f8', '#ff9ad0', '#ff4fa0', '#8a1050'], 10: ['#fffbe0', '#ffe27a', '#f0b42e', '#8a5a08'] };
-/* 1...10: today's world (days since 1 January of year 1, mod ten, as iOS counts them), or ?titleWorld=N */
-function titleWorldToday() {
-  const q = +new URLSearchParams(location.search).get('titleWorld');
-  if (q >= 1 && q <= 10) return q;
-  const d = new Date(), y1 = new Date(0); y1.setUTCFullYear(1, 0, 1); y1.setUTCHours(0, 0, 0, 0);
-  const day = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - y1.getTime()) / 86400000) + 1;
-  return day % 10 + 1;
-}
-/* the world a course belongs to; the extras take the world of the day */
-const backdropWorld = c => c >= 1 && c <= 30 ? (c - 1) % 10 + 1 : titleWorldToday();
-function setAccent(w) {
-  const a = TITLE_ACCENT[w], s = document.documentElement.style;
-  a.forEach((c, i) => s.setProperty('--acc' + i, c));
-}
-const hexA = (hex, a = 1) => { const v = parseInt(hex.slice(1), 16); return `rgba(${v >> 16 & 255},${v >> 8 & 255},${v & 255},${a})`; };
-function wrand(i, salt, seed) {
-  let x = (Math.imul(i, 374761393) + Math.imul(salt, 668265263) + Math.imul(seed, -2047124777)) >>> 0;
-  x = Math.imul(x ^ (x >>> 13), 1274126177) >>> 0;
-  return ((x ^ (x >>> 16)) >>> 0) / 4294967295;
-}
-function paintWorld(c, W, H, t, w) {
-  const u = H / 700, cx = W / 2, base = H * 0.74, R = (i, s) => wrand(i, s, w);
-  const A = TITLE_ACCENT[w], rim = A[1];
-  const P = () => c.beginPath();
-  const fill = s => { c.fillStyle = s; c.fill(); };
-  const disc = (x, y, r, s) => { P(); c.arc(x, y, Math.max(0.01, r), 0, Math.PI * 2); fill(s); };
-  const glow = (x, y, r, hex, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, hexA(hex, a)); g.addColorStop(1, hexA(hex, 0)); P(); c.arc(x, y, r, 0, Math.PI * 2); fill(g); };
-  const vgrad = (y0, y1, stops) => { const g = c.createLinearGradient(0, y0, 0, y1); stops.forEach(([k, col]) => g.addColorStop(k, col)); return g; };
-  const rect = (x, y, w2, h2, s) => { c.fillStyle = s; c.fillRect(x, y, w2, h2); };
-  const SKY = { 1: ['#0d1730', '#23365e', '#7a4a6a', '#f07a3a', '#ffc070'], 2: ['#1a0b2a', '#4a1840', '#b8323a', '#ff7a2a', '#ffd08a'], 3: ['#04140f', '#0b3a2e', '#1f6a4a', '#7fae5a', '#e8d88a'],
-    4: ['#040a1c', '#0b1f45', '#1f4a7a', '#5a8ab8', '#c8e0f0'], 5: ['#030817', '#0a1a3a', '#163a63', '#2f6a8a', '#8ab8c8'], 6: ['#12081f', '#3a1240', '#9b2338', '#ff6a1f', '#ffb347'],
-    7: ['#07041a', '#1a0c3a', '#3a1a63', '#6a3a8a', '#b08ac0'], 8: ['#020108', '#0a0620', '#1a0c3a', '#2a1450', '#3a1a5a'], 9: ['#2a0830', '#6a1a5a', '#c8407a', '#ff8aa0', '#ffd8c0'], 10: ['#06123a', '#163a8a', '#4a7ad0', '#f0a860', '#ffe0a0'] }[w];
-  const INK = { 1: '#0b0f1a', 2: '#1a0810', 3: '#03100a', 4: '#06101e', 5: '#020814', 6: '#12060e', 7: '#0a0614', 8: '#05030c', 9: '#1e0618', 10: '#0a1430' }[w];
-  c.fillStyle = vgrad(0, base, SKY.map((col, i) => [[0, 0.3, 0.6, 0.88, 1][i], col])); c.fillRect(0, 0, W, H);
-  const starry = w === 6 ? 40 : [4, 5, 7, 8].includes(w) ? 70 : w === 1 || w === 2 ? 24 : 0;
-  for (let i = 0; i < starry; i++) {
-    const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * (0.8 + R(i, 3) * 2) + R(i, 4) * 6));
-    disc(R(i, 1) * W, R(i, 2) * base * (w === 8 ? 0.95 : w === 6 ? 0.38 : 0.45), (0.7 + R(i, 5) * 1.6) * u, `rgba(255,255,255,${tw * 0.85})`);
-  }
-  const vtop = base - 175 * u;
-  if (w !== 8 && w !== 7) {
-    c.save(); c.translate(cx, w === 6 ? vtop + 20 * u : base - 200 * u); c.rotate(Math.sin(t * 0.15) * 0.08);
-    for (let i = 0; i < 9; i++) {
-      const a = -Math.PI / 2 + (i - 4) * 0.27, d = 0.06;
-      P(); c.moveTo(0, 0); c.lineTo(Math.cos(a - d) * 1400 * u, Math.sin(a - d) * 1400 * u); c.lineTo(Math.cos(a + d) * 1400 * u, Math.sin(a + d) * 1400 * u); c.closePath();
-      fill(hexA(w === 6 ? '#ffb36b' : rim, 0.07));
-    }
-    c.restore();
-  }
-  const ridge = (height, jag, seed, col) => {
-    P(); c.moveTo(0, base);
-    for (let j = 0; j <= 48; j++) c.lineTo(W * j / 48, base - height * u * (0.55 + 0.3 * Math.sin(j * 0.45 + seed) + 0.15 * Math.sin(j * 1.3 + seed * 2)) - (j % 2 === 0 ? jag * u : 0));
-    c.lineTo(W, base); c.closePath(); fill(col);
-  };
-  const palm = (bx, by, lean, h, tt) => {
-    const tx = bx + lean * h * 0.6, ty = by - h;
-    P(); c.moveTo(bx, by); c.quadraticCurveTo(bx + lean * h * 0.05, by - h * 0.6, tx, ty);
-    c.strokeStyle = INK; c.lineWidth = 13 * u; c.lineCap = 'round'; c.stroke();
-    for (let i = 0; i < 7; i++) {
-      const a = -Math.PI / 2 + (i - 3) * 0.5 + Math.sin(tt * 0.9) * 0.06 + lean * 0.3, len = h * (0.42 + 0.06 * (i % 2));
-      const ex = tx + Math.cos(a) * len, ey = ty + Math.sin(a) * len * 0.55 + len * 0.42, mx = tx + Math.cos(a) * len * 0.55, my = ty + Math.sin(a) * len * 0.6 - 12 * u;
-      P(); c.moveTo(tx, ty); c.quadraticCurveTo(mx, my - 16 * u, ex, ey); c.quadraticCurveTo(mx, my + 10 * u, tx, ty); fill(INK);
-    }
-  };
-  const pine = (bx, by, h) => {
-    for (let k = 0; k < 4; k++) { const y0 = by - h * (0.2 + k * 0.2), hw = h * (0.32 - k * 0.06); P(); c.moveTo(bx - hw, y0); c.lineTo(bx, y0 - h * 0.34); c.lineTo(bx + hw, y0); c.closePath(); fill(INK); }
-    rect(bx - 5 * u, by - h * 0.22, 10 * u, h * 0.22, INK);
-  };
-  const banks = (left = 120, right = 60) => {
-    P(); c.moveTo(0, H); c.lineTo(0, base - left * u); c.bezierCurveTo(120 * u, base - (left + 20) * u, W * 0.5 - 420 * u, base + 10 * u, W * 0.5 - 260 * u, base + 40 * u); c.lineTo(W * 0.5 - 260 * u, H); c.closePath(); fill(INK);
-    P(); c.moveTo(W, H); c.lineTo(W, base - right * u); c.bezierCurveTo(W - 80 * u, base - (right + 10) * u, W - 160 * u, base + 10 * u, W - 220 * u, base + 30 * u); c.lineTo(W - 220 * u, H); c.closePath(); fill(INK);
-  };
-  const towers = (list, baseY, wid) => {
-    P();
-    for (const [x, h, tw] of list) {
-      const X = cx + x * u, ww = tw * u;
-      c.rect(X - ww / 2, baseY - h * u, ww, h * u);
-      c.moveTo(X - ww * 0.62, baseY - h * u); c.lineTo(X, baseY - h * u - ww * wid); c.lineTo(X + ww * 0.62, baseY - h * u); c.closePath();
-    }
-  };
-  if (w === 6) {
-    /* the volcano island at dusk */
-    P(); c.moveTo(0, base);
-    for (let j = 0; j <= 40; j++) c.lineTo(W * j / 40, base - (34 + 26 * Math.sin(j * 0.7) + 20 * Math.sin(j * 1.9 + 1)) * u * (j < 6 || j > 34 ? 1.4 : 0.6));
-    c.lineTo(W, base); c.closePath(); fill('#4a1a45');
-    P(); c.moveTo(cx - 300 * u, base); c.bezierCurveTo(cx - 190 * u, base - 60 * u, cx - 90 * u, vtop + 90 * u, cx - 52 * u, vtop); c.lineTo(cx + 48 * u, vtop + 4 * u);
-    c.bezierCurveTo(cx + 100 * u, vtop + 110 * u, cx + 220 * u, base - 50 * u, cx + 360 * u, base); c.closePath(); fill(vgrad(vtop, base, [[0, '#3b1424'], [1, '#1a0a14']]));
-    const gl = 0.75 + 0.25 * Math.sin(t * 2.3);
-    glow(cx, vtop, 160 * u, '#ff8a2a', 0.55 * gl);
-    P(); c.moveTo(cx - 30 * u, vtop + 2 * u); c.bezierCurveTo(cx - 10 * u, vtop + 50 * u, cx + 50 * u, vtop + 90 * u, cx + 40 * u, vtop + 150 * u);
-    c.bezierCurveTo(cx + 30 * u, vtop + 190 * u, cx - 5 * u, vtop + 210 * u, cx + 10 * u, vtop + 250 * u);
-    c.lineCap = 'round'; c.strokeStyle = hexA('#ff5a1a', 0.9); c.lineWidth = 10 * u; c.stroke(); c.strokeStyle = hexA('#ffd36b', 0.8 * gl); c.lineWidth = 3.5 * u; c.stroke();
-    P(); c.ellipse(cx, vtop + u, 50 * u, 9 * u, 0, 0, Math.PI * 2); fill('#ffb347');
-    for (let i = 0; i < 7; i++) { const k = (t * 0.06 + i / 7) % 1; disc(cx - 20 * u - k * 260 * u + Math.sin(k * 6 + i) * 20 * u, vtop - 30 * u - k * 300 * u, (30 + 90 * k) * u, hexA('#2a1020', 0.5 * (1 - k))); }
-  } else if (w === 1) {
-    glow(cx, base, 420 * u, '#ff8a3a', 0.35);
-    for (let i = 0; i < 9; i++) {
-      const x = W * (0.04 + i * 0.12), ww = (60 + R(i, 31) * 70) * u, h = (90 + R(i, 32) * 170) * u;
-      rect(x, base - h, ww, h, '#1c2440');
-      c.strokeStyle = hexA('#3a4a70', 0.7); c.lineWidth = 2 * u; P(); for (let y = base - h; y < base; y += 22 * u) { c.moveTo(x, y); c.lineTo(x + ww, y); } c.stroke();
-    }
-    const mx = cx + 70 * u, top = base - 245 * u;
-    c.strokeStyle = INK; c.lineWidth = 4 * u; P(); c.rect(mx - 12 * u, top, 24 * u, base - top);
-    for (let y = top; y < base; y += 24 * u) { c.moveTo(mx - 12 * u, y); c.lineTo(mx + 12 * u, y + 24 * u); c.moveTo(mx + 12 * u, y); c.lineTo(mx - 12 * u, y + 24 * u); }
-    c.stroke();
-    rect(mx - 380 * u, top - 6 * u, 520 * u, 16 * u, INK); rect(mx + 90 * u, top + 10 * u, 50 * u, 34 * u, INK);
-    c.lineWidth = 3 * u; P(); c.moveTo(mx, top - 70 * u); c.lineTo(mx - 380 * u, top - 4 * u); c.moveTo(mx, top - 70 * u); c.lineTo(mx + 140 * u, top - 4 * u); c.stroke();
-    rect(mx - 6 * u, top - 70 * u, 12 * u, 66 * u, INK);
-    const sw = Math.sin(t * 0.9) * 0.08, hx = mx - 260 * u, hl = 110 * u, kx = hx + Math.sin(sw) * hl, ky = top + 10 * u + Math.cos(sw) * hl;
-    c.lineWidth = 2.5 * u; P(); c.moveTo(hx, top + 10 * u); c.lineTo(kx, ky); c.stroke(); rect(kx - 70 * u, ky, 140 * u, 18 * u, INK);
-    c.strokeStyle = hexA(rim, 0.6); c.lineWidth = 1.5 * u; c.strokeRect(mx - 380 * u, top - 6 * u, 520 * u, 16 * u);
-    const blink = (t * 1.2) % 1 < 0.5 ? 1 : 0.15;
-    glow(mx, top - 74 * u, 26 * u, '#ff2a2a', 0.8 * blink); disc(mx, top - 74 * u, 5 * u, hexA('#ff6a6a', blink));
-    banks(40, 30);
-  } else if (w === 2) {
-    const sy = base - 120 * u, sr = 190 * u;
-    glow(cx, sy, sr * 2, '#ff9a3a', 0.5);
-    c.save(); P(); c.arc(cx, sy, sr, 0, Math.PI * 2); c.clip();
-    rect(cx - sr, sy - sr, 2 * sr, 2 * sr, vgrad(sy - sr, sy + sr, [[0, '#ffe08a'], [1, '#ff6a2a']]));
-    for (let k = 0; k < 6; k++) rect(cx - sr, sy + k * 26 * u + 10 * u, 2 * sr, (k + 2) * 2.2 * u, SKY[2]);
-    c.restore();
-    ridge(70, 0, 1.3, '#5a1a2a');
-    for (const [x0, ww, h] of [[cx - 520 * u, 220 * u, 230 * u], [cx - 300 * u, 140 * u, 160 * u], [cx + 230 * u, 260 * u, 260 * u], [cx + 480 * u, 160 * u, 180 * u]]) {
-      P(); c.moveTo(x0, base); c.lineTo(x0 + ww * 0.12, base - h); c.lineTo(x0 + ww * 0.88, base - h); c.lineTo(x0 + ww, base); c.closePath(); fill(INK);
-      P(); c.moveTo(x0 + ww * 0.12, base - h); c.lineTo(x0 + ww * 0.88, base - h); c.strokeStyle = hexA(rim, 0.7); c.lineWidth = 3 * u; c.stroke();
-    }
-    for (const [x, h] of [[80 * u, 260 * u], [W - 110 * u, 220 * u], [210 * u, 150 * u]]) {
-      c.fillStyle = INK; P();
-      c.roundRect(x - 14 * u, base - h, 28 * u, h, 14 * u); c.roundRect(x - 58 * u, base - h * 0.62, 20 * u, h * 0.3, 10 * u); c.rect(x - 58 * u, base - h * 0.4, 50 * u, 18 * u);
-      c.roundRect(x + 38 * u, base - h * 0.78, 20 * u, h * 0.34, 10 * u); c.rect(x + 8 * u, base - h * 0.5, 50 * u, 18 * u); c.fill();
-    }
-  } else if (w === 3) {
-    ridge(120, 0, 0.4, '#0d3a2a');
-    for (let k = 0; k < 5; k++) { const ww = (520 - k * 90) * u, h = 52 * u, y = base - (k + 1) * h; rect(cx - ww / 2, y, ww, h + 1, INK); rect(cx - ww / 2, y, ww, 3 * u, hexA(rim, 0.45)); }
-    rect(cx - 60 * u, base - 330 * u, 120 * u, 70 * u, INK);
-    const pulse = 0.7 + 0.3 * Math.sin(t * 1.8);
-    glow(cx, base - 296 * u, 140 * u, rim, 0.5 * pulse);
-    P(); c.roundRect(cx - 22 * u, base - 318 * u, 44 * u, 58 * u, 20 * u); fill(hexA(A[0], pulse));
-    P(); c.moveTo(cx - 50 * u, base); c.lineTo(cx - 26 * u, base - 260 * u); c.lineTo(cx + 26 * u, base - 260 * u); c.lineTo(cx + 50 * u, base); c.closePath(); fill('#0a2a1c');
-    banks();
-    palm(70 * u, base - 112 * u, 0.4, 330 * u, t); palm(220 * u, base - 70 * u, 0.15, 240 * u, t + 1.3); palm(W - 90 * u, base - 52 * u, -0.35, 300 * u, t + 2.1);
-  } else if (w === 4) {
-    for (let k = 0; k < 3; k++) {
-      const y0 = base * (0.16 + k * 0.09);
-      P(); c.moveTo(0, y0); for (let j = 0; j <= 30; j++) c.lineTo(W * j / 30, y0 + Math.sin(j * 0.5 + t * 0.4 + k) * 30 * u);
-      c.lineCap = 'round'; c.strokeStyle = hexA(k === 1 ? '#7affc8' : rim, 0.28); c.lineWidth = (40 - k * 8) * u; c.stroke();
-      c.strokeStyle = 'rgba(255,255,255,.15)'; c.lineWidth = 4 * u; c.stroke();
-    }
-    for (const [x0, h, ww] of [[cx - 560 * u, 240 * u, 420 * u], [cx - 200 * u, 380 * u, 520 * u], [cx + 280 * u, 300 * u, 460 * u]]) {
-      const px = x0 + ww / 2, py = base - h;
-      P(); c.moveTo(x0, base); c.lineTo(px, py); c.lineTo(x0 + ww, base); c.closePath(); fill('#0f2240');
-      P(); c.moveTo(px, py); c.lineTo(x0 + ww, base); c.lineTo(px + ww * 0.08, base); c.closePath(); fill('#1c3a63');
-      P(); c.moveTo(px, py); c.lineTo(px + ww * 0.16, py + h * 0.3); c.lineTo(px + ww * 0.06, py + h * 0.24); c.lineTo(px - ww * 0.02, py + h * 0.33);
-      c.lineTo(px - ww * 0.09, py + h * 0.25); c.lineTo(px - ww * 0.16, py + h * 0.3); c.closePath(); fill('#e8f4ff');
-    }
-    for (const [x, h] of [[60, 230], [150, 170], [240, 120], [-70, 210], [-170, 150]]) pine(x > 0 ? x * u : W + x * u, base + 6 * u, h * u);
-  } else if (w === 5) {
-    const mx = cx + 420 * u, my = base - 250 * u;
-    glow(mx, my, 220 * u, '#fff1c8', 0.35); disc(mx, my, 62 * u, '#fff4d8'); disc(mx - 18 * u, my - 10 * u, 12 * u, '#e8dcc0'); disc(mx + 20 * u, my + 18 * u, 8 * u, '#e8dcc0');
-    c.save(); c.translate(cx - 60 * u, base + 6 * u + Math.sin(t * 0.9) * 5 * u); c.rotate(Math.sin(t * 0.7) * 0.025);
-    P(); c.moveTo(-230 * u, -60 * u); c.lineTo(230 * u, -60 * u); c.lineTo(280 * u, -100 * u); c.lineTo(190 * u, 0); c.lineTo(-190 * u, 0); c.lineTo(-260 * u, -90 * u); c.closePath(); fill(INK);
-    rect(-260 * u, -96 * u, 90 * u, 36 * u, INK);
-    for (const [mxx, mh] of [[-120, 230], [20, 270], [150, 210]]) {
-      rect(mxx * u - 4 * u, -60 * u - mh * u, 8 * u, mh * u, INK);
-      for (let k = 0; k < 2; k++) {
-        const sw2 = (110 - k * 24) * u, sh = 70 * u, y = -60 * u - mh * u + 40 * u + k * 96 * u, X = mxx * u;
-        P(); c.moveTo(X - sw2 / 2, y); c.quadraticCurveTo(X, y - 10 * u, X + sw2 / 2, y); c.lineTo(X + sw2 / 2 + 6 * u, y + sh); c.quadraticCurveTo(X, y + sh + 18 * u, X - sw2 / 2 - 6 * u, y + sh); c.closePath();
-        fill('#101a2c'); c.strokeStyle = hexA(rim, 0.35); c.lineWidth = 1.5 * u; c.stroke();
-      }
-    }
-    const fw = Math.sin(t * 3) * 6 * u;
-    P(); c.moveTo(24 * u, -330 * u); c.quadraticCurveTo(54 * u, -340 * u - fw, 84 * u, -324 * u + fw); c.lineTo(84 * u, -296 * u + fw); c.quadraticCurveTo(54 * u, -310 * u - fw, 24 * u, -302 * u); c.closePath(); fill(INK);
-    for (let k = 0; k < 3; k++) rect(-246 * u + k * 24 * u, -86 * u, 12 * u, 12 * u, hexA(rim, 0.85));
-    c.restore();
-    banks();
-    palm(70 * u, base - 112 * u, 0.45, 320 * u, t); palm(W - 90 * u, base - 52 * u, -0.35, 270 * u, t + 2.1);
-  } else if (w === 7) {
-    const mx = cx + 40 * u, my = base - 250 * u;
-    glow(mx, my, 280 * u, '#d8c8ff', 0.35); disc(mx, my, 120 * u, '#efe6ff'); disc(mx - 50 * u, my - 30 * u, 24 * u, '#dcd0f4'); disc(mx + 60 * u, my + 40 * u, 16 * u, '#dcd0f4');
-    ridge(60, 0, 2.1, '#1a0e33');
-    const T = [[-250, 230, 64], [-120, 280, 72], [0, 320, 80], [130, 270, 70], [250, 220, 60]];
-    towers(T, base, 1.3); c.rect(cx - 300 * u, base - 170 * u, 600 * u, 170 * u);
-    for (let k = 0; k < 15; k++) c.rect(cx - 300 * u + k * 41 * u, base - 192 * u, 22 * u, 22 * u);
-    fill(INK);
-    T.forEach(([x, h], i) => { const f = 0.6 + 0.4 * Math.sin(t * (3 + i) + i * 2); for (let k = 0; k < 2; k++) { P(); c.roundRect(cx + x * u - 8 * u, base - h * u + 50 * u + k * 80 * u, 16 * u, 26 * u, 8 * u); fill(hexA('#ffc85a', f)); } });
-    P(); c.roundRect(cx - 34 * u, base - 90 * u, 68 * u, 90 * u, 34 * u); fill(hexA('#ff9a3a', 0.7));
-    for (let i = 0; i < 7; i++) {
-      const a = t * (0.4 + R(i, 41) * 0.3) + R(i, 42) * 6, r = (180 + R(i, 43) * 180) * u, px = mx + Math.cos(a) * r * 1.4, py = my + Math.sin(a) * r * 0.5, fl = Math.sin(t * 14 + i) * 8 * u, s = (10 + R(i, 44) * 8) * u;
-      P(); c.moveTo(px - s * 1.6, py - fl); c.quadraticCurveTo(px - s * 0.8, py + s * 0.5, px, py); c.quadraticCurveTo(px + s * 0.8, py + s * 0.5, px + s * 1.6, py - fl);
-      c.quadraticCurveTo(px + s * 0.6, py - s * 0.2, px, py); c.quadraticCurveTo(px - s * 0.6, py - s * 0.2, px - s * 1.6, py - fl); fill(INK);
-    }
-    banks(90, 50);
-    for (const [x, h, dir] of [[110, 300, 1], [-120, 240, -1]]) {
-      const bx = x > 0 ? x * u : W + x * u, by = base - (x > 0 ? 90 : 40) * u;
-      P(); c.moveTo(bx, by); c.lineTo(bx + dir * 20 * u, by - h * u);
-      for (let k = 0; k < 4; k++) { const y = by - h * u * (0.4 + k * 0.15), l = (110 - k * 20) * u, sg = k % 2 === 0 ? 1 : -1; c.moveTo(bx + dir * 8 * u * k, y); c.quadraticCurveTo(bx + sg * l * 0.5, y - l * 0.05, bx + sg * l, y - l * 0.6); }
-      c.strokeStyle = INK; c.lineWidth = 9 * u; c.lineCap = 'round'; c.stroke();
-    }
-  } else if (w === 8) {
-    for (let i = 0; i < 6; i++) glow(W * (0.1 + R(i, 51) * 0.8), H * (0.1 + R(i, 52) * 0.5), (180 + R(i, 53) * 160) * u, i % 2 === 0 ? '#ff3df2' : '#2ef2ff', 0.12);
-    const px = cx, py = base - 40 * u, pr = 260 * u;
-    glow(px, py, pr * 1.5, rim, 0.3);
-    const ring = () => { P(); c.ellipse(px, py, pr * 1.9, pr * 0.42, 0, 0, Math.PI * 2); };
-    c.save(); c.beginPath(); c.rect(0, 0, W, py); c.clip(); ring(); c.strokeStyle = hexA(rim, 0.55); c.lineWidth = 18 * u; c.stroke(); c.restore();
-    const g = c.createLinearGradient(px + pr, py - pr, px - pr * 0.4, py + pr * 0.4); g.addColorStop(0, '#3a2a7a'); g.addColorStop(1, '#120a2a');
-    disc(px, py, pr, g);
-    c.save(); P(); c.arc(px, py, pr, 0, Math.PI * 2); c.clip(); for (let k = 0; k < 6; k++) rect(px - pr, py - pr + k * pr / 3, 2 * pr, pr / 9, hexA('#6a4ab8', 0.18)); c.restore();
-    c.save(); c.beginPath(); c.rect(0, py, W, H); c.clip(); ring(); c.strokeStyle = hexA(rim, 0.75); c.lineWidth = 18 * u; c.stroke(); c.restore();
-    P(); c.arc(px, py, pr, 0, Math.PI * 2); c.strokeStyle = hexA(rim, 0.6); c.lineWidth = 3 * u; c.stroke();
-    for (let i = 0; i < 8; i++) {
-      const k = (t * (0.012 + R(i, 61) * 0.02) + R(i, 62)) % 1, ax = -100 * u + k * (W + 200 * u), ay = H * (0.15 + R(i, 63) * 0.75), r = (14 + R(i, 64) * 40) * u;
-      P(); for (let j = 0; j < 7; j++) { const a = j / 7 * 2 * Math.PI + t * 0.3 * (R(i, 65) - 0.5), rr = r * (0.75 + 0.25 * R(i * 7 + j, 66)); j ? c.lineTo(ax + Math.cos(a) * rr, ay + Math.sin(a) * rr) : c.moveTo(ax + Math.cos(a) * rr, ay + Math.sin(a) * rr); }
-      c.closePath(); fill('#1a1428'); c.strokeStyle = hexA(rim, 0.4); c.lineWidth = 1.5 * u; c.stroke();
-    }
-    const mk = (t / 4) % 1;
-    if (mk < 0.25) { const ax = W * (0.2 + mk * 2.4), ay = H * (0.08 + mk * 0.8), gr = c.createLinearGradient(ax, ay, ax - 120 * u, ay - 50 * u); gr.addColorStop(0, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-      P(); c.moveTo(ax, ay); c.lineTo(ax - 120 * u, ay - 50 * u); c.strokeStyle = gr; c.lineWidth = 3 * u; c.lineCap = 'round'; c.stroke(); }
-  } else if (w === 9) {
-    ridge(70, 0, 0.9, '#5a1a4a');
-    const fx = cx - 280 * u, fw = 560 * u, fy = base - 170 * u, stacks = [[0.18, 190], [0.5, 250], [0.8, 170]];
-    P(); c.rect(fx, fy, fw, 170 * u);
-    for (let k = 0; k < 5; k++) { const x = fx + k * fw / 5; c.moveTo(x, fy); c.lineTo(x + fw / 5, fy - 60 * u); c.lineTo(x + fw / 5, fy); c.closePath(); }
-    for (const [k, h] of stacks) c.rect(fx + fw * k - 22 * u, fy - h * u, 44 * u, h * u);
-    fill(INK);
-    for (const [k, h] of stacks) {
-      rect(fx + fw * k - 22 * u, fy - h * u + 20 * u, 44 * u, 12 * u, hexA(rim, 0.7));
-      for (let i = 0; i < 6; i++) { const q = (t * 0.12 + i / 6 + k) % 1; disc(fx + fw * k + q * 120 * u + Math.sin(q * 6) * 10 * u, fy - h * u - 10 * u - q * 220 * u, (18 + 50 * q) * u, hexA('#ffb8d6', 0.45 * (1 - q))); }
-    }
-    for (let k = 0; k < 7; k++) for (let r = 0; r < 2; r++) { P(); c.roundRect(fx + 30 * u + k * 76 * u, fy + 40 * u + r * 60 * u, 40 * u, 32 * u, 6 * u); fill(hexA('#ffd36b', 0.6 + 0.4 * Math.sin(t * 2 + k * 3 + r))); }
-    banks();
-    for (const [x, h, r] of [[90, 300, 70], [220, 200, 48], [-110, 260, 62]]) {
-      const bx = x > 0 ? x * u : W + x * u, by = base - (x > 0 ? 100 : 40) * u, ty = by - h * u;
-      rect(bx - 5 * u, ty, 10 * u, h * u, INK); disc(bx, ty, r * u, INK);
-      P(); for (let j = 0; j < 60; j++) { const a = j * 0.35 + t * 0.6, rr = r * u * j / 60; j ? c.lineTo(bx + Math.cos(a) * rr, ty + Math.sin(a) * rr) : c.moveTo(bx, ty); }
-      c.strokeStyle = hexA(rim, 0.75); c.lineWidth = 5 * u; c.stroke();
-    }
-  } else {
-    glow(cx, base + 20 * u, 520 * u, '#ffd27a', 0.5);
-    for (let row = 0; row < 3; row++) for (let i = 0; i < 9; i++) {
-      const span = W + 300 * u, x = ((i / 8 * span + t * (6 + row * 4) * u) % span) - 150 * u;
-      disc(x, base + row * 50 * u, (70 + R(i + row * 9, 71) * 60) * u, hexA(['#f0c8a0', '#d8a8a8', '#a890b8'][row], 0.95));
-    }
-    rect(0, base + 130 * u, W, H, '#8a78b0');
-    const iy = base - 110 * u + Math.sin(t * 0.7) * 8 * u;
-    P(); c.moveTo(cx - 300 * u, iy); c.lineTo(cx + 300 * u, iy); c.lineTo(cx + 150 * u, iy + 90 * u); c.lineTo(cx + 30 * u, iy + 210 * u); c.lineTo(cx - 60 * u, iy + 130 * u); c.lineTo(cx - 190 * u, iy + 80 * u); c.closePath(); fill(INK);
-    towers([[-150, 120, 46], [-70, 170, 54], [0, 215, 62], [80, 160, 52], [160, 112, 42]], iy, 1.2);
-    fill(vgrad(iy - 380 * u, iy, [[0, '#ffe27a'], [1, '#b8801a']])); c.strokeStyle = '#5a3a08'; c.lineWidth = 2 * u; c.stroke();
-    rect(cx - 300 * u, iy - 4 * u, 600 * u, 10 * u, '#3a8a3a');
-    for (const [x, y, r] of [[160, 260, 60], [-150, 200, 70], [300, 120, 34], [-300, 330, 40]]) {
-      const qx = x > 0 ? x * u : W + x * u, qy = y * u + Math.sin(t * 0.8 + x) * 6 * u;
-      P(); c.moveTo(qx - r * u, qy); c.lineTo(qx + r * u, qy); c.lineTo(qx + r * u * 0.2, qy + r * u * 1.3); c.closePath(); fill(INK); rect(qx - r * u, qy - 5 * u, 2 * r * u, 7 * u, '#3a8a3a');
-    }
-  }
-  /* the floor: sea catching the accent in broken glints, or ground with a lit edge */
-  if (w !== 8 && w !== 10) {
-    c.save(); c.beginPath(); c.rect(0, base, W, H - base); c.clip();
-    if (w === 6) rect(0, base, W, H - base, vgrad(base, H, [[0, '#5a1a2e'], [1, '#14081a']]));
-    else if ([3, 5, 9].includes(w)) { rect(0, base, W, H - base, vgrad(base, H, [[0, hexA(SKY[3], 0.55)], [1, INK]])); rect(0, base, W, H - base, hexA(INK, 0.55)); }
-    else rect(0, base, W, H - base, vgrad(base, H, [[0, w === 4 ? '#8aa8c8' : hexA(INK, 0.9)], [1, INK]]));
-    if ([3, 5, 6, 9].includes(w)) for (let i = 0; i < 34; i++) {
-      const row = R(i, 7), y = base + 6 * u + row * row * (H - base), spread = (60 + row * 260) * u;
-      const x = cx + (R(i, 8) - 0.5) * 2 * spread + Math.sin(t * (0.6 + R(i, 9)) + i) * 14 * u, ww = (18 + R(i, 10) * 50) * u * (0.4 + row), a = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(t * 1.7 + i * 1.3));
-      P(); c.roundRect(x - ww / 2, y, ww, 3 * u, 1.5 * u); fill(hexA(w === 6 ? '#ffb347' : rim, a * (1 - row * 0.6)));
-    }
-    c.restore();
-    rect(0, base, W, 3 * u, hexA(w === 6 ? '#ffb347' : rim, w === 6 ? 0.35 : 0.45));
-    if (w === 6) { banks(120, 60); palm(70 * u, base - 112 * u, 0.45, 330 * u, t); palm(210 * u, base - 70 * u, 0.2, 250 * u, t + 1.3); palm(W - 90 * u, base - 52 * u, -0.35, 280 * u, t + 2.1); }
-  }
-  /* each world's weather */
-  for (let i = 0; i < (w === 6 ? 46 : 50); i++) {
-    const life = 6 + R(i, 20) * 6, k = ((t + R(i, 21) * life) / life) % 1, x0 = R(i, 22) * W, r = (1.2 + R(i, 25) * 2.4) * u;
-    if (w === 6) {
-      const x = cx + (R(i, 22) - 0.5) * 300 * u - k * (200 + R(i, 23) * 600) * u + Math.sin(k * 9 + i) * 18 * u, y = vtop + 20 * u - k * (vtop + 80 * u) + R(i, 24) * 200 * u, a = Math.sin(k * Math.PI), rr = (1.4 + R(i, 25) * 2.6) * u;
-      disc(x, y, rr * 3, hexA('#ff7a1a', 0.18 * a)); disc(x, y, rr, hexA('#ffd36b', 0.9 * a));
-    } else if (w === 4) disc(x0 + Math.sin(k * 6 + i) * 30 * u, -10 * u + k * (H + 20 * u), r * 1.3, 'rgba(255,255,255,.85)');
-    else if (w === 2) rect((x0 + k * W * 1.5) % W, base - R(i, 23) * 220 * u, 14 * u, 1.5 * u, hexA('#ffd08a', 0.5 * Math.sin(k * Math.PI)));
-    else if (w === 3) { const x = x0 + Math.sin(t * 0.5 + i) * 30 * u, y = base - R(i, 23) * 300 * u + Math.cos(t * 0.6 + i) * 20 * u, b = Math.max(0, Math.sin(t * (1 + R(i, 24)) + i * 3)); glow(x, y, r * 6, rim, 0.35 * b); disc(x, y, r, hexA(A[0], b)); }
-    else if (w === 7) glow(x0 + Math.sin(k * 5 + i) * 20 * u, H - k * H * 0.9, r * 5, rim, 0.3 * Math.sin(k * Math.PI));
-    else if (w === 9) { c.save(); c.translate(x0, -10 * u + k * (H + 20 * u)); c.rotate(t * 2 + i); P(); c.roundRect(-6 * u, -2 * u, 12 * u, 4 * u, 2 * u); fill(['#ff4fa0', '#6bd8ff', '#ffd36b', '#7fe36b'][i % 4]); c.restore(); }
-    else if (w === 10 || w === 5) disc(x0, R(i, 23) * base, r * 0.8, hexA(A[0], Math.max(0, Math.sin(t * 1.5 + i * 2.3)) * 0.8));
-    else if (w === 1) disc(x0 + k * 80 * u, base - R(i, 23) * 300 * u - k * 40 * u, r * 0.8, hexA('#ffd8a0', 0.4 * Math.sin(k * Math.PI)));
-  }
-  const v = c.createRadialGradient(cx, H * 0.45, H * 0.45, cx, H * 0.45, Math.max(W, H) * 0.8); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)');
-  c.fillStyle = v; c.fillRect(0, 0, W, H);
-}
-/* the backdrop's loop: which world each menu shows, painted while a menu is up */
-const BACKDROP_SCENES = ['title', 'profiles', 'worlds', 'world', 'map', 'card', 'shop'];
-let backdropT0 = 0, backdropLast = 0, backdropOn = false, cardsLast = 0;
-function backdropFor(scene) {
-  if (scene === 'world') return backdropWorld(mapWorld);
-  if (scene === 'map' || scene === 'card') return backdropWorld(mapWorld);
-  return titleWorldToday();
-}
-function paintBackdrop(now) {
-  backdropOn = BACKDROP_SCENES.includes(currentScene);
-  backdrop.classList.toggle('show', backdropOn);
-  if (!backdropOn) return;
-  const w = backdropFor(currentScene), k = Math.min(3, (devicePixelRatio || 1) * stageScale), pw = Math.round(1200 * k), ph = Math.round(700 * k);
-  if (backdrop.width !== pw || backdrop.height !== ph) { backdrop.width = pw; backdrop.height = ph; }
-  const c = backdrop.getContext('2d');
-  c.setTransform(k, 0, 0, k, 0, 0);
-  paintWorld(c, 1200, 700, reducedMotion() ? 0 : (now - backdropT0) / 1000, w);
-  backdrop.dataset.world = w;
-}
-function backdropLoop(now) {
-  if (!backdropT0) backdropT0 = now;
-  /* thirty frames a second at most; one frame and done under reduced motion */
-  if (BACKDROP_SCENES.includes(currentScene) && (now - backdropLast > 33) && (!reducedMotion() || backdrop.dataset.scene !== currentScene + backdropFor(currentScene))) {
-    backdropLast = now; paintBackdrop(now); backdrop.dataset.scene = currentScene + backdropFor(currentScene);
-  } else if (!BACKDROP_SCENES.includes(currentScene) && backdropOn) paintBackdrop(now);
-  /* the world cards are live windows too, at a gentler twelve frames a second (still under reduced motion) */
-  if (currentScene === 'worlds' && !reducedMotion() && now - cardsLast > 83) {
-    cardsLast = now;
-    for (const cv of worldGrid.querySelectorAll('.wcard:not(.locked) canvas')) {
-      const c = cv.getContext('2d'), k = 472 / 700;
-      c.setTransform(k, 0, 0, k, -(1200 * k - 376) / 2, 0); paintWorld(c, 1200, 700, 4 + (now - backdropT0) / 1000, Number(cv.dataset.w));
-    }
-  }
-  requestAnimationFrame(backdropLoop);
-}
+/* ---- the Clubhouse kit: small string helpers for the drawn parts (styles: section 0 of the stylesheet) ---- */
+/* a glyph from the sprite, s stage px across */
+const I = (n, s = 36) => `<svg class="ic" style="width:${s}px;height:${s}px" aria-hidden="true"><use href="#g-${n}"/></svg>`;
+const star = (s, on = true) => `<svg class="star st ${on ? 'on' : 'off'}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.2 3 6.5 7.1.8-5.3 4.8 1.5 7L12 17.7l-6.3 3.6 1.5-7L1.9 9.5 9 8.7Z"/></svg>`;
+const coin = (s = 36) => `<svg class="coin" width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="13.5" fill="#5E4620"/><circle cx="16" cy="15.5" r="13.5" fill="url(#gStar)" stroke="#8A6A30"/><circle cx="16" cy="15.5" r="10" fill="none" stroke="#FFF3CF" stroke-opacity=".75" stroke-width="1.4"/><path d="M13.5 22V9" stroke="#5E4620" stroke-width="2" stroke-linecap="round"/><path d="m13.5 9 7.5 2.7-7.5 2.8Z" fill="#5E4620"/></svg>`;
+const gold = (s = 36) => `<svg class="gold" width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="url(#gGold)" stroke="#7E6029"/><g fill="#7E5A1C" fill-opacity=".5"><circle cx="12" cy="11" r="1.5"/><circle cx="18" cy="10" r="1.5"/><circle cx="22.5" cy="14.5" r="1.4"/><circle cx="15" cy="16" r="1.5"/><circle cx="20.5" cy="20" r="1.5"/><circle cx="9.5" cy="17" r="1.4"/><circle cx="13.5" cy="22" r="1.5"/></g></svg>`;
+const tok = (s = 36) => `<svg class="tok" width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="#24573F" stroke="#D4B46C" stroke-width="1.5"/><circle cx="16" cy="16" r="10.5" fill="none" stroke="#D4B46C" stroke-dasharray="2 2.5"/><path d="M11.5 10.5V14H15M12 14a5.5 5.5 0 1 1-1 4" fill="none" stroke="#FBF8EF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+/* the hole's number over its par; cls 'inv' on brass */
+const hc = (n, par, w = 78, h = 100, fs = 40, cls = '') => `<span class="hc ${cls}" style="width:${w}px;height:${h}px;font-size:${fs}px"><b>${n}</b><i style="font-size:${Math.max(20, Math.round(fs * 0.62))}px">${I('flag', 18)}${par}</i></span>`;
+/* what each world dyes its menus: [hi, mid, lo]; 0 is the club's green, which the extras share */
+const ROOM = { 0: ['#24573F', '#133628', '#081D15'], 1: ['#66501C', '#3B2E12', '#1A1408'], 2: ['#7A3F22', '#472313', '#1F0F08'], 3: ['#2C6336', '#183A20', '#0A1C0F'], 4: ['#2F617C', '#193A4C', '#0A1B25'],
+  5: ['#1F6470', '#113B43', '#071D22'], 6: ['#74302A', '#421B18', '#1C0B0A'], 7: ['#51407E', '#2E244B', '#141022'], 8: ['#343C86', '#1C2150', '#0B0D24'], 9: ['#84375E', '#4C1F36', '#220D18'], 10: ['#35579B', '#1E335F', '#0C162B'] };
+const roomOf = c => !c || isExtra(c) ? 0 : worldOf(c);
+/* a dye for one element (give it class dye), and for the whole stage */
+const dye = w => (ROOM[w] || ROOM[0]).map((c, i) => `--room-${['hi', 'mid', 'lo'][i]}:${c};`).join('');
+function setRoom(w) { (ROOM[w] || ROOM[0]).forEach((c, i) => document.documentElement.style.setProperty('--room-' + ['hi', 'mid', 'lo'][i], c)); }
+/* a world's emblem on its dye; or any glyph or numeral on the club's green */
+const medal = (w, s, inner = I('w' + w, Math.round(s * 0.56))) => `<span class="medal dye" style="width:${s}px;height:${s}px;${dye(w)}">${inner}</span>`;
+/* a score against par, the way a scoreboard writes it: a true minus, a plus, and plus-or-minus nothing */
+const rel = d => d < 0 ? '\u2212' + -d : d ? '+' + d : '\u00b10';
+const num = n => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f');   /* 1 240: thousands part with a thin space */
+/* the marks a golfer draws: a circle under par, two for two under, a box over, two for two over; a hole in one is a brass disc */
+const markClass = (score, par) => { const d = score - par; return score === 1 ? 'a' : d <= -2 ? 'e' : d === -1 ? 'b' : d === 1 ? 'o' : d >= 2 ? 'd' : ''; };
+const mark = (score, par, s = 40) => { const c = markClass(score, par); return `<span class="mk${c ? ' ' + c : ''}" style="width:${s}px;height:${s}px;font-size:${Math.max(20, Math.round(s * 0.62))}px">${score}</span>`; };
 
-/* the title flies round each course's showpiece 18th in turn; the strip below picks a course */
-const titleCourse = 0;
+/* the course the map, the scorecard and the menus' room belong to */
+let mapWorld = 1;
+const hexA = (hex, a = 1) => { const v = parseInt(hex.slice(1), 16); return `rgba(${v >> 16 & 255},${v >> 8 & 255},${v & 255},${a})`; };
+/* ---- 7a. windows: a photograph of a real hole of each course, for the menus ----
+   Taken with the game's own renderer, one at a time and only while a menu is up, kept in memory and in
+   IndexedDB for this build. Until one exists its window shows the room and the world's emblem. */
+const STILL_W = 720, STILL_H = 420, STILL_SCENES = ['worlds', 'world', 'map'];
+/* course: [hole, yaw off the aim, distance and height as shares of half the hole] */
+const SHOT_AT = { 1: ['1-18', 0.5, 0.5, 0.34], 12: ['12-8', 0.62, 0.5, 0.3], 3: ['3-18', 0.55, 0.42, 0.3], 4: ['4-18', 0.6, 0.6, 0.33], 5: ['5-18', 0.62, 0.6, 0.36],
+  6: ['6-18', 0.55, 0.62, 0.42], 7: ['7-18', 0.75, 0.5, 0.28], 8: ['8-18', 0.5, 0.52, 0.32], 9: ['9-18', 0.6, 0.62, 0.4], 10: ['10-18', 0.6, 0.62, 0.42], 28: ['28-5', 0.6, 0.55, 0.34] };
+const windowOf = w => w === 2 ? 12 : w;   /* the course whose photograph stands for its world */
+const stills = new Map();
+let stillWant = [], stillTimer = 0, stillTouch = -1e9, stillDb = null;
+const courseStill = c => stills.get(c) || null;
+function shootStill(c) {
+  const [key, yaw, far, up] = SHOT_AT[c] || [c + '-' + WORLDS[c].holes.length, 0.6, 0.55, 0.34], h = holeAt(key), B = holeBounds(h), e = B.ext;
+  const d = Math.max(2.6, e * far), a = teeAim(h) * Math.PI / 180 + yaw, was = { hole: play.hole, neon: progress.neon };
+  play.hole = h; progress.neon = false;   /* the windows are always daylight */
+  buildHoleScene(h);
+  const hid = scene.children.filter(o => o.visible && !o.isLight && o !== skyDome && o !== holeGroup);
+  for (const o of hid) o.visible = false;
+  const cam = new THREE.PerspectiveCamera(camera.fov, STILL_W / STILL_H, 0.05, 160);
+  cam.position.set(B.cx - Math.sin(a) * d, 0.9 + e * up, B.cz - Math.cos(a) * d); cam.lookAt(B.cx, 0, B.cz);
+  skyDome.position.copy(cam.position);
+  const shot = document.createElement('canvas'), pic = document.createElement('canvas'), w = Math.min(1200, STILL_W / renderer.getPixelRatio());
+  studioDraw(shot, scene, cam, w, w * STILL_H / STILL_W);
+  pic.width = STILL_W; pic.height = STILL_H; pic.getContext('2d').drawImage(shot, 0, 0, STILL_W, STILL_H);
+  for (const o of hid) o.visible = true;
+  play.hole = was.hole; progress.neon = was.neon;
+  return pic;
+}
+/* the store fails quietly: a private window simply takes its photographs again */
+const openStills = () => stillDb = stillDb || new Promise(ok => {
+  try {
+    const q = window.indexedDB.open('puttx', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('stills');
+    q.onerror = q.onblocked = () => ok(null);
+    q.onsuccess = () => {
+      const s = q.result.transaction('stills', 'readwrite').objectStore('stills'), all = s.getAllKeys();
+      all.onsuccess = () => { for (const k of all.result) if (!k.startsWith(BUILD_ID + ':')) s.delete(k); };   /* another build's holes may have changed */
+      ok(q.result);
+    };
+  } catch (e) { ok(null); }
+});
+const readStill = c => openStills().then(db => db && new Promise(ok => {
+  const q = db.transaction('stills').objectStore('stills').get(BUILD_ID + ':' + c);
+  q.onerror = () => ok(null); q.onsuccess = () => ok(q.result || null);
+})).then(blob => blob && window.createImageBitmap(blob)).then(img => {
+  if (!img) return null;
+  const pic = document.createElement('canvas'); pic.width = STILL_W; pic.height = STILL_H; pic.getContext('2d').drawImage(img, 0, 0); return pic;
+}).catch(() => null);
+const saveStill = (c, pic) => pic.toBlob(blob => openStills().then(db => { if (db && blob) db.transaction('stills', 'readwrite').objectStore('stills').put(blob, BUILD_ID + ':' + c); }).catch(() => {}), 'image/jpeg', 0.8);
+/* a window w by h stage px on course c: its room, the emblem, and the photograph's place */
+const win = (c, w, h) => `<span class="pane">${I('w' + (isExtra(c) ? c : worldOf(c)), 96)}<canvas class="still" data-c="${c}" width="${Math.round(STILL_H * w / h)}" height="${STILL_H}"></canvas></span>`;
+function hangStill(cv, fresh) {
+  const pic = courseStill(Number(cv.dataset.c));
+  if (!pic) return;
+  cv.getContext('2d').drawImage(pic, (cv.width - STILL_W) / 2, 0); cv.classList.add('on'); cv.classList.toggle('fresh', fresh);
+}
+/* hang what there is, and queue the rest in this order */
+function wantStills(list) {
+  document.querySelectorAll('.scene.active .still').forEach(cv => hangStill(cv, false));
+  stillWant = list.filter(c => !stills.has(c));
+  pumpStills(400);
+}
+function pumpStills(wait) { clearTimeout(stillTimer); if (stillWant.length) stillTimer = setTimeout(() => (window.requestIdleCallback || setTimeout)(nextStill), wait); }
+/* never while a hole is live, nor under a finger; the next menu asks again */
+const stillHold = () => !STILL_SCENES.includes(currentScene) ? Infinity : 300 - (performance.now() - stillTouch);
+async function nextStill() {
+  const c = stillWant[0], hold = stillHold();
+  if (c === undefined || hold === Infinity) return;
+  if (hold > 0) { pumpStills(hold); return; }
+  let pic = await readStill(c);
+  if (stills.has(c) || stillWant[0] !== c) return;
+  if (!pic) {
+    if (stillHold() > 0) { pumpStills(300); return; }
+    pic = shootStill(c); saveStill(c, pic);
+  }
+  stillWant.shift(); stills.set(c, pic);
+  document.querySelectorAll(`.scene.active .still[data-c="${c}"]`).forEach(cv => hangStill(cv, true));
+  paintRoom(); pumpStills(600);
+}
+/* the room behind the menus: the dye, and through it a soft blur of the course's own window. The blur is a
+   small copy drawn large, once: no live filter. */
+let roomPic = null, backdropOn = false;
+function paintRoom() {
+  backdropOn = !['hole', 'title'].includes(currentScene);
+  backdrop.classList.toggle('show', backdropOn); stage.classList.toggle('room', backdropOn);
+  const w = roomOf(mapWorld), pic = ['world', 'map', 'card'].includes(currentScene) ? courseStill(mapWorld) || courseStill(windowOf(worldOf(mapWorld))) : null;
+  if (pic === roomPic && pic === null || pic && pic === roomPic && backdrop.dataset.w === String(w)) return;
+  roomPic = pic; backdrop.dataset.w = w;
+  backdrop.width = 600; backdrop.height = 350;
+  if (!pic) return;
+  const x = backdrop.getContext('2d'), s = document.createElement('canvas'), g = x.createLinearGradient(0, 0, 0, 350);
+  s.width = 75; s.height = 44; s.getContext('2d').drawImage(pic, 0, 0, 75, 44);
+  x.imageSmoothingQuality = 'high'; x.drawImage(s, 1, 1, 73, 42, 0, 0, 600, 350);
+  g.addColorStop(0, hexA(ROOM[w][1], 0.74)); g.addColorStop(1, hexA(ROOM[w][2], 0.94));
+  x.fillStyle = g; x.fillRect(0, 0, 600, 350);
+}
+/* home: the hole you would carry on with turns slowly behind the menu (4.1) */
+const carryOn = () => nextHoleFor(progress) || mapWorld + '-1';
 function showTitle() {
   /* leaving a hole for the title (a daily or shared hole on a course not yet open): settle it first,
      before the title's own hole replaces play, so a ball already in the cup keeps its result */
   if (currentScene === 'hole') leaveHole();
-  const list = playable(), w = list[titleCourse % list.length], hs = WORLDS[w].holes, key = hs[hs.length - 1].key;
-  startHole(key);   /* always built afresh: the last visit may have left a celebration running or another profile's flag */
+  startHole(carryOn());   /* always built afresh: the last visit may have left a celebration running or another profile's flag */
   play.phase = 'title';
-  showScene('title');
-  renderTitleStrip(w); renderDaily();
+  camera.setViewOffset(1200, 700, -230, 0, 1200, 700);   /* the subject sits right of the rows; the next startHole puts the player's view back */
+  showScene('title'); snapCamera(); homeDrawn = false;
+  renderHome(); renderDaily();
 }
-function renderTitleStrip(cur) {
-  titleStrip.innerHTML = '';
-  for (const w of WORLD_ORDER) {
-    const open = progress.worlds.includes(w) && !!WORLDS[w], b = document.createElement('button');
-    const stars = WORLDS[w] ? WORLDS[w].holes.reduce((a, h) => a + ((progress.holes[h.key] || {}).stars || 0), 0) : 0;
-    b.className = 'btn' + (w === cur ? ' on' : '') + (open ? '' : ' locked');
-    b.setAttribute('aria-label', 'course ' + w);
-    b.innerHTML = (lookOf(w).icon || `<span class="n">${w}</span>`) + (open ? (stars ? `<span class="tally">${stars}</span>` : '') : LOCK_SVG);
-    b.onclick = () => { if (open) { sfx('tap'); showWorld(w); } else sfx('boink'); };
-    titleStrip.append(b);
-  }
+/* thirty frames a second behind the rows, and one frame under reduced motion. The very first draw compiles
+   every shader, so it waits until the menu has made its entrance, then fades in. A device that cannot manage ten frames a
+   second keeps the course as a picture, and the menu stays quick. */
+let homeDrawn = false, homeClock = 0, homeWait = 0.5, homeSlow = 0, homeStill = false;
+function homeFrame(dt) {
+  homeClock += dt;
+  if (homeWait > 0) { homeWait -= dt; if (homeWait <= 0 && !reducedMotion()) view.animate([{ opacity: 0 }, { opacity: 1 }], 240); return; }
+  if (homeDrawn && (homeStill || reducedMotion() || homeClock < 1 / 31)) return;
+  renderFrame(homeClock); homeClock = 0; homeDrawn = true;
 }
-/* the ten worlds as big cards; each opens its world map */
+function renderHome() {
+  const [c, n] = carryOn().split('-').map(Number), h = WORLDS[c].holes[n - 1], many = isParty(), all = WORLD_ORDER.flatMap(coursesOf), fwd = `<span class="fwd">${I('fwd', 26)}</span>`;
+  titleGo.innerHTML = `<span class="disc">${I('play', 44)}</span><span class="at">${courseMedal(c, 48)}${courseNum(c)}</span>` + (many ? balls(progress.players, 50) + hc(1, WORLDS[c].holes[0].par, 78, 100, 40, 'inv') : layout(h, 100, BRASS) + hc(n, h.par, 78, 100, 40, 'inv'));
+  const ico = n => medal(0, 52, I(n, 28));
+  homeCourses.innerHTML = ico('map') + star(30) + outOf(all.reduce((a, k) => a + starsOf(k), 0), all.reduce((a, k) => a + WORLDS[k].holes.length * 3, 0)) + fwd;
+  homePlayers.innerHTML = ico('users') + [1, 2, 3, 4].map(p => p <= progress.players ? `<i class="pball p${p}" style="width:30px;height:30px"></i>` : '<i class="none"></i>').join('') + `<span class="badge${many ? '' : ' one'}">${progress.players}</span>` + fwd;
+  homeShop.innerHTML = ico('bag') + coin(34) + `<span>${num(progress.coins)}</span>` + gold(34) + `<span>${goldLeft(progress)}</span>` + fwd;
+  homeProfile.innerHTML = medal(0, 52, String(slot));
+}
+/* play: carry on, as one player or as a party on that course; a player with no save yet picks a profile first */
+function playOn() {
+  if (!slotSummary(slot)) { sfx('tap'); showProfiles(); return; }
+  if (isParty()) startParty(progress.players, Number(carryOn().split('-')[0])); else goHole(carryOn());
+}
+/* a locked thing says no: the thud, and a small shake */
+function refuse(b) { sfx('boink'); if (!reducedMotion()) b.animate([0, -6, 6, -4, 0].map(x => ({ transform: `translateX(${x}px)` })), 240); }
+const starsOf = c => WORLDS[c].holes.reduce((t, h) => t + ((progress.holes[h.key] || {}).stars || 0), 0);
+const courseDone = c => WORLDS[c].holes.every(h => progress.holes[h.key]);
+/* the ten worlds, each a window on one of its holes; a tap opens the world */
 function showWorlds() {
   if (currentScene === 'title' || currentScene === 'world' || currentScene === 'card') wipe();
   setRead(false); play.swing = null; play.aimDrag = null; hideAim();
   showScene('worlds');
   worldGrid.innerHTML = '';
+  const up = nextHoleFor(progress), at = up ? worldOf(Number(up.split('-')[0])) : 0;
   WORLD_ORDER.forEach((w, i) => {
-    const open = progress.worlds.includes(w) && !!WORLDS[w], look = lookOf(w), b = document.createElement('button');
-    const stars = coursesOf(w).reduce((a, c) => a + (WORLDS[c] ? WORLDS[c].holes.reduce((t, h) => t + ((progress.holes[h.key] || {}).stars || 0), 0) : 0), 0);
-    b.className = 'wcard' + (open ? '' : ' locked');
-    b.style.animationDelay = (i * 0.03) + 's';
+    const open = progress.worlds.includes(w) && !!WORLDS[w], b = document.createElement('button');
+    b.className = 'wcard dye' + (open ? w === at ? ' now' : '' : ' locked');
+    b.style.cssText = dye(w); b.style.animationDelay = (i * 0.03) + 's';
     b.setAttribute('aria-label', 'world ' + w);
-    /* a window into the world (its title scene, still), the emblem in a glass ring of its colour, a metal foot */
-    const A = TITLE_ACCENT[w];
-    if (open) { b.style.setProperty('--ring', A[1]); b.style.setProperty('--glow', A[2]); b.style.setProperty('--m0', A[0]); b.style.setProperty('--m1', A[1]); }
-    b.innerHTML = `<canvas width="376" height="472" data-w="${w}"></canvas><span class="art">${look.icon || ''}</span><span class="foot"><span class="num">${w}</span>` + (open ? `<span class="tally">${STAR_SVG}${stars}</span>` : LOCK_SVG) + '</span>';
-    { const c = b.querySelector('canvas').getContext('2d'), k = 472 / 700; c.setTransform(k, 0, 0, k, -(1200 * k - 376) / 2, 0); paintWorld(c, 1200, 700, 4, w); }
-    b.onclick = () => { if (open) { sfx('tap'); showWorld(w); } else sfx('boink'); };
+    b.innerHTML = win(windowOf(w), 216, 184).replace('</span>', (open ? '' : '<i class="tint"></i>') + '</span>') + medal(w, 64) + (open ? `<span class="pips">${coursesOf(w).map(c => `<i class="${courseDone(c) ? 'on' : ''}"></i>`).join('')}</span>` : '')
+      + `<span class="foot"><span class="num">${w}</span><span class="tally">${open ? star(26) + coursesOf(w).reduce((a, c) => a + starsOf(c), 0) : `<span class="lock">${I('lock', 28)}</span>`}</span></span>`;
+    b.onclick = () => { if (open) { sfx('tap'); showWorld(w); } else refuse(b); };
     worldGrid.append(b);
   });
-  soundBtn.classList.toggle('off', !progress.sound);
-  bonusBtn.classList.toggle('locked', !WORLDS[BONUS]); classicBtn.classList.toggle('locked', !WORLDS[CLASSIC]);
+  for (const [b, c] of [[classicBtn, CLASSIC], [bonusBtn, BONUS]]) {
+    b.classList.toggle('locked', !WORLDS[c]);
+    if (WORLDS[c]) b.innerHTML = medal(c, 52) + `<span><span class="n">${WORLDS[c].holes.length}</span><span class="w">${star(18)}${starsOf(c)}</span></span>`;
+  }
+  const all = WORLD_ORDER.flatMap(coursesOf);
+  worldsStars.innerHTML = star(32) + `<span>${outOf(all.reduce((a, c) => a + starsOf(c), 0), all.reduce((a, c) => a + WORLDS[c].holes.length * 3, 0))}</span>`;
   renderWallet();
+  wantStills([...WORLD_ORDER].sort((a, b) => progress.worlds.includes(b) - progress.worlds.includes(a)).map(windowOf));
 }
-/* a world's map, Mario style: its three courses along one winding road, left to right. Gold when
-   finished, green when it is the one to play (a ball hops on it), grey and locked until reached. */
-const WORLD_POS = [[230, 470], [600, 330], [970, 470]];
+/* one world: its courses side by side; the one that holds the next hole stands taller */
 function showWorld(w) {
   if (currentScene !== 'world') wipe();
   mapWorld = w;
   setRead(false); play.swing = null; play.aimDrag = null; hideAim();
   showScene('world');
-  const look = lookOf(w), cs = coursesOf(w);
-  world.style.background = `linear-gradient(${look.sky[0]}, ${look.sky[1]} 62%, ${look.felt} 62%, ${look.felt})`;
-  worldBadge.querySelector('.ic').innerHTML = look.icon || ''; worldBadgeN.textContent = w;
-  const P = WORLD_POS.slice(0, cs.length), road = 'M80 560 C 160 560, 160 ' + P[0][1] + ' ' + P[0].join(' ') + P.slice(1).map((p, i) => ` S ${(P[i][0] + p[0]) / 2} ${i % 2 ? p[1] + 120 : p[1] - 40}, ${p.join(' ')}`).join('') + ` S 1100 560, 1140 560`;
-  worldPath.innerHTML = `<path d="${road}" fill="none" stroke="#c9a476" stroke-width="58" stroke-linecap="round" opacity=".85"/><path d="${road}" fill="none" stroke="#fffdf7" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 30"/>`;
-  /* scenery: the world's emblem scattered faintly, away from the road and the courses */
-  const r = rng32(w * 97), spots = [];
-  for (let i = 0; i < 300 && spots.length < 8; i++) {
-    const x = 40 + r() * 1080, y = 120 + r() * 520;
-    if (P.every(([nx, ny]) => Math.hypot(x + 40 - nx, y + 40 - ny) > 190) && spots.every(([sx, sy]) => Math.hypot(x - sx, y - sy) > 120)) spots.push([x, y]);
-  }
-  worldDecor.innerHTML = spots.map(([x, y]) => `<span style="position:absolute;left:${x.toFixed(0)}px;top:${y.toFixed(0)}px">${look.icon || ''}</span>`).join('');
+  const cs = coursesOf(w), now = cs.find(c => progress.worlds.includes(c) && !courseDone(c));
+  worldBadge.querySelector('.g').innerHTML = medal(w, 56); worldBadgeN.textContent = w;
+  worldStars.innerHTML = star(32) + `<span>${outOf(cs.reduce((a, c) => a + starsOf(c), 0), cs.reduce((a, c) => a + WORLDS[c].holes.length * 3, 0))}</span>`;
   worldNodes.innerHTML = '';
-  let next = null;
   cs.forEach((c, k) => {
-    const open = progress.worlds.includes(c) && !!WORLDS[c], hs = WORLDS[c].holes;
-    const stars = hs.reduce((t, h) => t + ((progress.holes[h.key] || {}).stars || 0), 0), done = hs.every(h => progress.holes[h.key]);
-    const crazy = hs.filter(h => h.crazy).length, [x, y] = P[k], b = document.createElement('button');
-    b.className = 'btn cnode' + (open ? (done ? ' done' : ' go') : ' locked');
-    b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.animationDelay = (k * 0.08) + 's';
+    const open = progress.worlds.includes(c), hs = WORLDS[c].holes, crazy = hs.filter(h => h.crazy).length, b = document.createElement('button');
+    b.className = 'cnode' + (open ? c === now ? ' now' : courseDone(c) ? ' done' : '' : ' locked');
+    b.style.left = 24 + 392 * k + 'px'; b.style.animationDelay = (k * 0.08) + 's';
     b.setAttribute('aria-label', 'course ' + (k + 1));
-    b.innerHTML = `<span class="n">${k + 1}</span>` + (open ? `<span class="tally">${STAR_SVG}${stars}/${hs.length * 3}</span>` + (crazy ? `<span class="crazyN">${CRAZY_SVG.replace('class="crazy"', '')}${crazy}</span>` : '') : LOCK_SVG);
-    b.onclick = () => { if (open) { sfx('tap'); showMap(c); } else sfx('boink'); };
+    b.innerHTML = win(c, 368, c === now ? 380 : 340) + `<span class="n">${k + 1}</span>` + (c === now ? `<span class="disc">${I('play', 42)}</span>` : open && courseDone(c) ? `<span class="tick">${I('check', 24)}</span>` : '')
+      + `<span class="foot"><span>${open ? star(32) : I('lock', 34)}<span class="tally">${open ? outOf(starsOf(c), hs.length * 3) : `<span class="den">/${hs.length * 3}</span>`}</span>${crazy ? `<span class="crazyN">${I('w99', 26)}${crazy}</span>` : ''}</span>`
+      + `<span class="run">${hs.map(h => `<i class="${progress.holes[h.key] ? 'on' : ''}"></i>`).join('')}</span></span>`;
+    b.onclick = () => { if (open) { sfx('tap'); showMap(c); } else refuse(b); };
     worldNodes.append(b);
-    if (open && !done && !next) next = [x, y];
   });
-  worldBall.classList.toggle('show', !!next);
-  if (next) { worldBall.style.left = next[0] + 'px'; worldBall.style.top = (next[1] - 118) + 'px'; }
+  worldBall.classList.toggle('show', !!now); worldBall.style.left = 72 + 392 * cs.indexOf(now) + 'px';
   neonBtn.classList.toggle('on', !!progress.neon);
+  wantStills([...cs].sort((a, b) => progress.worlds.includes(b) - progress.worlds.includes(a)));
 }
-/* neon night: a display mode for every course, kept in the save */
 function setNeon(on) {
   progress.neon = !!on; saveProgress();
   neonBtn.classList.toggle('on', progress.neon); neonSet.classList.toggle('on', progress.neon);
   if (currentScene === 'world') showWorld(mapWorld); else if (currentScene === 'map') renderMap();
+  else if (currentScene === 'title') { buildHoleScene(play.hole); homeDrawn = false; }   /* the hole behind home, where it stands */
 }
 /* three profiles: a card per save with its ball, stars, coins and furthest world. A new profile
    tees straight off on world 1, course 1, hole 1. Erasing takes two taps: the first arms the bin. */
-const BIN_SVG = '<svg viewBox="0 0 64 64"><path d="M14 18 H50 L46 58 H18 Z" fill="#fffdf7" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M8 18 H56 M24 18 V10 H40 V18 M26 28 V48 M38 28 V48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>';
-const PARTY_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="20" cy="40" r="13" fill="#fffdf7" stroke="#8a7360" stroke-width="4"/><circle cx="44" cy="40" r="13" fill="#ffd66e" stroke="#dca63f" stroke-width="4"/><circle cx="32" cy="20" r="13" fill="#ef7d6d" stroke="#c95a4c" stroke-width="4"/></svg>';
-const FLAG_SVG = '<svg class="flag" viewBox="0 0 64 64"><path d="M18 58 V6" stroke="#4a3826" stroke-width="5" stroke-linecap="round"/><path d="M20 8 L52 18 L20 30 Z" fill="#ef7d6d"/></svg>';
 const ballSvg = (b, n) => `<svg class="ball" viewBox="0 0 64 64"><defs><clipPath id="pball${n}"><circle cx="32" cy="32" r="26"/></clipPath></defs><circle cx="32" cy="34" r="27" fill="rgba(74,53,35,.18)"/><circle cx="32" cy="32" r="26" fill="${b.base}"/><g clip-path="url(#pball${n})"><rect x="0" y="27" width="64" height="10" fill="${b.band}"/><circle cx="44" cy="20" r="4" fill="${b.mark}"/></g><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(74,53,35,.35)" stroke-width="3"/><ellipse cx="23" cy="20" rx="7" ry="4" fill="#fff" opacity=".6" transform="rotate(-30 23 20)"/></svg>`;
 function slotSummary(n) {
   if (!slotUsed(n)) return null;
@@ -3816,8 +3649,8 @@ function renderProfiles() {
     card.style.left = x + 'px'; card.style.animationDelay = ((n - 1) * 0.07) + 's';
     card.setAttribute('aria-label', 'profile ' + n);
     card.innerHTML = `<span class="num">${n}</span>` + (sum
-      ? `${ballSvg(sum.ball, n)}<span class="row"><span class="tally">${STAR_SVG}${sum.stars}</span><span class="tally">${COIN_SVG}${sum.coins}</span></span><span class="tally world">${FLAG_SVG}${sum.world}</span>`
-      : '<span class="plus"><svg viewBox="0 0 64 64"><path d="M32 12 V52 M12 32 H52" stroke="#fff" stroke-width="10" stroke-linecap="round"/></svg></span>');
+      ? `${ballSvg(sum.ball, n)}<span class="row">${star(36)}${num(sum.stars)}${coin(30)}<span class="c">${num(sum.coins)}</span></span><span class="world">${medal(sum.world, 56)}${sum.world}</span>`
+      : `<span class="plus">${I('plus', 72)}</span>`);
     card.onclick = () => {
       useSlot(n);
       if (sum) { sfx('tap'); showWorlds(); } else goHole(playable()[0] + '-1');
@@ -3825,10 +3658,10 @@ function renderProfiles() {
     profileRow.append(card);
     if (!sum) continue;
     const bin = document.createElement('button');
-    bin.className = 'btn bin' + (binArmed === n ? ' armed' : '');
+    bin.className = 'btn paper bin' + (binArmed === n ? ' armed' : '');
     bin.style.left = (x + 50) + 'px';
     bin.setAttribute('aria-label', 'erase profile ' + n);
-    bin.innerHTML = BIN_SVG;
+    bin.innerHTML = I('bin', 40);
     bin.onclick = () => {
       clearTimeout(binTimer);
       if (binArmed !== n) { binArmed = n; sfx('tick'); binTimer = setTimeout(() => { binArmed = 0; if (currentScene === 'profiles') renderProfiles(); }, 3000); }
@@ -3845,14 +3678,14 @@ function renderProfiles() {
       const who = document.createElement('button');
       who.className = 'btn who'; who.style.left = (x + 116) + 'px';
       who.setAttribute('aria-label', p.players + ' players, profile ' + n);
-      who.innerHTML = PARTY_SVG + `<span class="cnt">${p.players}</span>`;
+      who.innerHTML = I('users', 42) + `<span class="badge cnt">${p.players}</span>`;
       who.onclick = () => { useSlot(n); openSettings(); };
       profileRow.append(who); bin.style.left = (x + 12) + 'px';
     }
     const go = document.createElement('button');
-    go.className = 'btn go cont'; go.style.left = (x + (p.players > 1 ? 220 : 182)) + 'px';
+    go.className = 'btn go cont' + (p.players > 1 ? ' many' : ''); go.style.left = (x + (p.players > 1 ? 220 : 146)) + 'px';
     go.setAttribute('aria-label', 'carry on with profile ' + n);
-    go.innerHTML = `<svg viewBox="0 0 64 64"><path d="M22 12 L52 32 L22 52 Z" fill="#fff"/></svg><span class="hn">${p.players > 1 ? 1 : next.split('-')[1]}</span>`;
+    go.innerHTML = I('play', p.players > 1 ? 28 : 36) + `<span class="hn">${p.players > 1 ? 1 : next.split('-')[1]}</span>`;
     go.onclick = () => { useSlot(n); if (isParty()) startParty(progress.players, Number(next.split('-')[0])); else goHole(next); };
     profileRow.append(go);
   }
@@ -3866,6 +3699,7 @@ function nextHoleFor(p) {
   return null;
 }
 function showMap(w) {
+  map.classList.toggle('enter', currentScene !== 'map');
   if (currentScene !== 'map') wipe();
   setRead(false);
   if (w) mapWorld = w;
@@ -3874,37 +3708,55 @@ function showMap(w) {
   showScene('map');
   renderMap();
 }
+/* a course's medal and its number: the world's emblem and 1 to 3, or an extra's own emblem and its holes */
+const courseMedal = (c, s) => medal(isExtra(c) ? c : worldOf(c), s);
+const courseNum = c => isExtra(c) ? WORLDS[c].holes.length : coursesOf(worldOf(c)).indexOf(c) + 1;
+/* `n` of `of`, the second part quiet */
+const outOf = (n, of) => `${num(n)}<span class="den">/${num(of)}</span>`;
+/* the balls of n players, overlapped like coins */
+const balls = (n, s) => `<span class="balls">${Array.from({ length: n }, (_, p) => partyBall(p, s)).join('')}</span>`;
+/* the hole a course carries on with: the first one not yet played, or the first tee once they all are */
+const upNext = c => WORLDS[c].holes.find(h => !progress.holes[h.key]) || WORLDS[c].holes[0];
+/* the map is the scorecard: a column a hole, and the whole column tees it off */
 function renderMap() {
-  const w = worldOf(mapWorld), k = coursesOf(w).indexOf(mapWorld) + 1, bonus = mapWorld === BONUS, classic = mapWorld === CLASSIC;
-  mapBadge.querySelector('.ic').innerHTML = bonus ? BONUS_SVG : classic ? CLASSIC_SVG : lookOf(w).icon || ''; mapBadgeN.textContent = bonus || classic ? WORLDS[mapWorld].holes.length : k;
-  mapBadge.classList.toggle('night', !!progress.neon);
-  const sky = lookOf(mapWorld).sky;
-  map.style.background = progress.neon ? 'linear-gradient(#05020f, #2a0b4d)' : `linear-gradient(${sky[0]}, ${sky[1]})`;
-  const holes = WORLDS[mapWorld] ? WORLDS[mapWorld].holes : [], pts = NODE_POS.slice(0, holes.length);
-  pathLine.innerHTML = `<path d="M${pts.map(p => p.join(' ')).join(' L')}" fill="none" stroke="var(--v-surface-line)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 34"/>`;
+  const holes = WORLDS[mapWorld].holes, recs = holes.map(h => progress.holes[h.key]);
   /* a party plays the whole course from the first tee, so its map has no locks, stars or bests: any hole tees it off */
-  const courseOpen = progress.worlds.includes(mapWorld) || isExtra(mapWorld), many = isParty() && courseOpen;
-  holePath.innerHTML = '';
-  pts.forEach(([x, y], i) => {
-    const key = mapWorld + '-' + (i + 1), rec = many ? null : progress.holes[key], open = many || holeUnlocked(progress, key) || (practiceMode && progress.worlds.includes(mapWorld));
-    const b = document.createElement('button');
-    b.className = 'btn node' + (open ? (rec || many && i ? '' : ' go') : ' locked');
-    b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.animationDelay = (i * 0.03) + 's';
-    b.setAttribute('aria-label', 'hole ' + (i + 1));
-    const hd = WORLDS[mapWorld].holes[i];
-    if (hd.crazy) b.classList.add('crazy');
-    b.innerHTML = `<span class="n">${i + 1}</span>` + (hd.crazy ? CRAZY_SVG : '') + (rec ? `<span class="stars">${[0, 1, 2].map(k => STAR_SVG.replace('class="star"', `class="star${k < rec.stars ? ' on' : ''}"`)).join('')}</span><span class="best">${rec.best}</span>` : '') + (open ? '' : LOCK_SVG)
-      + (many && !i ? `<span class="stars">${Array.from({ length: progress.players }, (_, p) => partyBall(p, 28)).join('')}</span>` : '');
-    b.onclick = () => many ? startParty(progress.players, mapWorld) : open ? goHole(key) : sfx('boink');
-    holePath.append(b);
-  });
-  soundBtn.classList.toggle('off', !progress.sound);
-  map.classList.toggle('night', !!progress.neon); map.classList.toggle('practice', practiceMode && !many);
-  practiceBtn.classList.toggle('on', practiceMode);
+  const courseOpen = progress.worlds.includes(mapWorld) || isExtra(mapWorld), many = isParty() && courseOpen, next = upNext(mapWorld);
+  mapBadge.querySelector('.g').innerHTML = courseMedal(mapWorld, 56); mapBadgeN.textContent = courseNum(mapWorld);
+  mapBadge.classList.toggle('night', !!progress.neon); map.classList.toggle('night', !!progress.neon);
+  map.classList.toggle('practice', practiceMode && !many); practiceBtn.classList.toggle('on', practiceMode);
   partyBtn.style.display = courseOpen ? '' : 'none';
-  practiceBtn.style.display = mapLost.style.display = many ? 'none' : '';
-  mapLostN.textContent = holes.filter(h => progress.lost[h.key]).length + '/' + holes.length;
-  renderWallet();
+  practiceBtn.style.display = mapLost.style.display = mapStars.style.display = many ? 'none' : '';
+  const stars = list => list.reduce((a, r) => a + (r ? r.stars : 0), 0), done = recs.filter(Boolean);
+  mapStars.innerHTML = star(32) + `<span>${outOf(stars(recs), holes.length * 3)}</span>`;
+  mapLostN.innerHTML = outOf(holes.filter(h => progress.lost[h.key]).length, holes.length);
+  holePath.classList.toggle('one', holes.length <= 9); holePath.classList.toggle('plain', many);
+  holePath.innerHTML = '';
+  for (let k = 0; k < holes.length; k += 9) {
+    const nine = document.createElement('div'), ns = holes.slice(k, k + 9), rs = recs.slice(k, k + 9), out = rs.filter(Boolean);
+    nine.className = 'nine';
+    ns.forEach((h, j) => {
+      const i = k + j, rec = many || practiceMode ? null : recs[i], open = many || holeUnlocked(progress, h.key) || (practiceMode && progress.worlds.includes(mapWorld));
+      const now = open && !many && !practiceMode && !rec && h === next, b = document.createElement('button');
+      b.className = 'node' + (open ? now ? ' next' : '' : ' locked') + (h.crazy ? ' crazy' : '');
+      b.setAttribute('aria-label', 'hole ' + (i + 1));
+      b.innerHTML = `<span class="hd">${h.crazy ? `<span class="crazy">${I('w99', 16)}</span>` : ''}${i + 1}${open ? `<span class="par">${I('flag', 16)}${h.par}</span>` : `<span class="lock">${I('lock', 18)}</span>`}</span>${layout(h, many || practiceMode ? 112 : 88)}`
+        + `<span class="best">${rec ? mark(rec.best, h.par) : now ? I('play', 30) : ''}</span>` + (open && !many && !practiceMode ? `<span class="stars">${[0, 1, 2].map(s => star(22, !!rec && s < rec.stars)).join('')}</span>` : '');
+      b.onclick = () => many ? startParty(progress.players, mapWorld) : open ? goHole(h.key) : refuse(b);
+      nine.append(b);
+    });
+    nine.insertAdjacentHTML('beforeend', `<div class="tot"><span class="hd">${k + 1}\u2013${k + ns.length}</span><span class="p">${I('flag', 22)}${ns.reduce((a, h) => a + h.par, 0)}</span>`
+      + (many || practiceMode ? '' : `<span class="s">${out.length ? out.reduce((a, r) => a + r.best, 0) : ''}</span><span class="w">${star(22)}${stars(rs)}</span>`) + '</div>');
+    holePath.append(nine);
+  }
+  mapSum.style.display = many || practiceMode || !done.length ? 'none' : '';
+  const spent = done.reduce((a, r) => a + r.best, 0);
+  mapSumN.textContent = spent; mapSumDiff.textContent = rel(spent - holes.reduce((a, h, i) => a + (recs[i] ? h.par : 0), 0));
+  const tee = many ? holes[0] : next;
+  teeBtn.innerHTML = (many ? balls(progress.players, 44) : layout(tee, 76, BRASS)) + hc(tee.key.split('-')[1], tee.par, 70, 76, 34, 'inv') + `<span class="disc">${I(practiceMode && !many ? 'target' : 'play', 32)}</span>`;
+  teeBtn.onclick = () => { [...holePath.querySelectorAll('.node')][holes.indexOf(tee)].click(); };
+  soundBtn.classList.toggle('off', !progress.sound);
+  renderWallet(); wantStills([mapWorld]);
 }
 function showCard(w) {
   mapWorld = w;
@@ -3915,49 +3767,51 @@ function showCard(w) {
      scores marked the way golfers mark them: a circle under par, two for two under, a square over */
   cardRow.innerHTML = '';
   let total = 0, par = 0, stars = 0;
-  const FLAG = '<svg viewBox="0 0 64 64"><path d="M20 58 V6" stroke="#8a7360" stroke-width="6" stroke-linecap="round"/><path d="M22 8 L52 18 L22 30 Z" fill="#ef7d6d"/></svg>';
-  const BALL = '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="#fffdf7" stroke="#8a7360" stroke-width="5"/><circle cx="25" cy="26" r="3" fill="#cdbf9f"/><circle cx="37" cy="26" r="3" fill="#cdbf9f"/><circle cx="31" cy="37" r="3" fill="#cdbf9f"/></svg>';
-  const players = inParty ? Array.from({ length: party.n }, (_, p) => ({ icon: partyBall(p, party.n === 4 ? 22 : 26), best: h => party.scores[h.key][p],
+  const size = inParty ? [0, 0, 40, 34, 30][party.n] : 44;
+  const players = inParty ? Array.from({ length: party.n }, (_, p) => ({ icon: partyBall(p, 30), best: h => party.scores[h.key][p],
     won: h => party.scores[h.key].every((v, q) => q === p || v > party.scores[h.key][p]) }))   /* alone with the hole's best: a tie washes nobody */
-    : [{ icon: BALL, best: h => progress.holes[h.key].best }];
-  const sums = players.map(() => 0);
-  cardPanel.classList.toggle('party', inParty); cardPanel.classList.toggle('p4', inParty && party.n === 4);   /* four rows a nine: a tighter card, clear of the map button */
+    : [{ icon: I('putter', 32), best: h => progress.holes[h.key].best }];
+  const sums = players.map(() => 0), feats = { ace: 0, eagle: 0, birdie: 0 };
+  cardPanel.className = 'sheet' + (inParty ? ' party p' + party.n : '');   /* more players, lower rows: two nines always fit */
+  cardBadge.innerHTML = courseMedal(w, 60); cardBadgeN.textContent = courseNum(w);
   for (let k = 0; k < holes.length; k += 9) {
     const ns = holes.slice(k, k + 9), t = document.createElement('div');
     const p9 = ns.reduce((a, h) => a + h.par, 0);
-    const rows = [[['', 'hd'], ...ns.map((h, i) => [String(k + i + 1), 'hd']), [`${k + 1}-${k + ns.length}`, 'hd sub']],
-      [[FLAG, 'lb'], ...ns.map(h => [String(h.par), 'par']), [String(p9), 'par sub']]];
+    const rows = [[['', 'hd'], ...ns.map((h, i) => [String(k + i + 1), 'hd']), [`${k + 1}\u2013${k + ns.length}`, 'hd sub']],
+      [[I('flag', 22), 'lb'], ...ns.map(h => [String(h.par), 'par']), [String(p9), 'par sub']]];
     players.forEach((pl, j) => {
       let s9 = 0;
       const row = [[pl.icon, 'lb']];
-      ns.forEach(h => { const b = pl.best(h), d = b - h.par; s9 += b; row.push([`<span class="mk ${d <= -2 ? 'e' : d === -1 ? 'b' : d === 1 ? 'o' : d >= 2 ? 'd' : ''}">${b}</span>`, pl.won && pl.won(h) ? 'me win' : 'me']); });
+      ns.forEach(h => { const b = pl.best(h), c = markClass(b, h.par); s9 += b; row.push([mark(b, h.par, size), pl.won && pl.won(h) ? 'me win' : 'me']); if (c === 'a') feats.ace++; else if (c === 'e') feats.eagle++; else if (c === 'b') feats.birdie++; });
       row.push([String(s9), 'me sub']); rows.push(row); sums[j] += s9;
     });
     if (!inParty) ns.forEach(h => { stars += progress.holes[h.key].stars; });
     par += p9;
-    t.className = 'nine'; t.style.gridTemplateColumns = `64px repeat(${ns.length}, 1fr) 112px`;
+    t.className = 'nine'; t.style.gridTemplateColumns = `76px repeat(${ns.length}, 1fr) 92px`;
     t.innerHTML = rows.map(row => row.map(([v, c]) => `<div class="sc ${c}">${v}</div>`).join('')).join('');
     cardRow.append(t);
   }
   total = Math.min(...sums);
   cardAgain.style.display = inParty ? '' : 'none';
   if (inParty) {
-    /* the standings, best first: tied players share a rank and the next one is skipped; a crown only for a winner alone */
+    /* the standings, best first: tied players share a rank and the next one is skipped; a trophy only for a winner alone */
     const rank = v => 1 + sums.filter(o => o < v).length, alone = sums.filter(v => v === total).length === 1;
-    cardRanks.innerHTML = sums.map((v, p) => [v, p]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([v, p]) =>
-      `<span class="rk${v === total ? ' first' : ''}">${v === total && alone ? CROWN_SVG : ''}<span class="r">${rank(v)}</span>${partyBall(p, 48)}<span class="t">${v}</span></span>`).join('');
+    cardRanks.innerHTML = sums.map((v, p) => [v, p]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([v, p]) => { const win = v === total;
+      return `<span class="rk${win ? ' first' : ''}"><span class="r">${rank(v)}</span>${partyBall(p, win ? 56 : 42)}<span class="t">${v}</span><span class="d${v < par ? ' under' : ''}">${rel(v - par)}</span>${win && alone ? `<span class="crown">${I('trophy', 34)}</span>` : ''}</span>`; }).join('');
+    cardCount.innerHTML = I('users', 38) + party.n; cardAgain.innerHTML = I('retry', 38) + balls(party.n, 32);
     cardNext.style.display = 'none';
     showScene('card');
     burst(new THREE.Vector3().copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(1.6)), 140);
     sfx('fanfare');
     return;
   }
-  const diff = total - par;
   cardTotal.textContent = total;
-  cardDiff.textContent = (diff > 0 ? '+' : '') + diff;
-  cardStars.innerHTML = STAR_SVG + `<span>${stars}</span>`;
+  cardDiff.textContent = rel(total - par); cardDiff.className = total < par ? 'under' : '';
+  cardStars.innerHTML = star(38) + `<span>${outOf(stars, holes.length * 3)}</span>`;
+  cardFeats.innerHTML = Object.entries(feats).map(([k, n]) => `<span class="ft">${feat(k, 44)}${n}</span>`).join('');
   const list = playable(), d = w, nd = isExtra(w) ? null : WORLDS[d + COURSE_STEP] && worldOf(d + COURSE_STEP) === worldOf(d) ? d + COURSE_STEP : list[list.indexOf(worldOf(d)) + 1], next = nd;
   cardNext.style.display = next && progress.worlds.includes(next) ? '' : 'none';
+  if (next) cardNext.innerHTML = courseMedal(next, 52) + `<span>${courseNum(next)}</span>` + I('play', 34);
   cardNext.onclick = () => { sfx('tap'); showWorld(worldOf((next))); };
   showScene('card');
   burst(new THREE.Vector3().copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(1.6)), 140);
@@ -4086,6 +3940,7 @@ function boot() {
   initFx();
   initPuffs();
   initShop();
+  for (const t of ['pointerdown', 'pointerup']) addEventListener(t, () => { stillTouch = performance.now(); }, { capture: true, passive: true });
   view.addEventListener('pointerdown', onViewDown);
   swingPad.addEventListener('pointerdown', onPadDown);
   addEventListener('pointermove', onMove);
@@ -4107,15 +3962,20 @@ function boot() {
   neonSet.classList.toggle('on', !!progress.neon);
   const backToMap = () => { const w = Number(play.key.split('-')[0]); if (progress.worlds.includes(w) || isExtra(w)) showMap(w); else showTitle(); };
   homeBtn.addEventListener('click', () => { sfx('tap'); endParty(); backToMap(); });
-  partyPass.addEventListener('click', () => { sfx('tap'); partyGo(); });
+  /* a stray tap in the first third of a second does not skip the hand-over */
+  partyPass.addEventListener('click', e => { if (e.isTrusted && performance.now() - party.passAt < 350) return; sfx('tap'); partyGo(); });
   partyNextBtn.addEventListener('click', () => { sfx('tap'); partyNext(); });
   cardAgain.addEventListener('click', () => { sfx('tap'); startParty(party.n, party.course); });
   guideBtn.addEventListener('click', () => showGuide());
   partyMap.addEventListener('click', () => { sfx('tap'); const w = party.course; endParty(); showMap(w); });
   doneMap.addEventListener('click', () => { sfx('tap'); backToMap(); });
-  titleGo.addEventListener('click', () => { sfx('tap'); showProfiles(); });
+  titleGo.addEventListener('click', playOn);
+  homeCourses.addEventListener('click', () => { sfx('tap'); showWorlds(); });
+  homeProfile.addEventListener('click', () => { sfx('tap'); showProfiles(); });
+  homePlayers.addEventListener('click', openSettings); homeSet.addEventListener('click', openSettings);
+  settings.addEventListener('click', e => { if (e.target === settings) { sfx('tap'); settings.classList.remove('show'); } });
   profilesBack.addEventListener('click', () => { sfx('tap'); showTitle(); });
-  worldsHome.addEventListener('click', () => { sfx('tap'); showProfiles(); });
+  worldsHome.addEventListener('click', () => { sfx('tap'); showTitle(); });
   worldBack.addEventListener('click', () => { sfx('tap'); showWorlds(); });
   mapBack.addEventListener('click', () => { sfx('tap'); if (isExtra(mapWorld)) showWorlds(); else showWorld(worldOf(mapWorld)); });
   bonusBtn.addEventListener('click', () => { if (WORLDS[BONUS]) { sfx('tap'); showMap(BONUS); } else sfx('boink'); });
@@ -4138,7 +3998,6 @@ function boot() {
   addEventListener('resize', () => { fit(); resizeRenderer(); });
   addEventListener('orientationchange', () => { fit(); setTimeout(fit, 350); });
   if (window.visualViewport) visualViewport.addEventListener('resize', fit);
-  setAccent(titleWorldToday()); requestAnimationFrame(backdropLoop);
   requestAnimationFrame(frame);
   initUpdates();
   window.booted = true;
