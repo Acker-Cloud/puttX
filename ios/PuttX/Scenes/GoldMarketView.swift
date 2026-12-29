@@ -27,7 +27,7 @@ struct GoldCard: View {
         let o = market.offer(item), selected = market.picked == item.id, foot: CGFloat = height < 170 ? 46 : 54
         Button { market.pick(item.id); Haptics.select() } label: {
             VStack(spacing: 0) {
-                Club.green900.overlay(alignment: item.kind == "putter" ? .bottom : .center) { Image("shop-" + item.id).resizable().scaledToFill().saturation(o.locked ? 0.3 : 1).opacity(o.locked ? 0.38 : 1) }
+                Club.green900.overlay(alignment: item.kind == "putter" ? .bottom : item.kind == "flag" || item.kind == "ace" ? .top : .center) { Image("shop-" + item.id).resizable().scaledToFill().saturation(o.locked ? 0.3 : 1).opacity(o.locked ? 0.38 : 1) }
                     .frame(height: st.s(height - foot)).clipped()
                     .overlay(alignment: .topLeading) { Ic(GoldSlot.glyph(item.kind), 26).foregroundStyle(Club.brass300).frame(width: st.s(38), height: st.s(38)).background(Circle().fill(Club.smoke)).padding(st.s(6)) }
                     .overlay { if o.locked { Ic(.lock, 32).foregroundStyle(Club.brass300).frame(width: st.s(60), height: st.s(60)).background(Circle().fill(Club.smokeSolid)) } }

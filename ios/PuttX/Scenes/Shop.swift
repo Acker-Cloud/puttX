@@ -303,7 +303,7 @@ struct ShopTag<Content: View>: View {
     var body: some View {
         HStack(spacing: st.s(8)) { content }
             .foregroundStyle(poor ? Club.ink500 : Club.ink900).lineLimit(1).minimumScaleFactor(0.7)
-            .frame(maxWidth: .infinity).frame(height: st.s(height)).background(worn ? Club.green700 : Club.paperCell)
+            .padding(.horizontal, st.s(6)).frame(maxWidth: .infinity).frame(height: st.s(height)).background(worn ? Club.green700 : Club.paperCell)
             .overlay(alignment: .top) { if !worn { Hair(color: Club.ruleStrong, across: true) } }
     }
 }
