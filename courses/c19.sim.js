@@ -24,12 +24,13 @@ registerWorld(19, { holes: [
   { par: 2, sol: [[0,0.82,0]], tee: [0, 0.5], cup: [-0.8, 11.4], shape: rect(-2, 0, 2, 12.5),
     tiers: [{ poly: rect(-2, 0, 2, 12.5), h: 0.08, sx: -0.02 }],
     bumps: [{ x: 0.8, z: 5.5, r: 2.0, h: 0.14 }, { x: -1.2, z: 8.4, r: 1.5, h: -0.1 }, { x: 0.7, z: 10.6, r: 1.0, h: 0.07 }] },
-  /* 4: up to the wafer deck, past the candy press, off the deck edge to the green below */
-  { par: 3, sol: [[30,0.96,0],[60,0.76,0]], tee: [0, 0.5], cup: [0.4, 7.2], shape: rect(-1, 0, 1, 8),
-    ramps: [{ x0: -1, z0: 1.5, x1: 1, z1: 2.7, axis: 'z', h0: 0, h1: 0.3 }],
-    tiers: [{ poly: rect(-1, 2.7, 1, 5), h: 0.3 }],
-    movers: [C19_PRESS(-0.55, 3.9, 0.55, 3.9, 0.55, 90, 3)],
-    zones: [C19_MUD(-0.2, 6.6, 1, 6.75)] },
+  /* 4: the meringue wave: ride up the great wave and curl back down the far side of the chocolate, or creep across its foot in two */
+  { par: 3, sol: [[330,1,0]], tee: [-1.2, 0.6], cup: [1.3, 1.5], aim0: 0,
+    shape: [[-1.8, 0], [1.8, 0], [1.8, 5.2], [1.8, 6.0], [1.8, 6.6], [-1.8, 6.6], [-1.8, 6.0], [-1.8, 5.2]],
+    ramps: [{ x0: -1.9, z0: 4.0, x1: 1.9, z1: 4.6, axis: 'z', h0: 0, h1: 0.06 }, { x0: -1.9, z0: 4.6, x1: 1.9, z1: 5.2, axis: 'z', h0: 0.06, h1: 0.24 }, { x0: -1.9, z0: 5.2, x1: 1.9, z1: 6.7, axis: 'z', h0: 0.24, h1: 0.99 }],
+    zones: [{ surf: 'water', poly: rect(-0.55, 0.08, 0.55, 3.6) }, { surf: 'fast', poly: rect(-1.8, 4.6, 1.8, 6.6) }],
+    bumps: [{ x: 1.3, z: 1.5, r: 0.45, h: 0.1 }],
+    posts: [C19_GUM(1.2, 2.9)] },
   /* 5: the chocolate river: two thin wafer bridges, a lollipop over the cup */
   { par: 4, sol: [[347.75,0.93,0]], tee: [0, 0.5], cup: [0, 6.9], shape: rect(-1.8, 0, 1.8, 8),
     zones: [C19_BELT(rect(-1.8, 1.6, 1.8, 2.6), -1.0, 0), { surf: 'water', poly: rect(-1.8, 3.2, -1.0, 4.2) }, { surf: 'water', poly: rect(-0.6, 3.2, 1.0, 4.2) }, { surf: 'water', poly: rect(1.4, 3.2, 1.8, 4.2) }],
@@ -68,14 +69,14 @@ registerWorld(19, { holes: [
     bumps: [{ x: 2.9, z: 4.0, r: 0.35, h: -0.08 }],
     drains: [{ x: 2.7, z: 7.9, r: 1.2, depth: 0.3, flat: 0.13 }, { x: -0.1, z: 7.9, r: 1.2, depth: 0.3 }],
     tubes: [C19_PIPE([2.9, 4.0], [3.95, 8.9], 270, 0, 1.2), C19_PIPE([2.7, 7.9], [-1.35, 6.9], 90, 0, 1.2)] },
-  /* 10: up to the hard-candy deck, through the gumdrops, then the pipe or the drop to the taffy green */
-  { par: 3, sol: [[8,0.96,0]], tee: [0, 0.5], cup: [0.4, 8.3], shape: rect(-1.2, 0, 1.2, 9),
-    inner: [[[-0.6, 5.4], [1.2, 5.4]]],
-    ramps: [{ x0: -1.2, z0: 1.2, x1: 1.2, z1: 2.4, axis: 'z', h0: 0, h1: 0.3 }],
-    tiers: [{ poly: rect(-1.2, 2.4, 1.2, 5.4), h: 0.3 }],
-    zones: [{ surf: 'fast', poly: rect(-1.2, 2.4, 1.2, 5.4) }, C19_MUD(-0.3, 7.6, 1.2, 7.75)],
-    posts: [C19_GUM(-0.4, 3.4), C19_GUM(0.35, 3.9), C19_GUM(-0.9, 4.5)],
-    tubes: [C19_PIPE([0.7, 4.9], [-0.6, 6.0], 15)] },
+  /* 10: the nougat labyrinth: a tilted hard-candy board full of holes that drop you back at the start; snake between them to the crowned cup */
+  { par: 2, crazy: true, sol: [[4,0.76,0]], tee: [0, 0.5], cup: [0, 6.7], aim0: 0,
+    shape: [[-0.8, 0], [0.8, 0], [0.8, 1.6], [1.2, 1.6], [1.2, 7.5], [-1.2, 7.5], [-1.2, 1.6], [-0.8, 1.6]],
+    ramps: [{ x0: -1.2, z0: 1.6, x1: 1.2, z1: 2.4, axis: 'z', h0: 0, h1: 0.25 }],
+    tiers: [{ poly: rect(-1.3, 2.4, 1.3, 7.6), h: 0.25, sx: 0.045 }],
+    bumps: [{ x: 0, z: 6.7, r: 0.36, h: 0.07 }],
+    zones: [{ surf: 'fast', poly: rect(-1.2, 2.4, 1.2, 7.5) }],
+    tubes: [[0.1, 3.1], [-0.6, 3.6], [0.75, 3.8], [0.1, 4.3], [-0.75, 4.8], [0.8, 4.9], [0.05, 5.5], [-0.55, 6.1], [0.6, 6.2], [0.05, 7.27]].map((a, i) => ({ a, b: [i % 2 ? 0.45 : -0.45, 1.2], dir: 180, keep: 0, add: 0.4 })) },
   /* 11: skee-ball: off the wafer ramp, over the gutter, onto the tilted deck; the caramel ring holds a ball by the cup, the gutter rolls the rest back to you */
   { par: 2, crazy: true, sol: [[0,0.8,0]], tee: [0, 0.5], cup: [0, 5.0], aim0: 0,
     shape: [[-0.8, 0], [0.8, 0], [0.8, 3.4], [1.3, 3.4], [1.3, 6.2], [-1.3, 6.2], [-1.3, 3.4], [-0.8, 3.4]],

@@ -17,7 +17,31 @@ function c10Prop(r) {
   c.position.y = -1.3 - r() * 1.2; g.add(c); g.userData.c10drift = { c, base: c.position.x, sp: 0.2 + r() * 0.3, ph: r() * 6.28 };
   return g;
 }
+/* a golden turret of the post's own radius under a coral cone roof */
+function c10Spire(p) {
+  const g = new THREE.Group(), top = p.top || 0.5, gold = mat(C10_GOLD, { roughness: 0.45, metalness: 0.2 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(p.r, p.r, top, 14), gold); body.position.y = top / 2;
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 1.12, p.r * 1.12, 0.05, 14), mat(C10_CLOUD, { roughness: 0.6 })); band.position.y = top;
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(p.r * 1.25, 0.24, 14), mat('#ef7d6d', { roughness: 0.5 })); roof.position.y = top + 0.145;
+  body.castShadow = roof.castShadow = true; g.add(body, band, roof); return g;
+}
+/* the castle of three doors: a golden wall standing in the gap behind the tube doors (h.castle: x0, z0, x1, z1), an arch over each door */
+function c10Castle(h) {
+  const [x0, z0, x1, z1] = h.castle, g = new THREE.Group(), gold = mat(C10_GOLD, { roughness: 0.5, metalness: 0.15 }), y = groundH(h, h.tubes[0].a[0], h.tubes[0].a[1]);
+  const keep = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 1.05, z1 - z0), gold); keep.position.set((x0 + x1) / 2, y - 0.025, (z0 + z1) / 2); keep.castShadow = true; g.add(keep);
+  for (let i = 0, n = Math.round((x1 - x0) / 0.3); i < n; i += 2) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry((x1 - x0) / n, 0.1, z1 - z0), gold); m.position.set(x0 + (i + 0.5) * (x1 - x0) / n, y + 0.55, (z0 + z1) / 2); m.castShadow = true; g.add(m);
+  }
+  for (const t of h.tubes) {
+    const door = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.28), mat('#3a2c4f', { roughness: 1 })), arch = new THREE.Mesh(new THREE.CircleGeometry(0.15, 20, 0, Math.PI), door.material);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.03, 8, 20, Math.PI), mat(t.color, { roughness: 0.5 }));
+    for (const [o, dy, dz] of [[door, 0.14, 0.012], [arch, 0.28, 0.012], [rim, 0.28, 0.02]]) { o.position.set(t.a[0], y + dy, z0 - dz); o.rotation.y = Math.PI; g.add(o); }
+  }
+  for (const x of [x0, x1]) { const s = c10Spire({ r: 0.2, top: 1.25 }); s.position.set(x, y - 0.5, (z0 + z1) / 2); g.add(s); }
+  return g;
+}
 function c10Post(p) {
+  if (p.look === 'spire') return c10Spire(p);
   if (p.look !== 'cloud') return defaultPost(p, lookOf(10));
   const g = new THREE.Group(), m = mat(C10_CLOUD, { roughness: 1, flatShading: true }), top = p.top || 0.22;
   for (let i = 0; i < 4; i++) {
@@ -105,6 +129,7 @@ WORLD_LOOK[10] = {
         stop.position.set(mx + ux * (t - off), y - 0.01, mz + uz * (t - off)); group.add(stop);
       }
     }
+    if (h.castle) group.add(c10Castle(h));
     /* keep the drifting clouds out from behind the tee, where they would fill the aim view, and off each other */
     {
       const a0 = (h.aim0 || 0) * Math.PI / 180, fx = Math.sin(a0), fz = Math.cos(a0), kept = [];

@@ -131,18 +131,22 @@ registerWorld(30, { holes: [
     bumps: [{ x: -3.2, z: 7.6, r: 0.3, h: -0.05 }],
     movers: [{ kind: 'spin', x: 0.9, z: 3.9, len: 0.3, w: 1.9, phase: 0, blades: 2, look: 'windmill' }],
     tubes: [{ a: [1.2, 3.2], b: [-3.2, 5.85], dir: 0, keep: 0, add: 0.6 }] },
-  /* 15. stardust cape: the fairway doglegs round a great bunker; play the two felt legs, or blast
-     straight across the sand at the flag and leave a short one from the far lip */
-  { par: 2, sol: [[20,1,0],[26,0.48,0]], tee: [0, 0.6], cup: [2.85, 4.8], aim0: 0,
-    shape: [[-0.6, 0], [0.6, 0], [3.4, 2.8], [3.4, 5.5], [-0.6, 5.5]],
-    zones: [{ surf: 'sand', poly: [[0.62, 0.02], [0.62, 2.6], [0.3, 2.9], [0.3, 4.2], ...C10_ARC(0, 0.6, 4.3, 22, 52, 6), [3.45, 2.85]] }],
-    bumps: [{ x: 2.85, z: 4.8, r: 0.5, h: 0.08 }, { x: 2.85, z: 4.8, r: 0.24, h: -0.05 }] },
-  /* 16. cloud labyrinth: three walls bar the way, each with its door on the other side; walk it
-     room by room, or bank off the side boards and thread two doors with one putt */
-  { par: 3, sol: [[52,0.96,0],[72,0.8,0]], tee: [0, 0.6], cup: [-0.8, 7.2], aim0: 30,
-    shape: [[-1.5, 0], [1.5, 0], [1.5, 8.0], [-1.5, 8.0]],
-    inner: [[[-1.5, 2.4], [0.3, 2.4]], [[1.5, 4.4], [-0.3, 4.4]], [[-1.5, 6.2], [0.3, 6.2]]],
-    bumps: [{ x: -0.8, z: 7.2, r: 0.5, h: 0.08 }, { x: -0.8, z: 7.2, r: 0.24, h: -0.05 }] },
+  /* 15. the comet jump: off the high tower, down the rainbow and off its lip over the gap, then up the one narrow ramp to the podium; or take the blue tube down to the valley and climb from there */
+  { par: 3, crazy: true, sol: [[170,0.56,0],[278,0.32,0]], tee: [0, 0.5], cup: [-0.6, 11.9], aim0: 0,
+    floors: [rect(-0.6, 0, 0.6, 4.4), rect(-1.5, 5.3, 1.5, 12.9)],
+    walls: [[[-0.6, 4.4], [-0.6, 2.9], [-0.6, 2.0], [-0.6, 1.2], [-0.6, 0], [0.6, 0], [0.6, 1.2], [0.6, 2.0], [0.6, 2.9], [0.6, 4.4]],
+      [[-1.5, 5.3], [-1.5, 9.4], [-1.5, 10.5], [-1.5, 11.6]], [[1.5, 5.3], [1.5, 9.4], [1.5, 10.5], [1.5, 11.6]]],
+    tiers: [{ poly: rect(-0.7, -0.1, 0.7, 1.2), h: 1.3 }, { poly: rect(-1.6, 7.0, 1.6, 9.4), h: 0 }, { poly: rect(-1.6, 9.4, 1.6, 10.6), h: -0.94, sz: 0.1 }, { poly: rect(-1.6, 10.6, 1.6, 13.0), h: 0.42 }],
+    ramps: [{ x0: -0.7, z0: 1.2, x1: 0.7, z1: 3.6, axis: 'z', h0: 1.3, h1: 0.5 }, { x0: -0.7, z0: 3.6, x1: 0.7, z1: 4.0, axis: 'z', h0: 0.5, h1: 0.5 }, { x0: -0.7, z0: 4.0, x1: 0.7, z1: 4.45, axis: 'z', h0: 0.5, h1: 0.59 },
+      { x0: -1.6, z0: 5.2, x1: 1.6, z1: 7.0, axis: 'z', h0: 0.14, h1: 0 }, { x0: 0.35, z0: 8.8, x1: 0.95, z1: 10.6, axis: 'z', h0: 0, h1: 0.42 }],
+    zones: [{ surf: 'fast', poly: rect(-0.6, 1.2, 0.6, 4.4) }, { surf: 'sand', poly: rect(-1.5, 7.0, 1.5, 7.3) }],
+    bumps: [{ x: -0.6, z: 11.9, r: 0.45, h: 0.1 }],
+    tubes: [{ a: [0.35, 0.85], b: [-1.0, 7.7], dir: 0, keep: 0, add: 0.6, color: '#6fc0df' }] },
+  /* 16. cloud rings: a sunken amphitheatre of ring walls, each with its one gap; run the ball round the curve to the next gap and let the bowl draw it in */
+  { par: 3, crazy: true, sol: [[322,0.96,0],[2,0.96,0]], tee: [0, 0.5], cup: [0, 5.0], aim0: 0,
+    shape: [[-0.6, 0], [0.6, 0], [0.6, 2.5], ...C10_ARC(0, 5.0, 2.6, 167, -167, 28), [-0.6, 2.5]],
+    inner: [C10_ARC(0, 5.0, 1.65, 62, 385, 28), C10_ARC(0, 5.0, 0.72, 250, 550, 16)],
+    bumps: [{ x: 0, z: 5.0, r: 1.7, h: -0.3 }] },
   /* 17. (auto) sky cascade: up the rainbow into the gold tube, along the top step of the sky stair
      and over two cloud falls to the blue tube, which slings the ball round the first whirlwind;
      its eye drops it into the red tube and out round and round the aurora whirlwind into the cup */
@@ -157,23 +161,16 @@ registerWorld(30, { holes: [
     tubes: [{ a: [0, 3.7], b: [1.5, 1.0], dir: 90, keep: 0, add: 1.6, color: '#ffd66e' },
       { a: [5.1, 1.0], b: [4.33, 5.6], dir: 330, keep: 0, add: 1.0, color: '#6fc0df' },
       { a: [3.2, 5.6], b: [1.33, 8.4], dir: 240, keep: 0, add: 2.4, color: '#ef7d6d' }] },
-  /* 18. the sky throne: the gold tube chains through the perch to the windmill isle (or ride the windy rainbow), take the
-     gated kicker over the gap onto the slick court past two gates, then up the royal ramp to the throne */
-  { par: 5, crazy: true, sol: [[24,0.4,0],[358,0.85,0.9],[0,0.36,0]], tee: [0, 0.6], cup: [0.3, 11.9],
-    floors: [rect(-0.8, 0, 0.8, 2.2), rect(-0.22, 2.2, 0.22, 4.6), rect(1.8, 1.0, 2.8, 2.6), rect(-1.4, 4.6, 1.4, 6.6), rect(-1.6, 7.0, 1.6, 10), rect(-0.35, 10, 0.35, 11), rect(-1, 11, 1, 12.6)],
-    walls: [[[-0.26, 2.2], [-0.8, 2.2], [-0.8, 0], [0.8, 0], [0.8, 2.2], [0.26, 2.2]], ring(rect(1.8, 1.0, 2.8, 2.6)),
-      [[-0.26, 2.2], [-0.26, 4.6], [-1.4, 4.6], [-1.4, 6.6], [-0.5, 6.6]], [[0.26, 2.2], [0.26, 4.6], [1.4, 4.6], [1.4, 6.6], [0.5, 6.6]],
-      [[-1.6, 7.0], [-1.6, 10], [-0.28, 10], [-0.28, 11], [-1, 11], [-1, 12.6], [1, 12.6], [1, 11], [0.28, 11], [0.28, 10], [1.6, 10], [1.6, 7.0]]],
-    tiers: [{ poly: C30_PAD(1.8, 1.0, 2.8, 2.6), h: 0.6 }, { poly: rect(-1.4, 4.6, 1.4, 6.6), h: 0.3 }, { poly: C30_PAD(-1, 11, 1, 12.6), h: 0.4 }],
-    ramps: [{ x0: -0.22, z0: 2.2, x1: 0.22, z1: 4.6, axis: 'z', h0: 0, h1: 0.3 }, { x0: -0.5, z0: 6.2, x1: 0.5, z1: 6.6, axis: 'z', h0: 0.3, h1: 0.4 },
-      { x0: -0.35, z0: 10, x1: 0.35, z1: 11, axis: 'z', h0: 0, h1: 0.4 }],
-    zones: [{ surf: 'fast', push: [-1.0, 0], poly: rect(-0.22, 3, 0.22, 3.9) }, { surf: 'fast', poly: rect(-0.22, 2.2, 0.22, 3) }, { surf: 'fast', poly: rect(-0.22, 3.9, 0.22, 4.6) },
-      { surf: 'fast', poly: rect(-1.6, 7.0, 1.6, 10) }],
-    posts: [{ x: -0.35, z: 11.6, r: 0.12, look: 'cloud' }, { x: 0.65, z: 12.25, r: 0.12, look: 'cloud' }],
-    bumps: [{ x: 0.3, z: 11.9, r: 0.5, h: 0.12 }, { x: 0.3, z: 11.9, r: 0.24, h: -0.05 }],
-    movers: [{ kind: 'spin', x: 0.6, z: 5.3, len: 0.36, w: 1.7, phase: 0, blades: 2, look: 'windmill' },
-      { kind: 'gate', ax: -0.35, az: 5.95, bx: 0.35, bz: 5.95, len: 0.15, ang: 90, period: 2.4, look: 'gate' },
-      { kind: 'gate', ax: -0.95, az: 8.4, bx: 0.95, bz: 8.4, len: 0.4, ang: 90, period: 2.8, look: 'gate' },
-      { kind: 'gate', ax: 0.95, az: 9.3, bx: -0.95, bz: 9.3, len: 0.4, ang: 90, period: 2.2, look: 'gate' }],
-    tubes: [{ a: [0.5, 1.7], b: [2.3, 1.4], dir: 0, keep: 0, add: 1.0, color: '#ffd66e' }, { a: [2.3, 2.2], b: [0, 4.95], dir: 0, keep: 0, add: 0.8, color: '#6fc0df' }] },
+  /* 18. the sky throne: ride the railed rainbow round its great bend to the windmill isle, down the stair into the throne court, then climb the spiral ramp round three sides of the keep to the throne on top; or thread the gold lift tube in the keep's foot */
+  { par: 4, crazy: true, sol: [[356,0.8,1],[84,0.92,0],[12,0.68,0]], tee: [-2.6, 0.5], cup: [0, 10.3], aim0: 0,
+    floors: [rect(-3.2, 0, -2.0, 1.6), [[-2.9, 1.6], [-2.3, 1.6], ...C10_ARC(-1.1, 1.6, 1.2, 270, 360, 8), [0, 2.8], [0, 3.4], ...C10_ARC(-1.1, 1.6, 1.8, 360, 270, 8)], rect(0, 1.9, 2.4, 4.3), rect(0.9, 4.3, 1.5, 5.3), rect(-2.1, 5.3, 2.1, 12.4)],
+    walls: [[[-2.3, 1.6], [-2.0, 1.6], [-2.0, 0], [-3.2, 0], [-3.2, 1.6], [-2.9, 1.6], ...C10_ARC(-1.1, 1.6, 1.8, 270, 360, 8), [0, 3.4], [0, 4.3], [0.9, 4.3], [0.9, 5.3], [-2.1, 5.3], [-2.1, 11.6], [-2.1, 12.4], [2.1, 12.4], [2.1, 11.6], [2.1, 5.3], [1.5, 5.3], [1.5, 4.3], [2.4, 4.3], [2.4, 1.9], [0, 1.9], [0, 2.8]],
+      [[-1.3, 9.0], [1.3, 9.0], [1.3, 11.6], [-0.4, 11.6]], [[-1.3, 11.6], [-1.3, 9.0]]],
+    ramps: [{ x0: 0.8, z0: 4.3, x1: 1.6, z1: 5.3, axis: 'z', h0: 0.3, h1: 0 }, { x0: 1.3, z0: 9.0, x1: 2.2, z1: 11.6, axis: 'z', h0: 0, h1: 0.28 }, { x0: -0.4, z0: 11.6, x1: 1.3, z1: 12.5, axis: 'x', h0: 0.44, h1: 0.28 }],
+    tiers: [{ poly: rect(-3.3, -0.1, 2.5, 4.3), h: 0.3 }, { poly: rect(1.3, 11.6, 2.2, 12.5), h: 0.28 }, { poly: rect(-2.2, 11.6, -0.4, 12.5), h: 0.44 }, { poly: rect(-1.35, 8.95, 1.35, 11.65), h: 0.44 }],
+    zones: [{ surf: 'fast', poly: [[-2.9, 1.6], [-2.3, 1.6], ...C10_ARC(-1.1, 1.6, 1.2, 270, 360, 8), [0, 2.8], [0, 3.4], ...C10_ARC(-1.1, 1.6, 1.8, 360, 270, 8)] }, { surf: 'fast', poly: rect(1.3, 9.0, 2.1, 11.6) }, { surf: 'fast', poly: rect(-0.4, 11.6, 1.3, 12.4) }],
+    posts: [[-1.05, 9.25], [1.05, 9.25], [1.05, 11.35]].map(([x, z]) => ({ x, z, r: 0.12, top: 0.5, look: 'spire' })),
+    bumps: [{ x: 0, z: 10.3, r: 0.5, h: 0.1 }, { x: 0, z: 10.3, r: 0.24, h: -0.05 }],
+    movers: [{ kind: 'spin', x: 1.2, z: 3.1, len: 0.42, w: 3, phase: 0, blades: 1, look: 'windmill' }],
+    tubes: [{ a: [-0.7, 8.7], b: [-0.6, 9.5], dir: 30, keep: 0, add: 0.4, color: '#ffd66e' }] },
 ] });
