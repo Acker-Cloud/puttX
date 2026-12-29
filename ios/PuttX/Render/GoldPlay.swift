@@ -12,7 +12,8 @@ final class GoldPlay {
     private let play: HolePlay, flag: Entity?, putter: Entity
     private var view: GoldRigView?, crown: Entity?, flame = 0.0, clock = 0.0
     private var waiting: [HolePlay.GoldEvent] = []
-    var ready: Bool { view != nil }
+    /// dressed, or nothing to dress (for `-held`)
+    var ready: Bool { view != nil || play.worn == GoldWorn() }
     /// seconds since the first celebration began, or since the putt when none is worn (for `-held`)
     private(set) var since = 0.0
 
@@ -40,9 +41,10 @@ final class GoldPlay {
 
     func update(_ dt: Double, ball: ModelEntity, camera: simd_float4x4) {
         waiting += play.goldEvents; play.goldEvents.removeAll()
-        guard let view else { return }
-        let rig = view.rig, h = play.hole, b = play.ball, calm = play.reduceMotion, worn = play.worn
+        let h = play.hole, b = play.ball, calm = play.reduceMotion, worn = play.worn
         if since > 0 || !waiting.isEmpty || worn.sink == nil && worn.ace == nil && play.phase != .aim { since += dt }
+        guard let view else { return }
+        let rig = view.rig
         for e in waiting {
             switch e {
             case .show(let fx): rig.play(fx, at: GoldPlay.top(h), calm: calm, delay: fx.isAce ? GoldFX.aceDelay : 0)

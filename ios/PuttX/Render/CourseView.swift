@@ -82,7 +82,7 @@ struct CourseView: UIViewRepresentable {
             tick = v.scene.subscribe(to: SceneEvents.Update.self) { [weak self] e in
                 MainActor.assumeIsolated {
                     guard let self else { return }
-                    if let at = self.play.heldAt { if !self.stopped { self.playToHeld(at) } } else { self.update(e.deltaTime, snap: false) }
+                    if let at = self.play.heldAt { if !self.stopped { self.playToHeld(at, dt: e.deltaTime) } } else { self.update(e.deltaTime, snap: false) }
                 }
             }
         }
@@ -91,8 +91,9 @@ struct CourseView: UIViewRepresentable {
         /// `-held 1.2`: plays the hole at a steady 60 a second up to that moment of the celebration (of the putt, with
         /// none worn), then stops there, for a screenshot
         private var stopped = false
-        private func playToHeld(_ at: Double) {
-            guard let gold, gold.ready else { return }
+        private func playToHeld(_ at: Double, dt: Double) {
+            // the worn looks are still being made: the hole goes on as usual
+            guard let gold, gold.ready else { return update(dt, snap: false) }
             stopped = true
             for _ in 0..<3600 where gold.since < at { update(1.0 / 60, snap: false) }
         }
