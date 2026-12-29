@@ -371,6 +371,18 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
     return out.filter(o => !o[1]).map(o => o[0]);
   });
   check('every gold item plays in the preview before it is bought', prev.length === 0, prev.join());
+  /* the preview loops: every time round, the celebration waits for the ball to reach the cup */
+  const early = await page.evaluate(() => {
+    const bad = [];
+    for (const id of ['g2', 'g7']) {
+      goldStageSet(id); const st = goldStageGet(), at = []; let was = 0;
+      for (let i = 0; i < 1500 && at.length < 3; i++) { goldStageStep(0.02, false); if (st.shot && !was) at.push(+st.t.toFixed(2)); was = st.shot && st.t > 0; }
+      if (at.length < 3 || at.some(t => t < 0.74)) bad.push(id + ' ' + at.join('/'));
+    }
+    goldStageGet().id = null;
+    return bad;
+  });
+  check('gold preview: on every loop the celebration waits for the ball to drop', early.length === 0, early.join());
   const gpoor = await page.evaluate(() => {
     const before = JSON.stringify(progress), rich = GOLD.find(it => !it.feat && it.price > goldLeft(progress));
     shopTap(rich.id); const locked = shopAction.classList.contains('locked'); shopAction.click();

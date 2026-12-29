@@ -139,6 +139,11 @@ struct HoleView: View {
                         .accessibilityAddTraits(.isButton).accessibilityLabel("skip replay")
                     ReplayTag().frame(width: st.s(120), height: st.s(76)).position(x: geo.size.width / 2, y: st.s(24 + 38)).allowsHitTesting(false)
                 }
+                // a worn hole in one: any tap goes straight to the card
+                if play.canSkipGold {
+                    Color.clear.contentShape(Rectangle()).onTapGesture { play.skipGold() }
+                        .accessibilityAddTraits(.isButton).accessibilityLabel("skip")
+                }
                 if app.party != nil {
                     PartyChip(p: app.party!.player).position(x: st.s(24 + Toy.hud + 2) + hudPlateW + st.s(16 + 50), y: st.s(24 + Toy.hud / 2))
                     PartyOverlay(key: play.hole.key).frame(width: geo.size.width, height: geo.size.height)

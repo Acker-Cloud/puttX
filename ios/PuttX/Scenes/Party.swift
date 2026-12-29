@@ -110,6 +110,9 @@ struct PartyOverlay: View {
     @Environment(\.stage) private var st
     let key: String
     var body: some View {
+        ZStack { overlay }.animation(.easeInOut(duration: 0.25), value: app.party)
+    }
+    @ViewBuilder private var overlay: some View {
         if let party = app.party {
             if party.passing != nil {
                 // the device changes hands, so this waits for a tap: who has putted (and their score), who is up, who waits
@@ -147,6 +150,7 @@ struct PartyOverlay: View {
                 .contentShape(Rectangle())
                 .onTapGesture { SFX.tap(); app.partyGo() }
                 .onAppear { SFX.tap() }
+                .transition(.opacity)
                 .accessibilityElement(children: .ignore)
                 .accessibilityAddTraits(.isButton).accessibilityLabel("player \(party.player + 1) is up")
                 .accessibilityAction { app.partyGo() }
@@ -178,6 +182,7 @@ struct PartyOverlay: View {
                     .popIn()
                     .onAppear { SFX.star(2) }
                 }
+                .transition(.opacity)
             }
         }
     }

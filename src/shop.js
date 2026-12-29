@@ -1656,7 +1656,7 @@ function goldStageStep(dt, calm) {
   else {
     const spec = (it.kind === 'sink' ? GOLD_SINKS : GOLD_ACES)[it.style], drop = 0.6;
     if (calm) { b.visible = st.shade.visible = false; if (!st.shot) { st.shot = 1; const s = goldShow(r, spec, at, true); goldRigStep(r, 1e-3); s.t = 0; } return; }
-    if (t > drop + spec.dur + 0.7) { st.t = 0; st.shot = 0; }
+    if (t > drop + spec.dur + 0.7) { st.t = 0; st.shot = 0; return; }   /* the next step starts the ball's roll again */
     const k = t / drop; place(-0.5 * (1 - Math.min(1, k)), k < 1 ? 0 : -Math.min(CUP_SINK, 5 * (t - drop) ** 2 + 0.3 * (t - drop)), 0); st.shade.visible = k < 0.85;
     if (t > drop + 0.14 && !st.shot) { st.shot = 1; goldShow(r, spec, at, false); }
   }

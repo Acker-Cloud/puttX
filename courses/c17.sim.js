@@ -87,12 +87,12 @@ registerWorld(17, { holes: [
     movers: [C17_GHOST(-0.35, 2.6, 0.35, 2.6, 2.0, 0)] },
   /* 13: the living chessboard: two rooks patrol their ranks and a row of pawns guards the king's square;
      thread two pawns for the bold line, or go round by the edge file and bank back along the last rank */
-  { par: 3, sol: [[0,0.5,0],[36,0.3,0]], tee: [0, 0.5], cup: [0.6, 5.0], aim0: 0,
+  { par: 3, sol: [[6,0.64,0]], tee: [0, 0.5], cup: [0.2, 4.7], aim0: 0,
     shape: [[-0.6, 0], [0.6, 0], [0.6, 2.0], [1.6, 2.0], [1.6, 5.6], [-1.6, 5.6], [-1.6, 2.0], [-0.6, 2.0]],
     ramps: [{ x0: -0.72, z0: 1.3, x1: 0.72, z1: 2.0, axis: 'z', h0: 0, h1: 0.12 }],
     tiers: [{ poly: rect(-1.72, 2.0, 1.72, 5.72), h: 0.12 }],
     zones: Array.from({ length: 36 }, (_, k) => { const r = k >> 2, x = -1.6 + 0.8 * (k & 3) + 0.4 * (r & 1), z = 2.0 + 0.4 * r; return { surf: 'fast', poly: rect(x, z, x + 0.4, z + 0.4) }; }),
-    posts: [-1.0, -0.6, -0.2, 0.2, 0.6, 1.0].map(x => ({ x, z: 4.2, r: 0.13, top: 0.3, look: 'pawn' })),
+    posts: [-1.0, -0.6, -0.2, 0.2, 0.6, 1.0].map(x => ({ x, z: 4.2, r: 0.15, top: 0.3, look: 'pawn' })),
     movers: [{ kind: 'slide', ax: -1.0, az: 2.6, bx: 1.0, bz: 2.6, r: 0.15, period: 3.4, phase: 0, look: 'rook' }, { kind: 'slide', ax: 1.0, az: 3.4, bx: -1.0, bz: 3.4, r: 0.15, period: 2.8, phase: 0.8, look: 'rook' }] },
   /* 14: the secret library: four rooms, eight passages, only four of them go forward */
   { par: 4, crazy: true, sol: [[8,0.88,0],[194,0.88,0],[4,1,0]], tee: [0.8, 0.5], cup: [-0.5, 0.7], aim0: 0, shape: rect(-1.6, 0, 1.6, 7.2),

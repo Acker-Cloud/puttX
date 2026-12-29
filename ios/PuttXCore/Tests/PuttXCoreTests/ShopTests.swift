@@ -84,7 +84,7 @@ extension ShopRules {
         #expect(coin && shop.feel(p.equipped["putter"]!) != Feel())
         let got = p.buyGold(it.id, shop: shop, catalog: c)
         #expect(got && p.equipped["putter"] == it.id && shop.feel(it.id) == g.goldFeel[it.id] && g.goldFeel[it.id] == Feel())
-        // this app has no model or stats for gold gear: what it draws is the starter
+        // the coin tabs know no gold gear: with some worn they show the starter
         #expect(p.coinGear("putter", shop: shop) == "p1" && p.coinGear("ball", shop: shop) == "b1")
         p.equip(best, shop: shop)
         #expect(p.coinGear("putter", shop: shop) == best)

@@ -198,3 +198,45 @@ void seaSurface(realitykit::surface_parameters params) {
     float fog = cp.w > 0.0 ? clamp((d - cp.w * 0.29) / (cp.w * 0.71), 0.0, 1.0) : 0.0;
     water(params, fog);
 }
+
+// MARK: the gold effects (Gold*.swift)
+constexpr sampler goldClamp(address::clamp_to_edge, filter::linear, mip_filter::linear);
+static half3 goldLinear(half3 c) { return select(pow((c + 0.055h) / 1.055h, 2.4h), c / 12.92h, c <= 0.04045h); }
+
+static half3 goldDisplay(half3 c) { return select(1.055h * pow(max(c, 0.0h), 1.0h / 2.4h) - 0.055h, c * 12.92h, c <= 0.0031308h); }
+/// The light that comes out of RealityKit's tone curve as this display colour. The curve cannot be turned off
+/// for a custom material before iOS 27, so this undoes it: a fit, within 5%, to a ramp of greys measured on
+/// screen (0.1 came out as 0.069, 0.4 as 0.305, 1 as 0.67, linear).
+static half3 goldLight(half3 d) {
+    half3 l = goldLinear(d);
+    return 1.3h * l + 0.012h * (1.0h - exp(-l * 250.0h)) + 0.55h * l * l * l * l;
+}
+
+/// The gold effects are drawn in the web's own colours, written for the screen and mixed there. RealityKit
+/// mixes in light and tone maps after, so this sends the light that comes out as the web's mix would over a
+/// green of ordinary brightness, and near enough over anything else.
+/// custom_parameter: x = 0 a sprite of the atlas, 1 only the corners' colour (the ribbon), 2 a mesh with a
+/// picture, 3 a mesh in one colour; y = 1 adds light; z = opacity; w = how far the picture has scrolled
+[[visible]]
+void goldPaint(realitykit::surface_parameters params) {
+    auto geo = params.geometry();
+    float4 cp = params.uniforms().custom_parameter();
+    half3 c; half a = half(cp.z);
+    if (cp.x < 1.5) { c = half3(geo.color().rgb); a *= half(geo.color().a); }
+    else c = goldDisplay(half3(params.material_constants().base_color_tint()));
+    if (cp.x < 0.5) {
+        half4 t = params.textures().base_color().sample(goldClamp, geo.uv0());
+        c *= min(t.rgb / max(t.a, 0.004h), 1.0h); a *= t.a;   // the picture comes premultiplied
+    } else if (cp.x > 1.5 && cp.x < 2.5) {
+        half4 t = params.textures().base_color().sample(goldClamp, float2(geo.uv0().x, cp.w > 0 ? fract(1.0 - geo.uv0().y - cp.w) : 1.0 - geo.uv0().y));
+        c *= min(goldDisplay(t.rgb) / max(t.a, 0.004h), 1.0h); a *= t.a;
+    }
+    const half3 under = cp.y > 0.5 ? half3(0.3h, 0.39h, 0.27h) : half3(0.27h, 0.44h, 0.22h);
+    half3 was = goldLight(under), light;
+    a = clamp(a, 0.0h, 1.0h);
+    if (cp.y > 0.5) { light = max(goldLight(min(under + c * a, 0.99h)) - was, 0.0h) * 1.15h; a = 1.0h; }   // overlapping light adds up faster on the web
+    else light = max((goldLight(min(mix(under, c, a), 0.99h)) - was * (1.0h - a)) / max(a, 0.01h), 0.0h);
+    params.surface().set_base_color(half3(0.0h));
+    params.surface().set_emissive_color(light);
+    params.surface().set_opacity(a);
+}

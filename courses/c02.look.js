@@ -95,6 +95,17 @@ function c2Butte(r, w, hgt) {
   }
   return g;
 }
+/* a rock outcrop filling a closed ring of rails: a sandstone block in two strata, inside the rails */
+function c2Outcrop(w, h) {
+  const g = new THREE.Group(), n = w.length - 1, pts = w.slice(0, n), cx = pts.reduce((a, p) => a + p[0], 0) / n, cz = pts.reduce((a, p) => a + p[1], 0) / n;
+  const lo = Math.min(...pts.map(p => groundH(h, p[0], p[1]))), hi = Math.max(...pts.map(p => groundH(h, p[0], p[1])));
+  [[0.92, lo, hi + 0.2 - lo, C2_STRATA[0]], [0.72, hi + 0.2, 0.13, C2_STRATA[1]]].forEach(([k, y, depth, color]) => {
+    const shape = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(cx + (x - cx) * k, -(cz + (z - cz) * k))));
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false }), mat(color, { roughness: 1, flatShading: true }));
+    m.rotation.x = -Math.PI / 2; m.position.y = y; m.castShadow = m.receiveShadow = true; g.add(m);
+  });
+  return g;
+}
 /* scenery tidy: scatterProps only spaces prop centres from the course, so drop any prop whose footprint
    would touch a mesa side or another prop */
 function c2Tidy(group, h) {
@@ -135,6 +146,7 @@ WORLD_LOOK[2] = {
   },
   mover: (m, look) => m.look === 'weed' ? c2Tumbleweed(m) : m.look === 'whim' ? c2Whim(m, look) : defaultMover(m, look),
   decor(group, h) {
+    for (const w of h.inner) if (w.length > 4 && w[0][0] === w[w.length - 1][0] && w[0][1] === w[w.length - 1][1]) group.add(c2Outcrop(w, h));
     c2Tidy(group, h);
     const B = holeBounds(h);
     const floor = new THREE.Mesh(new THREE.CircleGeometry(70, 40), mat('#d99a5f', { roughness: 1 }));

@@ -13,7 +13,7 @@ final class PlayProps {
     let root = Entity()
     let ball: ModelEntity
     private let shadow: ModelEntity
-    private let putter = Entity()
+    let putter = Entity()
     private let ribbon = ModelEntity()
     private let ring = ModelEntity()
     private var ribbonKey = ""
@@ -88,7 +88,7 @@ final class PlayProps {
     func update(_ play: HolePlay, now: CFTimeInterval) {
         let h = play.hole, b = play.ball
         // the ball, turned by its own spin over the sim time that passed; a resting ball does not turn
-        let visible = b.tube == nil && play.phase != .done
+        let visible = b.tube == nil && play.phase != .done && !play.swallowed
         ball.isEnabled = visible
         let simDt = min(0.1, max(0, play.time - (lastSimTime ?? play.time)))
         lastSimTime = play.time
