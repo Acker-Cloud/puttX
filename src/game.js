@@ -2334,7 +2334,7 @@ function setHand(h) {
   if (putter) putter.scale.x = (progress.hand === 'L' ? -1 : 1) * PUTTER_SCALE;
   document.getElementById('hole').classList.toggle('lefty', progress.hand === 'L');
   handR.classList.toggle('on', progress.hand !== 'L'); handL.classList.toggle('on', progress.hand === 'L');
-  handView();
+  if (currentScene !== 'title') handView();   /* home keeps its own view; the next startHole takes the hand's */
 }
 /* the course sits a little to the side, clear of the swing pad */
 function handView() { if (camera) camera.setViewOffset(1200, 700, progress.hand === 'L' ? -60 : 60, 0, 1200, 700); }
@@ -3607,6 +3607,7 @@ function setNeon(on) {
   progress.neon = !!on; saveProgress();
   neonBtn.classList.toggle('on', progress.neon); neonSet.classList.toggle('on', progress.neon);
   if (currentScene === 'world') showWorld(mapWorld); else if (currentScene === 'map') renderMap();
+  else if (currentScene === 'title') { buildHoleScene(play.hole); homeDrawn = false; }   /* the hole behind home, where it stands */
 }
 /* three profiles: a card per save with its ball, stars, coins and furthest world. A new profile
    tees straight off on world 1, course 1, hole 1. Erasing takes two taps: the first arms the bin. */

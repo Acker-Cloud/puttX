@@ -34,6 +34,23 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   /* home looks at its hole from the side; every hole opened from it sits where the hand wants it */
   const seat = await page.evaluate(() => { const was = progress.hand, out = {}; for (const hand of ['R', 'L']) { setHand(hand); showTitle(); const home = camera.view.offsetX; goHole(playable()[0] + '-1'); out[hand] = [home, camera.view.offsetX].join(); } setHand(was); showTitle(); return out; });
   check('a hole opened from home is framed for the hand, not where home stood', seat.R === '-230,60' && seat.L === '-230,-60', JSON.stringify(seat));
+  /* the options over home: the other hand leaves the hole behind where it stands, and the next hole sits for that hand */
+  const swap = await page.evaluate(() => { const was = progress.hand, out = {};
+    for (const [from, to, b] of [['R', 'L', handL], ['L', 'R', handR]]) { setHand(from); showTitle(); homeSet.click(); b.click(); const home = camera.view.offsetX; setClose.click(); goHole(playable()[0] + '-1'); out[to] = [progress.hand, home, camera.view.offsetX].join(); }
+    setHand(was); showTitle(); return out; });
+  check('changing hand from home leaves its hole in place, and the next hole is framed for the new hand', swap.L === 'L,-230,-60' && swap.R === 'R,-230,60', JSON.stringify(swap));
+  /* neon from there: the hole behind repaints at once, the same hole at the same turn, with the sheet still open;
+     under reduced motion too, where home draws a single frame */
+  const lit = [];
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    await page.emulateMedia({ reducedMotion });
+    lit.push(await page.evaluate(() => { const was = progress.neon, wait = homeWait; setNeon(false); showTitle(); homeWait = 0; homeFrame(1); homeSet.click();
+      play.time = 3; const night = () => !!holeGroup.getObjectByName('neonDrift'), at = play.key, seen = [night()];
+      for (let i = 0; i < 2; i++) { neonSet.click(); homeFrame(0); seen.push([night(), ballHalo.visible, homeDrawn, play.key === at, play.time, play.phase, currentScene, settings.classList.contains('show'), camera.view.offsetX].join()); }
+      setClose.click(); setNeon(was); homeWait = wait; showTitle(); return seen.join(' '); }));
+  }
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  check('neon from home repaints the hole behind the options, which stay open', lit.every(l => l === 'false true,true,true,true,3,title,title,true,-230 false,false,true,true,3,title,title,true,-230'), JSON.stringify(lit));
   /* with a save, play goes straight on: the next hole for one, the course from its first tee for a party */
   const on = await page.evaluate(() => { const keep = JSON.stringify(progress), f = playable()[0], out = {};
     for (const n of [1, 2, 3]) recordHole(progress, f + '-' + n, 2, 2); saveProgress(); showTitle();
