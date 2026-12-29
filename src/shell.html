@@ -102,28 +102,20 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 /* ---------- 3. BUTTONS AND CHIPS ---------- */
 
 /* ---------- 4. TITLE ---------- */
-#titleGo { left: 510px; top: 452px; width: 180px; height: 180px; border-radius: 50%; }
 
 /* ---------- 5. ROTATE ---------- */
 
 /* ---------- 6. HOLE HUD ---------- */
 
-@keyframes popIn { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-
 /* ---------- 7. TITLE, MAP, CARD ---------- */
-#titleGo { animation: popIn .5s .2s cubic-bezier(.3, 1.6, .5, 1) both; }
-
-#soundBtn { right: 24px; top: 24px; }
 
 /* the scorecard: cream card stock, ruled blue, a red margin, each nine its own block */
 
-@media (prefers-reduced-motion: reduce) { #titleGo { animation: none; } }
 /* ---------- 8. SWING PAD, AIM, SHOT READOUT ---------- */
 
  
 /* ---------- 10. PASS AND PLAY ---------- */
 
-#profileRow .who svg { width: 74%; height: 74%; }
 /* how many are playing: a gold count on whatever opens the options */
 
  
@@ -264,53 +256,24 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 
 /* ---------- 12. UPDATE: a newer build is waiting ---------- */
 
-@keyframes pulse { 50% { transform: scale(1.08); } }
-
 /* ---------- 13. POLISH: one HUD grid, settings, calm map, phase-aware controls ---------- */
-#soundBtn { position: absolute; left: 40px; top: 40px; right: auto; }
 
-#settings { position: absolute; inset: 0; display: none; background: var(--v-scrim); z-index: 4; }
-#settings.show { display: block; }
-#setPanel { position: absolute; left: 330px; top: 220px; width: 540px; height: 168px; border-radius: var(--v-r-xl); background: var(--v-surface);
-  border: 6px solid var(--v-surface-line); box-shadow: var(--v-shadow-card); animation: popIn .3s cubic-bezier(.3, 1.6, .5, 1) both; }
-#handR { left: 160px; top: 34px; } #handL { left: 280px; top: 34px; } #setClose { left: 412px; top: 34px; }
-#handR.on, #handL.on { background: var(--v-accent-yellow); border-color: var(--v-yellow-line); box-shadow: 0 6px 0 var(--v-yellow-down); }
+  
 
-@media (prefers-reduced-motion: reduce) { #setPanel { animation: none; } }
 /* ---------- 14. TITLE, RETRY ---------- */
-#title { background: linear-gradient(to bottom, rgba(47, 36, 26, .0) 55%, rgba(47, 36, 26, .45)); }
-
-#titleGo { left: 520px; top: 300px; width: 160px; height: 160px; animation: popIn .5s .2s cubic-bezier(.3, 1.6, .5, 1) both, pulse 1.6s 1s ease-in-out infinite; }
-#titleGo svg { width: 56%; height: 56%; }
 
  
 
-@media (prefers-reduced-motion: reduce) { #titleGo { animation: none; } }
 /* ---------- 15. EXTRAS: tokens, modes, night, lost balls, goals, daily, share ---------- */
-
-#nightBtn { left: 24px; top: 124px; }
-
-#nightBtn.on { background: #3b4a86; border-color: #26305e; box-shadow: 0 6px 0 #1b2246; }
 
 /* ---------- 16. COURSES, TRACKER, BADGES ---------- */
 
 /* ---------- 17. WORLDS AND THE WORLD MAP ---------- */
 
-@keyframes hop { 50% { translate: 0 -14px; } }
-
 /* ---------- 18. TITLE: the play plate (the scene itself is section 23) ---------- */
-#title { background: #7cc8ef; }
-
-#titleGo { left: 440px; top: 396px; width: 320px; height: 144px; border-radius: 72px; animation: popIn .5s .3s cubic-bezier(.3, 1.6, .5, 1) both, pulse 1.8s 1.2s ease-in-out infinite; }
-#titleGo svg { width: 76px; height: 76px; }
-
-@keyframes spin { to { rotate: 360deg; } }
-
-@keyframes float { 50% { translate: 0 -10px; } }
 
 /* the putt, every 6 s: backswing, strike, a rolling run to the cup, the drop, confetti */
 
-@media (prefers-reduced-motion: reduce) { #titleGo { animation: none !important; } }
 /* ---------- 19. DONE CARD: one tidy column ---------- */
 
  
@@ -318,68 +281,24 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 /* the coins won: a gold sticker slapped on the card's corner */
 
 /* ---------- 20. HOLE OF THE DAY: a gold ticket in the corner ---------- */
-#dailyBtn { position: absolute; left: auto; top: auto; right: 26px; bottom: 24px; width: 236px; height: 112px; padding: 0 16px 0 10px; z-index: 2; cursor: pointer;
-  display: flex; align-items: center; gap: 8px; border-radius: 22px; background: linear-gradient(#ffe9a3, #ffd66e); border: 5px solid var(--v-yellow-line);
-  box-shadow: 0 7px 0 var(--v-yellow-down), 0 12px 24px rgba(47, 36, 26, .25); font: 900 40px var(--v-font); color: var(--v-ink-strong);
-  animation: popIn .5s .5s cubic-bezier(.3, 1.6, .5, 1) both; }
-#dailyBtn::before, #dailyBtn::after { content: ''; position: absolute; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; background: #7bc463; }
-#dailyBtn::before { left: -13px; } #dailyBtn::after { right: -13px; background: #3f6a5a; }
 
-#dailyBtn .sun { position: absolute; left: -26px; top: -30px; width: 64px; height: 64px; animation: spin 14s linear infinite; }
-#dailyBtn .sun svg, #dailyBtn .world svg { width: 100%; height: 100%; display: block; }
-#dailyBtn .world { width: 70px; height: 70px; flex: none; display: grid; place-items: center; border-radius: 50%; background: #fffdf7; border: 4px solid var(--v-yellow-line); padding: 8px; }
-#dailyBtn .hole { display: flex; flex-direction: column; align-items: center; line-height: 1; }
-#dailyBtn .pips { display: flex; gap: 4px; margin-top: 6px; }
-#dailyBtn .pips i { width: 9px; height: 9px; border-radius: 50%; background: var(--v-ink-soft); }
-#dailyBtn .streak { margin-left: auto; display: none; align-items: center; gap: 2px; font-size: 28px; }
-#dailyBtn .streak.show { display: flex; }
-#dailyBtn .streak svg { width: 34px; height: 34px; }
-#dailyBtn .stamp { position: absolute; right: -14px; top: -16px; width: 50px; height: 50px; border-radius: 50%; background: var(--v-accent-green); border: 4px solid var(--v-green-line); display: none; rotate: 12deg; }
-#dailyBtn .stamp svg { width: 100%; height: 100%; }
-#dailyBtn.done .stamp { display: block; }
-@media (prefers-reduced-motion: reduce) { #dailyBtn, #dailyBtn .sun { animation: none; } }
+ 
+
 /* ---------- 21. NEON NIGHT is a display mode ---------- */
 
-#neonSet.on { background: #1d1240; border-color: #ff3df2; box-shadow: 0 6px 0 #0b0620, 0 0 18px #ff3df2; }
-#setPanel { left: 320px; top: 190px; width: 560px; height: 304px; }
 /* first who is playing, one to four, then the rest */
-#setPanel .pn { top: 34px; width: 118px; height: 104px; align-content: center; gap: 6px; font-size: 48px; line-height: 1; }
-#partyN1 { left: 30px; } #partyN2 { left: 156px; } #partyN3 { left: 282px; } #partyN4 { left: 408px; width: 126px; }
-#setPanel .pn .dots { display: flex; gap: 4px; } #setPanel .pn .dots i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(0, 0, 0, .45); }
-#setPanel .pn.on { background: var(--v-accent-yellow); border-color: var(--v-yellow-line); box-shadow: 0 6px 0 var(--v-yellow-down); color: var(--v-ink-dark); }
-#soundBtn, #neonSet, #handR, #handL, #setClose { top: 170px; }
-#soundBtn { left: 30px; } #neonSet { left: 134px; } #handR { left: 238px; } #handL { left: 342px; } #setClose { left: 446px; }
+
+   
+ 
+
+    
 
  
 
  
 
 /* ---------- 22. PROFILES ---------- */
-#profiles { background: var(--v-surface); background-image: var(--v-dots); background-size: var(--v-dots-size); }
-#profilesBack { left: 24px; top: 24px; }
-#profileRow .pcard { position: absolute; top: 130px; width: 320px; height: 400px; padding: 0; cursor: pointer; border-radius: var(--v-r-xl);
-  background: #fffdf7; border: 6px solid var(--v-surface-line); box-shadow: var(--v-shadow-card);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-  animation: popIn .35s cubic-bezier(.3, 1.6, .5, 1) both; }
 
-#profileRow .pcard.last { border-color: var(--v-yellow-line); box-shadow: 0 6px 0 var(--v-yellow-down); }
-#profileRow .pcard.empty { background: transparent; border-style: dashed; box-shadow: none; }
-#profileRow .num { position: absolute; left: 18px; top: 10px; font: 800 44px var(--v-font); color: var(--v-ink-strong); }
-#profileRow .ball { width: 150px; height: 150px; }
-#profileRow .row { display: flex; gap: 12px; }
-#profileRow .tally { display: flex; align-items: center; gap: 6px; padding: 4px 14px; border-radius: 999px; background: var(--v-surface); border: 3px solid var(--v-surface-line); font: 800 28px var(--v-font); color: var(--v-ink-strong); }
-#profileRow .tally svg { width: 30px; height: 30px; }
-#profileRow .tally .star { fill: var(--v-accent-yellow); stroke: var(--v-yellow-line); stroke-width: 4; }
-#profileRow .plus { width: 136px; height: 136px; border-radius: 50%; display: grid; place-items: center; background: var(--v-accent-green); box-shadow: 0 6px 0 var(--v-green-down); }
-#profileRow .plus svg { width: 80px; height: 80px; }
-#profileRow .who { top: 566px; }
-#profileRow .bin { top: 566px; color: #8a7360; }
-#profileRow .cont { top: 566px; }
-#profileRow .cont svg { width: 60%; height: 60%; }
-#profileRow .cont .hn { position: absolute; right: -10px; bottom: -10px; min-width: 40px; height: 40px; padding: 0 6px; border-radius: 20px; background: var(--v-surface); border: 3px solid var(--v-surface-line); font: 800 24px var(--v-font); color: var(--v-ink-strong); display: grid; place-items: center; }
-#profileRow .bin.armed { background: var(--v-accent-red); border-color: var(--v-red-line); box-shadow: 0 6px 0 var(--v-red-down); color: #fff; animation: binShake .4s ease-in-out 2; }
-@keyframes binShake { 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
-@media (prefers-reduced-motion: reduce) { #profileRow .pcard, #profileRow .bin.armed { animation: none; } }
 /* ---------- 23. METAL: the title's look everywhere (ios/PuttX/UI/Theme.swift, TitleMetal.swift) ----------
    Gunmetal plates with steel rims and white numerals over each world's dramatic scene (#backdrop,
    painted by paintWorld). --acc0..3 is the world of the day's accent, hot to deep. */
@@ -395,55 +314,29 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
   --acc0: #fff2a8; --acc1: #ffb02e; --acc2: #ff5a1a; --acc3: #b3200f;
 }
 
-#title, #profiles, #shop { background: transparent !important; }
-
-#setPanel, #profileRow .pcard:not(.empty) { background-color: #2c3039; background-image: var(--metal); border-color: var(--v-surface-line); color: #fff; }
+#shop { background: transparent !important; }
 
  
 /* yellow faces keep dark ink */
-#handR.on, #handL.on { color: var(--v-ink-dark); }
-/* the title: the logo, chrome letters and a molten X, cut out in black and pushed out in 3D, tilted */
-#metalLogo { position: absolute; left: 0; right: 0; top: 70px; text-align: center; white-space: nowrap; rotate: -5deg; pointer-events: none;
-  font: italic 900 150px/1 "Arial Black", "Helvetica Neue", system-ui, sans-serif; font-stretch: expanded; letter-spacing: -2px;
-  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .6)); animation: popIn .5s .1s cubic-bezier(.3, 1.6, .5, 1) both; }
-#metalLogo .back, #metalLogo .front { white-space: nowrap; }
-#metalLogo .front { position: absolute; left: 0; right: 0; top: 0; }
-#metalLogo span { display: inline-block; }
-#metalLogo .x { margin-left: -8px; font-size: 1.18em; }
-/* behind: the black cut-out and the extrusion stepping down into the dark */
-#metalLogo .back span { color: #000; -webkit-text-stroke: 12px #000;
-  text-shadow: 1px 1px 0 var(--ex), 2px 2px 0 var(--ex), 3px 3px 0 var(--ex), 4px 5px 0 var(--ex), 5px 6px 0 var(--ex), 6px 7px 0 var(--ex), 7px 8px 0 var(--ex), 8px 10px 0 var(--ex), 9px 12px 0 var(--ex), 10px 14px 0 var(--ex); }
-#metalLogo .back .putt { --ex: #1b1d24; } #metalLogo .back .x { --ex: var(--acc3); }
-/* in front: chrome, and a molten X glowing */
-#metalLogo .front span { color: transparent; -webkit-background-clip: text; background-clip: text; }
-#metalLogo .front .putt { background-image: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, .55) 50%, transparent 58%),
-  linear-gradient(#f4f6fa, #a9b0bc 42%, #4b525e 50%, #c7ccd5 62%, #7d8593); background-size: 300% 100%, 100% 100%; background-position: 160% 0, 0 0; animation: glint 4.2s 1.4s ease-in-out infinite; }
-#metalLogo .front .x { background-image: linear-gradient(var(--acc0), var(--acc1) 35%, var(--acc2) 60%, var(--acc3)); filter: drop-shadow(0 0 10px var(--acc2)); }
-@keyframes glint { 0%, 60% { background-position: 160% 0, 0 0; } 100% { background-position: -60% 0, 0 0; } }
-/* the plate: riveted gunmetal, rimmed and lit in the accent */
-.plate { position: absolute; padding: 0; cursor: pointer; display: grid; place-items: center; border: 5px solid transparent; border-radius: 34px;
-  background: var(--metal) padding-box, linear-gradient(var(--acc1), var(--acc2)) border-box;
-  box-shadow: 0 8px 0 #0d0e12, 0 0 26px var(--acc2); transition: transform .08s; }
 
-.plate .rv { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #e6e9ef, #5b616c); border: 1.5px solid rgba(0, 0, 0, .6); }
-.plate .rv:nth-child(1) { left: 9px; top: 9px; } .plate .rv:nth-child(2) { right: 9px; top: 9px; } .plate .rv:nth-child(3) { left: 9px; bottom: 9px; } .plate .rv:nth-child(4) { right: 9px; bottom: 9px; }
-#titleGo { left: 450px; top: 448px; width: 300px; height: 144px; border-radius: 34px; animation: popIn .5s .3s cubic-bezier(.3, 1.6, .5, 1) both, pulse 1.8s 1.2s ease-in-out infinite; }
-#titleGo svg { width: 76px; height: 76px; filter: drop-shadow(0 0 10px var(--acc2)); }
+/* the title: the logo, chrome letters and a molten X, cut out in black and pushed out in 3D, tilted */
+
+/* behind: the black cut-out and the extrusion stepping down into the dark */
+
+ 
+/* in front: chrome, and a molten X glowing */
+
+/* the plate: riveted gunmetal, rimmed and lit in the accent */
+
+   
+
 /* the hole of the day's ticket: gunmetal rimmed in the world's colour */
-#dailyBtn { background: linear-gradient(#5d636e, #2f333b 55%, #1f2228) padding-box, linear-gradient(var(--acc1), var(--acc2)) border-box; border-color: transparent;
-  box-shadow: 0 7px 0 #0d0e12, 0 0 18px var(--acc2); color: #fff; }
-#dailyBtn::before, #dailyBtn::after { display: none; }
-#dailyBtn .world { background: #fff3dc; border-color: var(--acc1); }
-#dailyBtn .pips i { background: var(--acc1); }
+
 /* the worlds: each card a window into its world, the emblem in a glass ring, a metal foot */
 
  
 /* plaques: dark glass labels that read over any scene */
-#profileRow .tally, #profileRow .cont .hn { background: rgba(0, 0, 0, .58); border: 2px solid rgba(107, 114, 126, .9); color: #fff; }
 
-#profileRow .pcard.empty { border-color: rgba(199, 204, 213, .5); }
-#profileRow .num { color: #fff; }
-#profileRow .bin { color: #d9dee6; }
 /* the scorecard: a dark plate ruled in steel, the scores in a bright pen */
 
 /* in play: hole and par share one plate beside home; the mulligan sits by the strokes; the top middle stays clear */
@@ -459,9 +352,6 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 /* the way on, in one row under the plate, as in the app: home, again, and next the big one. The HUD's own home steps aside */
 
  
-
-@media (prefers-reduced-motion: reduce) { #metalLogo, #metalLogo .front .putt, #titleGo { animation: none; } }
-#setPanel, #profileRow .pcard:not(.empty) { background-size: auto; }
 
 /* its pointer, down to the flag, or up when the flag stands above the frame */
 
@@ -703,7 +593,7 @@ button:focus-visible { outline: 3px solid var(--brass-300); outline-offset: 3px;
 .balls { display: flex; } .balls .pball + .pball { margin-left: -12px; }
 
 /* ---------- 6. THE SCORECARD, AND THE TRACKER (4.12, 4.13) ---------- */
-.sheet .band .btn.go { --sh: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 1px #A47F3C, var(--e2); background: var(--brass-face); color: var(--green-900); }
+:is(.sheet .band .btn.go, #setClose.go) { --sh: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 1px #A47F3C, var(--e2); background: var(--brass-face); color: var(--green-900); }
 #cardPanel { position: absolute; left: 24px; top: 24px; width: 1152px; height: 652px; }
 .active #cardPanel, .show #trackPanel, .show #setPanel { animation: rise24 var(--t-sheet) var(--ease-out) both; }
 #cardPanel .band { height: 92px; padding: 0 26px; gap: 18px; font-size: 40px; } #cardStars, #cardCount { display: flex; align-items: center; gap: 12px; } #cardCount .ic { color: var(--brass-300); } #cardBadge { display: flex; }
@@ -729,7 +619,7 @@ button:focus-visible { outline: 3px solid var(--brass-300); outline-offset: 3px;
 .tc .pips { position: absolute; left: 10px; top: 10px; display: flex; gap: 4px; } .tc .pips i { width: 8px; height: 8px; border-radius: 50%; background: var(--brass-600); }
 
 /* ---------- 7. WORLDS AND A WORLD: windows on real holes (3c, 4.4, 4.5) ---------- */
-#backdrop { position: absolute; inset: 0; width: 1200px; height: 700px; display: none; background: var(--room); pointer-events: none; } #backdrop.show { display: block; }
+#backdrop { position: absolute; inset: 0; width: 1200px; height: 700px; display: none; background: var(--room); pointer-events: none; } #backdrop.show { display: block; } #stage.room #view { visibility: hidden; }
 /* a window: the room and its emblem, until the photograph lands on top */
 .pane { position: absolute; left: 0; right: 0; top: 0; display: grid; place-items: center; background: var(--room); color: rgba(242, 226, 180, .6); overflow: hidden; }
 .still { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; } .still.on { opacity: 1; } .still.fresh { animation: fadeIn var(--t-card) both; }
@@ -757,6 +647,35 @@ button:focus-visible { outline: 3px solid var(--brass-300); outline-offset: 3px;
 .cnode.locked .n { background: #CFC7B1; box-shadow: none; color: var(--ink-500); } .cnode.locked .foot { opacity: .55; }
 #worldBall { position: absolute; z-index: 1; top: 372px; width: 36px; height: 36px; display: none; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff, #F3EEE0 60%, #B9AD8B); box-shadow: 0 3px 6px rgba(0, 0, 0, .4); pointer-events: none; } #worldBall.show { display: block; }
 #worlds.active .wcard, #world.active .cnode { animation: rise12 var(--t-card) var(--ease-out) backwards; }
+
+/* ---------- 8. HOME, OPTIONS, PROFILES (4.1 to 4.3) ---------- */
+#title { background: linear-gradient(90deg, rgba(8, 20, 14, .93), rgba(8, 20, 14, .80) 34%, rgba(8, 20, 14, .18) 58%, transparent 74%), linear-gradient(transparent 62%, rgba(4, 12, 8, .55)); }
+#metalLogo { position: absolute; left: 52px; top: 42px; height: 112px; display: flex; align-items: center; filter: drop-shadow(0 4px 14px rgba(0, 0, 0, .45)); } #metalLogo svg { flex: none; overflow: visible; }
+#titleGo { position: absolute; left: 48px; top: 176px; width: 496px; height: 144px; padding: 0 18px; display: flex; align-items: center; gap: 18px; border-radius: var(--r-xl); background: var(--brass-face); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 1px #A47F3C, var(--e3); color: var(--green-900); font-size: 42px; font-weight: 700; }
+#titleGo .disc { width: 92px; height: 92px; } #titleGo .at { display: flex; align-items: center; gap: 12px; } #titleGo :is(.lay, .balls) { margin-left: auto; } #titleGo .balls { margin-right: 4px; } #titleGo .balls .pball { width: 50px; height: 50px; }
+.hrow, #dailyBtn { position: absolute; display: flex; align-items: center; border-radius: var(--r-lg); background: var(--smoke); color: var(--ivory-50); box-shadow: inset 0 1px 0 var(--smoke-top), inset 0 0 0 1px var(--smoke-line), var(--e2); font-weight: 700; }
+.hrow { left: 48px; width: 496px; height: 90px; padding: 0 18px; gap: 12px; font-size: 32px; } .hrow .medal { margin-right: 10px; } .hrow .fwd { margin-left: auto; display: flex; opacity: .6; } .hrow .badge { position: static; margin-left: auto; } .hrow .badge + .fwd { margin-left: 0; } .hrow .badge.one { background: rgba(251, 248, 239, .16); box-shadow: none; color: var(--ivory-50); }
+#homeCourses { top: 334px; } #homePlayers { top: 436px; } #homeShop { top: 538px; } .hrow .none { width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(251, 248, 239, .42); } #homeShop .gold { margin-left: 10px; }
+#homeProfile { right: 124px; top: 24px; } #homeSet { right: 24px; top: 24px; }
+#dailyBtn { right: 24px; bottom: 28px; width: 472px; height: 108px; padding: 0 18px 0 0; gap: 16px; overflow: hidden; font-size: 32px; } #dailyBtn .day { position: relative; width: 96px; height: 100%; display: grid; place-items: center; background: var(--brass-face); color: var(--green-900); } #dailyBtn .day b { position: absolute; left: 0; right: 0; top: 49px; text-align: center; font-size: 23px; line-height: 1; }
+#dailyBtn .run { display: flex; flex-direction: column; gap: 10px; } #dailyBtn .streak { display: flex; align-items: center; gap: 6px; line-height: 1; } #dailyBtn .streak .ic { color: var(--brass-300); } #dailyDots { display: flex; gap: 5px; } #dailyDots i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(230, 204, 140, .7); } #dailyDots .on { background: var(--brass-300); box-shadow: none; }
+#dailyWorld, #dailyHole { display: flex; } #dailyGo { width: 60px; height: 60px; margin-left: auto; background: var(--brass-face); color: var(--green-900); } #dailyBtn.done #dailyGo { background: var(--green-face); color: var(--brass-200); }
+#settings { position: absolute; inset: 0; display: none; background: var(--scrim); z-index: 4; } #settings.show { display: block; animation: fadeIn var(--t-state) both; }
+#setPanel { --room-hi: var(--green-700); --room-mid: var(--green-900); position: absolute; left: 150px; top: 78px; width: 900px; height: 544px; } #setPanel .band { height: 104px; padding: 0 140px 0 32px; gap: 22px; color: var(--brass-300); } #setClose { right: 8px; top: 8px; }
+#setPanel > .ic { position: absolute; left: 32px; top: 197px; color: var(--brass-600); } #setPanel .seg { position: absolute; } #setPanel .rule { position: absolute; left: 32px; right: 32px; top: 340px; height: 1px; background: var(--rule-strong); }
+#playersSeg { left: 104px; top: 132px; width: 764px; height: 176px; } .pn { align-content: center; gap: 14px; font-size: 58px; font-weight: 700; line-height: 1; } .pn .dots { display: flex; justify-content: center; gap: 7px; } .pn .pball { width: 26px; height: 26px; }
+#soundBtn, #neonSet, #setHands { top: 372px; width: 260px; height: 124px; } #soundBtn { left: 32px; } #neonSet { left: 320px; } #setHands { left: 608px; }
+/* one button, both states drawn: the plate slides under the one that is on */
+.duo > span { position: relative; } .duo::before { content: ''; position: absolute; left: 6px; top: 6px; bottom: 6px; width: calc(50% - 9px); border-radius: 12px; background: var(--green-face); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 2px 6px rgba(8, 29, 21, .4); transition: transform var(--t-state) var(--ease-out); }
+:is(#soundBtn.off, #neonSet.on)::before { transform: translateX(calc(100% + 6px)); } #soundBtn:not(.off) > :first-child, #soundBtn.off > :last-child, #neonSet:not(.on) > :first-child, #neonSet.on > :last-child { color: var(--ivory-50); }
+.pcard { position: absolute; top: 136px; width: 328px; height: 452px; border-radius: var(--r-xl); background: var(--paper); color: var(--ink-900); box-shadow: inset 0 0 0 1px #fff, var(--e3); overflow: hidden; }
+.pcard .num { position: absolute; left: 0; right: 0; top: 0; height: 72px; display: grid; place-items: center; background: var(--green-face); border-bottom: 2px solid var(--brass-400); color: var(--ivory-50); font-size: 44px; font-weight: 700; }
+.pcard .ball { position: absolute; left: 98px; top: 104px; width: 132px; height: 132px; } .pcard .row { position: absolute; left: 0; right: 0; top: 262px; height: 56px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 36px; font-weight: 700; } .pcard .row .coin { margin-left: 14px; } .pcard .row .c { font-size: 28px; }
+.pcard .world { position: absolute; left: 0; right: 0; top: 350px; display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 40px; font-weight: 700; } .pcard.last { box-shadow: 0 0 0 4px var(--brass-300), 0 0 0 7px rgba(8, 18, 13, .8), var(--e3); }
+.pcard.empty { background: color-mix(in srgb, #F5F0E1 60%, transparent); box-shadow: var(--e2); color: var(--brass-600); } .pcard.empty::before { content: ''; position: absolute; inset: 14px; border: 2px dashed var(--rule-strong); border-radius: 14px; } .pcard.empty .num { background: none; border: 0; color: var(--ink-700); } .pcard .plus { display: grid; place-items: center; height: 100%; }
+#profileRow .btn { top: 600px; } .bin.armed { background: var(--claret-500); color: var(--ivory-50); animation: shake6 .24s; } @keyframes shake6 { 25%, 75% { transform: translateX(-6px); } 50% { transform: translateX(6px); } }
+.cont { width: 146px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 38px; font-weight: 700; } .cont.many { width: 96px; font-size: 32px; gap: 4px; }
+#profiles.active .pcard { animation: rise12 var(--t-card) var(--ease-out) backwards; }
 
 /* ---------- 9. STILL: with reduced motion everything lands at once, and nothing loops ---------- */
 @media (prefers-reduced-motion: reduce) {
@@ -837,11 +756,15 @@ button:focus-visible { outline: 3px solid var(--brass-300); outline-offset: 3px;
   <canvas id="view" aria-label="golf course"></canvas>
   <canvas id="backdrop" aria-hidden="true"></canvas>
   <section class="scene" id="title">
-    <!-- the logo: chrome letters and a molten X, the one place with letters on screen -->
-    <div id="metalLogo" data-logo="1" role="img" aria-label="PuttX"><div class="back" aria-hidden="true"><span class="putt">Putt</span><span class="x">X</span></div><div class="front" aria-hidden="true"><span class="putt">Putt</span><span class="x">X</span></div></div>
-    <button class="plate" id="titleGo" aria-label="play"><i class="rv"></i><i class="rv"></i><i class="rv"></i><i class="rv"></i><svg viewBox="0 0 64 64"><defs><linearGradient id="molten" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc0)"/><stop offset=".5" stop-color="var(--acc1)"/><stop offset="1" stop-color="var(--acc2)"/></linearGradient></defs><path d="M24 14 L52 32 L24 50 Z" fill="#000" transform="translate(2 3)"/><path d="M22 12 L50 30 L22 48 Z" fill="url(#molten)"/></svg></button>
-    <button id="dailyBtn" aria-label="hole of the day"><span class="sun" aria-hidden="true"><svg viewBox="0 0 64 64"><g stroke="#dca63f" stroke-width="5" stroke-linecap="round"><path d="M32 3 V10 M32 54 V61 M3 32 H10 M54 32 H61 M11 11 L16 16 M48 48 L53 53 M11 53 L16 48 M48 16 L53 11"/></g><circle cx="32" cy="32" r="17" fill="#ffd66e" stroke="#dca63f" stroke-width="4"/></svg></span><span class="world" id="dailyWorld"></span><span class="hole"><span id="dailyHole">1</span><span class="pips" id="dailyPips"></span></span><span class="streak" id="dailyStreak"><svg viewBox="0 0 64 64"><path d="M34 4 C38 18 52 24 50 42 A18 18 0 0 1 14 42 C13 32 20 26 22 18 C26 26 30 26 30 26 C28 18 30 10 34 4 Z" fill="#ff8a3d"/><path d="M33 30 C36 38 42 40 40 48 A8 8 0 0 1 24 48 C24 42 30 40 33 30 Z" fill="#ffd66e"/></svg><span id="dailyStreakN"></span></span><span class="stamp" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M14 33 L27 46 L51 19" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
-    <div id="titleStrip"></div>
+    <!-- the wordmark: the one place with letters on screen. Drawn, so no font is needed -->
+    <div id="metalLogo" data-logo="1" role="img" aria-label="PuttX"><svg width="302" height="105" viewBox="0 -1 288 104" aria-hidden="true"><path fill="#FBF8EF" d="M36 90.4Q39.9 91 43.6 92.1Q47.4 93.1 50.4 94.6V100H2.9V94.6Q5.6 93 8.6 92Q11.7 91 14.6 90.4V9.6Q11.3 9 8.3 7.9Q5.3 6.9 2.9 5.4V0H20.9Q26.6 0 33.9 -0.6Q41.3 -1.1 47.4 -1.1Q55 -1.1 62.2 0.4Q69.4 1.9 75.1 5.4Q80.7 9 84.1 14.9Q87.6 20.9 87.6 29.7Q87.6 38.1 84.2 44.3Q80.9 50.4 75.3 54.4Q69.7 58.4 62.4 60.4Q55.1 62.3 47.4 62.3Q46.7 62.3 45.1 62.3Q43.6 62.3 41.8 62.2Q40 62.1 38.4 62.1Q36.7 62 36 61.9ZM43.7 8.1Q40.9 8.1 39.2 8.4Q37.6 8.6 36 9V52.4Q37.3 52.9 39.9 52.9Q42.4 53 44 53Q47.9 53 51.4 51.7Q55 50.4 57.8 47.7Q60.6 45 62.3 40.7Q64 36.4 64 30.4Q64 19 58.4 13.6Q52.9 8.1 43.7 8.1ZM97.9 71.7Q97.9 62.7 98.3 55Q98.7 47.3 98.7 38.7L89.3 37.6V32Q91.6 31.1 94.9 30.3Q98.3 29.4 101.9 28.8Q105.4 28.1 108.8 27.6Q112.1 27.1 114.4 26.9H119.3Q119.3 37.6 118.9 47.9Q118.4 58.3 118.4 68.3Q118.4 80 120.8 85.1Q123.1 90.3 129.6 90.3Q134 90.3 137.8 86.9Q141.6 83.6 144 76.1V38.7L134.7 37.6V32Q136.9 31.1 140.1 30.3Q143.3 29.4 146.8 28.8Q150.3 28.1 153.7 27.6Q157.1 27.1 159.7 26.9H164.6V89.9L174 91V96Q172 96.9 169 97.7Q166 98.6 162.7 99.4Q159.4 100.1 156.2 100.6Q153 101.1 150.4 101.4H145.6L144.6 84.4H144Q143.3 87.4 141.4 90.5Q139.6 93.6 136.6 96.1Q133.7 98.6 129.7 100.1Q125.7 101.7 120.9 101.7Q115.4 101.7 111.2 100.4Q107 99 104 95.6Q101 92.1 99.4 86.4Q97.9 80.6 97.9 71.7ZM176.6 32Q182 28.6 188 27.1V15.6Q189.1 14.7 193.6 13.1Q198.1 11.4 203.7 10.4H208.6V28.6H227.4V37.6H208.6V74.6Q208.6 83.4 210.8 86.9Q213 90.3 218.1 90.3Q220.7 90.3 223.9 89.9Q227.1 89.6 229.9 88.6L230.9 93.3Q229.6 94.6 227.1 96Q224.6 97.4 221.4 98.7Q218.1 100 214.4 100.9Q210.6 101.7 206.4 101.7Q197.1 101.7 192.6 96.9Q188 92 188 81.1V37.6H176.6ZM232.1 32Q237.6 28.6 243.6 27.1V15.6Q244.7 14.7 249.2 13.1Q253.7 11.4 259.3 10.4H264.1V28.6H283V37.6H264.1V74.6Q264.1 83.4 266.4 86.9Q268.6 90.3 273.7 90.3Q276.3 90.3 279.5 89.9Q282.7 89.6 285.4 88.6L286.4 93.3Q285.1 94.6 282.6 96Q280.1 97.4 276.9 98.7Q273.7 100 269.9 100.9Q266.1 101.7 262 101.7Q252.7 101.7 248.1 96.9Q243.6 92 243.6 81.1V37.6H232.1Z"/></svg><svg width="118" height="112" viewBox="0 0 118 112" aria-hidden="true"><g stroke-linecap="round" fill="none"><path d="M92 8 30 92" stroke="url(#gSh)" stroke-width="11"/><path d="M92 8 74 32" stroke="#8A2A35" stroke-width="16"/><path d="M26 8 88 92" stroke="#0A2219" stroke-width="17"/><path d="M26 8 88 92" stroke="url(#gSh)" stroke-width="11"/><path d="M26 8 44 32" stroke="#8A2A35" stroke-width="16"/></g><path d="M80 87h28a6 6 0 0 1 6 6v3a7 7 0 0 1-7 7H86a7 7 0 0 1-7-7v-8ZM38 87H10a6 6 0 0 0-6 6v3a7 7 0 0 0 7 7h21a7 7 0 0 0 7-7v-8Z" fill="#DDBE7C" stroke="#5E4620" stroke-width="1.5"/></svg></div>
+    <button id="titleGo" aria-label="play"></button>
+    <button class="hrow" id="homeCourses" aria-label="worlds"></button>
+    <button class="hrow" id="homePlayers" aria-label="players"></button>
+    <button class="hrow" id="homeShop" aria-label="pro shop"></button>
+    <button class="btn" id="homeProfile" aria-label="profiles"></button>
+    <button class="btn" id="homeSet" aria-label="settings"><svg class="ic" aria-hidden="true"><use href="#g-gear"/></svg></button>
+    <button id="dailyBtn" aria-label="hole of the day"><span class="day"><svg class="ic" style="width:60px;height:60px" aria-hidden="true"><use href="#g-cal"/></svg><b id="dailyDay"></b></span><span id="dailyWorld"></span><span id="dailyHole"></span><span class="run"><span class="streak"><svg class="ic" style="width:30px;height:30px" aria-hidden="true"><use href="#g-flame"/></svg><span id="dailyStreakN">0</span></span><span id="dailyDots"></span></span><span class="disc" id="dailyGo"></span></button>
   </section>
   <section class="scene" id="hole">
     <button class="btn" id="homeBtn" aria-label="map"><svg class="ic" aria-hidden="true"><use href="#g-home"/></svg></button>
@@ -965,17 +888,25 @@ button:focus-visible { outline: 3px solid var(--brass-300); outline-offset: 3px;
   </section>
   <!-- the options lie over whichever menu opened them -->
   <div id="settings" class="live" aria-label="settings">
-    <div id="setPanel">
-      <button class="btn pn" id="partyN1" aria-label="one player"><span>1</span><span class="dots" aria-hidden="true"><i style="background:#fffdf7"></i></span></button>
-      <button class="btn pn" id="partyN2" aria-label="two players"><span>2</span><span class="dots" aria-hidden="true"><i style="background:#fffdf7"></i><i style="background:#ffd66e"></i></span></button>
-      <button class="btn pn" id="partyN3" aria-label="three players"><span>3</span><span class="dots" aria-hidden="true"><i style="background:#fffdf7"></i><i style="background:#ffd66e"></i><i style="background:#ef7d6d"></i></span></button>
-      <button class="btn pn" id="partyN4" aria-label="four players"><span>4</span><span class="dots" aria-hidden="true"><i style="background:#fffdf7"></i><i style="background:#ffd66e"></i><i style="background:#ef7d6d"></i><i style="background:#6fc0df"></i></span></button>
-      <button class="btn" id="soundBtn" aria-label="sound"><svg class="ic wave" aria-hidden="true"><use href="#g-snd"/></svg><svg class="ic cross" aria-hidden="true"><use href="#g-mute"/></svg></button>
-      <button class="btn" id="neonSet" aria-label="neon night"><svg class="ic" aria-hidden="true"><use href="#g-moon"/></svg></button>
-      <button class="btn" id="handR" aria-label="right handed"><svg class="ic" aria-hidden="true"><use href="#g-padR"/></svg></button>
-      <button class="btn" id="handL" aria-label="left handed"><svg class="ic" aria-hidden="true"><use href="#g-padL"/></svg></button>
+    <div class="sheet" id="setPanel">
+      <div class="band"><svg class="ic" style="width:42px;height:42px" aria-hidden="true"><use href="#g-gear"/></svg><i class="hair"></i></div>
       <button class="btn go" id="setClose" aria-label="close"><svg class="ic" aria-hidden="true"><use href="#g-check"/></svg></button>
+      <svg class="ic" style="width:46px;height:46px" aria-hidden="true"><use href="#g-users"/></svg>
+      <div class="seg" id="playersSeg" role="group" aria-label="players">
+        <button class="pn" id="partyN1" aria-label="one player"><span>1</span><span class="dots" aria-hidden="true"><i class="pball p1"></i></span></button>
+        <button class="pn" id="partyN2" aria-label="two players"><span>2</span><span class="dots" aria-hidden="true"><i class="pball p1"></i><i class="pball p2"></i></span></button>
+        <button class="pn" id="partyN3" aria-label="three players"><span>3</span><span class="dots" aria-hidden="true"><i class="pball p1"></i><i class="pball p2"></i><i class="pball p3"></i></span></button>
+        <button class="pn" id="partyN4" aria-label="four players"><span>4</span><span class="dots" aria-hidden="true"><i class="pball p1"></i><i class="pball p2"></i><i class="pball p3"></i><i class="pball p4"></i></span></button>
+      </div>
+      <i class="rule"></i>
+      <button class="seg duo" id="soundBtn" aria-label="sound"><span><svg class="ic" style="width:48px;height:48px" aria-hidden="true"><use href="#g-snd"/></svg></span><span><svg class="ic" style="width:48px;height:48px" aria-hidden="true"><use href="#g-mute"/></svg></span></button>
+      <button class="seg duo" id="neonSet" aria-label="neon night"><span><svg class="ic" style="width:48px;height:48px" aria-hidden="true"><use href="#g-sun"/></svg></span><span><svg class="ic" style="width:48px;height:48px" aria-hidden="true"><use href="#g-moon"/></svg></span></button>
+      <div class="seg" id="setHands" role="group" aria-label="hand">
+        <button id="handL" aria-label="left handed"><svg class="ic" style="width:48px;height:48px" aria-hidden="true"><use href="#g-padL"/></svg></button>
+        <button id="handR" aria-label="right handed"><svg class="ic" style="width:48px;height:48px" aria-hidden="true"><use href="#g-padR"/></svg></button>
+      </div>
     </div>
+  </div>
   </div>
 </div>
 <div id="wipeEl" aria-hidden="true"></div>

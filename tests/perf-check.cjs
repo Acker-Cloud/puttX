@@ -35,6 +35,16 @@ const { check, done, open } = require('./lib.cjs');
     return { live, menu: n > 0, after: log.length - n, where: log.join(), hole: play.hole.key, neon: progress.neon };
   });
   check('a still is never built while a hole is live, and is built in the menus', shots.live === 0 && shots.menu && shots.after === 0 && !/hole/.test(shots.where), JSON.stringify(shots));
+  /* home turns its hole at half rate; under a fast machine that is 30 a second, never 60 */
+  const fps = await page.evaluate(async () => { const real = renderFrame; let n = 0; showTitle(); homeStill = false; homeSlow = 0; renderFrame = dt => { n++; };
+    let t = performance.now(); for (let i = 0; i < 240; i++) stepFrame(t += 1000 / 120); renderFrame = real; return n / 2; });
+  const slow = await page.evaluate(() => { const real = renderFrame; let n = 0, t = performance.now(); showTitle(); homeStill = false; homeSlow = 0; renderFrame = () => { n++; };
+    for (let i = 0; i < 8; i++) stepFrame(t += 150); const slowed = n; for (let i = 0; i < 60; i++) stepFrame(t += 16); renderFrame = real; return { slowed, after: n - slowed, still: homeStill }; });
+  check('where the course is too slow to turn, home keeps it as a picture', slow.still && slow.slowed >= 1 && slow.slowed <= 5 && slow.after === 0, JSON.stringify(slow));
+  const first = await page.evaluate(() => { const real = renderFrame, out = []; let n = 0, t = performance.now(); homeWait = 0.5; showTitle(); renderFrame = () => { n++; };
+    for (let i = 0; i < 8; i++) { stepFrame(t += 100); out.push(n); } renderFrame = real; return out.join(); });
+  check('the menu is painted before the first course is drawn behind it', /^0,0,0,0,0,/.test(first) && Number(first.split(',')[7]) > 0, first);
+  check('home renders at most 31 frames a second, and does move', fps <= 31 && fps >= 20, String(fps));
   await page.evaluate(w => { window.budgetWorst = w; }, budget.worst);
   const ms = await page.evaluate(() => { startHole(budgetWorst); const t0 = performance.now(); for (let i = 0; i < 30; i++) renderFrame(1 / 60); return (performance.now() - t0) / 30; });
   console.log(`info  ${budget.worst} frame time under SwiftShader: ${ms.toFixed(1)} ms`);

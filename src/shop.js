@@ -838,6 +838,7 @@ const tabGear = kind => { const id = progress.equipped[kind]; return SHOP_ITEMS[
 const pageOf = (kind, id) => Math.max(0, Math.floor(shopList(kind).findIndex(it => it.id === id) / PER_PAGE[kind]));
 function openShop() {
   sfx('tap');
+  if (currentScene !== 'shop') shopUi.from = currentScene;   /* back leads there again */
   play.swing = null; play.aimDrag = null; hideAim();
   for (const k of ['putter', 'ball']) { shopUi.sel[k] = tabGear(k); shopUi.page[k] = pageOf(k, tabGear(k)); }
   showScene('shop');
@@ -1612,11 +1613,11 @@ const GOALS_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" c
 const kindSvg = k => ({
   trail: '<svg viewBox="0 0 64 64"><path d="M4 50 Q20 54 34 38" stroke="#ffd66e" stroke-width="12" stroke-linecap="round" fill="none"/><circle cx="44" cy="26" r="15" fill="#fff"/></svg>',
   sink: '<svg viewBox="0 0 64 64"><ellipse cx="32" cy="46" rx="26" ry="10" fill="#0d0e12" stroke="#fff" stroke-width="5"/><path d="M32 6 V32 M20 22 L32 36 L44 22" stroke="#6fc0df" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  ace: BIRD_SVG.ace, flag: FLAG_SVG.replace('#4a3826', '#fff'),
+  ace: BIRD_SVG.ace, flag: I('flag', 28),
   ball: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#fff"/><circle cx="24" cy="24" r="3" fill="#9aa3b0"/><circle cx="38" cy="24" r="3" fill="#9aa3b0"/><circle cx="31" cy="36" r="3" fill="#9aa3b0"/></svg>',
   putter: '<svg viewBox="0 0 64 64"><path d="M50 6 L34 48" stroke="#d9dee6" stroke-width="7" stroke-linecap="round"/><rect x="8" y="44" width="34" height="14" rx="5" fill="#fff"/></svg>',
 })[k];
-const featIcon = (feat, f) => feat.kind === 'ace' ? BIRD_SVG.ace : feat.kind === 'goals' ? GOALS_SVG : feat.kind === 'course' ? GOLD_SVG + FLAG_SVG.replace('#4a3826', '#d9dee6') : GOLD_SVG + (lookOf(worldOf(f.c)).icon || '');
+const featIcon = (feat, f) => feat.kind === 'ace' ? BIRD_SVG.ace : feat.kind === 'goals' ? GOALS_SVG : feat.kind === 'course' ? GOLD_SVG + I('flag', 28) : GOLD_SVG + (lookOf(worldOf(f.c)).icon || '');
 function goldCard(b, it, i, sel) {
   const own = owns(it.id), eq = isEquipped(it.id), f = !own && it.feat ? goldFeat(progress, it.feat) : null, shut = f && f.n < f.of, poor = !own && (shut || goldLeft(progress) < it.price);
   b.className = 'card' + (own ? ' owned' : '') + (eq ? ' equipped' : '') + (it.id === sel ? ' sel' : '') + (poor ? ' poor' : '');
@@ -1720,8 +1721,8 @@ function showCoinPop(n) {
 function initShop() {
   shopRepair(progress);
   saveProgress();
-  shopBtn.addEventListener('click', openShop);
-  shopBack.addEventListener('click', () => { sfx('tap'); showWorlds(); });
+  shopBtn.addEventListener('click', openShop); homeShop.addEventListener('click', openShop);
+  shopBack.addEventListener('click', () => { sfx('tap'); if (shopUi.from === 'title') showTitle(); else showWorlds(); });
   shopTabPutters.addEventListener('click', () => shopSetTab('putter'));
   shopTabBalls.addEventListener('click', () => shopSetTab('ball'));
   shopTabMull.addEventListener('click', () => shopSetTab('mull'));

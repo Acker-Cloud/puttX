@@ -23,6 +23,23 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   check('title: the world of the day with a big GO', title.scene === 'title' && title.phase === 'title' && title.go >= 120, JSON.stringify(title));
   check('title: no words, no small targets', (await visibleLetters(page)).length === 0 && (await smallTargets(page)).length === 0);
 
+  /* home: seven buttons, none on top of another, each leading somewhere */
+  const HOME = ['titleGo', 'homeCourses', 'homePlayers', 'homeShop', 'homeProfile', 'homeSet', 'dailyBtn'];
+  const homeBox = await page.evaluate(ids => { const rs = ids.map(i => document.getElementById(i).getBoundingClientRect()), bad = [];
+    rs.forEach((a, i) => { if (Math.min(a.width, a.height) / stageScale < 87.9) bad.push(ids[i] + ' small'); rs.forEach((b, j) => { if (j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) bad.push(ids[i] + '/' + ids[j]); }); }); return bad; }, HOME);
+  check('home: seven buttons of 88 stage px or more, none overlapping', homeBox.length === 0, homeBox.join());
+  check('home: no numeral under 20 stage px', (await smallText('title')).length === 0, (await smallText('title')).join());
+  const leads = await page.evaluate(ids => ids.slice(1).map(i => { showTitle(); document.getElementById(i).click(); const r = i + ':' + (settings.classList.contains('show') ? 'settings' : currentScene); settings.classList.remove('show'); return r; }), HOME);
+  check('home: the rows lead to the worlds, the options, the shop, the profiles and the daily', leads.join() === 'homeCourses:worlds,homePlayers:settings,homeShop:shop,homeProfile:profiles,homeSet:settings,dailyBtn:hole', leads.join());
+  /* with a save, play goes straight on: the next hole for one, the course from its first tee for a party */
+  const on = await page.evaluate(() => { const keep = JSON.stringify(progress), f = playable()[0], out = {};
+    for (const n of [1, 2, 3]) recordHole(progress, f + '-' + n, 2, 2); saveProgress(); showTitle();
+    out.shown = titleGo.querySelector('.hc b').textContent; out.behind = play.hole.key === f + '-4'; titleGo.click(); out.solo = play.key + '/' + party.on;
+    setPlayers(3); endParty(); showTitle(); out.balls = titleGo.querySelectorAll('.pball').length; out.tee = titleGo.querySelector('.hc b').textContent; titleGo.click(); out.many = play.key + '/' + party.on;
+    endParty(); progress = JSON.parse(keep); saveProgress(); updatePlayers(); showTitle(); return out; });
+  check('home: play carries on from the next hole, or tees the course off as a party', on.shown === '4' && on.behind && on.solo === first + '-4/false' && on.balls === 3 && on.tee === '1' && on.many === first + '-1/true', JSON.stringify(on));
+  await page.evaluate(() => { localStorage.clear(); });
+  await fresh(page);
   await tap(page, 'titleGo');
   const prof = await page.evaluate(() => { for (const a of document.getAnimations()) { try { a.finish(); } catch (e) {} } return { scene: currentScene, cards: profileRow.querySelectorAll('.pcard').length, empty: profileRow.querySelectorAll('.pcard.empty').length, bins: profileRow.querySelectorAll('.bin').length }; });
   check('profiles: three save slots, all new on a fresh install', prof.scene === 'profiles' && prof.cards === 3 && prof.empty === 3 && prof.bins === 0, JSON.stringify(prof));
@@ -177,6 +194,14 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   }
 
   await page.evaluate(() => showMap());
+  /* one options sheet for home, the worlds and the map: players first, and it closes onto the scene that opened it */
+  const opt = await page.evaluate(() => [['title', showTitle, homeSet], ['title', showTitle, homePlayers], ['worlds', showWorlds, setBtn], ['map', () => showMap(playable()[0]), partyBtn]].map(([want, go, b], i) => {
+    go(); b.click(); const open = settings.classList.contains('show') && setPanel.getClientRects().length > 0, firstIn = setPanel.querySelectorAll('button:not(#setClose)')[0].id;
+    if (i % 2) settings.click(); else setClose.click();
+    return open && firstIn === 'partyN1' && !settings.classList.contains('show') && currentScene === want; }));
+  check('options open over home, worlds and map, players first, and close back to them', opt.every(Boolean), opt.join());
+  await page.evaluate(() => partyBtn.click());
+  check('options: no words, no small targets, no numeral under 20 stage px', (await visibleLetters(page)).length === 0 && (await smallTargets(page)).length === 0 && (await smallText('settings')).length === 0, JSON.stringify([await smallTargets(page), await smallText('settings')]));
   await tap(page, 'soundBtn');
   check('speaker toggle mutes and persists', await page.evaluate(() => JSON.parse(localStorage.getItem('puttx.v2')).sound === false && soundBtn.classList.contains('off')));
 
