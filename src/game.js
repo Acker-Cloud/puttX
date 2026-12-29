@@ -942,7 +942,7 @@ let wallKindNow = 'wood';
 /* ---- the course's soundscape: very quiet, under everything. Water burbles where a hole has water,
    wind blows on the peaks and in the sky, birds call by day and crickets by night ---- */
 const amb = { key: '', bed: null, birds: 0, crickets: 0, next: 0 };
-function setAmbience(look, h) {
+function setAmbience(h) {
   const water = h.zones.some(z => z.surf === 'water'), w = worldOf(holeWorld(h)), wind = w === 4 || w === 10 || w === 2;
   /* no synthesised birds or crickets: they read as bleeps, not wildlife */
   amb.birds = 0; amb.crickets = 0;
@@ -960,7 +960,7 @@ function setAmbience(look, h) {
 }
 function tickAmbience(dt) {
   /* the audio wakes on the first touch, often mid-hole: start this hole's bed then */
-  if (actx && master && !amb.key && play.hole) setAmbience(lookOf(holeWorld(play.hole)), play.hole);
+  if (actx && master && !amb.key && play.hole) setAmbience(play.hole);
   if (!actx || !master || currentScene !== 'hole') { if (amb.bed && actx) amb.bed.g.gain.setTargetAtTime(0, actx.currentTime, 0.3); return; }
   if (amb.bed) amb.bed.g.gain.setTargetAtTime(amb.key.startsWith('true') ? 0.025 : 0.03, actx.currentTime, 0.6);
   if ((amb.next -= dt) > 0) return;
@@ -1942,7 +1942,6 @@ function buildHoleScene(h) {
   /* daylight: a warm low sun for long soft shadows and real modelling of every slope, the sky itself as
      image-based light (so turf, water, ice, the ball and the putter all reflect the world they are in) */
   wallKindNow = look.night ? 'paint' : look.wallKind || WALL_KIND_OF[worldOf(holeWorld(h))] || 'wood';
-  setAmbience(look, h);
   /* the sky carries the ambient light now; the hemisphere only lifts the shade a touch */
   scene.environmentIntensity = look.night ? 0.35 : 1.0;
   hemi.intensity = look.night ? 0.35 : 0.35; hemi.color.set(look.night ? 0x9a7cff : 0xfff4e0);
@@ -2400,6 +2399,7 @@ function startHole(key, opts = {}) {
   simAcc = 0;
   for (const k in lastHitSfx) delete lastHitSfx[k];
   buildHoleScene(h);
+  setAmbience(h);   /* here, not in the build: a photograph for the menus builds a hole too, and is silent */
   hideAim();
   for (const m of trailDots.concat(confetti)) m.visible = false;
   holeDone.classList.remove('show'); shotPanel.classList.remove('show'); play.lastPath = null; holeBanner.classList.remove('show');

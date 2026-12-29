@@ -42,6 +42,23 @@ const { check, done, open, fresh } = require('./lib.cjs');
   });
   check('the first wall hit on the next hole still clonks', next.includes('clonk'), JSON.stringify(next));
 
+  /* a hole brings its own ambience (water, wind or neither); a photograph for the menus brings none */
+  const amble = await page.evaluate(() => {
+    const kind = h => { const w = worldOf(holeWorld(h)); return [h.zones.some(z => z.surf === 'water'), [2, 4, 10].includes(w)].join(); };
+    const shots = {}; for (const c in SHOT_AT) shots[kind(holeAt(SHOT_AT[c][0]))] = shots[kind(holeAt(SHOT_AT[c][0]))] || c;
+    const kinds = Object.keys(shots), bad = [], beds = [];
+    for (const k of kinds) {
+      startHole(SHOT_AT[shots[k]][0]); loopPaused = true;
+      const bed = amb.bed; beds.push(!!bed);
+      if (amb.key !== k || !!bed !== k.includes('true')) bad.push('hole ' + k + ' got ' + amb.key);
+      for (const o of kinds) { shootStill(shots[o]); if (amb.key !== k || amb.bed !== bed) { bad.push(k + ' shot ' + o + ' got ' + amb.key); amb.key = k; amb.bed = bed; } }
+    }
+    startHole(playable()[0] + '-1'); loopPaused = true;
+    return { kinds, beds, bad };
+  });
+  check('each hole brings its own ambience', amble.kinds.length > 1 && amble.beds.includes(true) && amble.beds.includes(false) && !amble.bad.some(b => b.startsWith('hole')), JSON.stringify(amble));
+  check('a photograph for the menus never starts, stops or switches the ambience', !amble.bad.some(b => b.includes('shot')), JSON.stringify(amble));
+
   /* iOS only honours resume() inside an activation gesture (pointerup, click), not a touch pointerdown,
      and reports 'interrupted' after a call or backgrounding: any later tap must bring the sound back */
   await page.evaluate(() => actx.suspend());
