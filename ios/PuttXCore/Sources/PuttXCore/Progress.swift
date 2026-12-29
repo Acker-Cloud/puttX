@@ -40,6 +40,9 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
 
     public static let coinMax = 999_999
 
+    /// a profile in use: a hole finished, or a party set up (a party saves no holes)
+    public var started: Bool { !holes.isEmpty || players > 1 }
+
     public init(catalog: Catalog) {
         firsts = []; worlds = [catalog.playableWorlds.first ?? catalog.worldOrder[0]]
         repairGear(Shop.shared)

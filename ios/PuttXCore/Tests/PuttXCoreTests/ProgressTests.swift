@@ -38,6 +38,14 @@ import Testing
         #expect(try JSONDecoder().decode(PlayerProgress.self, from: JSONEncoder().encode(p)).players == 4)
     }
 
+    /// a profile that has only played parties is not an empty slot
+    @Test func aPartyOnlyProfileCountsAsStarted() {
+        var p = PlayerProgress(catalog: cat)
+        #expect(!p.started)
+        p.players = 4; #expect(p.started)
+        p.players = 1; p.record("1-1", score: 2, par: 2, catalog: cat); #expect(p.started)
+    }
+
     @Test func mergeKeepsTheBestOfBoth() {
         var a = PlayerProgress(catalog: cat), b = PlayerProgress(catalog: cat)
         a.record("1-1", score: 4, par: 3, catalog: cat); b.record("1-1", score: 2, par: 3, catalog: cat)

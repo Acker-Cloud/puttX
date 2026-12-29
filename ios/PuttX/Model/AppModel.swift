@@ -72,7 +72,7 @@ final class AppModel {
         if let d = try? JSONEncoder().encode(progress) { store.set(d, forKey: AppModel.key(slot)) }
         cloud.write(slot, progress)
     }
-    func slotUsed(_ n: Int) -> Bool { !(load(n)?.holes.isEmpty ?? true) }
+    func slotUsed(_ n: Int) -> Bool { load(n)?.started ?? false }
     func useSlot(_ n: Int) {
         slot = n; store.set(n, forKey: "puttx.slot")
         progress = load(n) ?? PlayerProgress(catalog: catalog)

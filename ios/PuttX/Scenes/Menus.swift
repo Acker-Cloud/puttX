@@ -74,7 +74,7 @@ struct ProfilesView: View {
     }
 
     @ViewBuilder private func profile(_ n: Int) -> some View {
-        let p = app.load(n), used = !(p?.holes.isEmpty ?? true)
+        let p = app.load(n), used = p?.started ?? false
         // the card fills what the stage has under the top bar, above its buttons; the ball takes what is left
         let cardH = min(420, st.h - 130 - 88 - 22 - 30), ball = max(56, min(120, cardH - 230))
         VStack(spacing: st.s(22)) {
