@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /* build: assembles the single shipped index.html from its sources.
-     src/shell.html        CSS and scene markup, with @@THREE@@ and @@GAME@@ placeholders
+     src/shell.html        CSS and scene markup, with @@FIGURES@@, @@THREE@@ and @@GAME@@ placeholders
+     src/fonts/barlow-figures.woff2   Barlow Condensed ExtraBold Italic (OFL), its digits, signs and P U T X only,
+                           set to sit in the middle of the line, inlined as base64
      node_modules/three    three.js r170, inlined as window.THREE inside an IIFE
      src/game.js           the game script, with anchors:
                              @@COURSES_SIM@@   <- every courses/cNN.sim.js  (inside the sim region)
@@ -58,7 +60,8 @@ function threeSource() {
 function build(only) {
   const shell = fs.readFileSync(path.join(ROOT, 'src', 'shell.html'), 'utf8'), game = gameSource(only);
   if (/<\/script/i.test(game)) throw new Error('build: the game source contains a closing script tag');
-  return shell.replace('/* @@THREE@@ */', () => threeSource()).replace('/* @@GAME@@ */', () => game.trim());
+  const figures = fs.readFileSync(path.join(ROOT, 'src', 'fonts', 'barlow-figures.woff2')).toString('base64');
+  return shell.replace('@@FIGURES@@', figures).replace('/* @@THREE@@ */', () => threeSource()).replace('/* @@GAME@@ */', () => game.trim());
 }
 module.exports = { gameSource, simSource, build, parseOnly, ROOT };
 
