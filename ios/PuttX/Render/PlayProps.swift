@@ -37,7 +37,7 @@ final class PlayProps {
     private let tracer = ModelEntity()
     private var tracedShown = -1
 
-    static let PUTTER_SCALE: Float = 0.83, BACK_M = 0.36, GAP = 0.006, HEAD_W = 0.17, HEAD_D = 0.052, HEAD_H = 0.042
+    static let PUTTER_SCALE: Float = 0.83, BACK_M = 0.36, GAP = 0.006, HEAD_W = 0.17, HEAD_D = 0.062, HEAD_H = 0.042
 
     init() {
         var m = PhysicallyBasedMaterial()

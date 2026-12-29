@@ -128,14 +128,14 @@ const { check, done, open, fresh, visibleLetters } = require('./lib.cjs');
   const clip = await page.evaluate(() => {
     const out = {};
     startHole('97-2'); loopPaused = true;
-    const headPts = () => { const hd = putter.getObjectByName('head'); hd.geometry.computeBoundingBox(); const bb = hd.geometry.boundingBox, pts = [];
-      for (const x of [bb.min.x, bb.max.x]) for (const z of [bb.min.z, bb.max.z]) pts.push(new THREE.Vector3(x, bb.min.y, z).applyMatrix4(hd.matrixWorld)); return pts; };
+    /* every corner of every part of the head */
+    const headPts = () => { const pts = []; putter.getObjectByName('head').traverse(o => { if (o.isMesh) for (let P = o.geometry.attributes.position, i = 0; i < P.count; i++) pts.push(new THREE.Vector3().fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld)); }); return pts; };
     let worst = Infinity, under = 0;
     for (let a = -60; a <= 60; a += 20) for (const back of [0, 100, 250, 320]) {
       play.aim = a; play.swing = back ? { sx: 0, sy: 0, x: 0, back } : null; renderFrame(0.016); putter.updateMatrixWorld(true);
       const b = play.ball;
       for (const p of headPts()) {
-        worst = Math.min(worst, Math.hypot(p.x - b.x, p.z - b.z));
+        worst = Math.min(worst, Math.hypot(p.x - b.x, p.y - b.y - BALL_R, p.z - b.z));
         if (p.y < groundH(play.hole, p.x, p.z) - 0.004) under++;
       }
     }

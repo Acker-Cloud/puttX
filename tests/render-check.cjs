@@ -115,6 +115,26 @@ const { check, done, open } = require('./lib.cjs');
   });
   check('every tee: ball in frame, camera above ground; overview frames tee and cup', framing.length === 0, framing.slice(0, 6).join(' | '));
 
+  /* wherever a putt stops and whichever way it is aimed, the ball can be seen: a ray from the camera to it meets no turf, wall
+     or post. (Sampled: stairs, sunk greens, low and tall walls, tight corners.) */
+  const hidden = await page.evaluate(() => {
+    const ray = new THREE.Raycaster(), rnd = rng32(7), bad = []; let n = 0, out = 0;
+    const solid = o => { if (o.material.transparent || o.material.depthWrite === false) return false; for (; o; o = o.parent) if (o === flagGroup || !o.visible || o.userData.mover) return false; return true; };
+    for (const k of ['7-5', '1-4', '1-8', '1-10', '1-15', '3-2', '4-9', '7-9', '16-18', '20-7', '27-6', '29-11']) {
+      startHole(k); play.intro = null; holeGroup.updateMatrixWorld(true); const h = play.hole, spots = [h.tee];
+      for (let i = 0; i < 40 && spots.length < 8; i++) { const r = simulatePutt(h, spots[Math.floor(rnd() * spots.length)], rnd() * 360, 0.15 + rnd() * 0.6); if (r.end === 'stop') spots.push([r.x, r.z]); }
+      for (const [x, z] of spots) for (let a = 0; a < 360; a += 45) {
+        play.ball = newBall(h, x, z); play.phase = 'aim'; play.aim = a + rnd() * 45; snapCamera(); camera.updateMatrixWorld();
+        const p = new THREE.Vector3(x, groundH(h, x, z) + BALL_R * 1.6, z), v = p.clone().project(camera), d = p.sub(camera.position); n++;
+        if (!(Math.abs(v.x) < 0.9 && Math.abs(v.y) < 0.92)) out++;
+        ray.far = d.length() - 0.03; ray.set(camera.position, d.normalize());
+        if (ray.intersectObject(holeGroup, true).some(i => solid(i.object))) bad.push(k + ' ' + x.toFixed(2) + ',' + z.toFixed(2) + ' @' + Math.round(play.aim));
+      }
+    }
+    return { n, out, bad };
+  });
+  check('the ball is never hidden while you aim (at most 1 view in 200 may graze an edge), and stays in frame', hidden.n > 700 && hidden.out === 0 && hidden.bad.length <= hidden.n / 200, hidden.bad.length + ' of ' + hidden.n + ', out of frame ' + hidden.out + ': ' + hidden.bad.slice(0, 8).join(' | '));
+
   /* water, sand and belts end where the physics says they do, not on the grid's stairs: every spot 1 cm
      clear of a zone's edge is covered by its mesh on the inside and bare on the outside */
   const edges = await page.evaluate(() => {

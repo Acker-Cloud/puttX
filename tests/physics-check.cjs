@@ -83,6 +83,12 @@ check('a straight putt from the tee can sink', sinks > 0, 'sinking powers: ' + s
   const box = S.makeHole({ tee: [0, 0.5], cup: [0, 5.5], shape: S.rect(-0.6, 0, 0.6, 6) }), cx = 0.6 - S.WALL_HALF - S.BALL_R - 0.002, cz = 6 - S.WALL_HALF - S.BALL_R - 0.002, cr = S.restSpot(box, cx, cz);
   check('a ball wedged in a corner comes out clear of both walls', cr[0] < cx - 0.05 && cr[1] < cz - 0.05, JSON.stringify(cr));
   check('a ball in the open stays where it stopped; a ball against a post is moved off it', open[0] === 0.1 && open[1] === 2 && post[1] < 3 - 0.1 - S.BALL_R - 0.1, JSON.stringify([open, post]));
+  /* the foot of a step is a wall too: the ball comes out square to the face, on its own level, and one on top or in the open stays */
+  const deck = S.makeHole({ tee: [0, 0.5], cup: [0, 5.5], shape: S.rect(-0.6, 0, 0.6, 6), tiers: [{ poly: S.rect(-0.6, 3, 0.6, 6), h: 0.2 }] });
+  const foot = S.restSpot(deck, 0.1, 3 - S.BALL_R - 0.004), lip = S.restSpot(deck, 0.1, 3 + S.BALL_R), away = S.restSpot(deck, 0.1, 2.8), nook = S.restSpot(deck, 0.6 - S.WALL_HALF - S.BALL_R - 0.004, 3 - S.BALL_R - 0.004);
+  check('a ball at rest at the foot of a step is placed out from its face, square to it', Math.abs(foot[0] - 0.1) < 1e-9 && 3 - S.BALL_R - 0.004 - foot[1] > S.RELIEF_TO - 1e-9, JSON.stringify(foot));
+  check('a ball on the step or away from it stays where it stopped', lip[0] === 0.1 && lip[1] === 3 + S.BALL_R && away[1] === 2.8, JSON.stringify([lip, away]));
+  check('a ball in the nook of a wall and a step comes out clear of both', nook[0] < 0.6 - S.WALL_HALF - S.BALL_R - 0.05 && nook[1] < 3 - S.BALL_R - 0.05, JSON.stringify(nook));
   /* a putt that really comes to rest against the right rail (without relief its gap is about 1 mm) */
   const r = S.simulatePutt(lane, [0.45, 0.5], 4, 0.2), d = 0.6 - Math.abs(r.x) - S.WALL_HALF - S.BALL_R;
   check('a putt that dies on the rail ends with room to swing', r.end === 'stop' && d > S.RELIEF_GAP, JSON.stringify(r));

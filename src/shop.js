@@ -1194,7 +1194,7 @@ function goldThumb(id, w, h) {
   if (it.kind === 'putter' || it.kind === 'ball') { canvas.width = w; canvas.height = h; const x = canvas.getContext('2d'); x.drawImage(dusk().image, 0, 0, w, h); x.drawImage(gearArt(it, w, h, { n: 5 }), 0, 0); return canvas; }
   goldStageSet(id); const st = goldStageGet(); if (it.kind === 'flag') { st.cam.position.set(0.115, 0.6, 0.86); st.cam.lookAt(0.115, 0.6, 0); }
   for (let i = Math.round((GOLD_SNAP[it.style] || GOLD_SNAP[it.kind]) * 50); i > 0; i--) goldStageStep(0.02, false);
-  goldStageDraw(canvas, THUMB_W, THUMB_H, dusk()); st.id = null;
+  const k = renderer.getPixelRatio(); goldStageDraw(canvas, (w + 0.01) / k, (h + 0.01) / k, dusk()); st.id = null;
   return canvas;
 }
 /* the panel's picture: set up when the choice changes, moved on by the shop's loop, still under reduced motion */
