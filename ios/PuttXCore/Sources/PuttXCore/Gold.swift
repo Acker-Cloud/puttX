@@ -1,0 +1,36 @@
+// The gold market's rules (src/shop.js): what is worn in each slot, what a card and the panel offer.
+// Looks only: nothing here reaches the sim, the aim, the power or a par.
+import Foundation
+
+/// what the market can do with an item right now
+public struct GoldOffer: Sendable, Equatable {
+    /// buy it, not yet (gold balls or its feat are missing), put it on, take it off
+    public enum Act: Sendable { case buy, short, wear, takeOff }
+    public struct Feat: Sendable, Equatable { public let kind: String, n: Int, of: Int, course: Int? }
+    public let owned: Bool, worn: Bool
+    /// gold balls toward the price, never more than it
+    public let have: Int, price: Int
+    public let feat: Feat?
+    /// its feat is not done yet
+    public var locked: Bool { !owned && (feat.map { $0.n < $0.of } ?? false) }
+    public var act: Act { worn ? .takeOff : owned ? .wear : locked || have < price ? .short : .buy }
+}
+
+extension PlayerProgress {
+    /// the gold item worn in a slot (trail, sink, ace, flag, putter, ball); only one that is owned
+    public func goldWorn(_ slot: String, shop: Shop) -> ShopGold? {
+        guard let id = equipped[slot], gold[id] != nil, let g = shop.gold(id), g.kind == slot else { return nil }
+        return g
+    }
+    /// the putter or ball to draw: the gold one while it is worn
+    public func wornGear(_ slot: String, shop: Shop) -> String { goldWorn(slot, shop: shop)?.id ?? coinGear(slot, shop: shop) }
+    /// off again: a gold putter or ball puts the starter back, any other slot is left empty
+    public mutating func takeOffGold(_ id: String, shop: Shop) {
+        guard let g = shop.gold(id), equipped[g.kind] == id else { return }
+        equipped[g.kind] = shop.starter[g.kind]
+    }
+    public func offer(_ g: ShopGold, shop: Shop, catalog c: Catalog) -> GoldOffer {
+        GoldOffer(owned: gold[g.id] != nil, worn: goldWorn(g.kind, shop: shop)?.id == g.id, have: Swift.min(goldLeft(shop, catalog: c), g.price), price: g.price,
+                  feat: g.feat.map { f in let d = goldFeat(f, catalog: c); return .init(kind: f.kind, n: d.n, of: d.of, course: d.course) })
+    }
+}

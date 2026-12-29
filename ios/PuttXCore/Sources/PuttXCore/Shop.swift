@@ -133,19 +133,19 @@ extension PlayerProgress {
     static let goldMax = 9999
     /// two devices that both spent the same gold balls can owe more than was found: 0 left, never less
     public func goldLeft(_ shop: Shop, catalog c: Catalog) -> Int { Swift.max(0, goldFound(c) - goldSpent(shop)) }
-    /// how far along a feat is; for a course or a world, the best one's count
-    public func goldFeat(_ feat: ShopGold.Feat, catalog c: Catalog) -> (n: Int, of: Int) {
+    /// how far along a feat is; for a course or a world, the best one's count and which it is
+    public func goldFeat(_ feat: ShopGold.Feat, catalog c: Catalog) -> (n: Int, of: Int, course: Int?) {
         let want = feat.n ?? 0
-        if feat.kind == "ace" { return (Swift.min(want, holes.filter { $0.value.best == 1 && c.hole($0.key) != nil }.count), want) }
-        if feat.kind == "goals" { return (Swift.min(want, obj.filter { $0.value == 7 && c.hole($0.key) != nil }.count), want) }
-        var best: (n: Int, of: Int)?
+        if feat.kind == "ace" { return (Swift.min(want, holes.filter { $0.value.best == 1 && c.hole($0.key) != nil }.count), want, nil) }
+        if feat.kind == "goals" { return (Swift.min(want, obj.filter { $0.value == 7 && c.hole($0.key) != nil }.count), want, nil) }
+        var best: (n: Int, of: Int, course: Int?)?
         for w in c.playableWorlds {
             for cs in feat.kind == "world" ? [c.courses(ofWorld: w)] : c.courses(ofWorld: w).map({ [$0] }) {
                 let hs = cs.flatMap(c.holes(course:)), n = hs.filter { lost[$0.key] == 1 || (obj[$0.key] ?? 0) & 4 != 0 }.count
-                if best == nil || Double(n) / Double(hs.count) > Double(best!.n) / Double(best!.of) { best = (n, hs.count) }
+                if best == nil || Double(n) / Double(hs.count) > Double(best!.n) / Double(best!.of) { best = (n, hs.count, cs[0]) }
             }
         }
-        return best ?? (0, 1)
+        return best ?? (0, 1, nil)
     }
     public func goldMet(_ g: ShopGold, catalog c: Catalog) -> Bool { g.feat.map { let f = goldFeat($0, catalog: c); return f.n >= f.of } ?? true }
     /// buy (and wear) a gold item; short of gold balls or of its feat nothing changes
