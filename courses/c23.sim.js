@@ -5,6 +5,11 @@ const J23_ROCK = (ax, az, bx, bz, period, phase = 0, r = 0.15) => ({ kind: 'slid
 const J23_DOOR = (ax, az, bx, bz, len, period, phase = 0) => ({ kind: 'gate', ax, az, bx, bz, len, ang: 90, period, phase, look: 'door' });
 const J23_WATER = poly => ({ surf: 'water', poly });
 const J23_MUD = poly => ({ surf: 'mud', poly });
+/* a curved wall: n straight pieces round (cx, cz) from heading a0 to a1 degrees (0 is +z, 90 is +x) */
+const J23_ARC = (cx, cz, r, a0, a1, n = 6) => Array.from({ length: n + 1 }, (_, i) => {
+  const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180;
+  return [+(cx + dsin(a) * r).toFixed(3), +(cz + dcos(a) * r).toFixed(3)];
+});
 registerWorld(23, { holes: [
   /* 1: up the temple step, across the terrace, drop round the lintel to the cup */
   { par: 3, sol: [[352.75,0.93,0],[2,1,0]], tee: [0, 0.5], cup: [0, 6.6], shape: [[-1, 0], [1, 0], [1, 2.4], [1, 4.6], [1, 7.4], [-1, 7.4], [-1, 4.6], [-1, 2.4]],
@@ -36,13 +41,15 @@ registerWorld(23, { holes: [
     tiers: [{ poly: rect(-1, 0, 1, 2.4), h: 0.45 }, { poly: rect(-1, 2.4, 1, 4.4), h: 0.3 }, { poly: rect(-1, 4.4, 1, 6.4), h: 0.15 }],
     inner: [[[-1, 2.4], [0.3, 2.4]], [[0.8, 2.4], [1, 2.4]], [[-1, 4.4], [-0.8, 4.4]], [[-0.3, 4.4], [1, 4.4]], [[-1, 6.4], [-0.25, 6.4]], [[0.25, 6.4], [1, 6.4]]],
     zones: [J23_WATER(rect(0.3, 2.4, 1, 2.9))], posts: [J23_IDOL(-0.4, 1.6), J23_IDOL(-0.55, 5.3), J23_IDOL(0, 7.3)] },
-  /* 6: the stone door over the drop, the pool terrace, then down to the cup; or the tunnel */
-  { par: 4, sol: [[0,0.27,0],[10.25,0.98,0]], tee: [0, 0.5], cup: [-0.6, 8.0], shape: [[-1.2, 0], [1.2, 0], [1.2, 3], [1.2, 6], [1.2, 9], [-1.2, 9], [-1.2, 6], [-1.2, 3]],
-    tiers: [{ poly: rect(-1.2, 0, 1.2, 3), h: 0.4 }, { poly: rect(-1.2, 3, 1.2, 6), h: 0.2 }],
-    inner: [[[-1.2, 3], [-0.35, 3]], [[0.35, 3], [1.2, 3]], [[-1.2, 6], [0.6, 6]]],
-    movers: [J23_DOOR(-0.6, 3, 0.6, 3, 0.25, 3.0)],
-    zones: [J23_WATER(rect(-0.2, 4.2, 1.2, 4.7))], tubes: [{ a: [-0.9, 5.6], b: [-0.2, 8.6], dir: 90, keep: 0, add: 0.45 }],
-    posts: [J23_IDOL(0.3, 7.6)], bumps: [{ x: 0.6, z: 8.4, r: 0.4, h: 0.12 }] },
+  /* 6: the crossover: over the sky bridge, off its end and round the serpent's loop, then under the bridge you came by; or take the brave gap in the rail and drop straight onto the green by
+     the pool */
+  { par: 3, sol: [[34,1,0],[0,0.88,0]], tee: [-0.24, 0.5], cup: [-2.75, 1.95], aim0: 0,
+    floors: [rect(-0.4, 0, 0.4, 4.6), [...J23_ARC(1.2, 4.6, 1.6, -90, 180, 20), [0.4, 3.0], [0.4, 3.8], ...J23_ARC(1.2, 4.6, 0.8, 180, -90, 14)], rect(-3.2, 1.5, -0.4, 4.6)],
+    walls: [[[-0.4, 2.7], ...J23_ARC(1.2, 4.6, 1.6, -90, 180, 20), [0.4, 3.0]], [[0.4, 3.8], ...J23_ARC(1.2, 4.6, 0.8, 180, -90, 14), [0.4, 0], [-0.4, 0], [-0.4, 2.0]], [[-0.4, 2.0], [-0.4, 1.5], [-3.2, 1.5], [-3.2, 4.6], [-0.4, 4.6]]],
+    ramps: [{ x0: -0.4, z0: 3.8, x1: 0.4, z1: 4.8, axis: 'z', h0: 0.32, h1: 0 }],
+    tiers: [{ poly: rect(-0.4, 0, 0.4, 3.8), h: 0.32 }],
+    zones: [{ surf: 'fast', poly: [...J23_ARC(1.2, 4.6, 1.6, -90, 180, 20), [0.4, 3.0], [0.4, 3.8], ...J23_ARC(1.2, 4.6, 0.8, 180, -90, 14)] }, J23_WATER(rect(-2.0, 1.5, -0.75, 3.0))],
+    tubes: [{ a: [0.66, 3.4], b: [-0.75, 3.75], dir: 262, keep: 0.6 }], posts: [J23_IDOL(-2.45, 2.65)] },
   /* 7: the three doors: the narrow middle door runs down the chute to the anthill and the cup behind it; the wide left door drops into the mud, the right one into the long gallery round the back */
   { par: 3, sol: [[0,0.61,0]], tee: [0, 0.5], cup: [0, 6.8], aim0: 0,
     shape: rect(-1.5, 0, 1.5, 7.6),
@@ -54,13 +61,14 @@ registerWorld(23, { holes: [
     zones: [J23_MUD(rect(-1.5, 4.6, -0.55, 5.6))],
     posts: [J23_IDOL(-0.36, 3.3), J23_IDOL(0.36, 3.3)],
     bumps: [{ x: 0.05, z: 5.8, r: 0.45, h: 0.12 }] },
-  /* 8: island hopping: two planks over the gorge, or the tunnel from the first island */
-  { par: 3, sol: [[0,0.6,0],[10,0.96,0]], tee: [0, 0.5], cup: [-0.4, 6.9], aim0: 0,
-    floors: [rect(-0.6, 0, 0.6, 1.8), rect(-0.2, 1.8, 0.2, 2.8), rect(-1, 2.8, 1, 4.6), rect(0.4, 4.6, 0.8, 5.6), rect(-1, 5.6, 1, 7.6)],
-    walls: [[[-0.2, 1.8], [-0.6, 1.8], [-0.6, 0], [0.6, 0], [0.6, 1.8], [0.2, 1.8]], [[-0.2, 2.8], [-1, 2.8], [-1, 4.6], [0.4, 4.6]], [[0.8, 4.6], [1, 4.6], [1, 2.8], [0.2, 2.8]],
-      [[0.4, 5.6], [-1, 5.6], [-1, 7.6], [1, 7.6], [1, 5.6], [0.8, 5.6]]],
-    tubes: [{ a: [-0.7, 4.2], b: [0.6, 6.0], dir: 0, keep: 0, add: 0.45 }],
-    zones: [J23_MUD(rect(-1, 3.2, -0.4, 3.6))], posts: [J23_IDOL(0.1, 3.8), J23_IDOL(0.1, 6.6)] },
+  /* 8: the volcano: just enough pace climbs into the crater, whose shaft comes out by the cup; too much flies over into the river. The long way is round its foot, over the stone neck and up
+     the stair */
+  { par: 3, sol: [[0,0.6,0],[64,0.88,0]], tee: [0, 0.5], cup: [-0.6, 8.3], aim0: 0,
+    shape: [[-0.6, 0], [0.6, 0], [0.6, 1.4], [1.7, 1.9], [1.7, 7.6], [1.7, 9.2], [-1.7, 9.2], [-1.7, 7.6], [-1.7, 1.9], [-0.6, 1.4]],
+    bumps: [{ x: 0, z: 3.4, r: 0.75, h: 0.4 }], drains: [{ x: 0, z: 3.4, r: 0.5, depth: 0.16, flat: 0.16 }],
+    tiers: [{ poly: rect(-1.8, 7.6, 1.8, 9.3), h: 0.16 }], ramps: [{ x0: -1.7, z0: 6.8, x1: 0.3, z1: 7.6, axis: 'z', h0: 0, h1: 0.16 }],
+    zones: [J23_WATER(rect(-1.7, 5.3, 0.5, 5.9)), J23_WATER(rect(1.5, 5.2, 1.7, 6.0))],
+    tubes: [{ a: [0, 3.4], b: [0.9, 8.3], dir: 270, keep: 0, add: 0.9 }], posts: [J23_IDOL(-0.75, 7.9, 0.1)] },
   /* 9: the valley lawn, a long green: a broad leaning lawn with a deep swale across the middle and a low ridge off the back left */
   { par: 3, sol: [[6.75,0.97,0]], tee: [0, 0.5], cup: [0.9, 11.5], shape: rect(-1.8, 0, 1.8, 12.6),
     tiers: [{ poly: rect(-1.8, 0, 1.8, 12.6), h: 0.2, sx: 0.012 }],

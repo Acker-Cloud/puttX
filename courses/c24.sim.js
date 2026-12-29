@@ -47,11 +47,13 @@ registerWorld(24, { holes: [
     movers: [C24_LIFT(-0.8, 4.0, 0.8, 4.0, 0.35, 90, 3.2), C24_LIFT(-0.5, 5.75, 0.5, 5.75, 0.25, 90, 2.6, 1)], tubes: [{ a: [1.0, 1.4], b: [0.9, 4.9], dir: 330 }],
     zones: [{ surf: 'water', poly: C24_POOL(0.5, 8.0, 0.4, 0.35) }, { surf: 'ice', poly: rect(-1.4, 6.0, 1.4, 7.4) }],
     bumps: [{ x: -0.6, z: 8.6, r: 0.5, h: 0.08 }], posts: [C24_MAN(0.1, 9.0)] },
-  /* 7. slap shot: a hockey rink with rounded boards; round the defender on the ice, past the goalie sliding across the crease and into the net */
-  { par: 2, sol: [[28,0.72,0]], tee: [0, 0.6], cup: [0, 6.46], aim0: 0,
-    shape: [...C24_ARC(0.7, 0.8, 0.8, 180, 90), ...C24_ARC(0.7, 7.0, 0.8, 90, 0), ...C24_ARC(-0.7, 7.0, 0.8, 0, -90), ...C24_ARC(-0.7, 0.8, 0.8, -90, -180)],
-    inner: [[[-0.4, 6.1], [-0.4, 6.8], [0.4, 6.8], [0.4, 6.1]]], zones: [{ surf: 'ice', poly: rect(-1.5, 1.5, 1.5, 5.0) }],
-    drains: [{ x: 0, z: 6.46, r: 0.3, depth: 0.02, flat: 0.12 }], posts: [C24_MAN(0, 3.4)], movers: [C24_BALL(-0.26, 5.7, 0.26, 5.7, 2, 0, 0.2)] },
+  /* 7. the snow globe pinball table: fire the plunger lane, ride the arch round the top and drop through the bumpers and between the flippers; the harder the shot, the further round it falls */
+  { par: 2, crazy: true, sol: [[20,1,0]], tee: [-1.66, 0.5], cup: [0.75, 0.55], aim0: 0,
+    shape: [[-1.85, 0], [1.25, 0], [1.25, 2.3], [1.25, 3.5], ...C24_ARC(-0.3, 3.5, 1.55, 90, -90, 18).slice(1), [-1.85, 2.3]],
+    inner: [[[-1.2, 0], [-1.2, 1.7], [-1.2, 3.3]], [[-1.2, 1.8], [-0.5, 1.2]], [[1.25, 1.8], [0.3, 1.2]]],
+    ramps: [{ x0: -1.9, z0: 1.0, x1: 1.3, z1: 5.1, axis: 'z', h0: 0, h1: 0.59 }],
+    zones: [{ surf: 'fast', poly: [[-1.85, 0.9], [-1.2, 0.9], [-1.2, 3.5], ...C24_ARC(-0.3, 3.5, 1.55, -30, -90, 6)] }],
+    posts: [{ x: -0.1, z: 3.6, r: 0.17, e: 1.15, look: 'bumper' }, { x: -0.65, z: 2.8, r: 0.17, e: 1.15, look: 'bumper' }, { x: 0.45, z: 2.8, r: 0.17, e: 1.15, look: 'bumper' }] },
   /* 8. crevasse: cross one of the two ice bridges over the crevasse, then up the narrow ramp to the cup shelf */
   { par: 3, sol: [[341,0.92,0]], tee: [0, 0.5], cup: [0.6, 7.0], aim0: 0,
     floors: [rect(-0.8, 0, 0.8, 3.0), rect(-0.8, 3.0, -0.4, 4.2), rect(0.4, 3.0, 0.8, 4.2), rect(-1.2, 4.2, 1.2, 7.8)],
@@ -88,12 +90,15 @@ registerWorld(24, { holes: [
     zones: [{ surf: 'water', poly: C24_POOL(-0.7, 3.6, 0.3, 0.35) }, { surf: 'ice', poly: rect(-1.4, 1.4, 0, 5.6) }],
     bumps: [{ x: 0.5, z: 2.6, r: 0.3, h: 0.12 }, { x: 0.9, z: 3.6, r: 0.3, h: 0.12 }, { x: 0.4, z: 4.6, r: 0.3, h: 0.12 }],
     movers: [C24_LIFT(-0.5, 6.75, 0.5, 6.75, 0.25, 90, 2.6)], posts: [C24_MAN(0.4, 8.6)] },
-  /* 13. the trough: the cup lies in the dip between two big drifts; carry the first with just enough to rock to a stop in the trough,
-     too firm and you sail over the second into the run-out and have to come back */
-  { par: 2, sol: [[8,0.6,0]], tee: [-0.45, 0.5], cup: [0.45, 4.0], aim0: 0,
-    shape: [[-1, 0], [1, 0], [1, 2.6], [1, 4.4], [1, 5.4], [1, 6.4], [1, 7.4], [0.5, 7.9], [-0.5, 7.9], [-1, 7.4], [-1, 6.4], [-1, 5.4], [-1, 4.4], [-1, 2.6]],
-    ramps: [{ x0: -1, z0: 1.6, x1: 1, z1: 2.6, axis: 'z', h0: 0, h1: 0.3 }, { x0: -1, z0: 2.6, x1: 1, z1: 3.6, axis: 'z', h0: 0.3, h1: 0 },
-      { x0: -1, z0: 4.4, x1: 1, z1: 5.4, axis: 'z', h0: 0, h1: 0.36 }, { x0: -1, z0: 5.4, x1: 1, z1: 6.4, axis: 'z', h0: 0.36, h1: 0 }] },
+  /* 13. snowball skee-ball: up the ramp and over the gutter onto the board; the two far corner rings pay best, their caves come out past the pool by the cup, the near ones leave a longer way
+     home */
+  { par: 3, crazy: true, sol: [[2,0.88,0],[22,0.36,0]], tee: [0, 0.5], cup: [2.7, 5.6], aim0: 0,
+    shape: [[-0.5, 0], [0.5, 0], [0.5, 2.9], [1.2, 2.9], [1.2, 1.4], [3.3, 1.4], [3.3, 6.2], [1.2, 6.2], [1.2, 6.9], [-1.2, 6.9], [-1.2, 2.9], [-0.5, 2.9]],
+    inner: [[[1.2, 2.9], [1.2, 6.2]]],
+    ramps: [{ x0: -0.5, z0: 1.8, x1: 0.5, z1: 2.9, axis: 'z', h0: 0, h1: 0.4 }], tiers: [{ poly: rect(-1.2, 3.5, 1.2, 6.9), h: 0.2 }],
+    drains: [[0, 4.3], [0, 5.4], [-0.75, 6.3], [0.75, 6.3]].map(([x, z]) => ({ x, z, r: 0.42, depth: 0.12, flat: 0.13 })),
+    tubes: [{ a: [0, 4.3], b: [1.7, 1.9], dir: 90, keep: 0, add: 0.5 }, { a: [0, 5.4], b: [2.8, 2.8], dir: 0, keep: 0, add: 0.6 }, { a: [-0.75, 6.3], b: [1.6, 4.8], dir: 60, keep: 0, add: 0.5 }, { a: [0.75, 6.3], b: [1.6, 4.8], dir: 60, keep: 0, add: 0.5 }, { a: [-0.95, 3.2], b: [1.7, 1.9], dir: 90, keep: 0, add: 0.5 }],
+    zones: [{ surf: 'water', poly: rect(1.2, 3.7, 2.5, 4.25) }], posts: [C24_MAN(2.45, 4.9, 0.13)] },
   /* 14. sinkholes: three icy sinkholes with a cave at the bottom of each; one to the cup shelf, two back up the hill */
   { par: 4, sol: [[17,0.78,0]], tee: [0, 0.5], cup: [0.6, 7.6], shape: rect(-1.6, 0, 1.6, 8.4),
     tiers: [{ poly: rect(-1.6, 0, 1.6, 1.6), h: 0.25 }, { poly: rect(-1.6, 6.4, 1.6, 8.4), h: 0.2 }],

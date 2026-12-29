@@ -4,6 +4,11 @@ const J3_IDOL = (x, z, r = 0.13) => ({ x, z, r, top: 0.3, look: 'idol' });
 const J3_ROCK = (ax, az, bx, bz, period, phase = 0, r = 0.18) => ({ kind: 'slide', ax, az, bx, bz, r, period, phase, look: 'boulder' });
 const J3_WATER = poly => ({ surf: 'water', poly });
 const J3_MUD = poly => ({ surf: 'mud', poly });
+/* a curved wall: n straight pieces round (cx, cz) from heading a0 to a1 degrees (0 is +z, 90 is +x) */
+const J3_ARC = (cx, cz, r, a0, a1, n = 6) => Array.from({ length: n + 1 }, (_, i) => {
+  const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180;
+  return [+(cx + dsin(a) * r).toFixed(3), +(cz + dcos(a) * r).toFixed(3)];
+});
 registerWorld(3, { holes: [
   /* 1: the stream. A stone bridge off to the left, the cup back on the right behind a mound */
   { par: 2, sol: [[1,0.76,0]], tee: [0, 0.5], cup: [-0.25, 5.3], aim0: 4, shape: rect(-0.8, 0, 0.8, 6),
@@ -23,10 +28,10 @@ registerWorld(3, { holes: [
     tiers: [{ poly: rect(-1.6, 0, 1.6, 7.2), h: 0.06, sx: 0.01 }, { poly: rect(-1.6, 8.0, 1.6, 10.6), h: 0.2 }],
     ramps: [{ x0: -1.6, z0: 7.2, x1: 1.6, z1: 8.0, axis: 'z', h0: 0.06, h1: 0.2 }],
     bumps: [{ x: -0.5, z: 3.6, r: 1.5, h: 0.12 }, { x: 0.9, z: 5.6, r: 1.1, h: -0.07 }] },
-  /* 5: the boulder rolls across the far bank of the river */
-  { par: 3, sol: [[-0.75,0.98,0]], tee: [0, 0.5], cup: [0.3, 5.9], shape: rect(-1, 0, 1, 6.6),
-    zones: [J3_WATER(rect(-1, 2.6, -0.22, 3.5)), J3_WATER(rect(0.22, 2.6, 1, 3.5))],
-    movers: [J3_ROCK(-0.6, 4.4, 0.6, 4.4, 2.6)], bumps: [{ x: -0.5, z: 1.6, r: 0.5, h: 0.12 }] },
+  /* 5: the rapids: two cross-currents run opposite ways; aim upstream and firm to thread the idols between them, too soft and you are swept off to the pool */
+  { par: 2, sol: [[140,0.96,0]], tee: [0.6, 0.5], cup: [-0.75, 6.7], aim0: 350, shape: rect(-1.4, 0, 1.4, 7.4),
+    zones: [J3_WATER(rect(0.9, 1.9, 1.4, 3.1)), J3_WATER(rect(-1.4, 4.0, -0.9, 5.2)), { surf: 'fast', push: [2.2, 0], poly: rect(-1.0, 1.9, 0.9, 3.1) }, { surf: 'fast', push: [-2.2, 0], poly: rect(-0.9, 4.0, 1.0, 5.2) }],
+    posts: [J3_IDOL(-0.5, 3.55, 0.12), J3_IDOL(0.15, 3.55, 0.12), J3_IDOL(0.8, 3.55, 0.12), J3_IDOL(-0.95, 6.1, 0.12)] },
   /* 6: the waterfall. Jump the plunge pool off the upper deck, or take the side tunnel down */
   { par: 3, sol: [[358.5,0.97,0]], tee: [0, 0.5], cup: [0.6, 6.5], shape: rect(-1, 0, 1, 7),
     tiers: [{ poly: rect(-1, 0, 1, 3), h: 0.35 }], inner: [[[-1, 3], [-0.5, 3]], [[0.5, 3], [1, 3]], [[0.15, 5.9], [1, 5.9]]],
@@ -46,11 +51,12 @@ registerWorld(3, { holes: [
     ramps: [{ x0: -0.25, z0: 3.2, x1: 0.25, z1: 4.1, axis: 'z', h0: 0, h1: 0.24 }, { x0: -0.25, z0: 5.9, x1: 0.25, z1: 6.8, axis: 'z', h0: 0.24, h1: 0 },
       { x0: -1.7, z0: 4.75, x1: -0.8, z1: 5.25, axis: 'x', h0: 0, h1: 0.24 }, { x0: 0.8, z0: 4.75, x1: 1.7, z1: 5.25, axis: 'x', h0: 0.24, h1: 0 }],
     posts: [J3_IDOL(0, 4.62)], drains: [{ x: 0, z: 5.25, r: 0.45, depth: 0.03, flat: 0.12 }] },
-  /* 9: the boulder run: downhill, over the bridge, past two rolling boulders */
-  { par: 3, sol: [[18.5,0.51,0]], tee: [0, 0.5], cup: [0.4, 8.4], shape: rect(-0.9, 0, 0.9, 9),
-    tiers: [{ poly: rect(-0.9, 0, 0.9, 9), h: 0.4, sz: -0.04 }],
-    zones: [J3_WATER(rect(-0.9, 5, 0.25, 5.5)), J3_WATER(rect(0.65, 5, 0.9, 5.5)), J3_MUD(rect(-0.9, 2.4, 0.3, 2.9))],
-    movers: [J3_ROCK(-0.55, 3.7, 0.55, 3.7, 2.2), J3_ROCK(0.55, 6.6, -0.55, 6.6, 3.0)], bumps: [{ x: -0.3, z: 7.6, r: 0.4, h: 0.12 }] },
+  /* 9: the turtle moat: a round island behind a ring of water; the front bridge is short, but the river turtle swims across it and an idol guards the cup; or walk round to the wide side
+     bridges */
+  { par: 2, sol: [[198,0.96,0]], tee: [-0.3, 0.5], cup: [0, 4.9], aim0: 4,
+    shape: [[-0.8, 0], [0.8, 0], [0.8, 1.6], ...J3_ARC(0, 4.9, 2.4, 145, -145, 12), [-0.8, 1.6]],
+    zones: [J3_WATER([...J3_ARC(0, 4.9, 1.5, 191, 257, 6), ...J3_ARC(0, 4.9, 1.0, 257, 199, 6)]), J3_WATER([...J3_ARC(0, 4.9, 1.5, 285, 435, 12), ...J3_ARC(0, 4.9, 1.0, 430, 292, 12)]), J3_WATER([...J3_ARC(0, 4.9, 1.5, 105, 169, 6), ...J3_ARC(0, 4.9, 1.0, 161, 112, 6)])],
+    posts: [J3_IDOL(0.08, 4.4, 0.12)], movers: [{ kind: 'slide', ax: -0.8, az: 3.55, bx: 0.8, bz: 3.55, r: 0.15, period: 4, phase: 0, look: 'turtle' }] },
   /* 10: the shrine lawn, a long green: a widening fairway falling away from the tee, a ridge, a swale, a flat back to the cup */
   { par: 3, sol: [[2,0.85,0]], tee: [0, 0.5], cup: [1.6, 11.0], shape: [[-1.4, 0], [1.4, 0], [1.4, 5], [2.6, 7], [2.6, 12.2], [-0.6, 12.2], [-1.4, 9]],
     tiers: [{ poly: [[-1.4, 0], [1.4, 0], [1.4, 5], [2.6, 7], [2.6, 9.5], [-1.4, 9.5]], h: 0.25, sz: -0.015 }, { poly: rect(-1.4, 9.5, 2.6, 12.2), h: 0.1 }],

@@ -119,14 +119,52 @@ function c4Rims(group, h) {
     const m = new THREE.Mesh(g, white); m.receiveShadow = true; m.material.side = THREE.DoubleSide; group.add(m);
   }
 }
+/* paint on the turf: thin flat rings round (cx, cz) that follow the ground, [radius, half-width, colour] each */
+function c4Rings(group, h, cx, cz, rings) {
+  for (const [r, w, col] of rings) {
+    const pos = [], idx = [], N = 72;
+    for (let i = 0; i <= N; i++) {
+      const a = i / N * Math.PI * 2;
+      for (const k of [r - w, r + w]) { const x = cx + Math.sin(a) * k, z = cz + Math.cos(a) * k; pos.push(x, groundH(h, x, z) + 0.006, z); }
+      if (i < N) { const b = i * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat(col, { roughness: 0.8, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })); m.receiveShadow = true; group.add(m);
+  }
+}
+/* contour lines straight across a bank from x0 to x1 that follow the ground, [z, half-width, colour] each */
+function c4Lines(group, h, x0, x1, lines) {
+  for (const [z, w, col] of lines) {
+    const pos = [], y = k => groundH(h, (x0 + x1) / 2, z + k) + 0.006;
+    for (const [x, k] of [[x0, -w], [x0, w], [x1, w], [x0, -w], [x1, w], [x1, -w]]) pos.push(x, y(k), z + k);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat(col, { roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 })); m.receiveShadow = true; group.add(m);
+  }
+}
+/* snow blocks along the top of a run of walls (never over the turf): the igloo's courses of ice */
+function c4Blocks(group, h, on) {
+  const ice = mat('#dff3fb', { roughness: 0.6, flatShading: true }), snow = mat(C4_SNOW, { roughness: 0.9, flatShading: true });
+  h.segs.forEach(([ax, az, bx, bz], i) => {
+    if (!on((ax + bx) / 2, (az + bz) / 2)) return;
+    const L = Math.hypot(bx - ax, bz - az), y = h.segTop[i][0];
+    for (let k = 0; k < 2; k++) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(WALL_HALF * 2 - k * 0.015, 0.09, L * (k ? 0.86 : 0.96)), k ? snow : ice);
+      b.position.set((ax + bx) / 2, y + 0.045 + k * 0.09, (az + bz) / 2); b.rotation.y = Math.atan2(bx - ax, bz - az); b.castShadow = true; group.add(b);
+    }
+  });
+}
 WORLD_LOOK[4] = {
   felt: '#3c7f35', wall: '#6fc0df', ground: C4_SNOW, sky: ['#9fcde6', '#f4f8fa'], fog: true, flag: '#ef7d6d', icon: C4_FLAKE_SVG,
-  ice: '#4a94b5', water: '#24507e', skirt: '#d5e6ef', jingle: [659, 784, 988, 1175, 1319],
+  ice: '#4a94b5', water: '#24507e', fast: '#5a9470', skirt: '#d5e6ef', jingle: [659, 784, 988, 1175, 1319],
   prop: r => { const k = r(), o = k < 0.6 ? c4Pine(r) : k < 0.8 ? c4Drift(r) : c4Snowman({ r: 0.14 + r() * 0.03 }); o.userData.prop = true; return o; },
   post: (p, look) => p.look === 'snowman' ? c4Snowman(p) : defaultPost(p, look),
   mover: (m, look) => m.look === 'snowball' ? c4Snowball(m) : m.look === 'lift' ? c4Lift(m) : m.look === 'flake' ? c4Flake(m) : defaultMover(m, look),
   decor(group, h) {
     c4Tidy(group, h, lookOf(4).prop); c4Rims(group, h);
+    if (h.key === '4-5') c4Lines(group, h, -1.33, 1.33, [[6.35, 0.03, C4_SNOW], [6.8, 0.018, '#b9d3e2'], [7.2, 0.018, '#b9d3e2'], [7.6, 0.018, '#b9d3e2'], [8.0, 0.018, '#b9d3e2']]);
+    if (h.key === '4-13') c4Blocks(group, h, (x, z) => Math.hypot(x - 0, z - 4.6) < 0.7);
+    if (h.key === '4-15') c4Rings(group, h, 0, 6.2, [[0.36, 0.05, C4_SNOW], [0.6, 0.018, '#b9d3e2'], [0.84, 0.018, '#b9d3e2']]);
+    if (h.key === '14-3') c4Rings(group, h, h.cup[0], h.cup[1], [[0.8, 0.03, '#6fc0df'], [0.5, 0.03, C4_SNOW], [0.24, 0.025, '#ef7d6d']]);
     /* far peaks in a ring, well beyond the props and the camera */
     const pts = h.floors.flat(), cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cz = pts.reduce((a, p) => a + p[1], 0) / pts.length;
     const rock = mat('#b9d3e2', { roughness: 1, flatShading: true }), cap = mat(C4_SNOW, { roughness: 1, flatShading: true }), r = rng32(44);
