@@ -34,7 +34,7 @@ screenshots every scene on an
 iPad and an iPhone simulator; CI uploads them as the `shots` artifact.
 
 What else export-ios writes for the app: `ios/PuttX/Resources/looks.json` (each course's palette, as
-`lookOf` resolves it), the course icons and UI glyphs as vector SVGs in `ios/PuttX/Assets.xcassets/Art`,
+`lookOf` resolves it), the UI glyphs and the wordmark as vector SVGs in `ios/PuttX/Assets.xcassets/Art`,
 and `play.json` (720 pad gestures scored by the web's `computeStroke`, and `toFixed` cases) for the
 stroke tests.
 

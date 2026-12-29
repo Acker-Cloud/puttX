@@ -179,9 +179,3 @@ struct ClubButtonStyle: ButtonStyle {
         }
     }
 }
-
-/// the web's old picture glyphs, until the gold market moves to the sprite
-enum Glyph: String {
-    case star, lock, coin, crown, flag, bin, crazy, classic, bonus
-    var image: Image { Image("glyph-" + rawValue) }
-}
