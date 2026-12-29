@@ -39,7 +39,7 @@ registerWorld(6, { holes: [
     bumps: V6_CRATER(-0.6, 6.35, 0.7),
     zones: [V6_LAVA(rect(-1.4, 7.05, -0.95, 7.4))] },
   /* 7: the lava flume: a half-pipe; swing the ball up one bank so it rides back over the other onto the cup shelf, but not so hard that it runs out into the lava (crazy, 3 parts) */
-  { par: 2, crazy: true, sol: [[64,0.92,0],[88,1,0]], tee: [0, 0.5], cup: [-1.4, 6.0], aim0: 0,
+  { par: 3, crazy: true, sol: [[64,0.92,0],[88,1,0]], tee: [0, 0.5], cup: [-1.4, 6.0], aim0: 0,
     shape: [[-0.8, 0], [0.8, 0], [0.8, 8.4], [-0.8, 8.4], [-0.8, 6.8], [-2.0, 6.8], [-2.0, 5.2], [-0.8, 5.2]],
     tiers: [{ poly: rect(-0.9, -0.1, -0.12, 8.5), h: -0.0432, sx: -0.36 }, { poly: rect(0.12, -0.1, 0.9, 8.5), h: -0.0432, sx: 0.36 }, { poly: rect(-2.1, 5.1, -0.8, 6.9), h: 0.245 }],
     zones: [V6_LAVA(rect(-0.8, 7.7, 0.8, 8.4)), { surf: 'fast', poly: rect(-0.8, 1.2, 0.8, 7.7) }] },

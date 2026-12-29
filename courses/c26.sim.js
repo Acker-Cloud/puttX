@@ -47,7 +47,7 @@ registerWorld(26, { holes: [
     tubes: [{ a: [2.3, 5.8], b: [1.4, 0.5], dir: 0, keep: 0, add: 1.45 }, { a: [2.3, 2], b: [6.4, 0.6], dir: 0, keep: 0, add: 1.6 }],
     zones: [{ surf: 'fast', poly: rect(-0.4, 1.6, 0.4, 3.2) }] },
   /* 6: the rim road: ride the big wall all the way round the crater, or dare the bare basalt beam straight across the lava to the flag (crazy) */
-  { par: 2, crazy: true, sol: [[4,0.36,0],[76,0.16,0]], tee: [0.35, 0.5], cup: [1.4, 3.4], aim0: 0,
+  { par: 3, crazy: true, sol: [[4,0.36,0],[76,0.16,0]], tee: [0.35, 0.5], cup: [1.4, 3.4], aim0: 0,
     shape: [[-2.1, 0], [1.2, 0], ...V26_ARC(0, 4.6, 2.1, 145, -90, 24)],
     zones: [V26_LAVA(rect(-1.3, 1.0, 0.2, 2.6)), V26_LAVA(rect(0.5, 1.0, 1.6, 2.6)), V26_LAVA(rect(-1.3, 2.6, -0.1, 4.6)), V26_LAVA(V26_ARC(0, 4.6, 1.25, 0, 360, 30))] },
   /* 7: the rim walk: a bare basalt mesa over the lava, no rails; bank off the one board round the corner and stop it on the pad */

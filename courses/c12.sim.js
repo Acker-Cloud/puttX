@@ -26,7 +26,7 @@ registerWorld(12, { holes: [
     posts: [C12_CACTUS(0.9, 7.7), C12_ROCK(0.35, 6.1, 0.13)] },
   /* 3. the geyser: putt up the cone into the crater and the vent spouts the ball out on the mesa. Too soft and the cone
      sheds it. The ramp on the right is the plain way up, but it comes out behind the wall, in the sand */
-  { par: 2, sol: [[344,1,0],[0,0.2,0]], tee: [0, 0.5], cup: [0.3, 7.75], aim0: 0, shape: rect(-1.7, 0, 1.7, 8.4),
+  { par: 3, sol: [[344,1,0],[0,0.2,0]], tee: [0, 0.5], cup: [0.3, 7.75], aim0: 0, shape: rect(-1.7, 0, 1.7, 8.4),
     inner: [[[-0.9, 4.1], [-0.9, 5.34]], [[-0.9, 6.75], [-0.9, 5.4], [1.7, 5.4]]],
     tiers: [{ poly: rect(-1.8, 5.4, 1.8, 8.5), h: 0.3 }],
     ramps: [{ x0: -1.8, z0: 4.2, x1: -0.9, z1: 5.4, axis: 'z', h0: 0, h1: 0.3 }],
