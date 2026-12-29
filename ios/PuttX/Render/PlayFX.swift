@@ -44,7 +44,7 @@ final class PlayFX {
         root.addChild(ring)
     }
 
-    func update(_ play: HolePlay, dt: Double, ball: ModelEntity, cameraRight: SIMD3<Float>, skirt: String) {
+    func update(_ play: HolePlay, dt: Double, ball: ModelEntity, cameraRight: SIMD3<Float>, cameraAt: SIMD3<Float>, skirt: String) {
         let h = play.hole, b = play.ball
         for e in play.fx { fire(e, play: play, skirt: skirt) }
         play.fx.removeAll()
@@ -84,6 +84,8 @@ final class PlayFX {
             confetti[i].e.position += confetti[i].v * Float(dt)
             let w = confetti[i].spin * Float(dt)
             confetti[i].e.orientation = simd_quatf(angle: w.x, axis: [1, 0, 0]) * simd_quatf(angle: w.y, axis: [0, 1, 0]) * simd_quatf(angle: w.z, axis: [0, 0, 1]) * confetti[i].e.orientation
+            // one flying past the lens shrinks away instead of filling the view
+            confetti[i].e.scale = SIMD3(repeating: max(0, min(1, (simd_distance(confetti[i].e.position, cameraAt) - 0.15) / 0.25)))
         }
         // the sink ring runs out from the cup and fades
         if ringT >= 0 {

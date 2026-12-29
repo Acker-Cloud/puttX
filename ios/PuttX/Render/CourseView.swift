@@ -105,7 +105,7 @@ struct CourseView: UIViewRepresentable {
             // the ball, the putter, the aim line and the power ring
             props.update(play, now: CACurrentMediaTime())
             let right = camera.transform.matrix.columns.0
-            fx?.update(play, dt: dt, ball: props.ball, cameraRight: SIMD3(right.x, right.y, right.z), skirt: play.look.skirt)
+            fx?.update(play, dt: dt, ball: props.ball, cameraRight: SIMD3(right.x, right.y, right.z), cameraAt: camera.position, skirt: play.look.skirt)
             // the movers, posed as updateMovers poses them
             for (e, m) in rig.movers {
                 let s = m.state(at: t)
