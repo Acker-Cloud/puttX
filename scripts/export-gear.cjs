@@ -6,7 +6,8 @@
      ios/PuttX/Scene/gear/<putter id>.json   its meshes (in the putter's frame) and materials
      ios/PuttX/Scene/gear/<ball id>.json     its skin (a texture) and finish
      ios/PuttX/Scene/geo, tex                the meshes and textures, content-hashed with the scenery's
-     ios/PuttX/Assets.xcassets/Shop/         each item's shop card picture, as the web's studio draws it
+     ios/PuttX/Assets.xcassets/Shop/         each item's shop card picture, as the web's studio draws it: putters and
+                                             balls on the shelf's ivory, gold items in a dark velvet case
      ios/PuttX/Scene/gear/<gold id>.json     the gold market: its putter, its ball (and crown), its flags, and the
                                              meshes of its shows, each under the named node the app poses
      ios/PuttX/Scene/gear/gold.json          the sprite atlas and the shop's little stage
@@ -35,6 +36,13 @@ const srv = http.createServer((req, res) => {
   if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); fs.createReadStream(p).pipe(res);
 });
+
+/* runs in the page: the gold market's cases (final-spec.md 4.15), behind whatever the web's studio draws meanwhile */
+function onVelvet(shoot) {
+  const raw = studioDraw, velvet = canvasTex(128, 128, x => { const g = x.createRadialGradient(64, 38, 0, 64, 38, 110); g.addColorStop(0, '#1E4C38'); g.addColorStop(1, '#0A2018'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+  studioDraw = (canvas, scene, ...rest) => { const was = scene.background; scene.background = velvet; raw(canvas, scene, ...rest); scene.background = was; };
+  try { shoot(); } finally { studioDraw = raw; }
+}
 
 /* runs in the page: one item's records and its card picture */
 function grabItem(id) {
@@ -65,7 +73,7 @@ function grabItem(id) {
   out.mats = W.mats;
   /* the card picture, at the device's 3x */
   const c = document.createElement('canvas');
-  if (it.gold) goldThumb(c, id); else studioShot(c, id, THUMB_W[it.kind], THUMB_H, 0, false, '#383d47');
+  if (it.gold) onVelvet(() => goldThumb(c, id)); else studioShot(c, id, THUMB_W[it.kind], THUMB_H, 0, false, '#F5F0E1');
   return { out, geos: Object.fromEntries(W.geos), texs: Object.fromEntries(W.texs), thumb: c.toDataURL('image/png'), warn };
 }
 
@@ -135,7 +143,7 @@ function grabGold(id) {
   if (it && it.kind === 'ball') { const m = new THREE.MeshStandardMaterial({ roughness: 0.32 }); dressBall(m, it); out.mat = W.matOf(m); }
   out.mats = W.mats;
   const c = document.createElement('canvas');
-  if (it) goldThumb(c, id);
+  if (it) onVelvet(() => goldThumb(c, id));
   return { out, geos: Object.fromEntries(W.geos), texs: Object.fromEntries(W.texs), thumb: it ? c.toDataURL('image/png') : null, warn };
 }
 
@@ -212,7 +220,7 @@ srv.listen(0, '127.0.0.1', async () => {
   await tab.waitForFunction(() => window.booted === true);
   await tab.addScriptTag({ content: sceneWriter.toString() });
   await tab.evaluate(() => renderer.setPixelRatio(3));
-  await tab.addScriptTag({ content: goldNodes.toString() });
+  await tab.addScriptTag({ content: goldNodes.toString() + '\n' + onVelvet.toString() });
   const { coin, gold } = await tab.evaluate(() => ({ coin: Object.keys(SHOP_ITEMS).filter(id => !SHOP_ITEMS[id].gold), gold: GOLD.map(it => it.id) }));
   const ids = (goldOnly ? [] : coin).concat(gold, 'gold');
   if (!goldOnly) fs.rmSync(ART, { recursive: true, force: true });
