@@ -143,8 +143,8 @@ final class GoldShowView {
         for n in show.nodes {
             let e = Entity(); var models: [ModelEntity] = [], live: GoldMesh?, swarm: Swarm?, decal: Decal?
             if n.name.hasPrefix("wave"), let i = Int(n.name.dropFirst(4)), i < waves.count {
-                decal = GoldShowView.decal(0.82, 1)
-                if let d = decal { models = [ModelEntity(mesh: d.mesh.resource, materials: [look.flat(UIColor(gold: waves[i].color), glow: waves[i].glow)])]; GoldLook.order(models[0], 4) }
+                decal = GoldShowView.decal(0, 1)
+                if let d = decal { models = [ModelEntity(mesh: d.mesh.resource, materials: [look.flat(UIColor(gold: waves[i].color), glow: waves[i].glow, map: look.ripples)])]; GoldLook.order(models[0], 4) }
             } else if n.name == "rim" {
                 models = [ModelEntity(mesh: GoldLook.ring(inner: Float(Sim.CUP_R - 0.001), outer: Float(Sim.CUP_R + 0.008)), materials: [look.flat(.white, glow: false)])]
                 GoldLook.order(models[0], 4)

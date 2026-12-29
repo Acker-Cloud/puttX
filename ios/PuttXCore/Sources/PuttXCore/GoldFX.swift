@@ -54,7 +54,7 @@ public struct GoldPose: Sendable, Equatable {
 // MARK: sprites
 
 /// the atlas, left to right and top to bottom
-public enum GoldCell: Int, Sendable { case glow, star, spark, flame, flake, coin, smoke, drop }
+public enum GoldCell: Int, Sendable { case glow, star, spark, flame, flake, coin, smoke, drop, petal, bubble }
 
 /// one sprite: where it is, how it moves (v, g down, drag), how long it lives, its size and colour from start to end
 struct GoldBit {
@@ -94,14 +94,16 @@ public final class GoldCloud {
 
 /// what a rolling ball leaves behind: a ribbon on the green, and sprites every `gap` metres
 public enum GoldTrail: String, Sendable, CaseIterable {
-    case glitter, comet, aurora, fire
-    public var gap: Double { switch self { case .glitter: 0.013; case .comet: 0.012; case .aurora: 0.02; case .fire: 0.011 } }
-    public var width: Double { switch self { case .glitter: 0.026; case .comet: 0.046; case .aurora: 0.12; case .fire: 0.05 } }
-    public var life: Double { switch self { case .glitter: 0.9; case .comet: 1.7; case .aurora: 1.9; case .fire: 1.2 } }
+    case glitter, petals, bubbles, comet, aurora, fire
+    public var gap: Double { switch self { case .glitter: 0.013; case .petals: 0.015; case .bubbles: 0.021; case .comet: 0.012; case .aurora: 0.02; case .fire: 0.011 } }
+    public var width: Double { switch self { case .glitter: 0.026; case .petals: 0.03; case .bubbles: 0.044; case .comet: 0.046; case .aurora: 0.12; case .fire: 0.05 } }
+    public var life: Double { switch self { case .glitter: 0.9; case .petals: 1.1; case .bubbles: 1.3; case .comet: 1.7; case .aurora: 1.9; case .fire: 1.2 } }
     /// the ribbon's colour and strength from edge to edge
     public var bands: [(String, Double)] {
         switch self {
         case .glitter: [("#ffb300", 0), ("#ffd54a", 0.7), ("#fff6c8", 0.95), ("#ffd54a", 0.7), ("#ffb300", 0)]
+        case .petals: [("#ff8fc0", 0), ("#ffc2dc", 0.55), ("#fff4fa", 0.9), ("#ffc2dc", 0.55), ("#ff8fc0", 0)]
+        case .bubbles: [("#7fe0ff", 0), ("#bff2ff", 0.5), ("#ffffff", 0.8), ("#ffd0f2", 0.5), ("#ffd0f2", 0)]
         case .comet: [("#2b3cff", 0), ("#3f8dff", 0.55), ("#f2fbff", 1), ("#3f8dff", 0.55), ("#2b3cff", 0)]
         case .aurora: [("#19e0a0", 0), ("#2cf0a8", 0.6), ("#38d8e8", 0.7), ("#6f8cff", 0.65), ("#b05cff", 0.5), ("#b05cff", 0)]
         case .fire: [("#3a0b00", 0), ("#e2300a", 0.75), ("#ffb02e", 0.95), ("#e2300a", 0.75), ("#3a0b00", 0)]
@@ -113,6 +115,13 @@ public enum GoldTrail: String, Sendable, CaseIterable {
             let a = r.rnd() * TAU, d = r.rnd() * 0.035, cell = r.rnd() < 0.7 ? GoldCell.spark : .star
             r.glow(cell) { b in b.x = x + cos(a) * d; b.y = y + 0.01 + r.rnd() * 0.04; b.z = z + sin(a) * d; b.vy = 0.03 + r.rnd() * 0.09; b.rot = a; b.spin = (r.rnd() - 0.5) * 5; b.life = 0.6 + r.rnd() * 0.7; b.s0 = 0.034 + r.rnd() * 0.034; b.s1 = 0.006; b.c0 = r.pick(["#fff3b0", "#ffd34a", "#ffffff", "#ffc2e0"]); b.c1 = "#ff9d1e" }
             r.glow(.glow) { b in b.x = x; b.y = y + 0.02; b.z = z; b.life = 0.35; b.s0 = 0.075; b.s1 = 0.02; b.a = 0.3; b.c0 = "#ffb52e" }
+        case .petals:
+            let a = r.rnd() * TAU, d = r.rnd() * 0.03, s = 0.034 + r.rnd() * 0.02, w = (r.rnd() - 0.5) * 7
+            r.plain(.petal) { b in b.x = x + cos(a) * d; b.y = y + 0.02 + d; b.z = z + sin(a) * d; b.vx = cos(a) * 0.08; b.vz = sin(a) * 0.08; b.vy = 0.13 + d * 4; b.g = 0.2; b.drag = 0.8; b.rot = a; b.spin = w; b.life = 1 + d * 14; b.s0 = s; b.s1 = s * 0.75; b.c0 = r.pick(["#ffffff", "#ffc8de", "#ff9cc4"]); b.c1 = "#ff86b4" }
+        case .bubbles:
+            let a = r.rnd() * TAU, d = r.rnd() * 0.034, s = 0.018 + r.rnd() * 0.036, c = r.pick(["#ffffff", "#c4f2ff", "#ffd6f4", "#d8ffe8"])
+            r.plain(.bubble) { b in b.x = x + cos(a) * d; b.y = y + 0.014; b.z = z + sin(a) * d; b.vx = cos(a) * 0.045; b.vz = sin(a) * 0.045; b.vy = 0.08 + d * 3; b.g = -0.06; b.drag = 0.4; b.life = 0.8 + s * 16; b.s0 = s; b.s1 = s * 1.3; b.a = 0.95; b.fade = 0.08; b.c0 = c }
+            if r.rnd() < 0.2 { r.glow(.spark) { b in b.x = x; b.y = y + 0.03; b.z = z; b.rot = a; b.life = 0.5; b.s0 = 0.045; b.s1 = 0.01; b.c0 = "#e8fbff" } }
         case .comet:
             let a = r.rnd() * TAU
             r.glow(.glow) { b in b.x = x; b.y = y + 0.024; b.z = z; b.vx = vx * 0.25; b.vz = vz * 0.25; b.life = 0.3; b.s0 = 0.082; b.s1 = 0.03; b.a = 0.45; b.c0 = "#a9e0ff"; b.c1 = "#2b4dff" }
@@ -350,12 +359,12 @@ public final class GoldRig {
 
     private func splash(_ s: GoldShow) {
         let at = s.at, w = [wave(s, 0, 0.09, 0.26, 0, 0.55), wave(s, 1, 0.09, 0.34, 0.12, 0.7), wave(s, 2, 0.08, 0.22, 0.34, 0.6)]
-        let pool = s.node("pool"), crown = s.node("crown"); pool.pose.turn = flat; pool.alpha = 0.8; crown.alpha = 0.6
+        let pool = s.node("pool"), crown = s.node("crown"); pool.pose.turn = flat; pool.alpha = 0.8; crown.alpha = 0.9
         var done = 0
         s.step = { [unowned self] t, _ in
             w.forEach { $0(t) }
             let u = t / 0.62, r = 0.075 + 0.075 * ease(u * 1.3)
-            crown.on = u < 1; crown.pose.scale = GoldV3(r, max(0.001, 0.17 * sin(min(1, u) * .pi)), r); crown.alpha = 0.6 * (1 - ease(u))
+            crown.on = u < 1; crown.pose.scale = GoldV3(r, max(0.001, 0.17 * sin(min(1, u) * .pi)), r); crown.alpha = 0.92 * (1 - ease(u * 1.1 - 0.1))
             pool.pose.at.y = -0.09 + 0.075 * sin(min(1, t / 0.9) * .pi); pool.on = t < 0.9
             let burst = t >= 0 && done < 1 ? 1 : t > 0.2 && done < 2 ? 2 : 0
             if burst == 0 { return }
@@ -604,10 +613,10 @@ public final class GoldStage {
     public static func camera(_ kind: String) -> (at: GoldV3, look: GoldV3) {
         switch kind {
         case "trail": (GoldV3(0, 0.52, 0.76), GoldV3(0, 0, 0.03))
-        case "ball": (GoldV3(0, 0.17, 0.3), GoldV3(0, 0.03, 0))
+        case "ball": (GoldV3(0, 0.135, 0.25), GoldV3(0, 0.036, 0))
         case "sink": (GoldV3(0, 0.44, 0.62), GoldV3(0, 0.045, 0))
         case "ace": (GoldV3(0, 0.68, 1.16), GoldV3(0, 0.25, 0))
-        default: (GoldV3(0.16, 0.6, 1.16), GoldV3(0.13, 0.42, 0))
+        default: (GoldV3(0.1, 0.62, 1.5), GoldV3(0.085, 0.42, 0))
         }
     }
     private func place(_ x: Double, _ y: Double, _ z: Double) {

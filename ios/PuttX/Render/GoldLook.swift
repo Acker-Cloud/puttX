@@ -9,6 +9,8 @@ import PuttXCore
 @MainActor
 final class GoldLook {
     let sprites: (glow: CustomMaterial, plain: CustomMaterial), ribbon: CustomMaterial
+    /// the ripples an opening ring is painted with
+    let ripples: TextureResource?
     private let add: CustomMaterial, over: CustomMaterial
     private var models: [String: GoldModel] = [:]
 
@@ -33,7 +35,9 @@ final class GoldLook {
         add = try await program(.add); over = try await program(.alpha)
         var glow = add, plain = over, rib = over
         glow.custom.value.x = Paint.sprite.rawValue; plain.custom.value.x = Paint.sprite.rawValue; rib.custom.value.x = Paint.corners.rawValue
-        if let g = try? SceneStore.shared.gear("gold"), let t = g.mats[0].map, let tex = try? SceneStore.shared.texture(t) {
+        let gold = try? SceneStore.shared.gear("gold")
+        ripples = gold.flatMap { g in g.parts?.first { p in p.n.flatMap { g.nodes?[$0].n } == "wave" }.flatMap { g.mats[$0.m.list[0]].map } }.flatMap { try? SceneStore.shared.texture($0) }
+        if let g = gold, let t = g.mats[0].map, let tex = try? SceneStore.shared.texture(t) {
             glow.baseColor = .init(tint: .white, texture: .init(tex)); plain.baseColor = .init(tint: .white, texture: .init(tex))
         }
         sprites = (glow, plain); ribbon = rib
@@ -83,10 +87,10 @@ final class GoldLook {
 @MainActor
 final class GoldModel {
     struct Part { let node: String, mat: Int, x: simd_float4x4, geo: SceneGeo, mesh: MeshResource, cloth: Int, inst: Bool }
-    let parts: [Part], mats: [SceneMat], flame: Double
+    let parts: [Part], mats: [SceneMat], flame: Double, num: SceneGear.Number?
     init(_ g: SceneGear) throws {
         let S = SceneStore.shared
-        mats = g.mats; flame = g.flame ?? 0
+        mats = g.mats; flame = g.flame ?? 0; num = g.num
         parts = try (g.parts ?? []).map { p in
             let geo = try S.geo(p.g), x = CourseBuilder.matrix(p.x), node = p.n.flatMap { n in g.nodes?[n].n } ?? ""
             let copies = p.inst?.map { x * CourseBuilder.matrix($0) }
