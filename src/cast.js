@@ -304,6 +304,42 @@ function castStudio() {
   const stage = new THREE.Group(); s.add(stage);
   return castRoom = { s, sunny, floor, touch, stage, cam: new THREE.PerspectiveCamera(20, 1, 0.5, 30) };
 }
+/* the darkroom: what stands on the studio's stage, looked at n times on a clear ground and developed as one picture.
+   lens3(cam, jx, jy) sets the camera for a look, moved by jx, jy of a pixel */
+function castShoot(W, H, n, lens3) {
+  const st = castStudio(), cam = st.cam;
+  const F = THREE.HalfFloatType, one = new THREE.WebGLRenderTarget(W, H, { type: F, samples: 4 }), sum = new THREE.WebGLRenderTarget(W, H, { type: F, depthBuffer: false }), out = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false });
+  const VS = 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }', flatM = { vertexShader: VS, depthTest: false, depthWrite: false, toneMapped: false };
+  const add = new THREE.ShaderMaterial(Object.assign({ uniforms: { t: { value: one.texture }, k: { value: 1 / n } }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, fragmentShader: 'uniform sampler2D t; uniform float k; varying vec2 vU; void main() { vec4 c = texture2D( t, vU ); gl_FragColor = vec4( min( c.rgb, vec3( 24.0 ) ), c.a ) * k; }' }, flatM));
+  /* ACES as three.js has it, so a character sits in the light of the picture behind it */
+  const dev = new THREE.ShaderMaterial(Object.assign({ uniforms: { t: { value: sum.texture }, ex: { value: 1.03 } }, blending: THREE.NoBlending, fragmentShader: `uniform sampler2D t; uniform float ex; varying vec2 vU;
+    vec3 fit( vec3 v ) { return ( v * ( v + 0.0245786 ) - 0.000090537 ) / ( v * ( 0.983729 * v + 0.4329510 ) + 0.238081 ); }
+    void main() {
+      vec4 c = texture2D( t, vU ); vec3 v = c.a > 0.0 ? c.rgb / c.a * ex / 0.6 : vec3( 0.0 );
+      v = mat3( 0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777 ) * v;
+      v = clamp( mat3( 1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602 ) * fit( v ), 0.0, 1.0 );
+      gl_FragColor = vec4( mix( pow( v, vec3( 0.41666 ) ) * 1.055 - 0.055, v * 12.92, vec3( lessThanEqual( v, vec3( 0.0031308 ) ) ) ), c.a );
+    }` }, flatM));
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), add), flat = new THREE.Scene(), lens = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; flat.add(quad);
+  const was = { t: renderer.getRenderTarget(), c: renderer.getClearColor(new THREE.Color()), a: renderer.getClearAlpha(), auto: renderer.autoClear };
+  renderer.setClearColor(0, 0); renderer.autoClear = true;
+  for (let i = 0; i < n; i++) {
+    /* each look moves by part of a pixel, and the sun by a little of its width */
+    const jx = (i * 0.7548 + 0.5) % 1 - 0.5, jy = (i * 0.5698 + 0.5) % 1 - 0.5, q = Math.sqrt((i + 0.5) / n) * 0.42, t = i * 2.39996;
+    st.sunny.position.set(-2.9 + Math.cos(t) * q, 4.7 + Math.sin(t) * q, 3.0); st.sunny.target.position.set(0, 0.45, 0); st.sunny.target.updateMatrixWorld();
+    lens3(cam, jx, jy); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.updateMatrixWorld(true);
+    renderer.setRenderTarget(one); renderer.render(st.s, cam);
+    renderer.setRenderTarget(sum); if (!i) renderer.clear(); renderer.autoClear = false; renderer.render(flat, lens); renderer.autoClear = true;
+  }
+  quad.material = dev; renderer.setRenderTarget(out); renderer.render(flat, lens);
+  const px = new Uint8Array(W * H * 4), canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d'), pic = ctx.createImageData(W, H); renderer.readRenderTargetPixels(out, 0, 0, W, H, px);
+  for (let y = 0; y < H; y++) pic.data.set(px.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
+  ctx.putImageData(pic, 0, 0);
+  renderer.setRenderTarget(was.t); renderer.setClearColor(was.c, was.a); renderer.autoClear = was.auto;
+  for (const o of [one, sum, out, add, dev, quad.geometry]) o.dispose();
+  return canvas;
+}
 /* Takes one: { w: world, text } a number, or { w: world, mood } its character, or with part 'shadow' only what
    the character throws on the ground. Moods: 'idle' (with 'blink' and 'wave' to swap in now and then), 'yay' (with
    'hop', its arms halfway down, for the other half of a bounce) and 'aww'. unit: canvas px to one unit; n: looks at it.
@@ -319,38 +355,9 @@ function castArt({ w, text = null, mood = 'idle', part = null, unit = 300, n = 8
   st.stage.add(who); st.floor.visible = st.touch.visible = text !== null || part === 'shadow'; st.touch.scale.set(text === null ? 0.86 : wide + 0.26, 0.62, 1);
   if (part === 'shadow') who.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (!quiet.includes(m)) { quiet.push(m); m.colorWrite = false; m.depthWrite = false; } });
   /* the lens of the hero picture: three metres off, a little above, the number 62 cm tall */
-  const D = 4.84, eye = new THREE.Vector3(0, 0.48, D), aim = 0.435, near = 0.5, cam = st.cam;
-  const F = THREE.HalfFloatType, one = new THREE.WebGLRenderTarget(W, H, { type: F, samples: 4 }), sum = new THREE.WebGLRenderTarget(W, H, { type: F, depthBuffer: false }), out = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false });
-  const VS = 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }', flatM = { vertexShader: VS, depthTest: false, depthWrite: false, toneMapped: false };
-  const add = new THREE.ShaderMaterial(Object.assign({ uniforms: { t: { value: one.texture }, k: { value: 1 / n } }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, fragmentShader: 'uniform sampler2D t; uniform float k; varying vec2 vU; void main() { vec4 c = texture2D( t, vU ); gl_FragColor = vec4( min( c.rgb, vec3( 24.0 ) ), c.a ) * k; }' }, flatM));
-  /* ACES as three.js has it, so a character sits in the light of the picture behind it */
-  const dev = new THREE.ShaderMaterial(Object.assign({ uniforms: { t: { value: sum.texture }, ex: { value: 1.03 } }, blending: THREE.NoBlending, fragmentShader: `uniform sampler2D t; uniform float ex; varying vec2 vU;
-    vec3 fit( vec3 v ) { return ( v * ( v + 0.0245786 ) - 0.000090537 ) / ( v * ( 0.983729 * v + 0.4329510 ) + 0.238081 ); }
-    void main() {
-      vec4 c = texture2D( t, vU ); vec3 v = c.a > 0.0 ? c.rgb / c.a * ex / 0.6 : vec3( 0.0 );
-      v = mat3( 0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777 ) * v;
-      v = clamp( mat3( 1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602 ) * fit( v ), 0.0, 1.0 );
-      gl_FragColor = vec4( mix( pow( v, vec3( 0.41666 ) ) * 1.055 - 0.055, v * 12.92, vec3( lessThanEqual( v, vec3( 0.0031308 ) ) ) ), c.a );
-    }` }, flatM));
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), add), flat = new THREE.Scene(), lens = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; flat.add(quad);
-  const was = { t: renderer.getRenderTarget(), c: renderer.getClearColor(new THREE.Color()), a: renderer.getClearAlpha(), auto: renderer.autoClear }, s = near / D;
-  renderer.setClearColor(0, 0); renderer.autoClear = true;
-  for (let i = 0; i < n; i++) {
-    /* each look moves by part of a pixel, and the sun by a little of its width */
-    const jx = ((i * 0.7548 + 0.5) % 1 - 0.5) / unit, jy = ((i * 0.5698 + 0.5) % 1 - 0.5) / unit, q = Math.sqrt((i + 0.5) / n) * 0.42, t = i * 2.39996;
-    st.sunny.position.set(-2.9 + Math.cos(t) * q, 4.7 + Math.sin(t) * q, 3.0); st.sunny.target.position.set(0, 0.45, 0); st.sunny.target.updateMatrixWorld();
-    cam.position.copy(eye); cam.rotation.set(0, 0, 0); cam.projectionMatrix.makePerspective((-l + jx) * s, (r + jx) * s, (CAST_BOX.t - eye.y + jy) * s, (-CAST_BOX.b - eye.y + jy) * s, near, 30); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.updateMatrixWorld(true);
-    renderer.setRenderTarget(one); renderer.render(st.s, cam);
-    renderer.setRenderTarget(sum); if (!i) renderer.clear(); renderer.autoClear = false; renderer.render(flat, lens); renderer.autoClear = true;
-  }
-  quad.material = dev; renderer.setRenderTarget(out); renderer.render(flat, lens);
-  const px = new Uint8Array(W * H * 4), canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
-  const ctx = canvas.getContext('2d'), pic = ctx.createImageData(W, H); renderer.readRenderTargetPixels(out, 0, 0, W, H, px);
-  for (let y = 0; y < H; y++) pic.data.set(px.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
-  ctx.putImageData(pic, 0, 0);
-  renderer.setRenderTarget(was.t); renderer.setClearColor(was.c, was.a); renderer.autoClear = was.auto;
+  const D = 4.84, eye = new THREE.Vector3(0, 0.48, D), near = 0.5, s = near / D;
+  const canvas = castShoot(W, H, n, (cam, jx, jy) => { jx /= unit; jy /= unit; cam.position.copy(eye); cam.rotation.set(0, 0, 0); cam.projectionMatrix.makePerspective((-l + jx) * s, (r + jx) * s, (CAST_BOX.t - eye.y + jy) * s, (-CAST_BOX.b - eye.y + jy) * s, near, 30); });
   for (const m of quiet) { m.colorWrite = true; m.depthWrite = true; }
   st.stage.remove(who); who.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && text === null) for (const m of [].concat(o.material)) if (!Object.values(castStuff).flat().includes(m)) m.dispose(); });
-  for (const o of [one, sum, out, add, dev, quad.geometry]) o.dispose();
   return { canvas, unit, left: Math.round(l * unit), foot: Math.round(CAST_BOX.b * unit), wide: Math.round(wide * unit) };
 }
