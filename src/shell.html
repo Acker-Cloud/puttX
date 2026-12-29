@@ -173,7 +173,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0e12; tou
 #holePath .node .best { bottom: -32px; font-size: 24px; }
 #cardRow { top: 26px; }
 #cardSum { top: 352px; }
-#pinTag { position: absolute; display: none; translate: -50% -100%; height: 44px; padding: 0 12px 0 6px; align-items: center; gap: 4px; pointer-events: none;
+#pinTag { position: absolute; display: none; translate: -50% calc(-100% - 12px); height: 44px; padding: 0 12px 0 6px; align-items: center; gap: 4px; pointer-events: none;
   border-radius: 14px; background: rgba(255, 253, 247, .92); border: 3px solid var(--v-surface-line); font: 800 26px var(--v-font); color: var(--v-ink-strong); font-variant-numeric: tabular-nums; z-index: 1; }
 #pinTag.show { display: flex; }
 #pinTag svg { width: 34px; height: 34px; }
@@ -182,50 +182,63 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0e12; tou
 #pinTag.down .ar { transform: scaleY(-1); } #pinTag.down .ar path { fill: #ef7d6d; }
 /* ---------- 10. PASS AND PLAY ---------- */
 .pball { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 4px solid rgba(74, 56, 38, .35); box-shadow: inset -4px -5px 0 rgba(0, 0, 0, .12); flex: none; }
-.pball b { font: 800 22px var(--v-font); color: var(--v-ink-strong); }
+.pball b { font: 800 22px var(--v-font); color: var(--v-ink-dark); }
 #partyBtn { right: 124px; top: 24px; left: auto; }
-#partyBtn svg { width: 74%; height: 74%; }
-#partyPick { position: absolute; inset: 0; display: none; background: var(--v-scrim); z-index: 4; }
-#partyPick.show { display: block; }
-#partyPickPanel { position: absolute; left: 230px; top: 170px; width: 740px; height: 360px; border-radius: var(--v-r-xl); background: var(--v-surface);
-  border: 6px solid var(--v-surface-line); box-shadow: var(--v-shadow-card); animation: popIn .3s cubic-bezier(.3, 1.6, .5, 1) both; }
-#partyPickPanel .pn { position: absolute; top: 70px; width: 196px; height: 196px; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 8px; padding: 18px; }
-#partyPickPanel .pn .pball { width: 64px; height: 64px; }
-#partyPickPanel .pn .pball b { font-size: 30px; }
-#partyN2 { left: 40px; } #partyN3 { left: 266px; } #partyN4 { left: 492px; }
-#partyPickClose { right: -30px; top: -30px; }
+#partyBtn svg, #profileRow .who svg { width: 74%; height: 74%; }
+/* how many are playing: a gold count on whatever opens the options */
+.cnt { position: absolute; right: -10px; bottom: -10px; min-width: 38px; height: 38px; padding: 0 6px; border-radius: 19px; background: var(--v-accent-yellow);
+  border: 3px solid var(--v-yellow-line); font: 800 24px/32px var(--v-font); color: var(--v-ink-dark); text-align: center; font-variant-numeric: tabular-nums; }
+#setBtn .cnt { display: none; } #setBtn.many .cnt { display: block; }
 #partyChip { left: 452px; top: 30px; display: none; padding: 0 14px; }
 #partyChip.show { display: flex; }
 #partyPass { position: absolute; inset: 0; display: none; border: 0; padding: 0; background: var(--v-scrim); z-index: 5; cursor: pointer; }
 #partyPass.show { display: grid; place-items: center; }
-#partyPass .pball { width: 150px; height: 150px; border-width: 8px; animation: popIn .35s cubic-bezier(.3, 1.6, .5, 1) both; }
-#partyPass .pball b { font-size: 76px; }
+/* the hand-over: a plate with everyone in putting order, the next player big in the middle of their own light */
+#partyPassPlate { display: grid; justify-items: center; gap: 22px; padding: 34px 44px 30px; border-radius: var(--v-r-xl); background: var(--metal); border: 6px solid var(--v-surface-line);
+  box-shadow: var(--v-shadow-card); animation: popIn .35s cubic-bezier(.3, 1.6, .5, 1) both; }
+#partyPassRow { display: flex; align-items: center; gap: 30px; }
+.pp { display: grid; justify-items: center; align-content: center; gap: 10px; font: 800 48px/1 var(--v-font); color: var(--v-ink-strong); font-variant-numeric: tabular-nums; }
+.pp .s { height: 48px; display: grid; place-items: center; } .pp .s svg { width: 48px; height: 48px; }
+.pp .pball b { font-size: 42px; }
+.pp.wait .pball { opacity: .55; }
+.pp.up .pball { border: 8px solid var(--v-accent-yellow); box-shadow: 0 0 34px color-mix(in srgb, var(--v-accent-yellow) 55%, transparent), inset -4px -5px 0 rgba(0, 0, 0, .12); }
+.pp.up .pball b { font-size: 76px; }
+#partyPassGo { width: 184px; height: 88px; display: grid; place-items: center; border-radius: var(--v-r-lg); border: 4px solid var(--v-green-line); box-shadow: 0 6px 0 var(--v-green-down); }
+#partyPassGo svg { width: 48px; height: 48px; }
 #partyDone { position: absolute; left: 340px; top: 110px; width: 520px; height: 470px; display: none; border-radius: var(--v-r-xl); background: var(--v-surface);
   border: 6px solid var(--v-surface-line); box-shadow: var(--v-shadow-card); animation: popIn .35s cubic-bezier(.3, 1.6, .5, 1) both; }
 #partyDone.show { display: block; }
 #partyRows { position: absolute; left: 40px; right: 40px; top: 30px; display: flex; flex-direction: column; gap: 10px; }
 .prow { display: grid; grid-template-columns: 64px 1fr 72px 90px; align-items: center; height: 66px; padding: 0 12px; border-radius: var(--v-r-md); background: var(--v-surface-2); font: 800 44px var(--v-font); color: var(--v-ink-strong); font-variant-numeric: tabular-nums; }
 .prow .ps { text-align: center; } .prow .pt { text-align: right; color: var(--v-ink-soft); font-size: 34px; }
-.prow .crown, #cardStars .crown { width: 56px; height: 56px; }
+.prow .crown { width: 56px; height: 56px; }
 #partyMap { left: 60px; bottom: 34px; }
 #partyNextBtn { right: 60px; bottom: 34px; width: 140px; }
 #cardPanel.party #cardRow .sc { height: 30px; font-size: 22px; }
-#cardPanel.party #cardRow .nine { background-image: repeating-linear-gradient(#fffdf3 0 28px, #c9dbe8 28px 30px); }
+#cardPanel.party #cardRow .nine { background-image: repeating-linear-gradient(transparent 0 28px, var(--v-mute) 28px 30px); }
 #cardPanel.party #cardRow .sc.lb svg { width: 26px; height: 26px; }
 #cardPanel.party #cardRow .mk { width: 30px; height: 26px; font-size: 17px; border-width: 2px; }
 #cardPanel.party #cardRow .mk.e, #cardPanel.party #cardRow .mk.d { border-width: 4px; }
 #cardPanel.party #cardRow .sc .pball { width: 26px; height: 26px; border-width: 3px; }
 #cardPanel.party #cardRow .sc .pball b { font-size: 14px; }
-#cardPanel.party #cardSum { top: 404px; font-size: 64px; }
+#cardPanel.party #cardSum { top: 406px; left: 134px; right: 156px; }
+#cardPanel.party #cardMap { left: 36px; }
 /* four players: six rows a nine, so each row is tighter and the back nine ends above the map button */
 #cardPanel.party.p4 #cardRow { top: 18px; gap: 8px; }
 #cardPanel.party.p4 #cardRow .sc { height: 26px; font-size: 20px; }
-#cardPanel.party.p4 #cardRow .nine { background-image: repeating-linear-gradient(#fffdf3 0 24px, #c9dbe8 24px 26px); }
+#cardPanel.party.p4 #cardRow .nine { background-image: repeating-linear-gradient(transparent 0 24px, var(--v-mute) 24px 26px); }
 #cardPanel.party.p4 #cardRow .mk { height: 22px; }
 #cardPanel.party.p4 #cardRow .sc .pball { width: 22px; height: 22px; }
-#cardTotal { display: flex; align-items: center; gap: 14px; }
-#cardTotal .pball { width: 72px; height: 72px; } #cardTotal .pball b { font-size: 36px; }
-@media (prefers-reduced-motion: reduce) { #partyPickPanel, #partyPass .pball, #partyDone { animation: none; } }
+/* the party card's standings: rank, ball, total; its solo total steps aside */
+#cardPanel.party :is(#cardTotal, #cardDiff, #cardStars), #cardPanel:not(.party) #cardRanks { display: none; }
+#cardRanks { display: flex; gap: 12px; }
+#cardRanks .rk { position: relative; display: flex; align-items: center; gap: 8px; height: 72px; padding: 0 14px 0 12px; border-radius: var(--v-r-md); background: var(--v-surface); border: 3px solid var(--v-surface-line); font: 800 36px/1 var(--v-font); color: var(--v-ink-strong); }
+#cardRanks .rk.first { border-color: var(--v-accent-yellow); }
+#cardRanks .r { font-size: 24px; color: var(--v-ink-soft); } #cardRanks .first .r { color: var(--v-accent-yellow); }
+#cardRanks .crown { position: absolute; left: 50%; top: -30px; margin-left: -24px; width: 48px; height: 48px; }
+#cardRow .sc.win { background: color-mix(in srgb, var(--v-accent-yellow) 30%, transparent); box-shadow: inset 0 0 0 2px var(--v-accent-yellow); }
+#cardAgain { right: 36px; bottom: 40px; width: 110px; }
+@media (prefers-reduced-motion: reduce) { #partyPassPlate, #partyDone { animation: none; } }
 /* ---------- 9. PRO SHOP (src/shop.js) ---------- */
 #mapWallet { right: 124px; top: 130px; height: 76px; }
 #mapWallet svg.coin, #shopWallet svg.coin, #shopWallet svg.tok { width: 50px; height: 50px; flex: none; }
@@ -565,8 +578,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0e12; tou
 /* ---------- 21. NEON NIGHT is a display mode ---------- */
 #neonBtn { right: 124px; top: 24px; }
 #neonBtn.on, #neonSet.on { background: #1d1240; border-color: #ff3df2; box-shadow: 0 6px 0 #0b0620, 0 0 18px #ff3df2; }
-#setPanel { left: 320px; width: 560px; }
-#soundBtn { left: 30px; top: 34px; } #neonSet { left: 134px; top: 34px; } #handR { left: 238px; top: 34px; } #handL { left: 342px; top: 34px; } #setClose { left: 446px; top: 34px; }
+#setPanel { left: 320px; top: 190px; width: 560px; height: 304px; }
+/* first who is playing, one to four, then the rest */
+#setPanel .pn { top: 34px; width: 118px; height: 104px; align-content: center; gap: 6px; font-size: 48px; line-height: 1; }
+#partyN1 { left: 30px; } #partyN2 { left: 156px; } #partyN3 { left: 282px; } #partyN4 { left: 408px; width: 126px; }
+#setPanel .pn .dots { display: flex; gap: 4px; } #setPanel .pn .dots i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(0, 0, 0, .45); }
+#setPanel .pn.on { background: var(--v-accent-yellow); border-color: var(--v-yellow-line); box-shadow: 0 6px 0 var(--v-yellow-down); color: var(--v-ink-dark); }
+#soundBtn, #neonSet, #handR, #handL, #setClose { top: 170px; }
+#soundBtn { left: 30px; } #neonSet { left: 134px; } #handR { left: 238px; } #handL { left: 342px; } #setClose { left: 446px; }
 #worldNodes .cnode.locked { background: var(--v-mute); border-color: var(--v-mute-line); box-shadow: 0 8px 0 var(--v-mute-down); color: var(--v-ink-soft); }
 #bonusBtn { left: 128px; top: 24px; width: 160px; background: #1d1240; border-color: #ff3df2; box-shadow: 0 6px 0 #0b0620, 0 0 16px #ff3df2; color: #2ef2ff; display: flex; justify-content: center; align-items: center; gap: 8px; }
 #bonusBtn svg { width: 54px; height: 54px; flex: none; } #bonusBtn .n { font: 900 44px/1 var(--v-font); }
@@ -592,6 +611,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0e12; tou
 #profileRow .tally .star { fill: var(--v-accent-yellow); stroke: var(--v-yellow-line); stroke-width: 4; }
 #profileRow .plus { width: 136px; height: 136px; border-radius: 50%; display: grid; place-items: center; background: var(--v-accent-green); box-shadow: 0 6px 0 var(--v-green-down); }
 #profileRow .plus svg { width: 80px; height: 80px; }
+#profileRow .who { top: 566px; }
 #profileRow .bin { top: 566px; color: #8a7360; }
 #profileRow .cont { top: 566px; }
 #profileRow .cont svg { width: 60%; height: 60%; }
@@ -620,7 +640,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0e12; tou
 #worldDecor { display: none; }
 .btn { background: var(--metal); border-color: var(--v-surface-line); box-shadow: 0 6px 0 var(--v-surface-down), 0 8px 16px rgba(0, 0, 0, .3); color: #fff; }
 .btn:active { box-shadow: 0 2px 0 var(--v-surface-down); }
-.btn.go { background: linear-gradient(#8ad57a, #5aab4c); }
+.btn.go, #partyPassGo { background: linear-gradient(#8ad57a, #5aab4c); }
 .btn.locked { background: var(--v-mute); color: var(--v-ink-soft); }
 .chip, #holeDone, #cardPanel, #setPanel, #profileRow .pcard:not(.empty) { background-color: #2c3039; background-image: var(--metal); border-color: var(--v-surface-line); color: #fff; }
 .chip { box-shadow: 0 5px 0 var(--v-surface-down), 0 8px 16px rgba(0, 0, 0, .3); }
@@ -694,8 +714,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0e12; tou
 #hudPar { left: 272px; width: 150px; border-radius: 0 var(--v-r-lg) var(--v-r-lg) 0; border-left-width: 2px; }
 #mulliganBtn { left: auto; right: 190px; top: 24px; }
 #updateBtn { left: auto; right: 294px; }
-/* the hole done: one plate in a row (stars over score against par, the goals, redo); home and next at the corners */
-#holeDone { left: 230px; top: 170px; width: 740px; height: 230px; }
+/* the hole done: one plate in a row, stars over score against par, then the goals */
+#holeDone { left: 290px; top: 150px; width: 620px; height: 230px; }
 #holeDone .stars { top: 22px; left: 36px; right: auto; width: 230px; gap: 8px; }
 #holeDone .star { width: 62px; height: 62px; } #holeDone .star:nth-child(2) { width: 74px; height: 74px; translate: 0 -8px; }
 #holeDone .score { top: 104px; left: 36px; right: auto; width: 230px; gap: 16px; font-size: 86px; }
@@ -705,13 +725,18 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0e12; tou
 #doneDiff.under { background: var(--v-accent-green); } #doneDiff.over { background: var(--v-accent-red); }
 #holeDone .par { font-size: 30px; }
 #holeDone .par svg { width: 30px; height: 30px; }
-#holeDone::before, #holeDone::after { content: ''; position: absolute; top: 40px; width: 3px; height: 150px; background: var(--steel); }
-#holeDone::before { left: 292px; } #holeDone::after { left: 594px; }
+#holeDone::before { content: ''; position: absolute; top: 40px; width: 3px; height: 150px; background: var(--steel); }
+#holeDone::before { left: 292px; }
 #doneObj { position: absolute; left: 316px; top: 70px; width: 260px; }
-#doneRetry { left: auto; right: 34px; top: 66px; bottom: auto; }
-/* the card stands at 230, 170 on the stage: home and next sit in the stage's own corners */
-#doneMap { left: -206px; top: 418px; bottom: auto; }
-#doneNext { left: 762px; right: auto; top: 394px; bottom: auto; width: 184px; height: 112px; border-radius: var(--v-r-lg); }
+/* the next star: a gold outline round the strokes that win it */
+#holeDone .star { overflow: visible; }
+#holeDone .star text { display: none; font: 800 28px var(--v-font); fill: var(--v-ink-strong); stroke: none; text-anchor: middle; }
+#holeDone .star.next { fill: var(--v-surface); stroke: var(--v-accent-yellow); stroke-width: 3; stroke-dasharray: 5 4; stroke-linejoin: round; }
+#holeDone .star.next text { display: block; }
+/* the way on, in one row under the plate, as in the app: home, again, and next the big one. The HUD's own home steps aside */
+#hole[data-phase="done"] #homeBtn { visibility: hidden; }
+#doneMap { left: 100px; top: 288px; bottom: auto; } #doneRetry { left: 212px; top: 288px; bottom: auto; }
+#doneNext { left: 324px; right: auto; top: 264px; bottom: auto; width: 184px; height: 112px; border-radius: var(--v-r-lg); }
 #doneNext svg { width: 48%; height: 70%; }
 #doneCoins { color: var(--v-ink-dark); }
 #doneBadge { left: -40px !important; top: -30px !important; right: auto !important; bottom: auto !important; rotate: -8deg; }
@@ -720,6 +745,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0e12; tou
 #swingPad { background: rgba(28, 31, 38, .9); }
 #padPath .hint, #padPath .line { stroke: var(--v-ink-soft); }
 #pinTag { background: rgba(0, 0, 0, .62); border-color: rgba(107, 114, 126, .9); color: #fff; }
+/* its pointer, down to the flag, or up when the flag stands above the frame */
+#pinTag::after { content: ''; position: absolute; left: 50%; top: calc(100% + 1px); margin-left: calc(var(--px, 0px) - 10px); border: 10px solid transparent; border-top: 12px solid var(--v-ink); border-bottom-width: 0; }
+#pinTag.over { translate: -50% 0; }
+#pinTag.over::after { top: -13px; border: 10px solid transparent; border-bottom: 12px solid var(--v-ink); border-top-width: 0; }
+/* the top of the HUD reads over snow, sand and sky */
+#hole::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 170px; background: linear-gradient(rgba(0, 0, 0, .42), rgba(0, 0, 0, 0)); pointer-events: none; }
 
 </style>
 </head>
@@ -757,20 +788,20 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0e12; tou
     </div>
     <div id="pinTag" aria-label="distance to the cup"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="22" width="52" height="20" rx="4" fill="#ffd66e" stroke="#a8804e" stroke-width="4"/><path d="M16 22 V32 M26 22 V28 M36 22 V32 M46 22 V28" stroke="#a8804e" stroke-width="3"/></svg><span id="pinTagD">0</span><svg class="ar" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 10 L50 34 H38 V54 H26 V34 H14 Z" fill="#74c465"/></svg><span id="pinTagR"></span></div>
     <div class="chip" id="partyChip" aria-label="player"><span id="partyChipBall"></span></div>
-    <button class="live" id="partyPass" aria-label="next player"><span id="partyPassBall"></span></button>
+    <button class="live" id="partyPass" aria-label="next player"><span id="partyPassPlate"><span id="partyPassRow"></span><span id="partyPassGo"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 12 L52 32 L22 52 Z" fill="#fff"/></svg></span></span></button>
     <div class="live" id="partyDone" aria-label="players' scores">
       <div id="partyRows"></div>
       <button class="btn" id="partyMap" aria-label="map"><svg viewBox="0 0 64 64"><path d="M10 30 L32 10 L54 30 V54 H40 V38 H24 V54 H10 Z" fill="#a8804e"/></svg></button>
       <button class="btn go" id="partyNextBtn" aria-label="next hole"><svg viewBox="0 0 64 64"><path d="M22 12 L52 32 L22 52 Z" fill="#fff"/></svg></button>
     </div>
     <div class="live" id="holeDone" aria-label="hole done">
-      <div class="stars"><svg class="star" viewBox="0 0 64 64"><path d="M32 4 L40 23 L60 24 L44 37 L50 58 L32 46 L14 58 L20 37 L4 24 L24 23 Z"/></svg><svg class="star" viewBox="0 0 64 64"><path d="M32 4 L40 23 L60 24 L44 37 L50 58 L32 46 L14 58 L20 37 L4 24 L24 23 Z"/></svg><svg class="star" viewBox="0 0 64 64"><path d="M32 4 L40 23 L60 24 L44 37 L50 58 L32 46 L14 58 L20 37 L4 24 L24 23 Z"/></svg></div>
+      <div class="stars"><svg class="star" viewBox="0 0 64 64"><path d="M32 4 L40 23 L60 24 L44 37 L50 58 L32 46 L14 58 L20 37 L4 24 L24 23 Z"/><text x="32" y="43"></text></svg><svg class="star" viewBox="0 0 64 64"><path d="M32 4 L40 23 L60 24 L44 37 L50 58 L32 46 L14 58 L20 37 L4 24 L24 23 Z"/><text x="32" y="43"></text></svg><svg class="star" viewBox="0 0 64 64"><path d="M32 4 L40 23 L60 24 L44 37 L50 58 L32 46 L14 58 L20 37 L4 24 L24 23 Z"/><text x="32" y="43"></text></svg></div>
       <div class="score"><span id="doneStrokes">1</span><span id="doneDiff" aria-label="against par">0</span><span class="par"><svg viewBox="0 0 64 64"><path d="M20 56 V8" stroke="#8a7360" stroke-width="5" stroke-linecap="round"/><path d="M22 9 L50 18 L22 27 Z" fill="#ef7d6d"/></svg><span id="donePar">2</span></span></div>
       <div id="doneBadge" aria-label="under par"></div>
       <div id="doneObj" aria-label="goals"><i class="obj" data-k="0" aria-label="under par"><svg viewBox="0 0 64 64"><ellipse cx="30" cy="38" rx="20" ry="14" fill="currentColor"/><circle cx="44" cy="22" r="11" fill="currentColor"/><path d="M53 20 L62 24 L53 27 Z" fill="#ef7d6d"/><circle cx="46" cy="20" r="2.6" fill="#fffdf7"/><path d="M14 34 Q26 26 34 36 Q24 44 14 34 Z" fill="#fffdf7" opacity=".55"/><path d="M10 38 L2 32 L4 42 Z" fill="currentColor"/></svg></i><i class="obj" data-k="1" aria-label="no walls"><svg viewBox="0 0 64 64"><rect x="8" y="14" width="20" height="12" rx="2" fill="currentColor"/><rect x="32" y="14" width="24" height="12" rx="2" fill="currentColor"/><rect x="8" y="30" width="28" height="12" rx="2" fill="currentColor"/><rect x="40" y="30" width="16" height="12" rx="2" fill="currentColor"/><path d="M8 56 L56 6" stroke="#fffdf7" stroke-width="10" stroke-linecap="round"/><path d="M8 56 L56 6" stroke="#c95a4c" stroke-width="5" stroke-linecap="round"/></svg></i><i class="obj" data-k="2" aria-label="lost ball"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="22" fill="#c69334"/><circle cx="32" cy="30" r="22" fill="#ffd66e" stroke="#dca63f" stroke-width="4"/><circle cx="25" cy="24" r="3" fill="#dca63f"/><circle cx="37" cy="22" r="3" fill="#dca63f"/><circle cx="31" cy="33" r="3" fill="#dca63f"/><circle cx="41" cy="34" r="3" fill="#dca63f"/><circle cx="23" cy="36" r="3" fill="#dca63f"/></svg></i></div>
       <button class="btn" id="doneMap" aria-label="map"><svg viewBox="0 0 64 64"><path d="M10 30 L32 10 L54 30 V54 H40 V38 H24 V54 H10 Z" fill="#a8804e"/></svg></button>
       <button class="btn" id="doneRetry" aria-label="play this hole again"><svg viewBox="0 0 64 64"><path d="M50 32 A18 18 0 1 1 40 16" fill="none" stroke="#a8804e" stroke-width="8" stroke-linecap="round"/><path d="M33 7 L43 16 L33 26" fill="none" stroke="#a8804e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <button class="btn go" id="doneNext" aria-label="next hole"><svg viewBox="0 0 64 64"><path d="M22 12 L52 32 L22 52 Z" fill="#fff"/></svg></button>
+      <button class="btn go" id="doneNext" aria-label="next hole"><svg viewBox="0 0 64 64"><path d="M22 10 L46 32 L22 54" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
   </section>
   <section class="scene panel" id="profiles" aria-label="profiles">
@@ -779,21 +810,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0e12; tou
   </section>
   <section class="scene panel" id="worlds" aria-label="worlds">
     <button class="btn" id="worldsHome" aria-label="title"><svg viewBox="0 0 64 64"><path d="M10 30 L32 10 L54 30 V54 H40 V38 H24 V54 H10 Z" fill="#a8804e"/></svg></button>
-    <button class="btn" id="setBtn" aria-label="settings"><svg viewBox="0 0 64 64"><path d="M32 6 l5 7 8-3 1 9 8 3-4 8 4 8-8 3-1 9-8-3-5 7-5-7-8 3-1-9-8-3 4-8-4-8 8-3 1-9 8 3z" fill="#a8804e"/><circle cx="32" cy="32" r="10" fill="#fff8ec"/></svg></button>
+    <button class="btn" id="setBtn" aria-label="settings"><svg viewBox="0 0 64 64"><path d="M32 6 l5 7 8-3 1 9 8 3-4 8 4 8-8 3-1 9-8-3-5 7-5-7-8 3-1-9-8-3 4-8-4-8 8-3 1-9 8 3z" fill="#a8804e"/><circle cx="32" cy="32" r="10" fill="#fff8ec"/></svg><span class="cnt">1</span></button>
     <div class="chip" id="mapWallet" aria-label="coins"><svg class="coin" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="35" r="26" fill="#c69334"/><circle cx="32" cy="30" r="26" fill="#ffd66e" stroke="#dca63f" stroke-width="4"/><circle cx="32" cy="30" r="16" fill="none" stroke="#fff3c4" stroke-width="4"/><path d="M32 20 L35 27 L42 27 L36.5 31.5 L38.5 39 L32 34.5 L25.5 39 L27.5 31.5 L22 27 L29 27 Z" fill="#dca63f"/></svg><span id="mapCoinsN">0</span></div>
     <button class="btn" id="shopBtn" aria-label="pro shop"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="11" y="28" width="42" height="28" rx="4" fill="#fff8ec" stroke="#a8804e" stroke-width="4"/><rect x="26" y="36" width="12" height="20" rx="3" fill="#6fc0df"/><path d="M6 12 H58 L58 24 H6 Z" fill="#ef7d6d"/><path d="M19 12 V24 M32 12 V24 M45 12 V24" stroke="#fff8ec" stroke-width="6"/><path d="M6 24 a6.5 6 0 0 0 13 0 a6.5 6 0 0 0 13 0 a6.5 6 0 0 0 13 0 a6.5 6 0 0 0 13 0 Z" fill="#c95a4c"/></svg></button>
     <button class="btn" id="classicBtn" aria-label="the classic course"><svg viewBox="0 0 64 64"><rect x="12" y="6" width="40" height="54" rx="4" fill="#2e8a46" stroke="#c9ced6" stroke-width="5"/><circle cx="32" cy="18" r="5" fill="#1d150e"/><path d="M32 18 V4" stroke="#fffdf7" stroke-width="3"/><path d="M33 4 L44 8 L33 12 Z" fill="#ef7d6d"/><circle cx="32" cy="50" r="4" fill="#fffdf7"/></svg><span class="n">18</span></button>
     <button class="btn" id="bonusBtn" aria-label="bonus nine"><svg viewBox="0 0 64 64"><path d="M32 3 L40 22 L61 24 L45 38 L50 59 L32 48 L14 59 L19 38 L3 24 L24 22 Z" fill="#ff3df2" stroke="#2ef2ff" stroke-width="4" stroke-linejoin="round"/></svg><span class="n">9</span></button>
     <div id="worldGrid"></div>
-    <div id="settings" class="live" aria-label="settings">
-      <div id="setPanel">
-        <button class="btn" id="soundBtn" aria-label="sound"><svg viewBox="0 0 64 64"><path d="M10 24 H22 L36 12 V52 L22 40 H10 Z" fill="#8a7360"/><path class="wave" d="M44 22 Q52 32 44 42 M50 16 Q62 32 50 48" fill="none" stroke="#8a7360" stroke-width="5" stroke-linecap="round"/><path class="cross" d="M44 24 L58 40 M58 24 L44 40" stroke="#c95a4c" stroke-width="5" stroke-linecap="round"/></svg></button>
-        <button class="btn" id="neonSet" aria-label="neon night"><svg viewBox="0 0 64 64"><path d="M40 6 A26 26 0 1 0 58 44 A21 21 0 0 1 40 6 Z" fill="#2ef2ff" stroke="#ff3df2" stroke-width="4" stroke-linejoin="round"/><circle cx="14" cy="14" r="3" fill="#ff3df2"/><circle cx="54" cy="12" r="2.5" fill="#b6ff2e"/><circle cx="8" cy="40" r="2" fill="#ffb02e"/></svg></button>
-        <button class="btn" id="handR" aria-label="right handed"><svg viewBox="0 0 64 64"><path d="M22 58 V30 Q22 26 26 26 Q30 26 30 30 V12 Q30 8 34 8 Q38 8 38 12 V28 V14 Q38 10 42 10 Q46 10 46 14 V30 V20 Q46 16 50 16 Q54 16 54 20 V40 Q54 58 38 58 Z" fill="#fffdf7" stroke="#8a7360" stroke-width="4" stroke-linejoin="round"/><path d="M22 34 L12 26 Q8 24 7 28 Q6 31 9 34 L22 48" fill="#fffdf7" stroke="#8a7360" stroke-width="4" stroke-linejoin="round"/></svg></button>
-        <button class="btn" id="handL" aria-label="left handed"><svg viewBox="0 0 64 64" style="transform:scaleX(-1)"><path d="M22 58 V30 Q22 26 26 26 Q30 26 30 30 V12 Q30 8 34 8 Q38 8 38 12 V28 V14 Q38 10 42 10 Q46 10 46 14 V30 V20 Q46 16 50 16 Q54 16 54 20 V40 Q54 58 38 58 Z" fill="#fffdf7" stroke="#8a7360" stroke-width="4" stroke-linejoin="round"/><path d="M22 34 L12 26 Q8 24 7 28 Q6 31 9 34 L22 48" fill="#fffdf7" stroke="#8a7360" stroke-width="4" stroke-linejoin="round"/></svg></button>
-        <button class="btn go" id="setClose" aria-label="close"><svg viewBox="0 0 64 64"><path d="M14 34 L26 46 L50 20" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>
-    </div>
   </section>
   <section class="scene panel" id="world" aria-label="world">
     <button class="btn" id="worldBack" aria-label="worlds"><svg viewBox="0 0 64 64"><path d="M38 12 L18 32 L38 52" fill="none" stroke="#a8804e" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -813,19 +835,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0e12; tou
     <div class="chip" id="mapLost" aria-label="lost balls found"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="22" fill="#c69334"/><circle cx="32" cy="30" r="22" fill="#ffd66e" stroke="#dca63f" stroke-width="4"/><circle cx="25" cy="24" r="3" fill="#dca63f"/><circle cx="37" cy="22" r="3" fill="#dca63f"/><circle cx="31" cy="33" r="3" fill="#dca63f"/><circle cx="41" cy="34" r="3" fill="#dca63f"/><circle cx="23" cy="36" r="3" fill="#dca63f"/></svg><span id="mapLostN">0</span></div>
     <svg id="pathLine" viewBox="0 0 1200 700" aria-hidden="true"></svg>
     <div id="holePath"></div>
-    <button class="btn" id="partyBtn" aria-label="pass and play"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="20" cy="40" r="13" fill="#fffdf7" stroke="#8a7360" stroke-width="4"/><circle cx="44" cy="40" r="13" fill="#ffd66e" stroke="#dca63f" stroke-width="4"/><circle cx="32" cy="20" r="13" fill="#ef7d6d" stroke="#c95a4c" stroke-width="4"/></svg></button>
-    <div id="partyPick" class="live" aria-label="how many players"><div id="partyPickPanel">
-      <button class="btn pn" id="partyN2" aria-label="two players"><span class="pball" style="background:#fffdf7"><b>1</b></span><span class="pball" style="background:#ffd66e"><b>2</b></span></button>
-      <button class="btn pn" id="partyN3" aria-label="three players"><span class="pball" style="background:#fffdf7"><b>1</b></span><span class="pball" style="background:#ffd66e"><b>2</b></span><span class="pball" style="background:#ef7d6d"><b>3</b></span></button>
-      <button class="btn pn" id="partyN4" aria-label="four players"><span class="pball" style="background:#fffdf7"><b>1</b></span><span class="pball" style="background:#ffd66e"><b>2</b></span><span class="pball" style="background:#ef7d6d"><b>3</b></span><span class="pball" style="background:#6fc0df"><b>4</b></span></button>
-      <button class="btn" id="partyPickClose" aria-label="close"><svg viewBox="0 0 64 64"><path d="M18 18 L46 46 M46 18 L18 46" stroke="#a8804e" stroke-width="9" stroke-linecap="round"/></svg></button>
-    </div></div>
+    <button class="btn" id="partyBtn" aria-label="players"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="20" cy="40" r="13" fill="#fffdf7" stroke="#8a7360" stroke-width="4"/><circle cx="44" cy="40" r="13" fill="#ffd66e" stroke="#dca63f" stroke-width="4"/><circle cx="32" cy="20" r="13" fill="#ef7d6d" stroke="#c95a4c" stroke-width="4"/></svg><span class="cnt">1</span></button>
   </section>
   <section class="scene panel" id="card">
     <div id="cardPanel">
       <div id="cardRow"></div>
-      <div id="cardSum"><span id="cardTotal">0</span><span id="cardDiff">0</span><span id="cardStars"></span></div>
+      <div id="cardSum"><span id="cardTotal">0</span><span id="cardDiff">0</span><span id="cardStars"></span><span id="cardRanks"></span></div>
       <button class="btn" id="cardMap" aria-label="map"><svg viewBox="0 0 64 64"><path d="M10 30 L32 10 L54 30 V54 H40 V38 H24 V54 H10 Z" fill="#a8804e"/></svg></button>
+      <button class="btn go" id="cardAgain" aria-label="play again, same players"><svg viewBox="0 0 64 64"><path d="M50 32 A18 18 0 1 1 40 16" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M33 7 L43 16 L33 26" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="btn go" id="cardNext" aria-label="next world"><svg viewBox="0 0 64 64"><path d="M22 12 L52 32 L22 52 Z" fill="#fff"/></svg></button>
     </div>
   </section>
@@ -849,6 +866,20 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0e12; tou
       <button class="btn" id="shopNext" aria-label="next page"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 32 H48 M34 17 L50 32 L34 47" fill="none" stroke="#6f7881" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
   </section>
+  <!-- the options lie over whichever menu opened them -->
+  <div id="settings" class="live" aria-label="settings">
+    <div id="setPanel">
+      <button class="btn pn" id="partyN1" aria-label="one player"><span>1</span><span class="dots" aria-hidden="true"><i style="background:#fffdf7"></i></span></button>
+      <button class="btn pn" id="partyN2" aria-label="two players"><span>2</span><span class="dots" aria-hidden="true"><i style="background:#fffdf7"></i><i style="background:#ffd66e"></i></span></button>
+      <button class="btn pn" id="partyN3" aria-label="three players"><span>3</span><span class="dots" aria-hidden="true"><i style="background:#fffdf7"></i><i style="background:#ffd66e"></i><i style="background:#ef7d6d"></i></span></button>
+      <button class="btn pn" id="partyN4" aria-label="four players"><span>4</span><span class="dots" aria-hidden="true"><i style="background:#fffdf7"></i><i style="background:#ffd66e"></i><i style="background:#ef7d6d"></i><i style="background:#6fc0df"></i></span></button>
+      <button class="btn" id="soundBtn" aria-label="sound"><svg viewBox="0 0 64 64"><path d="M10 24 H22 L36 12 V52 L22 40 H10 Z" fill="#8a7360"/><path class="wave" d="M44 22 Q52 32 44 42 M50 16 Q62 32 50 48" fill="none" stroke="#8a7360" stroke-width="5" stroke-linecap="round"/><path class="cross" d="M44 24 L58 40 M58 24 L44 40" stroke="#c95a4c" stroke-width="5" stroke-linecap="round"/></svg></button>
+      <button class="btn" id="neonSet" aria-label="neon night"><svg viewBox="0 0 64 64"><path d="M40 6 A26 26 0 1 0 58 44 A21 21 0 0 1 40 6 Z" fill="#2ef2ff" stroke="#ff3df2" stroke-width="4" stroke-linejoin="round"/><circle cx="14" cy="14" r="3" fill="#ff3df2"/><circle cx="54" cy="12" r="2.5" fill="#b6ff2e"/><circle cx="8" cy="40" r="2" fill="#ffb02e"/></svg></button>
+      <button class="btn" id="handR" aria-label="right handed"><svg viewBox="0 0 64 64"><path d="M22 58 V30 Q22 26 26 26 Q30 26 30 30 V12 Q30 8 34 8 Q38 8 38 12 V28 V14 Q38 10 42 10 Q46 10 46 14 V30 V20 Q46 16 50 16 Q54 16 54 20 V40 Q54 58 38 58 Z" fill="#fffdf7" stroke="#8a7360" stroke-width="4" stroke-linejoin="round"/><path d="M22 34 L12 26 Q8 24 7 28 Q6 31 9 34 L22 48" fill="#fffdf7" stroke="#8a7360" stroke-width="4" stroke-linejoin="round"/></svg></button>
+      <button class="btn" id="handL" aria-label="left handed"><svg viewBox="0 0 64 64" style="transform:scaleX(-1)"><path d="M22 58 V30 Q22 26 26 26 Q30 26 30 30 V12 Q30 8 34 8 Q38 8 38 12 V28 V14 Q38 10 42 10 Q46 10 46 14 V30 V20 Q46 16 50 16 Q54 16 54 20 V40 Q54 58 38 58 Z" fill="#fffdf7" stroke="#8a7360" stroke-width="4" stroke-linejoin="round"/><path d="M22 34 L12 26 Q8 24 7 28 Q6 31 9 34 L22 48" fill="#fffdf7" stroke="#8a7360" stroke-width="4" stroke-linejoin="round"/></svg></button>
+      <button class="btn go" id="setClose" aria-label="close"><svg viewBox="0 0 64 64"><path d="M14 34 L26 46 L50 20" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </div>
 </div>
 <div id="wipeEl" aria-hidden="true"></div>
 <div id="rotate" aria-label="turn sideways"><svg viewBox="0 0 64 64"><rect x="20" y="8" width="24" height="40" rx="5" fill="none" stroke="#fff8ec" stroke-width="4"/><path d="M14 52 A22 22 0 0 0 50 52" fill="none" stroke="#ffd66e" stroke-width="4"/><path d="M50 44 L50 53 L41 53" fill="none" stroke="#ffd66e" stroke-width="4"/></svg></div>

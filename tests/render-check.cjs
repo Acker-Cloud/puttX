@@ -79,6 +79,34 @@ const { check, done, open } = require('./lib.cjs');
   });
   check('every tee: ball in frame, camera above ground; overview frames tee and cup', framing.length === 0, framing.slice(0, 6).join(' | '));
 
+  /* water, sand and belts end where the physics says they do, not on the grid's stairs: every spot 1 cm
+     clear of a zone's edge is covered by its mesh on the inside and bare on the outside */
+  const edges = await page.evaluate(() => {
+    const out = [];
+    for (const w of allCourses()) {
+      const h = WORLDS[w].holes.find(q => q.zones.some(z => z.poly.length > 6)) || WORLDS[w].holes.find(q => q.zones.length);
+      if (!h || out.length >= 12) continue;
+      startHole(h.key);
+      holeGroup.children.filter(c => c.isMesh && 'zoneColor' in c.userData).forEach((c, k) => {
+        const zn = h.zones[k], P = c.geometry.attributes.position, I = c.geometry.index.array, r = { key: h.key, k, spots: 0, bare: 0, over: 0 };
+        const inside = (x, z) => zoneAt(h, x, z) === zn && onFloor(h, x, z) && Math.hypot(x - h.cup[0], z - h.cup[1]) >= COLLAR_R && h.tubes.every(t => Math.hypot(x - t.a[0], z - t.a[1]) >= TUBE_R * 0.9);
+        const T = Array.from({ length: I.length / 3 }, (_, t) => [0, 1, 2].map(j => [P.getX(I[t * 3 + j]), P.getZ(I[t * 3 + j])]))
+          .filter(([a, b, c]) => Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) > 1e-12);   /* one with no area covers nothing */
+        const covered = (x, z) => { for (const t of T) { if (Math.abs(t[0][0] - x) > 0.08 || Math.abs(t[0][1] - z) > 0.08) continue; const s = [0, 1, 2].map(j => { const a = t[j], b = t[(j + 1) % 3]; return (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]); }); if (s.every(v => v >= -1e-9) || s.every(v => v <= 1e-9)) return true; } return false; };
+        zn.poly.forEach((p, i) => { const q = zn.poly[(i + 1) % zn.poly.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = (q[1] - p[1]) / L, nz = (p[0] - q[0]) / L;
+          for (let s = 0.02; s < L; s += 0.09) for (const o of [-0.013, 0.013]) {
+            const x = p[0] + (q[0] - p[0]) * s / L + nx * o, z = p[1] + (q[1] - p[1]) * s / L + nz * o;
+            let n = 0; for (let a = 0; a < 16; a++) if (inside(x + Math.cos(a * Math.PI / 8) * 0.012, z + Math.sin(a * Math.PI / 8) * 0.012)) n++;
+            if (n !== 0 && n !== 16) continue;
+            r.spots++; if (n === 16 && !covered(x, z)) r.bare++; if (n === 0 && covered(x, z)) r.over++;
+          } });
+        out.push(r);
+      });
+    }
+    return out;
+  });
+  check('zone edges follow the zone, with no stair steps', edges.length > 5 && edges.every(e => e.bare === 0 && e.over === 0), JSON.stringify(edges.filter(e => e.bare || e.over).slice(0, 4)) + ' of ' + edges.length);
+
   const mem = await page.evaluate(() => {
     const snap = () => { renderFrame(0); return renderer.info.memory.geometries + '/' + renderer.info.memory.textures; };
     const k = playable()[0];

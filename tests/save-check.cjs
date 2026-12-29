@@ -64,6 +64,16 @@ const { check, done, open, URL } = require('./lib.cjs');
     return { best: p.holes[h.key].best, cap: capOf(h), birdie: p.tally.birdie, junk: 'junk' in p };
   });
   check('a tampered save is clamped to what play can make, and stray fields go', tamper.best === tamper.cap && tamper.birdie <= 99999 && !tamper.junk, JSON.stringify(tamper));
+  /* how many play: kept with the save, per profile, and anything but 1 to 4 is one player */
+  const counts = await page.evaluate(() => {
+    const out = {}, k = 'puttx.players', f = playable()[0];
+    for (const v of [1, 2, 3, 4, 0, 5, -1, 2.5, '3', null, [2], 1e21]) { localStorage.setItem(k, JSON.stringify({ v: 2, holes: {}, worlds: [f], players: v })); const p = loadProgress(k); repairExtras(p); out[JSON.stringify(v)] = p.players; }
+    localStorage.setItem(k, JSON.stringify({ v: 2, holes: {}, worlds: [f] })); const old = loadProgress(k); repairExtras(old); out.old = old.players;
+    localStorage.removeItem(k);
+    useSlot(1); setPlayers(4); useSlot(2); out.two = progress.players; useSlot(1); out.one = progress.players; setPlayers(1); useSlot(2);
+    return out;
+  });
+  check('the player count is kept per profile and a bad one is repaired to 1', [1, 2, 3, 4].every(n => counts[n] === n) && ['0', '5', '-1', '2.5', '"3"', 'null', '[2]', '1e+21', 'old', 'two'].every(k => counts[k] === 1) && counts.one === 4, JSON.stringify(counts));
   /* home mid-roll abandons the putt: nothing finishes behind the map, nothing is credited */
   const left = await page.evaluate(() => {
     const k = WORLDS[playable()[0]].holes[0].key, before = JSON.stringify(progress);
