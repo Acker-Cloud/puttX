@@ -54,15 +54,19 @@ public struct Post: Sendable, Codable {
     public let look: String?
 }
 public struct Mover: Sendable, Codable {
-    public enum Kind: String, Sendable, Codable { case spin, slide, gate }
+    public enum Kind: String, Sendable, Codable { case spin, slide, gate, orbit, swing, pop }
     public let kind: Kind
-    // spin: hub, arm half-length, angular speed (rad/s), blades through the hub
+    // spin: hub, arm half-length, angular speed (rad/s), blades through the hub. An orbit runs a disc round
+    // the same hub, at rx (across) and rz (along); a swing hinges its arm there, amp degrees either side of ang
+    // (both: it reaches out both ways); a pop comes up there and stands for `up` of its period
     public let x, z, w: Double?
+    public let rx, rz, amp, up: Double?
+    public let both: Bool?
     public let blades: Int?
     // slide and gate: eases a -> b and back every `period` seconds; a slide is a disc of radius r,
-    // a gate a bar of half-length len held at heading ang degrees
+    // a gate a bar of half-length len held at heading ang degrees. rest: the share of each way it waits first
     public let ax, az, bx, bz, period, r, ang: Double?
-    public let len: Double?
+    public let len, rest: Double?
     /// a gate at the foot of a deck stands this much taller, to the deck (the web's gateRise, exported)
     public let rise: Double?
     /// the height a gate or a disc keeps where its travel runs past the edge of its floor (the web's pathFoot, exported)

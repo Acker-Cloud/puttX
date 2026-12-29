@@ -310,6 +310,65 @@ check('a closed gate blocks the lane', S.simulatePutt(gate, [0, 0.5], 0, 0.3).z 
   check('moverTouch takes a pad', !S.moverTouch(shut, S.newBall(shut, 0, 2.6), 0) && S.moverTouch(shut, S.newBall(shut, 0, 2.6), 0, 0.05));
 }
 
+/* ---- the other four motions: orbit, swing, pop, and a rest at the ends ---- */
+{
+  const lane = (movers, more) => S.makeHole(Object.assign({ tee: [0, 0.5], cup: [0, 6.5], shape: S.rect(-1.2, 0, 1.2, 7), movers }, more)), near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
+  /* every state's velocity is the slope of its position, whatever the motion */
+  const orbit = { kind: 'orbit', x: 0.1, z: 3, rx: 0.5, r: 0.15, w: 1.7, phase: 0.4 }, oval = { kind: 'orbit', x: 0, z: 3, rx: 0.4, rz: 0.9, r: 0.14, w: -1.3, phase: 1 }, dash = { kind: 'slide', ax: -0.7, az: 3, bx: 0.7, bz: 3.2, r: 0.15, period: 3, phase: 0.3, rest: 0.45 },
+    slam = { kind: 'gate', ax: -0.5, az: 3, bx: 0.5, bz: 3, len: 0.3, ang: 90, period: 3, phase: 0, rest: 0.4 }, swing = { kind: 'swing', x: -0.2, z: 3, len: 0.7, ang: 60, amp: 50, period: 2.6, phase: 0.5 }, pop = { kind: 'pop', x: 0, z: 3, r: 0.16, period: 2.8, phase: 0 };
+  let slope = 0;
+  for (const m of [orbit, oval, dash, slam]) for (let t = 0.013; t < 7; t += 0.171) { const d = 1e-5, a = S.moverState(m, t - d), b = S.moverState(m, t + d), s = S.moverState(m, t); slope = Math.max(slope, Math.abs((b.x - a.x) / (2 * d) - s.vx), Math.abs((b.z - a.z) / (2 * d) - s.vz)); }
+  for (let t = 0.013; t < 7; t += 0.171) { const d = 1e-5, a = S.moverState(swing, t - d), b = S.moverState(swing, t + d), s = S.moverState(swing, t); slope = Math.max(slope, Math.abs((b.th - a.th) / (2 * d) - s.w)); const p = S.moverState(pop, t - d), q = S.moverState(pop, t + d), o = S.moverState(pop, t); slope = Math.max(slope, Math.abs((q.r - p.r) / (2 * d) - o.vr)); }
+  check('orbit, swing, pop and rest: each one moves at exactly the speed it says it does', slope < 2e-3, 'worst ' + slope);
+  /* an orbit keeps to its ring, an oval to its two half widths */
+  let off = 0; for (let t = 0; t < 9; t += 0.11) { const s = S.moverState(orbit, t), e = S.moverState(oval, t); off = Math.max(off, Math.abs(Math.hypot(s.x - 0.1, s.z - 3) - 0.5), Math.abs((e.x / 0.4) ** 2 + ((e.z - 3) / 0.9) ** 2 - 1)); }
+  check('an orbit runs round its ring, or its oval', off < 1e-9, 'off by ' + off);
+  /* a rest waits at both ends and is back in a period */
+  const wait = [0, 0.2, 0.5].map(t => S.moverState(Object.assign({}, dash, { phase: 0 }), t).x), other = [1.5, 1.8, 2.1].map(t => S.moverState(Object.assign({}, dash, { phase: 0 }), t).x), back = S.moverState(dash, 4.2), here = S.moverState(dash, 1.2);
+  check('a slide with a rest waits at each end, then dashes across', wait.every(x => near(x, -0.7)) && other.every(x => near(x, 0.7)) && near(back.x, here.x) && near(S.moverState(Object.assign({}, dash, { phase: 0 }), 0.675 + 0.4125).x, 0), JSON.stringify([wait, other]));
+  /* a swing hangs from its hinge and keeps inside its arc; `both` reaches out of the hinge both ways */
+  let wide = 0; for (let t = 0; t < 6; t += 0.03) { const b = S.moverState(swing, t).bars; if (b.length !== 1 || !near(b[0][0], -0.2) || !near(b[0][1], 3) || !near(Math.hypot(b[0][2] + 0.2, b[0][3] - 3), 0.7)) wide = 99; wide = Math.max(wide, Math.abs(Math.atan2(b[0][2] + 0.2, b[0][3] - 3) * 180 / Math.PI - 60)); }
+  const two = S.moverState(Object.assign({}, swing, { both: true }), 0.4).bars[0];
+  check('a swing turns about its hinge, amp degrees either way', wide > 49.5 && wide < 50.01 && near(two[0] + two[2], -0.4) && near(two[1] + two[3], 6), 'reached ' + wide);
+  /* a pop is not there when it is down, stands at its full width when it is up, and grows from nothing */
+  let lo = 9, hi = -9, jump = 0, last = null; for (let t = 0; t < 5.6; t += S.SIM_DT) { const r = S.moverState(pop, t).r + S.BALL_R; lo = Math.min(lo, r); hi = Math.max(hi, r); if (last !== null) jump = Math.max(jump, Math.abs(r - last)); last = r; }
+  check('a pop grows from nothing to its full width and back, with no jump', lo === 0 && near(hi, 0.16 + S.BALL_R) && jump < 0.006, JSON.stringify([lo, hi, jump]));
+
+  /* what the ball meets: each one stops a putt that comes at the wrong moment and lets one by at the right one */
+  const tries = (m, p = 0.42, a = 0) => { let by = 0, hit = 0; const h = lane([m]); for (let t0 = 0; t0 < 6; t0 += 0.1) { const r = S.simulatePutt(h, [0, 0.5], a, p, t0); if (r.hits.some(x => x[0] === 'mover')) hit++; else if (r.z > 3.4) by++; } return { by, hit }; };
+  for (const [n, m] of [['orbit', Object.assign({}, orbit, { x: 0 })], ['oval', oval], ['swing', Object.assign({}, swing, { x: -0.6, ang: 45, amp: 45 })], ['pop', pop], ['rest', dash]]) { const r = tries(m); check(`${n}: timing decides whether a putt gets by`, r.by > 3 && r.hit > 3, JSON.stringify(r)); }
+  /* a ball lying on a pop's spot is pushed out by it, never thrown across the green or jumped, wherever on it the ball lies */
+  let leap = 0, fast = 0, still = 0;
+  for (let k = 0; k < 60; k++) {
+    const h = lane([pop]), a = k * 2.399, d = k === 0 ? 0 : 0.17 * Math.sqrt(k / 60), b = S.newBall(h, Math.sin(a) * d, 3 + Math.cos(a) * d);
+    for (let i = 0; i < 240 * 3; i++) { const x = b.x, z = b.z, v = Math.hypot(b.vx, b.vz); S.stepBall(h, b, i * S.SIM_DT); leap = Math.max(leap, Math.hypot(b.x - x, b.z - z) - v * S.SIM_DT); fast = Math.max(fast, Math.hypot(b.vx, b.vz)); }
+    if (Math.hypot(b.x, b.z - 3) < 0.16 + S.BALL_R - 1e-6) still++;
+  }
+  check('a pop eases a ball off its spot: no leap, no launch, nothing left on it', leap < 0.02 && fast < 2.2 && still === 0, JSON.stringify({ leap: +leap.toFixed(4), fast: +fast.toFixed(2), still }));
+  /* in the air: over a pop that is down there is nothing, and one that rises under a ball lifts it instead of snapping it sideways */
+  const popH = lane([Object.assign({}, pop, { phase: 0 })]), drop = (t0, y, vz) => { const b = S.newBall(popH, 0.03, 2.98); b.air = true; b.y = y; b.vy = -0.4; b.vz = vz; let j = 0, hit = 0; for (let i = 0; i < 480; i++) { const x = b.x, z = b.z, v = Math.hypot(b.vx, b.vz), n = b.hits.length; if (S.stepBall(popH, b, t0 + i * S.SIM_DT)) break; j = Math.max(j, Math.hypot(b.x - x, b.z - z) - v * S.SIM_DT); if (b.hits.slice(n).some(q => q[0] === 'mover')) hit++; } return { j, hit }; };
+  const over = []; for (let t0 = 0; t0 < 2.8; t0 += 0.04) for (const y of [0.05, 0.15, 0.3, 0.45]) if (S.moverState(popH.movers[0], t0).up * 0.32 < y) over.push(drop(t0, y, 0.2).j);
+  check('a pop under a ball in the air never snaps it sideways', over.length > 150 && Math.max(...over) < 0.03, 'worst ' + Math.max(...over) + ' of ' + over.length);
+  /* the sweep holds everything it ever covers, and not much more: relief and the hole checks rest on it */
+  const bad = [];
+  for (const [n, m] of [['orbit', orbit], ['oval', oval], ['swing', swing], ['both', Object.assign({}, swing, { both: true, amp: 35 })], ['pop', pop], ['rest', dash], ['slam', slam]]) {
+    const h = lane([m]); let inside = 0, loose = 0, seen = 0;
+    for (let x = -1.1; x <= 1.1; x += 0.05) for (let z = 1.6; z <= 4.4; z += 0.05) {
+      let touch = false; const b = { x, z }; for (let t = 0; t < 10 && !touch; t += 0.02) touch = S.moverTouch(h, b, t);
+      const g = S.sweepGap(m, x, z) - S.BALL_R; if (touch) seen++; if (touch && g > 1e-9) inside++; if (!touch && g < -0.02) loose++;
+    }
+    if (inside || loose > 2 || !seen) bad.push([n, inside, loose, seen]);
+  }
+  check('the sweep of every motion is what it really covers, no less and hardly more', bad.length === 0, JSON.stringify(bad));
+  /* and a ball that stops in one is placed clear of it */
+  const freed = [['orbit', orbit, [0.55, 3.1]], ['swing', swing, [0.2, 3.2]], ['pop', pop, [0.05, 3.05]], ['rest', dash, [0.1, 3.1]]].filter(([, m, at]) => { const h = lane([m]), q = S.restSpot(h, ...at); return S.inSweep(h, ...q, S.BALL_R); });
+  check('a ball that stops in the way of any of them is placed clear', freed.length === 0, freed.map(f => f[0]).join());
+  /* what stands on a deck keeps to the deck, even where it swings or circles out past the edge */
+  const deckH = S.makeHole({ tee: [0, 0.5], cup: [0, 3.9], floors: [S.rect(-1, 0, 1, 4.4)], walls: [], tiers: [{ poly: S.rect(-1, 2, 1, 4.4), h: 0.3 }], movers: [{ kind: 'orbit', x: 0.7, z: 3, rx: 0.5, r: 0.12, w: 1, phase: 0 }, { kind: 'swing', x: 1.05, z: 3, len: 0.6, ang: -90, amp: 40, period: 3, phase: 0 }] });
+  const ys = []; for (let t = 0; t < 7; t += 0.1) for (const m of deckH.movers) ys.push(S.moverFoot(deckH, m, S.moverState(m, t)));
+  check('an orbit or a swing that reaches past the edge of its deck keeps the deck\'s height', ys.every(y => Math.abs(y - 0.3) < 1e-9), JSON.stringify([Math.min(...ys), Math.max(...ys)]));
+}
+
 let overCap = 0;
 for (let a = 0; a < 360; a += 5) { const b = S.launch(S.newBall(bumper, 0, 1.6), a, 1); let t = 0; for (let i = 0; i < 1200; i++) { if (S.stepBall(bumper, b, t)) break; t += S.SIM_DT; if (Math.hypot(b.vx, b.vz) > S.V_CAP + 1e-9) overCap++; } }
 check('bumpers never push the ball past V_CAP', overCap === 0, 'over-cap steps: ' + overCap);

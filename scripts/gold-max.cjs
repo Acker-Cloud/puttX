@@ -11,7 +11,7 @@ const { loadSim } = require('../tests/sim.cjs');
 
 const S = loadSim(), src = fs.readFileSync(path.join(__dirname, '../src/game.js'), 'utf8');
 const lib = src.slice(src.indexOf('const LOST_SHOTS'), src.indexOf('function lostStep')).replace('let lostMesh = null;', '');
-const names = ['BALL_R', 'WALL_HALF', 'TUBE_R', 'groundH', 'onFloor', 'zoneAt', 'closestOnSeg'];
+const names = ['BALL_R', 'WALL_HALF', 'TUBE_R', 'groundH', 'onFloor', 'zoneAt', 'closestOnSeg', 'sweepGap'];
 const { LOST_SHOTS, LOST_R, lostScore } = new Function(...names, lib + '\nreturn { LOST_SHOTS, LOST_R, lostScore };')(...names.map(n => S[n]));
 
 /* a putt's path as the pick-up sees it: rolling on the green, not in the air or a tube */

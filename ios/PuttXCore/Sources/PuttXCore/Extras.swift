@@ -21,6 +21,7 @@ public enum LostBall {
         if h.data.tubes.contains(where: { t in [t.a, t.b].contains { hyp(x - $0.x, z - $0.z) < Sim.TUBE_R + 0.16 } }) { return -1 }
         if h.data.movers.contains(where: { m in
             m.kind == .spin ? hyp(x - m.x!, z - m.z!) < (m.len ?? 0) + 0.2
+                : m.kind != .slide && m.kind != .gate ? m.sweepGap(x, z) < 0.2
                 : d(m.ax!, m.az!, m.bx!, m.bz!) < (m.kind == .gate ? (m.len ?? 0) : (m.r ?? 0)) + 0.2
         }) { return -1 }
         let y = h.groundH(x, z)

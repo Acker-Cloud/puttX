@@ -43,7 +43,12 @@ function checkHole(S, h) {
   };
   const water = (x, z) => (S.zoneAt(h, x, z) || {}).surf === 'water';
   /* a mover's sweep as a set of capsules [ax, az, bx, bz, r] */
-  const sweep = m => m.kind === 'spin' ? [[m.x, m.z, m.x, m.z, m.len + S.WALL_HALF]]
+  const round = (n, f) => Array.from({ length: n }, (_, i) => { const [ax, az] = f(i / n), [bx, bz] = f((i + 1) / n); return [ax, az, bx, bz]; });
+  const reach = (m, deg) => [m.x + Math.sin(deg * Math.PI / 180) * m.len, m.z + Math.cos(deg * Math.PI / 180) * m.len];
+  const sweep = m => m.kind === 'pop' ? [[m.x, m.z, m.x, m.z, m.r]]
+    : m.kind === 'orbit' ? round(64, u => [m.x + m.rx * Math.sin(u * 2 * Math.PI), m.z + (m.rz || m.rx) * Math.cos(u * 2 * Math.PI)]).map(c => [...c, m.r])
+    : m.kind === 'swing' ? (m.both ? [0, 180] : [0]).flatMap(half => Array.from({ length: 25 }, (_, i) => [m.x, m.z, ...reach(m, (m.ang || 0) + half + m.amp * (i / 12 - 1)), S.WALL_HALF]))
+    : m.kind === 'spin' ? [[m.x, m.z, m.x, m.z, m.len + S.WALL_HALF]]
     : m.kind === 'gate' ? (() => { const a = (m.ang || 0) * Math.PI / 180, dx = Math.sin(a) * m.len, dz = Math.cos(a) * m.len;
       return [[m.ax - dx, m.az - dz, m.bx - dx, m.bz - dz, S.WALL_HALF], [m.ax + dx, m.az + dz, m.bx + dx, m.bz + dz, S.WALL_HALF], [m.ax, m.az, m.bx, m.bz, S.WALL_HALF]]; })()
     : [[m.ax, m.az, m.bx, m.bz, m.r]];
@@ -89,13 +94,37 @@ function checkHole(S, h) {
      the wall's collision margin) clear of every wall line, or it shoves the ball through */
   const pinch = [];
   for (const m of h.movers) for (const sg of h.segs) {
-    const room = m.kind === 'spin' ? ptSeg(m.x, m.z, sg) - m.len - 2 * R
+    /* an arm hinged on a wall has to stay a third of a right angle off it at both ends of its arc, so the wedge
+       between them opens outward and lets the ball go; any other arm, and any disc, keeps a whole ball clear */
+    if (m.kind === 'swing' && ptSeg(m.x, m.z, sg) < 0.12) {
+      const wedge = Math.min(...sweep(m).map(([ax, az, bx, bz]) => { const u = 0.3 / m.len; return ptSeg(ax + (bx - ax) * u, az + (bz - az) * u, sg) - ptSeg(m.x, m.z, sg); })), tip = Math.min(...sweep(m).map(([, , bx, bz]) => ptSeg(bx, bz, sg)));
+      if (wedge < 0.15 || tip < 2 * R) pinch.push('swing hinge@' + sg.map(v => +v.toFixed(2)).join(',') + ' wedge ' + wedge.toFixed(3) + ' tip ' + tip.toFixed(3));
+      continue;
+    }
+    const room = m.kind === 'swing' ? Math.min(...sweep(m).map(([ax, az, bx, bz]) => segSeg([ax, az, bx, bz], sg))) - 2 * R
+      : m.kind === 'pop' || m.kind === 'orbit' ? Math.min(...sweep(m).map(([ax, az, bx, bz]) => segSeg([ax, az, bx, bz], sg))) - m.r - S.BALL_R - R : m.kind === 'spin' ? ptSeg(m.x, m.z, sg) - m.len - 2 * R
       : m.kind === 'gate' ? Math.min(...sweep(m).map(([ax, az, bx, bz]) => segSeg([ax, az, bx, bz], sg))) - 2 * R - 1e-6 + (sweep(m).some(([ax, az, bx, bz]) => segSeg([ax, az, bx, bz], sg) === 0) ? 2 * R : 0)
       : segSeg([m.ax, m.az, m.bx, m.bz], sg) - m.r - S.BALL_R - R;
     if (m.kind === 'gate' && sweep(m).some(([ax, az, bx, bz]) => segSeg([ax, az, bx, bz], sg) === 0)) continue;   /* a gate sliding into a slot in a wall */
     if (room < -1e-9) pinch.push(m.kind + '@' + sg.map(v => +v.toFixed(2)).join(',') + ' short by ' + (-room).toFixed(3));
   }
   check('movers never pinch a ball against a wall', pinch.length === 0, pinch.slice(0, 2).join(' | '));
+  /* a mover says all it needs to: a missing field would only show as a ball lost to NaN */
+  const need = { spin: ['x', 'z', 'len', 'w', 'phase'], slide: ['ax', 'az', 'bx', 'bz', 'r', 'period'], gate: ['ax', 'az', 'bx', 'bz', 'len', 'period'], orbit: ['x', 'z', 'rx', 'r', 'w'], swing: ['x', 'z', 'len', 'ang', 'amp', 'period'], pop: ['x', 'z', 'r', 'period'] };
+  const odd = h.movers.filter(m => !need[m.kind] || need[m.kind].some(k => !Number.isFinite(m[k])) || (m.rest !== undefined && !(m.rest > 0 && m.rest <= 0.7)) || (m.kind === 'swing' && !(m.amp > 0 && m.amp <= 85)) || (m.kind === 'pop' && m.period * (m.up || 0.45) < 0.9));
+  check('every mover is fully given: its kind, its fields, and a rest, arc and stay within reason', odd.length === 0, JSON.stringify(odd[0]));
+  /* two movers never run through each other, unless they travel together (wagons in a train) */
+  const through = [];
+  h.movers.forEach((m, i) => h.movers.forEach((n, j) => {
+    if (j <= i) return;
+    let near = Infinity;
+    for (let t = 0; t < 24; t += 0.05) {
+      const a = S.moverState(m, t), b = S.moverState(n, t), A = a.bars ? a.bars.map(q => [...q, S.WALL_HALF]) : [[a.x, a.z, a.x, a.z, m.kind === 'pop' ? Math.max(0, a.r) : m.r]], B = b.bars ? b.bars.map(q => [...q, S.WALL_HALF]) : [[b.x, b.z, b.x, b.z, n.kind === 'pop' ? Math.max(0, b.r) : n.r]];
+      for (const p of A) for (const q of B) near = Math.min(near, segSeg(p, q) - p[4] - q[4]);
+    }
+    if (near < 0) through.push(`${i},${j} by ${(-near).toFixed(2)}`);
+  }));
+  check('no mover runs through another', through.length === 0, through.join(' | '));
 
   /* a putt into the water costs two strokes in play (the stroke and the penalty), so it counts two here */
   let at = h.tee, last = null, cost = 0;
