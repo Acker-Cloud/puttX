@@ -46,6 +46,31 @@ const clean = async (page, what) => {
   });
   check('a profile set to four shows the count, opens the options from it, and carries on as a party', prof.badge === '4' && prof.opens && prof.on && prof.n === 4 && /-1$/.test(prof.key), JSON.stringify(prof));
 
+  /* a new profile that has only ever played a party still says so: the count, and a carry on that tees the party off */
+  const only = await page.evaluate(() => {
+    const k = playable()[0], home = slot, cards = () => profileRow.querySelectorAll('.pcard'), out = {};
+    showProfiles(); out.plus = cards()[1].classList.contains('empty'); cards()[1].click(); out.solo = play.key + '/' + party.on; homeBtn.click();
+    partyBtn.click(); partyN4.click(); setClose.click(); holePath.querySelectorAll('.node')[0].click(); out.party = party.on; homeBtn.click();
+    out.holes = Object.keys(progress.holes).length;
+    showProfiles(); out.empty = cards()[1].classList.contains('empty'); out.badge = [...profileRow.querySelectorAll('.who .cnt')].map(c => c.textContent).join();
+    cards()[1].click(); out.tap = currentScene; showProfiles();
+    const go = profileRow.querySelector('[aria-label="carry on with profile 2"]'); if (go) go.click();
+    Object.assign(out, { on: party.on, n: party.n, key: play.key, slot }); homeBtn.click();
+    /* a count that makes no sense is one player, so that slot is still a new one */
+    localStorage.setItem(slotKey(2), JSON.stringify({ ...freshProgress(), players: 9 })); showProfiles(); out.bad = cards()[1].classList.contains('empty');
+    eraseSlot(2); useSlot(home); showMap(k);
+    return out;
+  });
+  check('a profile with a party but no holes of its own shows its count and never starts solo', only.plus && only.party && only.holes === 0 && !only.empty && only.badge === '4' && only.tap === 'worlds'
+    && only.on && only.n === 4 && /-1$/.test(only.key) && only.slot === 2 && only.bad, JSON.stringify(only));
+  /* the options open over the map, so neon night has to repaint it there */
+  const neon = await page.evaluate(() => {
+    const look = () => [map.style.background, map.classList.contains('night'), mapBadge.classList.contains('night')].join('|'), day = look();
+    partyBtn.click(); neonSet.click(); const night = look(); neonSet.click(); const back = look(); setClose.click();
+    return { day, night, back };
+  });
+  check('neon night chosen over the map repaints its sky and badge, and back', neon.day !== neon.night && /true\|true$/.test(neon.night) && neon.back === neon.day, JSON.stringify(neon));
+
   await tap(page, 'partyBtn'); await tap(page, 'partyN2'); await tap(page, 'setClose');
   const before = await page.evaluate(() => JSON.stringify(progress));
   check('choosing players starts nothing by itself', await page.evaluate(() => currentScene === 'map' && !party.on && !settings.classList.contains('show') && progress.players === 2));

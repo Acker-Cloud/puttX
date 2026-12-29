@@ -3765,7 +3765,7 @@ function showWorld(w) {
 function setNeon(on) {
   progress.neon = !!on; saveProgress();
   neonBtn.classList.toggle('on', progress.neon); neonSet.classList.toggle('on', progress.neon);
-  if (currentScene === 'world') showWorld(mapWorld);
+  if (currentScene === 'world') showWorld(mapWorld); else if (currentScene === 'map') renderMap();
 }
 /* three profiles: a card per save with its ball, stars, coins and furthest world. A new profile
    tees straight off on world 1, course 1, hole 1. Erasing takes two taps: the first arms the bin. */
@@ -3776,7 +3776,9 @@ const ballSvg = (b, n) => `<svg class="ball" viewBox="0 0 64 64"><defs><clipPath
 function slotSummary(n) {
   if (!slotUsed(n)) return null;
   const p = loadProgress(slotKey(n)), holes = Object.values(p.holes);
-  if (!holes.length) return null;
+  repairExtras(p);
+  /* a party saves no holes, so a count of two or more is what tells that profile from a new one */
+  if (!holes.length && p.players === 1) return null;
   shopRepair(p);
   const b = SHOP_ITEMS[p.equipped.ball];
   return { stars: holes.reduce((a, r) => a + r.stars, 0), coins: p.coins, world: Math.max(...p.worlds.filter(c => !isExtra(c)).map(worldOf)), ball: b };

@@ -15,6 +15,11 @@ fs.mkdirSync(out, { recursive: true });
 const page = 'ui-shots-' + process.pid + '.html';
 fs.writeFileSync(path.join(ROOT, page), build());   /* at the root, so the manifest and icons resolve */
 
+/* four players on the first tee: finish(n) holes out in n, turn(n) also hands over, scores(f) fills the card */
+const party = js => `(() => { partyPass.classList.remove('show'); partyDone.classList.remove('show'); startParty(4, playable()[0]); play.intro = null; holeBanner.classList.remove('show'); loopPaused = true;
+  const finish = n => { play.phase = 'done'; partyFinish(n); }, turn = n => { finish(n); partyGo(); };
+  const scores = f => { WORLDS[party.course].holes.forEach((h, i) => { party.scores[h.key] = f(i); }); showCard(party.course); };
+  ${js}; })()`;
 /* each entry: a name and the page-side code that opens that scene */
 const SHOTS = [
   ['title', 'showTitle()'],
@@ -30,14 +35,14 @@ const SHOTS = [
     play.ball = newBall(h, h.cup[0], h.cup[1] - 0.2); beginPutt(0, 0); for (let i = 0; i < 400 && play.phase !== 'done'; i++) advance(1 / 60); })()`],
   ['nextstar', `(() => { goHole(WORLDS[playable()[0]].holes[0].key); play.intro = null; loopPaused = true; play.round.score = play.hole.par + 1; play.round.strokes = play.round.score; finishHole(true); })()`],
   ['card', `(() => { const w = playable()[0]; for (const h of WORLDS[w].holes) recordHole(progress, h.key, h.par, h.par); showCard(w); })()`],
-  /* pass and play, last: four players from here on */
+  /* pass and play, last: each sets up its own four players */
   ['party-profiles', 'setPlayers(4); showProfiles()'],
-  ['party-worlds', 'showWorlds()'],
-  ['party-map', 'showMap(playable()[0])'],
-  ['party-pass', `(() => { startParty(4, playable()[0]); play.intro = null; holeBanner.classList.remove('show'); loopPaused = true; play.phase = 'done'; partyFinish(2); partyGo(); play.phase = 'done'; partyFinish(3); })()`],
-  ['party-board', `(() => { partyGo(); partyFinish(4); partyGo(); play.phase = 'done'; partyFinish(2); })()`],
-  ['party-card', `(() => { WORLDS[party.course].holes.forEach((h, i) => { party.scores[h.key] = [2 + i % 3, 3, 2 + i % 2, 2 + (i + 1) % 4]; }); showCard(party.course); })()`],
-  ['party-tie', `(() => { WORLDS[party.course].holes.forEach((h, i) => { party.scores[h.key] = i ? [3, 3, 3, 4] : [2, 3, 2, 5]; }); showCard(party.course); })()`],
+  ['party-worlds', 'setPlayers(4); showWorlds()'],
+  ['party-map', 'setPlayers(4); showMap(playable()[0])'],
+  ['party-pass', party('turn(2); finish(3)')],
+  ['party-board', party('turn(2); turn(3); turn(4); finish(2)')],
+  ['party-card', party('scores(i => [2 + i % 3, 3, 2 + i % 2, 2 + (i + 1) % 4])')],
+  ['party-tie', party('scores(i => i ? [3, 3, 3, 4] : [2, 3, 2, 5])')],
 ];
 
 const only = process.argv[3] ? SHOTS.filter(([n]) => process.argv[3].split(',').includes(n)) : SHOTS;
