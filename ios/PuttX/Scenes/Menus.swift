@@ -34,22 +34,28 @@ struct ProfilesView: View {
         .ringed(used && n == app.slot, st)
         .tag("pcard\(n)", used ? "profile \(n)" : "new profile \(n)").at(card, st).popIn(Double(n - 1) * 0.07)
         if let p, used {
+            let next = p.nextHole(catalog: app.catalog), many = p.players > 1 && next != nil, row = box.party[n - 1]
             ClubButton(glyph: .bin, id: "bin\(n)", label: armed == n ? "tap again to erase profile \(n)" : "erase profile \(n)", kind: armed == n ? .claret : .paper) { tapBin(n) }
-                .modifier(Shake(n: armed == n ? shakes : 0)).at(box.bins[n - 1], st)
-            if let next = p.nextHole(catalog: app.catalog) {
-                // a profile set to two or more says so, and carries on by teeing that course off as a party
-                let many = p.players > 1, r = box.plays[n - 1]
+                .modifier(Shake(n: armed == n ? shakes : 0)).at(many ? row.bin : box.bins[n - 1], st)
+            if let next {
+                // a profile set to two or more carries on by teeing that course off as a party
+                let r = many ? row.play : box.plays[n - 1]
                 Button {
                     app.useSlot(n)
                     if app.isParty { app.startParty(app.progress.players, course: Catalog.course(of: next)) } else { app.go(.hole(next)) }
                 } label: {
-                    HStack(spacing: st.s(8)) {
-                        if many { PartyBalls(n: p.players, size: 28, overlap: 14) } else { Ic(.play) }
-                        Text("\(many ? 1 : Catalog.number(of: next))").font(Club.font(38, .bold, st))
+                    HStack(spacing: st.s(many ? 4 : 8)) {
+                        Ic(.play, many ? 28 : 36)
+                        Text("\(many ? 1 : Catalog.number(of: next))").font(Club.font(many ? 32 : 38, .bold, st))
                     }
                 }
                 .buttonStyle(ClubButtonStyle(kind: .green, size: r.size))
                 .tag("cont\(n)", "carry on with profile \(n)" + (many ? ", \(p.players) players" : "")).at(r, st)
+                // says how many are playing, and opens that profile's options to change it
+                if many {
+                    ClubButton(glyph: .users, id: "who\(n)", label: "\(p.players) players, profile \(n)") { app.useSlot(n); app.showOptions() }
+                        .badge("\(p.players)", st).at(row.players, st)
+                }
             }
         }
     }

@@ -183,8 +183,7 @@ final class AppModel {
     /// how the daily hole stands today: its key, today's best (nil before a finish) and the live streak
     var dailyToday: (key: String, best: Int?, streak: Int?) {
         let day = Daily.day(), yesterday = Daily.yesterday(), d = progress.daily
-        let live = d.map { $0.d == day || $0.d == yesterday } ?? false
-        return (Daily.key(day, catalog: catalog), d?.d == day ? d?.best : nil, live ? d?.streak : nil)
+        return (Daily.key(day, catalog: catalog), d?.d == day ? d?.best : nil, progress.liveStreak(day: day, yesterday: yesterday))
     }
 
     /// a hole finished: bank it with its goals (and the daily hole), and say where the player goes next
