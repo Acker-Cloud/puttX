@@ -64,5 +64,9 @@ running on a device.
 Notes:
 - iCloud merge is conflict-free by design: a best only goes down, stars only go up, unlocked worlds only
   grow, so two devices' saves merge by min / max / union with no "which one wins" prompt.
+  Coins merge as the most earned minus the most spent. Gold balls found merge as a union, and so do the gold
+  market's receipts (item id -> gold balls paid), so no purchase is lost, refunded or paid for twice.
+- The gold market (docs/GOLD_BALLS.md) is in PuttXCore only: stock, save field, repair, feats, buying, merge. Its
+  shop screen and its effects in play are not on iOS yet.
 - Renderer is RealityKit, not SceneKit (deprecated in 2025).
 - Minimum iOS 18.
