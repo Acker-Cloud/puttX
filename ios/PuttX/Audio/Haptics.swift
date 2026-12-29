@@ -93,7 +93,17 @@ enum Haptics {
         if supported { play([tap(0.5, 0.9), tap(0.35, 0.9, at: 0.07), tap(0.22, 0.9, at: 0.12), hum(0.9, 0.1, at: 0.2, for: 0.09), tap(1, 0.2, at: 0.2)]) }
         else { note.notificationOccurred(.success) }
     }
-    /// a toy button pressed
+    /// a choice changed (an options segment, a shop card): firmer than a press
+    static func select() {
+        guard enabled else { return }
+        if supported { play([tap(0.65, 0.6)]) } else { rigid.impactOccurred(intensity: 0.6) }
+    }
+    /// a star won
+    static func star() {
+        guard enabled else { return }
+        if supported { play([tap(0.5, 0.7), tap(0.75, 0.8, at: 0.09)]) } else { note.notificationOccurred(.success) }
+    }
+    /// a button pressed
     static func tap() {
         guard enabled else { return }
         if supported { play([tap(0.45, 0.5)]) } else { light.impactOccurred(intensity: 0.5) }

@@ -4,8 +4,8 @@
    replay plus a fixed fan of extra shots, with every contact) to
    ios/PuttXCore/Tests/PuttXCoreTests/Resources/golden.json. The Swift sim must match them to the bit.
    It also writes each course's look palette (resolved as lookOf resolves it, by day) to
-   ios/PuttX/Resources/looks.json, and the course icons and UI glyphs, as the same SVGs the web draws,
-   into ios/PuttX/Assets.xcassets/Art.
+   ios/PuttX/Resources/looks.json, and the course icons, the sprite's glyphs and the wordmark, as the same
+   SVGs the web draws, into ios/PuttX/Assets.xcassets/Art.
 
    node scripts/export-ios.cjs          write both
    node scripts/export-ios.cjs --check  fail if either file is stale (CI) */
@@ -93,6 +93,17 @@ function readGlyphs() {
   }
   return out;
 }
+/* the Clubhouse glyphs: every symbol of the sprite in src/shell.html as a template (g-home, g-w1, ...),
+   its filled parts (class s) spelled out for Xcode; and the wordmark, from the approved mockup */
+function readSprite() {
+  const src = fs.readFileSync(path.join(ROOT, 'src/shell.html'), 'utf8'), out = {};
+  for (const [, id, body] of src.matchAll(/<symbol id="(g-[A-Za-z0-9]+)" viewBox="0 0 32 32">(.*?)<\/symbol>/g)) {
+    out[id] = `<svg viewBox="0 0 32 32"><g fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body.replace(/class="s"/g, 'fill="#000" stroke="none"')}</g></svg>`;
+  }
+  const word = fs.readFileSync(path.join(ROOT, 'docs/design/ui-overhaul/final/mockup.html'), 'utf8').match(/WORD\s*=\s*(["'`])(.*?)\1/)[2];
+  out.wordmark = `<svg viewBox="0 -1 288 104"><path fill="#FBF8EF" d="${word}"/></svg>`;
+  return out;
+}
 /* an asset catalog image set holding one SVG, kept as vectors */
 function imageSet(name, svg, template) {
   let xml = svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
@@ -155,6 +166,7 @@ const looks = readLooks();
 const looksJson = JSON.stringify({ v: 1, looks: looks.map(({ icon, ...l }) => ({ ...l, icon: icon ? 'course' + l.course : null })) }, null, 1) + '\n';
 const art = { 'Contents.json': JSON.stringify({ info: { author: 'export-ios', version: 1 }, properties: { 'provides-namespace': false } }, null, 2) + '\n' };
 for (const l of looks) if (l.icon) Object.assign(art, imageSet('course' + l.course, l.icon, false));
+for (const [n, svg] of Object.entries(readSprite())) Object.assign(art, imageSet(n, svg, n !== 'wordmark'));
 for (const [n, svg] of Object.entries(readGlyphs())) Object.assign(art, imageSet('glyph-' + n, svg, n === 'star'));
 
 /* the extras, from the web's own code (src/game.js 6c): lost-ball spots for a hole of every fourth
