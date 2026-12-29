@@ -1,19 +1,24 @@
 // After a hole (docs/design/glass/3-done, 3b-over, 3c-birdie): once the ball has dropped and had its moment, bought
 // celebration and all, the scene gives way to the course's picture. The strokes stand left of the flag, made of the
-// world, and its characters mind how you did; the bar has the challenges, the pay and the way on. A party gets a row
-// of glass with a column each, over the course itself. Between players the pass screen waits for a tap. Boxes from
+// world, and its characters mind how you did; the bar has the challenges, the pay and the way on. A party gets its
+// leaderboard, over the course itself. Between players the pass screen waits for a tap. Boxes from
 // ClubLayout.
 import SwiftUI
 import PuttXCore
 
-/// where you are: the course, the hole and its par, in one quiet line at the top
+/// where you are: the course, HOLE and PAR, in one line, a hairline between each
 struct HoleLine: View {
     let hole: Hole
     var body: some View {
         let n = Catalog.number(of: hole.key)
-        HStack(spacing: 16) { CourseMark(c: Catalog.course(of: hole.key), size: Club.line); Fig(n, Club.line); ParMark(hole.par, Club.line) }
-            .foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .ignore).accessibilityLabel("hole \(n), par \(hole.par)")
+        HStack(spacing: 16) {
+            CourseMark(c: Catalog.course(of: hole.key), size: Club.line)
+            Hair(length: Club.icon)
+            Labelled(.hole, n, Club.line)
+            Hair(length: Club.icon)
+            Labelled(.par, hole.par, Club.line)
+        }
+        .foregroundStyle(.white).accessibilityElement(children: .ignore).accessibilityLabel("hole \(n), par \(hole.par)")
     }
 }
 /// the way on: the next hole's layout and number, or where a course ends
@@ -22,7 +27,7 @@ struct NextFace: View {
     let face: Face
     var body: some View {
         switch face {
-        case .hole(let h): HoleMap(h, 77, .accent, snug: true); Fig(Catalog.number(of: h.key), 77); PlayMark()
+        case .hole(let h): HoleMap(h, 77, .accent, snug: true); Stacked(.hole, Catalog.number(of: h.key), 60); PlayMark()
         case .glyph(let g): Ic(g, 55); PlayMark()
         }
     }
@@ -42,13 +47,12 @@ struct DoneCard: View {
         ZStack(alignment: .topLeading) {
             HeroPicture(course: c, settle: false)
             CastStage(actors: cast(score, diff, c, box), poke: ("buddy", pokes), confetti: diff < 0 ? (st.s(box.stand.flag), st.s(box.stand.ground) + 16, st.s(box.stand.unit)) : nil, running: !app.optionsOpen)
-            HoleLine(hole: play.hole).at(box.hole, st)
+            HoleLine(hole: play.hole).overPicture(st).frame(maxWidth: .infinity, alignment: .leading).at(box.hole, st)
             Color.clear.at(CGRect(x: box.chip.maxX, y: box.stand.ground - box.stand.unit, width: box.stand.flag - box.chip.maxX, height: box.stand.unit), st).allowsHitTesting(false)
                 .accessibilityElement(children: .ignore).tag("doneStrokes", "\(score) strokes")
-            if diff != 0 {
-                ParChip(diff: diff).at(box.chip, st).modifier(SlideIn(delay: 0.45)).accessibilityElement(children: .ignore)
-                    .tag("doneDiff", (play.bird.map { Feat.name($0) + ", " } ?? "") + (diff > 0 ? "\(diff) over par" : "\(-diff) under par"))
-            }
+            // as on a leaderboard: red under par, E at it, a plus over it
+            Fig(ScoreText.relative(diff), 71.5).foregroundStyle(.white).frame(maxWidth: .infinity, maxHeight: .infinity).background(AgainstFace(diff: diff)).at(box.chip, st).modifier(SlideIn(delay: 0.45)).accessibilityElement(children: .ignore)
+                .tag("doneDiff", (play.bird.map { Feat.name($0) + ", " } ?? "") + ScoreText.spoken(diff))
             BuddyButton(stand: ClubStand(flag: box.stand.flag, ground: box.stand.ground, unit: box.stand.unit, off: box.lead - box.stand.flag), label: "say hello", pokes: $pokes)
             ZStack(alignment: .topLeading) {
                 ForEach(0..<3) { k in Star(k == 1 ? 88 : 71.5, k < stars ? Club.earned : Club.unearned).shadow(color: .black.opacity(0.18), radius: st.s(6), y: st.s(2)).modifier(PunchIn(on: k < stars, delay: 0.75 + Double(k) * 0.2)).at(box.stars[k], st) }
@@ -91,12 +95,6 @@ struct DoneCard: View {
     }
 }
 
-/// how the strokes stand against par, on a slanted chip: the world's colour under it, ink over it
-private struct ParChip: View {
-    @Environment(\.worldTint) private var tint
-    let diff: Int
-    var body: some View { Fig(ScoreText.relative(diff), 71.5).foregroundStyle(diff < 0 ? Club.onTint : .white).frame(maxWidth: .infinity, maxHeight: .infinity).background(Slant().fill(diff < 0 ? tint : Club.ink)) }
-}
 /// in from the left edge, then a small swell
 private struct SlideIn: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var still
@@ -177,14 +175,14 @@ private struct PartyPass: View {
         let l = ClubLayout(st), box = l.pass, sc = party.scores[hole.key] ?? [:], strip = box.strip(party.n), w = strip.width / CGFloat(party.n)
         ZStack(alignment: .topLeading) {
             Group { if solid { Club.ink } else { Rectangle().fill(.ultraThinMaterial).environment(\.colorScheme, .dark); Club.ink.opacity(0.5) } }.ignoresSafeArea()
-            HoleLine(hole: hole).at(box.hole, st)
+            Snug { HoleLine(hole: hole) }.frame(maxWidth: .infinity, alignment: .leading).at(box.hole, st)
             PartyBall(p: party.player, size: box.ball.width).shadow(color: .black.opacity(0.4), radius: st.s(30), y: st.s(20)).at(box.ball, st)
             Color.clear.glass(st).at(strip, st)
             ForEach(Array(party.order.enumerated()), id: \.element) { i, p in
                 let r = CGRect(x: strip.minX + CGFloat(i) * w, y: strip.minY, width: w, height: strip.height)
                 HStack(spacing: 8) {
                     PartyBall(p: p, size: 49.5).padding(st.s(5.5)).overlay { if i == party.turn { Circle().strokeBorder(Club.accent, lineWidth: st.s(4)) } }
-                    if i < party.turn { ScoreCell(score: sc[p] ?? 0, par: hole.par, size: 56, numeral: 46) } else if i == party.turn { Ic(.putter).foregroundStyle(Club.accent) }
+                    if i < party.turn { ScoreCell(score: sc[p] ?? 0, par: hole.par, size: 60) } else if i == party.turn { Stacked(.shot, 1, 40, label: 20) }
                 }
                 .foregroundStyle(.white).opacity(i > party.turn ? 0.5 : 1).at(r, st)
                 if i > 0 { Hair(length: strip.height - 49.5).position(st.pt(r.minX, r.midY)) }
@@ -198,39 +196,60 @@ private struct PartyPass: View {
     }
 }
 
-/// everyone is in: a column a player with their score and running total. One player alone with the best score
-/// has the tee (they putt first on the next)
+/// everyone is in: the leaderboard, lowest first, with what each took on this hole. One player alone with the best score on
+/// it has the tee (they putt first on the next)
 private struct PartyBoard: View {
     @Environment(AppModel.self) private var app
     @Environment(\.stage) private var st
     let party: Party, hole: Hole, scores: [Int: Int]
     var body: some View {
-        let box = ClubLayout(st).done(party: true), columns = box.players(party.n), tall = box.board.height > 150
+        let l = ClubLayout(st), box = l.done(party: true), table = l.board(party.n), n = Catalog.number(of: hole.key), holes = app.catalog.holes(course: party.course), rows = party.leaderboard(holes)
         let next: NextFace.Face = app.catalog.nextKey(hole.key).flatMap(app.catalog.hole).map { .hole($0) } ?? .glyph(.card)
         ZStack(alignment: .topLeading) {
-            HoleLine(hole: hole).fixedSize().padding(.horizontal, 16).frame(height: st.s(box.hole.height)).glass(st, live: true).frame(maxWidth: .infinity, alignment: .leading).at(box.hole, st)
+            HoleLine(hole: hole).padding(.horizontal, 16).frame(height: st.s(box.hole.height)).glass(st, live: true).frame(maxWidth: .infinity, alignment: .leading).at(box.hole, st)
             Group {
-                Color.clear.glass(st, radius: Club.rCard, live: true).at(box.board, st)
-                ForEach(Array(party.order.enumerated()), id: \.element) { i, p in
-                    let won = party.won(hole.key, p), r = columns[i]
-                    HStack(spacing: 16) {
-                        VStack(spacing: 8) { PartyBall(p: p, size: tall ? 56 : 48); Fig(party.total(p), 33, even: true).opacity(0.62) }
-                        ScoreCell(score: scores[p] ?? 0, par: hole.par, size: tall ? 100 : 88, numeral: tall ? 84 : 74)
-                        if won { Ic(.tee).foregroundStyle(Club.earned).accessibilityIdentifier("crown") }
-                    }
-                    .foregroundStyle(.white).at(r, st)
-                    .accessibilityElement(children: .ignore).accessibilityLabel("player \(p + 1), \(scores[p] ?? 0), total \(party.total(p))" + (won ? ", best" : ""))
-                    if i > 0 { Hair(length: r.height - 49.5).position(st.pt(r.minX, r.midY)) }
+                ScoreTable(table: table, live: true) { col, line, size in
+                    if line == 0 { head(col, n) } else { cell(col, rows[line - 1], size) }
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityChildren {
+                    VStack { ForEach(rows, id: \.player) { r in
+                        Rectangle().accessibilityLabel("place \(r.place), player \(r.player + 1), \(ScoreText.spoken(r.against)), " + (r.thru == "F" ? "finished" : "through \(r.thru)") + ", total \(r.total), \(scores[r.player] ?? 0) on this hole" + (party.won(hole.key, r.player) ? ", has the tee" : ""))
+                    } }
+                }
+                .at(table.frame, st)
                 GlassBar(bar: box.bar, id: "partyNextBtn", label: "next hole", live: true, action: { app.partyNext(after: hole.key) }) {
                     BarButton(id: "partyMap", label: "map", action: { app.endParty(); app.go(.map(party.course)) }) { Ic(.map) }.at(box.bar.segs[1], st)
                     // how far round the course the party is, as on its map
-                    Ticks(Catalog.number(of: hole.key), of: app.catalog.holes(course: party.course).count).padding(.horizontal, 24).at(box.bar.segs[0], st).accessibilityHidden(true)
+                    Ticks(n, of: holes.count).padding(.horizontal, 24).at(box.bar.segs[0], st).accessibilityHidden(true)
                 } end: { NextFace(face: next) }
             }
             .modifier(RiseIn(t: Club.sheet))
         }
         .accessibilityElement(children: .contain)
         .onAppear { SFX.star(2); Haptics.star() }
+    }
+    @ViewBuilder private func head(_ col: ClubLayout.Table.Col, _ n: Int) -> some View {
+        switch col {
+        case .thru: Lab(.thru)
+        case .tot: Lab(.tot)
+        case .hole: Labelled(.hole, n, 24, label: 20)
+        default: Color.clear
+        }
+    }
+    @ViewBuilder private func cell(_ col: ClubLayout.Table.Col, _ r: Leaderboard.Row, _ size: CGSize) -> some View {
+        let f = min(38, size.height * 0.62)
+        switch col {
+        case .place: Fig(r.place, f)
+        case .player: PartyBall(p: r.player, size: f)
+        case .against: Against(diff: r.against, size: f * 0.84)
+        case .thru: Fig(r.thru, f)
+        case .tot: Fig(r.total, f)
+        case .hole:
+            let mark = min(size.height - 10, 60)
+            ScoreCell(score: scores[r.player] ?? 0, par: hole.par, size: mark)
+                .overlay(alignment: .leading) { if party.won(hole.key, r.player) { Ic(.tee, mark * 0.66).foregroundStyle(Club.earned).fixedSize().offset(x: st.s(mark) + 4).accessibilityIdentifier("crown") } }
+        default: Color.clear
+        }
     }
 }

@@ -1,5 +1,5 @@
 // The look (docs/design/glass/spec.md): the course fills the screen, one bar of glass floats at its foot, every
-// number is a heavy slanted figure, and one colour says "do this", "chosen", "under par" or "earned". `Club`
+// number is a heavy slanted figure, and one colour says "do this", "chosen" or "earned". `Club`
 // holds the tokens; below it are the glass, the figures and the buttons.
 import SwiftUI
 import CoreText
@@ -15,13 +15,14 @@ extension Color {
 
 enum Club {
     static let ink = Color(hex: "#0D0E10")
-    /// the one colour, by what it says. `accent`: the main action, and what is chosen or current. `earned`: stars, under
-    /// par, progress. Each has the ink that is read on it. Nothing else names a colour for either
+    /// the one colour, by what it says. `accent`: the main action, and what is chosen or current. `earned`: stars and
+    /// progress. Each has the ink that is read on it. Nothing else names a colour for either
     static let accent = Color(hex: "#FFC83D"), onAccent = ink, earned = Color(hex: "#FFC83D"), onEarned = ink
-    /// a world's own colour (and the two extra courses'), for three things only: the wordmark's X, the outline round what is
-    /// selected, and the under par chip. WORLD_TINT in src/cast.js. The screen's comes down as `worldTint`
+    /// under par, as on every leaderboard
+    static let under = Color(hex: "#C8102E")
+    /// a world's own colour (and the two extra courses'), for two things only: the wordmark's X, and the outline round what is
+    /// selected. WORLD_TINT in src/cast.js. The screen's comes down as `worldTint`
     static let tints: [Int: Color] = [1: "#FFC21F", 2: "#5FD6E8", 3: "#8EDB5A", 4: "#7FD8FF", 5: "#FFB347", 6: "#FF8A2B", 7: "#C79BFF", 8: "#A8F25A", 9: "#FF7FB0", 10: "#FFD75E", 98: "#FF8272", 99: "#FF5FA2"].mapValues { Color(hex: $0) }
-    static let onTint = ink
     /// quiet text, "of" totals, and what is only there (never for something you must read)
     static let quiet = Color.white.opacity(0.62), faint = Color.white.opacity(0.38), unearned = Color.white.opacity(0.34)
     static let hair = Color.white.opacity(0.2)
@@ -43,7 +44,7 @@ enum Club {
 }
 
 // MARK: figures
-/// Barlow Condensed ExtraBold Italic, cut down to figures, signs and P U T X (Resources/Fonts)
+/// Barlow Condensed ExtraBold Italic, cut down to figures, signs, and the letters of PUTTX and of golf's own labels (Resources/Fonts)
 enum Figures {
     static let name = "BarlowCondensed-ExtraBoldItalic"
     /// whether the font answers to its name: the app says so in the log at launch, and stops a debug build when it does not

@@ -22,13 +22,10 @@ struct TitleView: View {
             HStack(spacing: 16) {
                 Wordmark()
                 Hair(length: Club.icon)
-                CourseMark(c: c, size: Club.line)
-                if let hole { ParMark(hole.par, Club.line) }
+                if let hole { HoleLine(hole: hole) }
             }
-            .foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading).at(box.logo, st)
+            .foregroundStyle(.white).overPicture(st).frame(maxWidth: .infinity, alignment: .leading).at(box.logo, st)
             .accessibilityElement(children: .contain)
-            Color.clear.at(CGRect(x: box.logo.minX, y: at.ground - at.unit, width: at.flag - at.unit * 0.2 - box.logo.minX, height: at.unit), st).allowsHitTesting(false)
-                .accessibilityElement(children: .ignore).accessibilityLabel("hole \(n), par \(hole?.par ?? 0)")
             BuddyButton(stand: at, label: "say hello", pokes: $pokes)
             Plate(boxes: [box.profile, box.settings], live: true) {
                 BarButton(id: "homeProfile", label: "profiles", action: { app.go(.profiles) }) { Ic(.user); Fig(app.slot, Club.fig) }.at(box.profile, st)
@@ -47,7 +44,7 @@ struct TitleView: View {
     }
 }
 
-/// the one place with letters on screen
+/// the name: golf's own labels apart, the one place with letters on screen
 private struct Wordmark: View {
     @Environment(\.worldTint) private var tint
     var body: some View {

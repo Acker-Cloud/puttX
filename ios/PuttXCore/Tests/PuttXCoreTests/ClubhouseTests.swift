@@ -9,10 +9,11 @@ import Testing
 
 @Suite struct ScoreWriting {
     @Test func relativeScores() {
-        #expect(ScoreText.relative(0) == "0")
+        // even is golf's E: never a nought, never a plus-or-minus
+        #expect(ScoreText.relative(0) == "E")
         #expect(ScoreText.relative(3) == "+3")
         #expect(ScoreText.relative(-1) == "\u{2212}1")   // a true minus, never a hyphen
-        #expect(ScoreText.relative(-12) == "\u{2212}12")
+        #expect(ScoreText.relative(-12) == "\u{2212}12" && ScoreText.relative(12) == "+12")
     }
     @Test func thousandsTakeAComma() {
         #expect(ScoreText.number(0) == "0" && ScoreText.number(999) == "999")
@@ -20,13 +21,63 @@ import Testing
         #expect(ScoreText.number(999_999) == "999,999")
         #expect(ScoreText.number(1_000_000) == "1,000,000")
     }
-    /// a filled chip under par, an outline over it, plain at par
+    /// read aloud it stays in words
+    @Test func spokenAgainstPar() {
+        #expect(ScoreText.spoken(0) == "even par" && ScoreText.spoken(-2) == "two under" && ScoreText.spoken(1) == "one over" && ScoreText.spoken(12) == "twelve over" && ScoreText.spoken(23) == "23 over")
+    }
+    /// a card's marks, scores 1 to 7 on pars 2 to 5: a circle for a birdie, two for an eagle or better, a square for a
+    /// bogey, two for a double or worse, nothing at par
     @Test func marks() {
-        #expect(ScoreMark(score: 3, par: 3) == .par)
-        #expect(ScoreMark(score: 2, par: 3) == .under && ScoreMark(score: 2, par: 4) == .under && ScoreMark(score: 2, par: 5) == .under)
-        #expect(ScoreMark(score: 4, par: 3) == .over && ScoreMark(score: 5, par: 3) == .over && ScoreMark(score: 9, par: 3) == .over)
-        // a hole in one is a chip whatever the par
-        for par in 1...5 { #expect(ScoreMark(score: 1, par: par) == .ace) }
+        let o = ScoreMark.circle, oo = ScoreMark.circles, q = ScoreMark.square, qq = ScoreMark.squares, n = ScoreMark.none
+        let want: [Int: [ScoreMark]] = [2: [o, n, q, qq, qq, qq, qq], 3: [oo, o, n, q, qq, qq, qq], 4: [oo, oo, o, n, q, qq, qq], 5: [oo, oo, oo, o, n, q, qq]]
+        for (par, row) in want { for (i, m) in row.enumerated() { #expect(ScoreMark(score: i + 1, par: par) == m, "\(i + 1) on a par \(par)") } }
+        #expect([n, o, oo, q, qq].map(\.lines) == [0, 1, 2, 1, 2] && o.round && oo.round && !q.round && !qq.round)
+    }
+}
+
+/// the card and the board, as golf keeps them
+@Suite struct Scoreboards {
+    @Test func outAndInMakeTheTotal() {
+        let pars = [2, 3, 3, 4, 2, 3, 3, 3, 4, 3, 3, 2, 4, 3, 5, 3, 3, 2], scores = pars.enumerated().map { $1 + [0, 1, -1, 2][$0 % 4] }
+        let c = CardSums(pars: pars, scores: scores)
+        #expect(c.par.out == 27 && c.par.in == 28 && c.par.tot == 55)
+        #expect(c.score.out! + c.score.in! == c.score.tot! && c.score.tot == scores.reduce(0, +))
+        // what is not played is left out, and a nine nobody has played is blank
+        let half = CardSums(pars: pars, scores: scores.enumerated().map { $0 < 4 ? $1 : nil })
+        #expect(half.score.out == scores[0..<4].reduce(0, +) && half.score.in == nil && half.score.tot == half.score.out)
+        let none = CardSums(pars: pars, scores: pars.map { _ in nil })
+        #expect(none.score.out == nil && none.score.in == nil && none.score.tot == nil && none.par.tot == 55)
+        // nine holes have no IN
+        let nine = CardSums(pars: Array(pars[0..<9]), scores: Array(scores[0..<9]))
+        #expect(nine.par.in == nil && nine.score.in == nil && nine.par.tot == nine.par.out && nine.score.tot == nine.score.out)
+    }
+    @Test func tiesShareAPlaceWithAT() {
+        #expect(Leaderboard.places([-1, 2, 2, 5]) == ["1", "T2", "T2", "4"])
+        #expect(Leaderboard.places([0, 0]) == ["T1", "T1"] && Leaderboard.places([3]) == ["1"] && Leaderboard.places([]) == [])
+        #expect(Leaderboard.places([1, 1, 1, 4]) == ["T1", "T1", "T1", "4"])
+    }
+    @Test func theBoardIsLowestFirst() {
+        let pars = [2, 3, 4], b = Leaderboard.rows(pars: pars, cards: [[3, 3, nil], [2, 2, nil], [3, 3, nil], [2, nil, nil]])
+        #expect(b.map(\.player) == [1, 3, 0, 2] && b.map(\.place) == ["1", "2", "T3", "T3"])
+        #expect(b.map(\.against) == [-1, 0, 1, 1] && b.map(\.total) == [4, 2, 6, 6] && b.map(\.thru) == ["2", "1", "2", "2"])
+    }
+    /// the last hole finished, F once they all are, blank before the first
+    @Test func thru() {
+        #expect(Leaderboard.thru([nil, nil, nil]) == "" && Leaderboard.thru([3, nil, nil]) == "1" && Leaderboard.thru([3, 2, nil]) == "2" && Leaderboard.thru([3, 2, 4]) == "F")
+        #expect(Leaderboard.thru([Int?](repeating: 3, count: 18)) == "F" && Leaderboard.thru([Int?](repeating: 3, count: 17) + [nil]) == "17")
+    }
+    /// SHOT is the one being played, as on television: a putt counts once it has stopped
+    @Test func theShotBeingPlayed() {
+        let h = Catalog.shared.hole("1-1")!
+        var r = Round(h)
+        #expect(r.shot == 1)                                             // on the tee, and still while that ball rolls
+        _ = r.resolvePutt(PuttResult(end: .stop, x: h.tee.x, z: h.tee.z, t: 1, steps: 1, hits: []), from: h.tee)
+        #expect(r.shot == 2)                                             // it has stopped
+        _ = r.resolvePutt(PuttResult(end: .sunk, x: h.cup.x, z: h.cup.z, t: 1, steps: 1, hits: []), from: h.tee)
+        #expect(r.done && r.score == 2 && r.shot == 2)                   // in with the second
+        var o = Round(h)
+        _ = o.resolvePutt(PuttResult(end: .oob, x: 0, z: 0, t: 1, steps: 1, hits: []), from: h.tee)
+        #expect(o.done || o.shot == 3)                                   // out of bounds: the stroke and one more
     }
 }
 
@@ -119,6 +170,18 @@ import Testing
         #expect(r.width * st.scale >= need + 8, "\(name) \(r.width * st.scale) holds \(need) at \(size)")
     }
 
+    /// groups of labels and figures, 8 between the parts of one, a hairline with 16 either side between two, all in one box
+    private func line(_ name: String, _ size: CGSize, _ r: CGRect, _ groups: [[(String, CGFloat)]], icon: CGFloat = 0, k: CGFloat = 1) {
+        let st = Layouts.stage(size), q: CGFloat = ClubLayout(st).short ? 1 : 1.375
+        let need = groups.reduce(icon * q * k) { $0 + $1.reduce(0) { $0 + FigureWidth.of($1.0, $1.1) * q * k } + CGFloat($1.count - 1) * 8 } + CGFloat(groups.count - 1) * 33
+        #expect(r.width * st.scale >= need, "\(name) \(r.width * st.scale) holds \(need) at \(size)")
+    }
+    /// a table: its columns side by side from edge to edge, its lines from its head to its foot
+    private func check(_ name: String, _ size: CGSize, _ t: ClubLayout.Table) {
+        #expect(near(t.cols[0].x, 0) && near(t.cols.last!.x + t.cols.last!.w, t.frame.width) && near(t.lines.reduce(0, +), t.frame.height), "\(name) at \(size)")
+        for (a, b) in zip(t.cols, t.cols.dropFirst()) { #expect(near(a.x + a.w, b.x), "\(name) at \(size)") }
+    }
+
     @Test func theStageNeverShrinksAButtonUnder64Points() {
         for s in Layouts.screens {
             let st = Layouts.stage(s)
@@ -178,6 +241,8 @@ import Testing
             holds("day", s, h.bar.segs[0], [(FigureWidth.day, 36)], k: h.bar.k)
             holds("stars", s, h.bar.segs[1], [(FigureWidth.stars, 36)], k: h.bar.k)
             holds("wallet", s, h.bar.segs[3], [(FigureWidth.coins, 36), ("", 0), (FigureWidth.balls, 36)], icon: 56, k: h.bar.k)
+            // the wordmark, the course, HOLE 18 and PAR 5, a hairline and 16 either side of it between them
+            line("home's line", s, h.logo, [[("PUTTX", 46)], [("", 0), ("3", 40)], [("HOLE", 20), ("18", 40)], [("PAR", 20), ("5", 40)]], icon: 28)
         }
         // an iPhone 17 Pro Max in points: the design's own numbers
         let l = ClubLayout(Layouts.stage(CGSize(width: 832, height: 419))).home, k = StageMetrics.minScale
@@ -276,7 +341,7 @@ import Testing
         each { s, st, l in
             for lefty in [false, true] { for tools in [2, 3] {
                 let h = l.hud(lefty: lefty, tools: tools), i = l.introBeside(lefty: lefty, tools: tools)
-                check("still intro", s, [h.home, h.hole, h.strokes, h.aim, h.tools, h.pad, i])
+                check("still intro", s, [h.home, h.hole, h.par, h.shot, h.aim, h.tools, h.pad, i])
                 #expect(i.width >= 440, "\(s) \(i.width)")
             } }
             #expect(near(l.intro.midX, st.w / 2) && near(l.intro.maxY, l.foot), "\(s)")
@@ -310,19 +375,24 @@ import Testing
             check("map", s, l.bar, with: top + l.cells)
             topRow("map", s, top); grid("map", s, top + [l.bar.frame, l.bar.go]); gaps("map", s, top + l.cells + [l.bar.frame]); equal("map", s, l.cells); equal("counts", s, [l.stars, l.lost])
             #expect(l.cells.count == holes && near(l.cells[0].minX, layout.m) && near(l.cells[8].maxX, st.w - layout.m), "\(s)")
-            holds("strokes", s, l.bar.segs[0], [("180", 36), ("+99", 24)], k: l.bar.k)
+            // TOT, the strokes, and how they stand on a chip
+            line("strokes", s, l.bar.segs[0].insetBy(dx: layout.near, dy: 0), [[("TOT", 20), ("180", 36), ("+99", 26 * 1.6)]], k: l.bar.k)
         } } }
     }
     @Test func hud() {
         each { s, st, layout in for lefty in [false, true] { for tools in [2, 3] {
             let l = layout.hud(lefty: lefty, tools: tools)
             for right in [[layout.party(4).now, layout.party(4).order], [layout.mode(streak: true)]] {
-                let top = [l.home, l.hole, l.strokes, l.mulligan] + right
+                let top = [l.home, l.hole, l.par, l.shot, l.mulligan] + right
                 check("hud", s, top + [l.tools, l.aim, l.pad]); topRow("hud", s, top); grid("hud", s, top + [l.tools, l.aim, l.pad]); gaps("hud", s, top + [l.tools, l.aim, l.pad])
             }
             #expect(near(l.pad.maxY, layout.foot) && near(l.aim.maxY, layout.foot), "\(s)")
             #expect(lefty ? near(l.pad.minX, layout.m) && near(l.aim.maxX, st.w - layout.m) : near(l.aim.minX, layout.m) && near(l.pad.maxX, st.w - layout.m), "\(s)")
-            holds("strokes", s, l.strokes, [(FigureWidth.strokes, 40)])
+            // HOLE, PAR and SHOT: three equal cells of one plate, each with room for its label and its largest figure
+            equal("hud", s, [l.hole, l.par, l.shot]); #expect(near(l.hole.maxX, l.par.minX) && near(l.par.maxX, l.shot.minX), "\(s)")
+            for (r, f) in [(l.hole, [("HOLE", 14.55), (FigureWidth.hole, 38)]), (l.par, [("PAR", 14.55), ("5", 32)]), (l.shot, [("SHOT", 14.55), (FigureWidth.strokes, 32)])] {
+                for (t, z) in f { #expect(r.width * st.scale >= FigureWidth.of(t, z) * (layout.short ? 1 : 1.375) + 16, "\(t) at \(s)") }
+            }
             // the stroke's travel is the pad's: a finger wide, and 360 stage px of pull, never restyled
             #expect(l.pad.width > 119.99 && l.pad.height > 349, "\(l.pad.size) at \(s)")
         } } }
@@ -345,10 +415,16 @@ import Testing
                 if trio { #expect(d.lead + d.flank + d.stand.unit * 0.33 <= st.w - l.m && d.lead - d.flank - d.stand.unit * 0.33 >= d.stand.flag, "\(s)") }
             } }
             let p = l.done(party: true)
-            check("board bar", s, p.bar); grid("board", s, [p.board]); gaps("board", s, [p.board, p.bar.frame])
-            for n in 2...4 { check("board", s, p.players(n), in: p.board); equal("board", s, p.players(n)) }
-            // docked low: the cup stays in view over it
-            #expect(p.board.minY >= st.h * 0.5 - 0.01 && p.board.maxY < p.bar.frame.minY, "\(s)")
+            check("board bar", s, p.bar); line("done's line", s, p.hole, [[("", 0), ("3", 40)], [("HOLE", 20), ("18", 40)], [("PAR", 20), ("5", 40)]], icon: 28)
+            // the leaderboard stands left of the middle, so the cup stays in view beside it
+            for n in 2...4 {
+                let b = l.board(n), k = st.scale
+                check("board", s, b); check("board", s, [p.hole, b.frame, p.bar.frame], targets: false); gaps("board", s, [p.hole, b.frame, p.bar.frame]); grid("board", s, [b.frame], y: false)
+                #expect(b.cols.map(\.of) == [.place, .player, .against, .thru, .tot, .hole(0)] && b.lines.count == n + 1, "\(s)")
+                #expect(near(b.frame.minX, l.m) && b.frame.maxX <= st.w / 2 - l.near && near(b.frame.maxY, p.bar.frame.minY - l.near), "\(b.frame) at \(s)")
+                #expect(b.lines[1] * k >= 32 && b.lines[0] * k >= 20, "\(b.lines[1] * k) at \(s)")
+                for (c, (t, z)) in zip(b.cols, [("T4", 22), ("", 22), ("+12", 20 * 1.6), ("THRU", 14.55), ("110", 22), ("HOLE18", 14.55)] as [(String, CGFloat)]) { #expect(c.w * k >= FigureWidth.of(t, z) + 8, "\(t) in \(c.w * k) at \(s)") }
+            }
         }
     }
     @Test func pass() {
@@ -361,17 +437,27 @@ import Testing
     }
     @Test func card() {
         each { s, st, layout in for holes in [9, 18] { for players in [1, 2, 3, 4] { for onward in [false, true] {
-            let l = layout.card(holes: holes, players: players, onward: onward), k = st.scale
+            let l = layout.card(holes: holes, players: players, onward: onward), k = st.scale, boxes = l.tables.map(\.frame)
             check("card bar", s, l.bar)
-            check("card", s, l.rows + [l.total, l.info, l.bar.frame] + (players > 1 ? [l.head] : []), targets: false)
-            topRow("card", s, [l.total, l.info]); grid("card", s, [l.total, l.info, l.bar.frame, l.bar.go]); gaps("card", s, l.rows + [l.total, l.info, l.bar.frame] + (players > 1 ? [l.head] : []))
-            #expect(l.rows.count == (players == 1 ? holes / 9 : players))
+            check("card", s, boxes + [l.total, l.info, l.bar.frame], targets: false)
+            topRow("card", s, [l.total, l.info]); grid("card", s, [l.total, l.info, l.bar.frame, l.bar.go]); gaps("card", s, boxes + [l.total, l.info, l.bar.frame])
+            // as a paper one: a nine on each, the second under the first; only a party on a phone has both on one line
+            let nines: [[ClubLayout.Table.Col]] = [[.label] + (0..<9).map { .hole($0) }, (9..<18).map { .hole($0) }]
+            let want: [[ClubLayout.Table.Col]] = holes == 9 ? [nines[0] + [.tot]] : players > 1 && layout.short ? [nines[0] + [.out] + nines[1] + [.back, .tot]] : [nines[0] + [.out], [.label] + nines[1] + [.back, .tot]]
+            #expect(l.tables.map { $0.cols.map(\.of) } == want, "\(s)")
             // from the left edge to the right, and centred between the top row and the bar
-            let y0 = players > 1 ? l.head.minY : l.rows[0].minY, y1 = l.rows.last!.maxY
-            #expect(near(l.rows[0].minX, layout.m) && near(l.rows[0].maxX, st.w - layout.m) && near(y0 - layout.bar, l.bar.frame.minY - y1), "\(s)")
-            // a numeral of 20 has room in every cell: on a solo row its hole, score and par stand over each other
-            #expect(l.rows.allSatisfy { $0.height * k >= (players == 1 ? 75.99 : 31.99) } && l.cell * k >= 28, "rows \(l.rows[0].height * k) cells \(l.cell * k) at \(s)")
-            #expect(abs(l.lab + l.cell * CGFloat(players == 1 ? 9 : holes) + l.tot - l.rows[0].width) < 0.01)
+            for t in l.tables { check("card", s, t); #expect(near(t.frame.minX, layout.m) && near(t.frame.maxX, st.w - layout.m) && t.lines.count == players + 2, "\(s)") }
+            #expect(near(boxes[0].minY - layout.bar, l.bar.frame.minY - boxes.last!.maxY), "\(s)")
+            // the two nines share their columns, hole over hole
+            if l.tables.count == 2 { for (a, b) in zip(l.tables[0].cols.dropLast(), l.tables[1].cols) { #expect(near(a.x, b.x) && near(a.w, b.w), "\(s)") } }
+            for t in l.tables {
+                #expect(t.lines[0] * k >= 17.99 && t.lines[1] * k >= 16.99 && t.lines[2] * k >= (players == 1 ? 40 : 31.99), "\(t.lines.map { $0 * k }) at \(s)")
+                for c in t.cols {
+                    let z: CGFloat = players > 1 && layout.short ? 18 : 22, need: CGFloat
+                    switch c.of { case .label: need = FigureWidth.of("HOLE", 14.55) + 6; case .hole: need = 28; case .tot: need = max(FigureWidth.of("110", z), FigureWidth.of("TOT", 14.55)) + 6; default: need = max(FigureWidth.of("88", z), FigureWidth.of("OUT", 14.55)) + 6 }
+                    #expect(c.w * k >= need, "\(c.of) \(c.w * k) for \(need) at \(s)")
+                }
+            }
         } } } }
     }
     @Test func tracker() {

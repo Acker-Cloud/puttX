@@ -46,9 +46,9 @@ struct TrackerPanel: View {
                 Ticks(c.course, of: 3, height: 7).frame(width: st.s(38))
             }
             Spacer(minLength: 0)
-            if let b = c.best { ScoreCell(score: b, par: c.hole.par, size: 48, numeral: 40) } else { ParMark(c.hole.par, 27).opacity(0.62) }
+            if let b = c.best { ScoreCell(score: b, par: c.hole.par, size: 52) } else { Labelled(.par, c.hole.par, 30) }
         }
         .foregroundStyle(.white).padding(.horizontal, 12).frame(height: st.s(99)).glass(st, radius: Club.rCell, cell: true)
-        .accessibilityElement(children: .ignore).accessibilityLabel("course \(c.course) hole \(n), " + (c.best.map { "best \($0)" } ?? "par \(c.hole.par)"))
+        .accessibilityElement(children: .ignore).accessibilityLabel("course \(c.course) hole \(n), par \(c.hole.par)" + (c.best.map { ", best \($0), \(ScoreText.spoken($0 - c.hole.par))" } ?? ""))
     }
 }

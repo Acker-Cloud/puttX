@@ -193,61 +193,113 @@ struct CourseMark: View {
     var icon: CGFloat = Club.icon, size: CGFloat = Club.fig
     var body: some View { HStack(spacing: 8) { Ic(ClubGlyph.emblem(course: c), icon); if !app.catalog.isExtra(c) { Fig(app.catalog.badge(c), size) } } }
 }
-/// a hole's par, with its flag
-struct ParMark: View {
-    let par: Int, size: CGFloat
-    /// the flag is as high as the figure's capitals; small ones stand closer
-    init(_ par: Int, _ size: CGFloat) { self.par = par; self.size = size }
-    var body: some View { HStack(spacing: size < 40 ? 4 : 8) { Ic(.flag, size * 0.7); Fig(par, size) } }
+// MARK: scores, the way golf writes them
+/// one of golf's own labels: HOLE PAR SHOT OUT IN TOT THRU, and nothing else. Quiet, and never without its number
+struct Lab: View {
+    enum Word: String { case hole = "HOLE", par = "PAR", shot = "SHOT", out = "OUT", back = "IN", tot = "TOT", thru = "THRU" }
+    @Environment(\.overPicture) private var bare
+    let word: Word, size: CGFloat
+    /// 20 stage px is the least it is read at
+    init(_ word: Word, _ size: CGFloat = 20) { self.word = word; self.size = size }
+    var body: some View { Fig(word.rawValue, size).opacity(bare ? 0.82 : 0.62) }
+}
+private struct OverPictureKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues { var overPicture: Bool { get { self[OverPictureKey.self] } set { self[OverPictureKey.self] = newValue } } }
+extension View {
+    /// type that stands on a course's picture with no glass under it: brighter labels, and a soft shade round the letters
+    func overPicture(_ st: StageMetrics) -> some View { environment(\.overPicture, true).shadow(color: Club.ink.opacity(0.45), radius: st.s(9)) }
+}
+/// a label right before its number, on one line of type
+struct Labelled: View {
+    let word: Lab.Word, n: String, size: CGFloat, label: CGFloat
+    init(_ word: Lab.Word, _ n: Int, _ size: CGFloat, label: CGFloat? = nil) { self.word = word; self.n = ScoreText.number(n); self.size = size; self.label = label ?? max(20, size / 2) }
+    var body: some View { HStack(alignment: .bottom, spacing: size < 40 ? 4 : 8) { Lab(word, label); Fig(n, size) } }
+}
+/// a label over its number
+struct Stacked: View {
+    let word: Lab.Word, n: String, size: CGFloat, label: CGFloat
+    init(_ word: Lab.Word, _ n: Int, _ size: CGFloat, label: CGFloat = 22) { self.word = word; self.n = ScoreText.number(n); self.size = size; self.label = label }
+    var body: some View { VStack(spacing: 6) { Lab(word, label); Fig(n, size) } }
 }
 
-/// a number on a slanted chip: under par, and the feats
+/// a figure on a slanted chip
 struct Chip: View {
     @Environment(\.stage) private var st
     @Environment(\.figScale) private var k
-    let text: String, size: CGFloat
-    init(_ text: String, _ size: CGFloat) { self.text = text; self.size = size }
+    let text: String, size: CGFloat, on: Color, face: Color
+    init(_ text: String, _ size: CGFloat, on: Color = Club.onEarned, face: Color = Club.earned) { self.text = text; self.size = size; self.on = on; self.face = face }
     var body: some View {
-        Fig(text, size).foregroundStyle(Club.onEarned).padding(.horizontal, st.s(size * 0.3 * k)).padding(.vertical, st.s(size * 0.23 * k)).background(Slant().fill(Club.earned))
+        Fig(text, size).foregroundStyle(on).padding(.horizontal, st.s(size * 0.3 * k)).padding(.vertical, st.s(size * 0.23 * k)).background(Slant().fill(face))
     }
 }
-/// strokes against par: a filled chip under it, a slanted outline over it, nothing at par, where the strokes say it all
+/// what a score against par stands on: red under it; ink with a hairline round it at par and over
+struct AgainstFace: View {
+    let diff: Int
+    var body: some View { if diff < 0 { Slant().fill(Club.under) } else { Slant().fill(Club.ink).overlay(Slant().stroke(.white.opacity(0.34), lineWidth: 1.5)) } }
+}
+/// strokes against par, as on a leaderboard: red under it, E at par, a plus over it
 struct Against: View {
     @Environment(\.stage) private var st
     @Environment(\.figScale) private var k
     let diff: Int, size: CGFloat
     var body: some View {
-        if diff < 0 { Chip(ScoreText.relative(diff), size) }
-        else if diff > 0 {
-            Fig(ScoreText.relative(diff), size).padding(.horizontal, st.s(size * 0.3 * k)).padding(.vertical, st.s(size * 0.23 * k))
-                .background(Slant(round: st.s(size * 0.09)).stroke(.white.opacity(0.55), lineWidth: max(1.5, st.s(size * 0.045))))
-        }
+        Fig(ScoreText.relative(diff), size).foregroundStyle(.white).padding(.horizontal, st.s(size * 0.3 * k)).padding(.vertical, st.s(size * 0.23 * k)).background(AgainstFace(diff: diff))
+            .accessibilityLabel(ScoreText.spoken(diff))
     }
 }
-/// a score on a card, in a square `size` wide: marked against its par
+/// a score on a card, in a square `size` wide, with golf's marks round it: circles under par, squares over. A hole in one has
+/// the marks its par gives it, filled with gold
 struct ScoreCell: View {
     @Environment(\.stage) private var st
-    let score: Int, par: Int, size: CGFloat, numeral: CGFloat
+    let score: Int, par: Int, size: CGFloat
     var body: some View {
-        let m = ScoreMark(score: score, par: par)
-        Fig(score, score > 9 ? numeral * 0.84 : numeral).foregroundStyle(m == .under || m == .ace ? Club.onEarned : .white)
-            .frame(width: st.s(size), height: st.s(size))
+        let m = ScoreMark(score: score, par: par), ace = score == 1, w = max(1.2, st.s(size * 0.045)), step = w + max(1.5, st.s(size * 0.05))
+        Fig(score, size * (score > 9 ? 0.56 : 0.66)).foregroundStyle(ace ? Club.onEarned : .white).frame(width: st.s(size), height: st.s(size))
             .background {
-                switch m {
-                case .par: EmptyView()
-                case .under, .ace: Slant().fill(Club.earned)
-                case .over: Slant(round: st.s(size * 0.13)).stroke(.white.opacity(0.42), lineWidth: max(1.2, st.s(size * 0.045)))
+                ZStack {
+                    ForEach(0..<m.lines, id: \.self) { i in
+                        let inner = i == m.lines - 1, r = RoundedRectangle(cornerRadius: m.round ? st.s(size) : 1.5, style: .circular)
+                        ZStack { if ace && inner { r.fill(Club.earned) }; r.strokeBorder(ace ? Club.earned : .white.opacity(0.85), lineWidth: w) }.padding(CGFloat(i) * step)
+                    }
                 }
             }
             .accessibilityLabel("\(score)")
     }
 }
-/// a feat, as the score that earned it: 1, or how far under par
+/// a scorecard, or a leaderboard: its glass, its lines and its shaded sums. `cell` draws what stands in a column on a line
+struct ScoreTable<Cell: View>: View {
+    @Environment(\.stage) private var st
+    let table: ClubLayout.Table
+    var live = false
+    @ViewBuilder let cell: (ClubLayout.Table.Col, Int, CGSize) -> Cell
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: st.s(Club.rCard), style: .continuous), h = table.frame.height
+        ZStack(alignment: .topLeading) {
+            // the line of labels, and the sums
+            Rectangle().fill(.white.opacity(0.08)).at(CGRect(x: 0, y: 0, width: table.frame.width, height: table.lines[0]), st)
+            ForEach(table.cols.indices, id: \.self) { i in
+                let c = table.cols[i]
+                if [.out, .back, .tot].contains(c.of) { Rectangle().fill(.white.opacity(0.06)).at(CGRect(x: c.x, y: 0, width: c.w, height: h), st) }
+            }
+            ForEach(table.lines.indices, id: \.self) { l in
+                let y = table.lines[..<l].reduce(0, +)
+                if l > 0 { Rectangle().fill(.white.opacity(0.12)).frame(width: st.s(table.frame.width), height: 1).offset(y: st.s(y)) }
+                ForEach(table.cols.indices, id: \.self) { i in
+                    let c = table.cols[i], r = CGRect(x: c.x, y: y, width: c.w, height: table.lines[l])
+                    cell(c.of, l, r.size).at(r, st)
+                }
+            }
+        }
+        .foregroundStyle(.white).frame(width: st.s(table.frame.width), height: st.s(h), alignment: .topLeading).clipShape(shape).glass(st, radius: Club.rCard, live: live, cell: !live)
+    }
+}
+
+/// a feat, as the score that earned it: how far under par, or a hole in one on gold
 struct Feat: View {
     let kind: String, size: CGFloat
     static func name(_ k: String) -> String { ["birdie": "birdie", "eagle": "eagle", "alb": "albatross"][k] ?? "hole in one" }
-    static func text(_ k: String) -> String { ["birdie": "\u{2212}1", "eagle": "\u{2212}2", "alb": "\u{2212}3"][k] ?? "1" }
-    var body: some View { Chip(Feat.text(kind), size) }
+    static func under(_ k: String) -> Int? { ["birdie": -1, "eagle": -2, "alb": -3][k] }
+    var body: some View { if let d = Feat.under(kind) { Chip(ScoreText.relative(d), size, on: .white, face: Club.under) } else { Chip("1", size) } }
 }
 /// a feat and how many times it has been done; faint until the first
 struct FeatCount: View {
@@ -263,11 +315,16 @@ struct Ticks: View {
     @Environment(\.stage) private var st
     let done: [Bool]
     var height: CGFloat = 10
-    var ink = Club.earned
-    init(_ done: [Bool], height: CGFloat = 10, ink: Color = Club.earned) { self.done = done; self.height = height; self.ink = ink }
+    /// ticks past the last there should be: outlines
+    var past = 0
+    init(_ done: [Bool], height: CGFloat = 10, past: Int = 0) { self.done = done; self.height = height; self.past = past }
     init(_ n: Int, of: Int, height: CGFloat = 10) { self.init((0..<max(of, 1)).map { $0 < n }, height: height) }
     var body: some View {
-        HStack(spacing: 4) { ForEach(done.indices, id: \.self) { i in TickShape().fill(done[i] ? ink : .white.opacity(0.24)) } }.frame(height: st.s(height)).accessibilityHidden(true)
+        HStack(spacing: 4) {
+            ForEach(done.indices, id: \.self) { i in TickShape().fill(done[i] ? Club.earned : .white.opacity(0.24)) }
+            ForEach(0..<past, id: \.self) { _ in TickShape().stroke(.white, lineWidth: 1.2).padding(.vertical, 0.6) }
+        }
+        .frame(height: st.s(height)).accessibilityHidden(true)
     }
     private struct TickShape: Shape { func path(in r: CGRect) -> Path { let c = r.height * 0.25; return Path { $0.addLines([CGPoint(x: r.minX + c, y: r.minY), CGPoint(x: r.maxX, y: r.minY), CGPoint(x: r.maxX - c, y: r.maxY), CGPoint(x: r.minX, y: r.maxY)]); $0.closeSubpath() } } }
 }

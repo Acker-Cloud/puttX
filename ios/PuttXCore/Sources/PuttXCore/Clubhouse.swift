@@ -2,8 +2,13 @@
 // marked against par, and who leads a party when players tie.
 
 public enum ScoreText {
-    /// a score against par: a true minus, a plus, and a plain nothing at par (the figures font has no plus-or-minus)
-    public static func relative(_ d: Int) -> String { d < 0 ? "\u{2212}\(-d)" : d > 0 ? "+\(d)" : "0" }
+    /// a score against par, as a leaderboard has it: a true minus, a plus, and E for even
+    public static func relative(_ d: Int) -> String { d < 0 ? "\u{2212}\(-d)" : d > 0 ? "+\(d)" : "E" }
+    /// and as it is said: even par, two under, one over
+    public static func spoken(_ d: Int) -> String {
+        let words = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"], n = abs(d)
+        return d == 0 ? "even par" : (n < words.count ? words[n] : String(n)) + (d < 0 ? " under" : " over")
+    }
     /// 1,240: thousands take a comma
     public static func number(_ n: Int) -> String {
         let s = String(abs(n))
@@ -11,12 +16,6 @@ public enum ScoreText {
         for (i, c) in s.enumerated() { if i > 0 && (s.count - i) % 3 == 0 { out.append(",") }; out.append(c) }
         return (n < 0 ? "\u{2212}" : "") + out
     }
-}
-
-/// under par is a slanted chip in the earned colour, over par a slanted outline, par stands plain, and a hole in one is always a chip
-public enum ScoreMark: Sendable, Equatable {
-    case par, under, over, ace
-    public init(score: Int, par: Int) { self = score == 1 ? .ace : score < par ? .under : score > par ? .over : .par }
 }
 
 /// a party's places, from each player's total (or one hole's scores), lowest first

@@ -1,20 +1,33 @@
-// The hole's controls and readouts, on glass over the live course (docs/design/glass/4-play.jpg): the hole, its par
-// and the strokes; the mode and party chips; the pin tag; the last shot; the row that introduces a hole. Boxes from
+// The hole's controls and readouts, on glass over the live course (docs/design/glass/4-play.jpg): HOLE, PAR and
+// SHOT; the mode and party chips; the pin tag; the last shot; the row that introduces a hole. Boxes from
 // ClubLayout.hud.
 import SwiftUI
 import PuttXCore
 
-/// the hole and par, then the strokes, the one accent figure in play. The plate is as wide as its largest values
+/// HOLE, PAR and SHOT, as on television: three equal cells of one plate, the hole's number the biggest. SHOT is the one
+/// being played; under them a tick for each shot par allows, and an outline for each one past it
 struct HudBug: View {
     @Environment(\.stage) private var st
     let play: HolePlay, box: ClubLayout.Hud
     var body: some View {
-        let n = Catalog.number(of: play.hole.key), par = play.hole.par, strokes = min(play.round.strokes, Scoring.cap(play.hole))
-        Plate(boxes: [box.hole, box.strokes], live: true) {
-            HStack(spacing: 16) { Fig(n, 63.25); ParMark(par, 38.5).opacity(0.8) }.at(box.hole, st).accessibilityElement(children: .ignore).accessibilityLabel("hole \(n), par \(par)")
-            HStack(spacing: 8) { Ic(.putter); Rolling("\(strokes)", Club.line).foregroundStyle(Club.accent) }.at(box.strokes, st).accessibilityElement(children: .ignore).tag("hudStrokes", "\(play.round.strokes) strokes")
+        let n = Catalog.number(of: play.hole.key), par = play.hole.par, shot = play.round.shot
+        Plate(boxes: [box.hole, box.par, box.shot], live: true) {
+            cell(.hole) { Fig(n, 52) }.at(box.hole, st)
+            cell(.par) { Fig(par, 44) }.at(box.par, st)
+            cell(.shot) { Rolling("\(shot)", 44).foregroundStyle(Club.accent) }.at(box.shot, st)
+            Ticks((0..<par).map { $0 < shot }, height: 6, past: max(0, shot - par))
+                .at(CGRect(x: box.hole.minX + 22, y: box.hole.maxY - 14.5, width: box.shot.maxX - box.hole.minX - 44, height: 6), st)
         }
         .foregroundStyle(.white)
+        .accessibilityElement(children: .ignore).tag("hudShot", "hole \(n), par \(par), shot \(shot)")
+    }
+    /// the labels hang from one line and the numbers stand on another
+    private func cell(_ word: Lab.Word, @ViewBuilder _ number: () -> some View) -> some View {
+        ZStack(alignment: .top) {
+            Lab(word).padding(.top, st.s(9))
+            number().frame(height: st.s(37), alignment: .bottom).padding(.top, st.s(29))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }
 
@@ -140,7 +153,7 @@ struct HoleIntro: View {
         let far = hypot(hole.cup.x - hole.tee.x, hole.cup.z - hole.tee.z), rise = Int(((hole.groundH(hole.cup.x, hole.cup.z) - hole.groundH(hole.tee.x, hole.tee.z)) * 100).rounded())
         Snug {
             HStack(spacing: 16) {
-                HStack(alignment: .bottom, spacing: 16) { Fig(n, 115); ParMark(hole.par, Club.fig) }
+                HStack(alignment: .bottom, spacing: 16) { Stacked(.hole, n, 88, label: 26); Hair(length: 60.5); Stacked(.par, hole.par, 88, label: 26) }
                 Hair(length: 60.5)
                 HoleMap(hole, 104, snug: true)
                 if !brief {

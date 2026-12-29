@@ -31,13 +31,15 @@ struct MapView: View {
                     Snug {
                         if many { PartyBalls(n: app.progress.players, size: 46) }
                         else if app.practice { Ic(.target).foregroundStyle(Club.accent) }
-                        else { HStack(spacing: 8) { Ic(.putter); Fig(spent, Club.fig); if diff != 0 && !done.isEmpty { Fig(ScoreText.relative(diff), Club.of).foregroundStyle(diff < 0 ? Club.earned : Club.quiet) } } }
+                        // the card so far, or what the course asks for before the first hole is in
+                        else if done.isEmpty { Labelled(.par, holes.reduce(0) { $0 + $1.par }, Club.fig, label: 27.5) }
+                        else { HStack(spacing: 8) { Labelled(.tot, spent, Club.fig, label: 27.5); Against(diff: diff, size: 36) } }
                     }
                     .foregroundStyle(.white).padding(.horizontal, 4).at(segs[0], st)
-                    .accessibilityElement(children: .ignore).tag("mapSum", many ? "\(app.progress.players) players" : app.practice ? "practice" : "\(spent) strokes, \(diff == 0 ? "even" : ScoreText.relative(diff))")
+                    .accessibilityElement(children: .ignore).tag("mapSum", many ? "\(app.progress.players) players" : app.practice ? "practice" : done.isEmpty ? "par \(holes.reduce(0) { $0 + $1.par })" : "total \(spent), \(ScoreText.spoken(diff))")
                     Ticks(holes.map { !plain && app.progress.holes[$0.key] != nil }).padding(.horizontal, 24).at(segs[1], st)
                         .accessibilityElement(children: .ignore).accessibilityLabel("\(done.count) of \(holes.count) holes").accessibilityHidden(plain)
-                } end: { Fig(Catalog.number(of: tee.key), 66); PlayMark() }
+                } end: { Stacked(.hole, Catalog.number(of: tee.key), 60); PlayMark() }
             }
         }
     }
@@ -59,18 +61,18 @@ struct MapView: View {
     private func cell(_ h: Hole, _ i: Int, _ r: CGRect, many: Bool, plain: Bool, now: Bool) -> some View {
         let rec = plain ? nil : app.progress.holes[h.key], open = many || app.unlocked(h.key) || (app.practice && app.open(course: course)), next = open && !plain && rec == nil && now
         // a phone's cells keep the pictures' sizes; a tall one lets the layout grow
-        let foot: CGFloat = plain && open ? 11 : 47, lay = min(r.width - 24, r.height - 42 - foot, 130)
+        let small = r.width < 100, foot: CGFloat = plain && open ? 11 : 47, lay = min(r.width - 24, r.height - 42 - foot, 130)
         return Button { if open { play(h, many: many) } } label: {
             ZStack(alignment: .top) {
-                HStack(alignment: .center) { Fig(i + 1, 36); Spacer(minLength: 0); ParMark(h.par, 26).opacity(0.72) }.padding([.horizontal, .top], 8)
+                HStack(alignment: .bottom, spacing: 0) { Fig(i + 1, small ? 30 : 36); Spacer(minLength: 0); Labelled(.par, h.par, small ? 24 : 28) }.padding(.horizontal, small ? 6 : 8).padding(.top, 8)
                 HoleMap(h, lay, next ? .accent : .glass).padding(.top, st.s(38 + (r.height - 38 - foot - lay) / 2))
                 HStack(spacing: 4) {
                     if !open { Ic(.lock, 26) } else if let rec {
-                        Fig(rec.best, 36).foregroundStyle(rec.best < h.par ? Club.earned : .white)
+                        ScoreCell(score: rec.best, par: h.par, size: 36)
                         HStack(spacing: 1) { ForEach(0..<3) { Star(16.5, $0 < rec.stars ? Club.earned : Club.unearned) } }
                     } else if next { PlayMark(33, alone: true) }
                 }
-                .frame(height: st.s(27.5)).padding(.bottom, 8).frame(maxHeight: .infinity, alignment: .bottom)
+                .frame(height: st.s(36)).padding(.bottom, small ? 4 : 6).frame(maxHeight: .infinity, alignment: .bottom)
             }
             .foregroundStyle(next ? Club.onAccent : .white).opacity(open ? 1 : 0.5)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -80,7 +82,7 @@ struct MapView: View {
             }
         }
         .buttonStyle(CellPress(locked: !open))
-        .tag("node\(i + 1)", "hole \(i + 1), par \(h.par)" + (rec.map { ", best \($0.best), \($0.stars) stars" } ?? "") + (open ? "" : ", locked")).at(r, st)
+        .tag("node\(i + 1)", "hole \(i + 1), par \(h.par)" + (rec.map { ", best \($0.best), \(ScoreText.spoken($0.best - h.par)), \($0.stars) stars" } ?? "") + (open ? "" : ", locked")).at(r, st)
     }
 }
 

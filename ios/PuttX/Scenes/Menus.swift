@@ -56,11 +56,11 @@ struct ProfilesView: View {
                     app.useSlot(n)
                     if app.isParty { app.startParty(app.progress.players, course: Catalog.course(of: next)) } else { app.go(.hole(next)) }
                 } label: {
-                    Snug { HStack(spacing: many ? 8 : 16) { Fig(many ? 1 : Catalog.number(of: next), Club.line); PlayMark() } }
+                    Snug { HStack(spacing: many ? 8 : 16) { Stacked(.hole, many ? 1 : Catalog.number(of: next), 46, label: 20); PlayMark() } }
                         .padding(.horizontal, 8).frame(maxWidth: .infinity, maxHeight: .infinity).foregroundStyle(Club.onAccent).background(BarEnd(radius: st.s(Club.rBar)).fill(Club.accent).padding(.leading, -st.s(play.height) * Club.slant / 2))
                 }
                 .buttonStyle(ClubButtonStyle(kind: .clear, glow: false))
-                .tag("cont\(n)", "carry on with profile \(n)" + (many ? ", \(p.players) players" : "")).at(play, st)
+                .tag("cont\(n)", "carry on with profile \(n), hole \(many ? 1 : Catalog.number(of: next))" + (many ? ", \(p.players) players" : "")).at(play, st)
             }
         }
     }
