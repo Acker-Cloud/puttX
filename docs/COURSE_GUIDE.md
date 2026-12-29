@@ -112,7 +112,7 @@ WORLD_LOOK[N] = {
 ```
 
 Look rules:
-- Use vroom's toybox palette (`--v-*` values in `src/shell.html`): chunky, rounded, flat colours.
+- Bright, chunky, rounded, flat colours, like the courses already there.
 - The white ball must read at 3:1 or better against your felt and your surfaces.
 - Keep geometry low-poly: one shadow light, 60 fps on an iPad.
 - Decor must never sit on or float over the playing surface, and must not block the camera behind the tee.

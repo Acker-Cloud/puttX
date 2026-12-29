@@ -235,7 +235,7 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
     box.innerHTML = medal(4, 64); out.medal = Math.round(box.firstChild.getBoundingClientRect().width / stageScale) + box.firstChild.style.getPropertyValue('--room-hi');
     box.innerHTML = hc(8, 3); out.hc = [...box.firstChild.children].map(c => c.textContent.trim()).join('/');
     const h = holeAt(playable()[0] + '-1'), plain = holeMapSvg(h, 0), paper = holeMapSvg(h, 0, PAPER), dark = holeMapSvg(h, 0, DARK), brass = holeMapSvg(h, 0, BRASS);
-    out.maps = paper.includes(PAPER.felt) && dark.includes(DARK.felt) && !paper.includes(DARK.felt) && [paper, dark, brass].every(s => s.includes('r="4.5" fill="#FBF8E0"')) && new Set([plain, paper, dark, brass]).size === 4;
+    out.maps = paper.includes(PAPER.felt) && dark.includes(DARK.felt) && !paper.includes(DARK.felt) && [paper, dark, brass].every(s => s.includes('r="4.5" fill="#FBF8E0"')) && plain === paper && new Set([paper, dark, brass]).size === 3;
     box.innerHTML = [star(30), star(30, false), coin(30), gold(30), tok(30)].join(''); out.drawn = [...box.children].every(e => Math.round(e.getBoundingClientRect().width / stageScale) === 30);
     const was = getComputedStyle(stage).getPropertyValue('--room-hi');
     out.rooms = [2, 12, 22, CLASSIC, BONUS, 0].map(c => { setRoom(roomOf(c)); return getComputedStyle(stage).getPropertyValue('--room-hi'); }).join();

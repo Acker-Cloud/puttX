@@ -2430,8 +2430,7 @@ function goHole(key, opts) {
   /* with no intro flight (reduced motion) the banner still steps aside after a moment */
   clearTimeout(holeBanner._t); if (!play.intro) holeBanner._t = setTimeout(() => holeBanner.classList.remove('show'), 1600);
 }
-/* the drawing's inks: SIGN for the old tee sign, PAPER on a scorecard, BRASS on a brass row, DARK on smoke */
-const SIGN = { felt: '#74c465', wall: '#fffdf7', water: '#6fc0df', sand: '#e9cf9a', ice: '#cfeaf5', mud: '#8a6a4a', fast: '#5f8fc4', flag: '#ef7d6d', cup: '#2f241a', tee: '#fffdf7' };
+/* the drawing's inks: PAPER on a scorecard, BRASS on a brass row, DARK on smoke */
 const PAPER = { felt: '#5E8F63', wall: '#34443A', water: '#7FA9BE', sand: '#D9B878', ice: '#BFD6DF', mud: '#8A6A4A', fast: '#8FB78E', flag: '#A5333F', cup: '#17231C', tee: '#FBF8E0' };
 const BRASS = Object.assign({}, PAPER, { felt: '#2F6B4E', wall: '#0E2A1F' });
 const DARK = { felt: '#2F6B4E', wall: '#E6CC8C', water: '#5F93AD', sand: '#B8934B', ice: '#A9C7D2', mud: '#6E5427', fast: '#4E8A68', flag: '#F29086', cup: '#081D15', tee: '#FBF8E0' };
@@ -2444,7 +2443,7 @@ function layout(h, s, pal = PAPER) {
 }
 /* the tee sign's picture of the hole: its outline seen from the tee (the line of play points up), the
    walls, water and sand, the tee and the flag. Like the layout drawing on a real course's tee sign. */
-function holeMapSvg(h, aimDeg, pal = SIGN) {
+function holeMapSvg(h, aimDeg, pal = PAPER) {
   const a = aimDeg * Math.PI / 180, fx = Math.sin(a), fz = Math.cos(a), rx = -Math.cos(a), rz = Math.sin(a);
   const P = ([x, z]) => [x * rx + z * rz, -(x * fx + z * fz)];
   const pts = h.floors.flat().map(P), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
@@ -3413,14 +3412,8 @@ const num = n => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f');   /* 1 240: th
 const markClass = (score, par) => { const d = score - par; return score === 1 ? 'a' : d <= -2 ? 'e' : d === -1 ? 'b' : d === 1 ? 'o' : d >= 2 ? 'd' : ''; };
 const mark = (score, par, s = 40) => { const c = markClass(score, par); return `<span class="mk${c ? ' ' + c : ''}" style="width:${s}px;height:${s}px;font-size:${Math.max(20, Math.round(s * 0.62))}px">${score}</span>`; };
 
-/* 18 holes in a snake: left to right along the top row, back along the bottom */
+/* the course the map, the scorecard and the menus' room belong to */
 let mapWorld = 1;
-/* ============ 7b. THE WORLD OF THE DAY: the title's loud scenes, and every menu's backdrop ============
-   Each of the ten worlds drawn the same way (ios/PuttX/Scenes/TitleWorlds.swift, TitleMetal.swift): a
-   dramatic sky, its landmark black against it and rim-lit, its own weather, its own accent. The title
-   shows the world of the day (the day's number mod ten, the same for everyone), a world's menus show
-   that world. One 2D canvas behind the menus, in stage px, at most 30 frames a second, still under
-   reduced motion and stopped while a hole is played. */
 const hexA = (hex, a = 1) => { const v = parseInt(hex.slice(1), 16); return `rgba(${v >> 16 & 255},${v >> 8 & 255},${v & 255},${a})`; };
 /* ---- 7a. windows: a photograph of a real hole of each course, for the menus ----
    Taken with the game's own renderer, one at a time and only while a menu is up, kept in memory and in

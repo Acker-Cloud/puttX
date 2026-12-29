@@ -1,6 +1,6 @@
 # PuttX for iOS
 
-A full native port: Swift, SwiftUI for the toybox UI, RealityKit for the course, iPad and iPhone.
+A full native port: Swift, SwiftUI for the Clubhouse UI (`docs/design/ui-overhaul/final-spec.md`), RealityKit for the course, iPad and iPhone.
 Free, no in-app purchases, no ads, no analytics. Core Haptics, Game Center, iCloud saves, game controllers.
 
 ## The one rule: JS stays the source of truth for holes

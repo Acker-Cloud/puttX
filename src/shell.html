@@ -63,197 +63,6 @@ svg.ic { display: block; flex: none; width: 36px; height: 36px; fill: none; stro
 /* the medal: a world's emblem struck in brass on its own dye */
 .medal { flex: none; display: inline-grid; place-items: center; border-radius: 50%; color: var(--brass-200); font-family: var(--serif); font-size: 28px; font-weight: 700; line-height: 1; background: radial-gradient(circle at 50% 22%, var(--room-hi), var(--room-lo));
   box-shadow: 0 0 0 1.5px var(--brass-400), 0 0 0 4px rgba(8, 18, 13, .9), 0 0 0 5px rgba(212, 180, 108, .55), 0 4px 10px rgba(0, 0, 0, .35); }
-/* ---- OLD ---- */
-/* ---------- 1. TOKENS (copied from vroom's Toybox system) ---------- */
-:root {
-  --v-surface: #fff8ec;
-  --v-surface-2: #f6e9d2;
-  --v-surface-line: #e6d2ab;
-  --v-surface-down: #d9c193;
-  --v-ink: #5a4634;
-  --v-ink-strong: #4a3826;
-  --v-ink-soft: #8a7360;
-  --v-wood: #c9a476;
-  --v-wood-deep: #a8804e;
-  --v-wood-dark: #6e5233;
-  --v-wood-line: #8a6538;
-  --v-accent-green: #74c465;  --v-green-line: #4e9a45;  --v-green-down: #438a3b;
-  --v-accent-red:   #ef7d6d;  --v-red-line:   #c95a4c;  --v-red-down:   #b34e41;
-  --v-accent-blue:  #6fc0df;  --v-blue-line:  #4a94b5;  --v-blue-down:  #3f83a2;
-  --v-accent-yellow:#ffd66e;  --v-yellow-line:#dca63f;  --v-yellow-down:#c69334;
-  --v-mute: #cfc0a6;  --v-mute-line: #b1a082;  --v-mute-down: #a3916d;
-  --v-r-sm: 16px;
-  --v-r-md: 22px;
-  --v-r-lg: 30px;
-  --v-r-xl: 38px;
-  --v-r-round: 50%;
-  --v-shadow-soft: 0 5px 0 rgba(74, 53, 35, .18);
-  --v-shadow-card: 0 6px 0 rgba(74, 53, 35, .14);
-  --v-outline-soft: rgba(74, 53, 35, .22);
-  --v-scrim: rgba(64, 44, 28, .55);
-  --v-dots: radial-gradient(rgba(90, 70, 52, .05) 2.4px, transparent 2.6px);
-  --v-dots-size: 26px 26px;
-  --v-font: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold",
-            "Hiragino Maru Gothic ProN", -apple-system, system-ui, sans-serif;
-}
-
-/* ---------- 2. SHELL ---------- */
-
-/* ---------- 3. BUTTONS AND CHIPS ---------- */
-
-/* ---------- 4. TITLE ---------- */
-
-/* ---------- 5. ROTATE ---------- */
-
-/* ---------- 6. HOLE HUD ---------- */
-
-/* ---------- 7. TITLE, MAP, CARD ---------- */
-
-/* the scorecard: cream card stock, ruled blue, a red margin, each nine its own block */
-
-/* ---------- 8. SWING PAD, AIM, SHOT READOUT ---------- */
-
- 
-/* ---------- 10. PASS AND PLAY ---------- */
-
-/* how many are playing: a gold count on whatever opens the options */
-
- 
-
-/* the hand-over: a plate with everyone in putting order, the next player big in the middle of their own light */
-
- 
-
- 
-
-/* four players: six rows a nine, so each row is tighter and the back nine ends above the map button */
-
-/* the party card's standings: rank, ball, total; its solo total steps aside */
-
- 
-
-/* ---------- 9. PRO SHOP (src/shop.js) ---------- */
-
-/* the gold market: paid for in gold balls, its cards rimmed in gold; two meters say what is still missing */
-
- 
-
- 
-
- 
-
-/* ---------- 9. HANDEDNESS: a lefty gets the swing pad on the left, aim buttons on the right ---------- */
-
-/* ---------- 10. AAA LAYER: read, mulligan, banner, replay tag, wipe ---------- */
-
-/* visible from the first frame (a stalled animation must never hide it); the intro's end takes it away */
-
-/* the iris opens from a dot to beyond the screen, then fades out: its end state is always invisible */
-
-/* ---------- 11. SWING PAD: just the path your finger drew ---------- */
-
-/* ---------- 12. UPDATE: a newer build is waiting ---------- */
-
-/* ---------- 13. POLISH: one HUD grid, settings, calm map, phase-aware controls ---------- */
-
-  
-
-/* ---------- 14. TITLE, RETRY ---------- */
-
- 
-
-/* ---------- 15. EXTRAS: tokens, modes, night, lost balls, goals, daily, share ---------- */
-
-/* ---------- 16. COURSES, TRACKER, BADGES ---------- */
-
-/* ---------- 17. WORLDS AND THE WORLD MAP ---------- */
-
-/* ---------- 18. TITLE: the play plate (the scene itself is section 23) ---------- */
-
-/* the putt, every 6 s: backswing, strike, a rolling run to the cup, the drop, confetti */
-
-/* ---------- 19. DONE CARD: one tidy column ---------- */
-
- 
-
-/* the coins won: a gold sticker slapped on the card's corner */
-
-/* ---------- 20. HOLE OF THE DAY: a gold ticket in the corner ---------- */
-
- 
-
-/* ---------- 21. NEON NIGHT is a display mode ---------- */
-
-/* first who is playing, one to four, then the rest */
-
-   
- 
-
-    
-
- 
-
- 
-
-/* ---------- 22. PROFILES ---------- */
-
-/* ---------- 23. METAL: the title's look everywhere (ios/PuttX/UI/Theme.swift, TitleMetal.swift) ----------
-   Gunmetal plates with steel rims and white numerals over each world's dramatic scene (#backdrop,
-   painted by paintWorld). --acc0..3 is the world of the day's accent, hot to deep. */
-:root {
-  --v-surface: #2c3039; --v-surface-2: #383d47; --v-surface-line: #6b727e; --v-surface-down: #101216;
-  --v-ink: #d9dee6; --v-ink-strong: #fff; --v-ink-soft: #9aa3b0; --v-ink-dark: #2a2008;
-  --v-mute: #4a4f58; --v-mute-line: #5e646e; --v-mute-down: #1a1c21;
-  --v-shadow-card: 0 6px 0 #101216, 0 10px 22px rgba(0, 0, 0, .35);
-  --v-scrim: rgba(5, 6, 10, .62);
-  --v-dots: radial-gradient(rgba(255, 255, 255, .035) 2.4px, transparent 2.6px);
-  --metal: linear-gradient(#555b66, #363a43 55%, #24272e);
-  --steel: linear-gradient(#c7ccd5, #6b727e 55%, #4b515b);
-  --acc0: #fff2a8; --acc1: #ffb02e; --acc2: #ff5a1a; --acc3: #b3200f;
-}
-
- 
-/* yellow faces keep dark ink */
-
-/* the title: the logo, chrome letters and a molten X, cut out in black and pushed out in 3D, tilted */
-
-/* behind: the black cut-out and the extrusion stepping down into the dark */
-
- 
-/* in front: chrome, and a molten X glowing */
-
-/* the plate: riveted gunmetal, rimmed and lit in the accent */
-
-   
-
-/* the hole of the day's ticket: gunmetal rimmed in the world's colour */
-
-/* the worlds: each card a window into its world, the emblem in a glass ring, a metal foot */
-
- 
-/* plaques: dark glass labels that read over any scene */
-
-/* the scorecard: a dark plate ruled in steel, the scores in a bright pen */
-
-/* in play: hole and par share one plate beside home; the mulligan sits by the strokes; the top middle stays clear */
-
-/* the hole done: one plate in a row, stars over score against par, then the goals */
-
- 
-
- 
-
-/* the next star: a gold outline round the strokes that win it */
-
-/* the way on, in one row under the plate, as in the app: home, again, and next the big one. The HUD's own home steps aside */
-
- 
-
-/* its pointer, down to the flag, or up when the flag stands above the frame */
-
-/* the top of the HUD reads over snow, sand and sky */
-
-/* ---- NEW ---- */
 /* ---------- 1. SHELL ---------- */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--room-lo); touch-action: none; }
@@ -267,7 +76,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--room-l
 .scene.active { display: block; }
 .scene.panel { pointer-events: auto; }
 .scene button, .scene .live { pointer-events: auto; }
-#titleStrip { display: none; }
 #rotate { display: none; position: fixed; inset: 0; background: var(--room); place-items: center; z-index: 10; color: var(--brass-300); }
 #rotate .ic { width: 30vmin; height: 30vmin; animation: quarter 1s .4s var(--ease-out) both; }
 @media (orientation: portrait) { #rotate { display: grid; } }
@@ -573,7 +381,7 @@ button:focus-visible { outline: 3px solid var(--brass-300); outline-offset: 3px;
 .cont { width: 146px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 38px; font-weight: 700; } .cont.many { width: 96px; font-size: 32px; gap: 4px; }
 #profiles.active .pcard { animation: rise12 var(--t-card) var(--ease-out) backwards; }
 
-/* ---------- 10. THE SHOP AND THE GOLD MARKET (4.14, 4.15) ---------- */
+/* ---------- 9. THE SHOP AND THE GOLD MARKET (4.14, 4.15) ---------- */
 #shopTabs { position: absolute; left: 124px; top: 20px; width: 404px; height: 100px; } #shopTabs .gold { width: 40px; height: 40px; } #shopTabs .on .gold { filter: drop-shadow(0 0 0.5px var(--green-900)); }
 #shopWallet, #goldWallet { right: 24px; top: 24px; } #goldWallet, #shop.gold #shopWallet { display: none; } #shop.gold #goldWallet { display: flex; } #goldWallet > span { gap: 2px; } :is(#mapCoinsN, #shopCoinsN, #goldCoinsN) { display: inline; } .th { margin-left: .2em; }
 #shopStage { position: absolute; left: 24px; top: 136px; width: 372px; height: 540px; } #shopStage.pop, .chip.pop { animation: pop var(--t-card) var(--ease-out); } @keyframes pop { 40% { transform: scale(1.03); } } .shake { animation: shake6 .24s; }
@@ -598,7 +406,7 @@ button:focus-visible { outline: 3px solid var(--brass-300); outline-offset: 3px;
 #shopPager { position: absolute; left: 416px; right: 24px; top: 588px; height: 88px; } #shopPager.one { display: none; } #shopPrev { left: 0; top: 0; } #shopNext { right: 0; top: 0; }
 #shopDots { height: 100%; display: flex; align-items: center; justify-content: center; gap: 12px; } #shopDots i { width: 12px; height: 12px; border-radius: 6px; background: rgba(251, 248, 239, .42); } #shopDots .on { width: 30px; background: var(--brass-300); }
 
-/* ---------- 9. STILL: with reduced motion everything lands at once, and nothing loops ---------- */
+/* ---------- 10. STILL: with reduced motion everything lands at once, and nothing loops ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   button:active { transform: none; }
