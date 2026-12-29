@@ -143,12 +143,12 @@
         [[1.2, 0], [1.2, 1.2], [1.2, 2.7], [1.2, 4.0]], [[-2, 2.5], [-0.9, 1.5]], [[1.2, 2.5], [0.1, 1.5]], ...box(-4.7, 0, -3.1, 3.2, 'n'), ...box(-5.2, 3.6, -2.8, 6.6, 's')],
       tiers: [{ poly: rect(-2.12, 1.2, 2.12, 5.92), h: -0.276, sz: 0.23 }],
       ramps: [{ x0: -4.7, z0: 2.4, x1: -3.1, z1: 3.2, axis: 'z', h0: 0, h1: 0.14 }],
-      bumps: [{ x: -4.6, z: 5.4, r: 0.4, h: -0.06 }],
+      bumps: [{ x: -4.6, z: 5.4, r: 0.4, h: -0.03 }],
       drains: [{ x: -0.4, z: 0.6, r: 0.5, depth: 0.07, flat: 0.13 }],
       posts: [ALIEN(-0.4, 4.3, 1.4), ALIEN(-1.15, 3.7, 1.4), ALIEN(0.35, 3.7, 1.4), ALIEN(-0.4, 3.0, 1.4), ALIEN(-3.9, 4.9)],
       tubes: [{ a: [-0.4, 0.6], b: [-3.9, 0.5], dir: 0, keep: 0, add: 0.9 }] },
     /* 15. the tube ladder: slip the airlock to the first tube, dodge the satellite to the second, launch to the green */
-    { par: 4, crazy: true, sol: [[2,1,1],[0,0.52,0],[28,0.96,0]], tee: [0, 0.4], cup: [4.5, 5.6],
+    { par: 4, crazy: true, sol: [[340,0.84,0.5],[102,0.92,0]], tee: [0, 0.4], cup: [4.5, 5.6],
       floors: [rect(-0.4, 0, 0.4, 3), rect(1.4, 0, 3, 2.6), rect(3.6, 0, 5.4, 3.4), rect(3.2, 4.2, 5.8, 6.6)],
       walls: [ring(rect(-0.4, 0, 0.4, 3)), ring(rect(1.4, 0, 3, 2.6)), ...box(3.6, 0, 5.4, 3.4, 'n'), ...box(3.2, 4.2, 5.8, 6.6, 's')],
       tiers: [DECK(3.6, 0, 5.4, 3.4, 0.3), DECK(3.2, 4.2, 5.8, 6.6, 0.1, 0)],
@@ -156,7 +156,7 @@
       bumps: [{ x: 4.5, z: 5.6, r: 0.45, h: -0.12 }],
       posts: [ALIEN(3.9, 5.9), ALIEN(5.1, 5.3)],
       tubes: [{ a: [0, 2.6], b: [2.2, 0.45], dir: 0 }, { a: [2.2, 2.2], b: [4.5, 0.45], dir: 0, keep: 0.6 }],
-      movers: [LOCK(0, 1.8, 1.0, 1.8, 0.45, 90, 2.8), SAT(2.2, 1.35, 0.4, 1.4)] },
+      movers: [LOCK(0.17, 1.8, 0.84, 1.8, 0.4, 90, 2.8), SAT(2.2, 1.35, 0.4, 1.4)] },
     /* 16. airlock gauntlet: jump past the door at the lip, cross the asteroid bridge, then the tube or the long drop */
     { par: 4, sol: [[194,0.92,0.5],[24,0.76,0]], tee: [0, 0.5], cup: [2.6, 8.6],
       floors: [rect(-0.6, 0, 0.6, 3), rect(-1.4, 3.6, 1.4, 5.2), rect(-0.4, 5.2, 0.4, 7.6), rect(-1.2, 7.6, 3.4, 9.6)],
