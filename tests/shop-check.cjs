@@ -1,6 +1,6 @@
 /* shop-check (node + browser): the pro shop. Coins per hole (finish, under par, ace, first clear)
-   and never negative; 30 putters (20 with their own head models, inside the plain head's
-   footprint), 32 balls, mulligan token packs; pages and a swipe; buying deducts and owns, short of coins it boinks and nothing changes;
+   and never negative; 50 putters (each its own head model, inside one footprint), 60 balls (each its
+   own skin), mulligan token packs; everything the first shop sold still there, as good and no dearer; pages and a swipe; buying deducts and owns, short of coins it boinks and nothing changes;
    equip persists across a reload and re-applies (putter look and FEEL, ball skin); FEEL resets for
    the starter and no putter is more than 40% kinder than base in any knob; the physics never
    changes; a corrupt shop save repairs; the shop has no words and no small targets.
@@ -13,15 +13,15 @@ const path = require('path');
 const vm = require('vm');
 const { check, done, open, fresh, visibleLetters, smallTargets } = require('./lib.cjs');
 
-/* ---- node: the pure half of src/shop.js, run against FEEL_BASE from src/game.js ---- */
+/* ---- node: the stock (src/gear.js) and the pure half of src/shop.js, run against FEEL_BASE from src/game.js ---- */
 const ROOT = path.resolve(__dirname, '..');
 const game = fs.readFileSync(path.join(ROOT, 'src', 'game.js'), 'utf8');
 const feelBase = game.match(/const FEEL_BASE = (\{[^}]*\});/)[1];
 const sim = require('./sim.cjs').loadSim();
-const ctx = vm.createContext({ holeAt: sim.holeAt, coursesOf: sim.coursesOf, playable: sim.playable, WORLDS: sim.WORLDS });
-vm.runInContext(`const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); const FEEL_BASE = ${feelBase};\n`
-  + fs.readFileSync(path.join(ROOT, 'src', 'shop.js'), 'utf8')
-  + '\nthis.api = { coinsFor, feelOf, shopRepair, PUTTERS, BALLS, COIN, FEEL_BASE, PACKS, PUTTER_HEADS, BALL_PATS, GOLD, SHOP_ITEMS, goldFound, goldSpent, goldLeft, goldFeat, goldMet };', ctx);
+const ctx = vm.createContext({ holeAt: sim.holeAt, coursesOf: sim.coursesOf, playable: sim.playable, WORLDS: sim.WORLDS, THREE: new Proxy({}, { get: () => class {} }) });
+vm.runInContext(`const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); const FEEL_BASE = ${feelBase};\n${game.match(/^function rng32.*$/m)[0]}\n`
+  + fs.readFileSync(path.join(ROOT, 'src', 'gear.js'), 'utf8') + fs.readFileSync(path.join(ROOT, 'src', 'shop.js'), 'utf8')
+  + '\nthis.api = { coinsFor, feelOf, shopRepair, PUTTERS, BALLS, COIN, FEEL_BASE, PACKS, HEADS, SKINS, GOLD, SHOP_ITEMS, goldFound, goldSpent, goldLeft, goldFeat, goldMet };', ctx);
 const S = ctx.api;
 {
   const c = S.coinsFor;
@@ -37,20 +37,26 @@ const S = ctx.api;
       && f.tempoK === b.tempoK && ['sweet', 'tempoDead', 'toeLoss', 'twist', 'pathK'].every(k => kind(f[k], b[k], ['sweet', 'tempoDead'].includes(k) ? 'up' : 0) >= 1 - 1e-9);
   });
   check('putters: never kinder than 40% over base in any knob, never harsher, tempoK untouched', ok);
-  check('putters: 30 of them, the starter is FEEL_BASE exactly and free', S.PUTTERS.length === 30 && S.PUTTERS[0].price === 0
+  check('putters: 50 of them, the starter is FEEL_BASE exactly and free', S.PUTTERS.length === 50 && S.PUTTERS[0].price === 0
     && JSON.stringify(S.feelOf('p1')) === JSON.stringify(S.FEEL_BASE));
   check('putters: forgiveness levels are whole numbers 0..4', S.PUTTERS.every(p => p.f.length === 3 && p.f.every(l => Number.isInteger(l) && l >= 0 && l <= 4)));
-  for (const [name, line] of [['pro line', S.PUTTERS.slice(0, 10)], ['crazy line', S.PUTTERS.slice(10)]]) {
+  for (const [name, line] of [['tour line', S.PUTTERS.filter(p => p.line === 'tour')], ['wild line', S.PUTTERS.filter(p => p.line === 'wild')]]) {
     const lv = line.map(p => p.f[0] + p.f[1] + p.f[2]), pr = line.map(p => p.price);
     check('putters (' + name + '): dearer is never less forgiving, top one is the best', lv.every((v, i) => !i || (v >= lv[i - 1] && pr[i] > pr[i - 1])) && lv[lv.length - 1] === 12, lv.join());
   }
-  const crazy = S.PUTTERS.slice(10), styles = crazy.map(p => p.look.style);
-  check('putters: 20 crazy ones, each its own head model, priced up to 2000', crazy.length === 20 && new Set(styles).size === 20 && styles.every(st => typeof S.PUTTER_HEADS[st] === 'function')
-    && Math.max(...crazy.map(p => p.price)) === 2000 && Math.min(...crazy.map(p => p.price)) >= 250, styles.join());
-  const pats = S.BALLS.map(b => b.pat), builtin = ['star', 'stripes', 'dots', 'swirl', 'checker', 'melon', 'eight', 'lava', 'rainbow', 'galaxy', 'gold'];
-  check('balls: 32, starter free, some premium', S.BALLS.length === 32 && S.BALLS[0].price === 0 && S.BALLS.filter(b => b.price >= 250).length >= 10);
-  check('balls: the 20 new ones each have their own painted skin', new Set(pats.slice(12)).size === 20 && pats.slice(12).every(p => !builtin.includes(p) && typeof S.BALL_PATS[p] === 'function') && pats.slice(0, 12).every(p => builtin.includes(p)), pats.join());
-  check('balls: glow and metal stay in range', S.BALLS.every(b => (b.glow || 0) >= 0 && (b.glow || 0) <= 1 && (b.metal || 0) >= 0 && (b.metal || 0) <= 1 && (!b.pulse || b.glow > 0)));
+  const wild = S.PUTTERS.filter(p => p.line === 'wild'), styles = S.PUTTERS.map(p => p.look.style);
+  check('putters: 16 tour and 34 wild, every one its own head model, priced up to 2000', wild.length === 34 && S.PUTTERS.length - wild.length === 16 && new Set(styles).size === 50 && styles.every(st => typeof S.HEADS[st] === 'function')
+    && Math.max(...wild.map(p => p.price)) === 2000 && Math.min(...wild.map(p => p.price)) >= 250, styles.join());
+  const pats = S.BALLS.map(b => b.pat);
+  check('balls: 60, starter free and first, cheapest to dearest, some premium', S.BALLS.length === 60 && S.BALLS.every((b, i) => !i || b.price >= S.BALLS[i - 1].price) && S.BALLS[0].id === 'b1' && S.BALLS[0].price === 0 && S.BALLS.filter(b => b.price >= 250).length >= 10);
+  check('balls: every one has its own painted skin', new Set(pats).size === 60 && pats.every(p => typeof S.SKINS[p] === 'function'), pats.join());
+  check('balls: finish and glow stay in range, only a glowing ball breathes', S.BALLS.every(b => b.finish.length === 3 && b.finish.every(v => v >= 0 && v <= 1) && (b.glow || 0) >= 0 && (b.glow || 0) <= 2 && (!b.pulse || b.glow > 0)));
+  /* what the first shop sold, as id:price:feel: nobody who bought one may find it gone, dearer or worse */
+  const sold = 'p1:0:000 p2:40:110 p3:80:102 p4:130:211 p5:190:222 p6:260:322 p7:340:233 p8:440:333 p9:580:434 p10:800:444 p11:300:212 p12:340:131 p13:380:221 p14:420:113 p15:480:312 p16:520:232 p17:560:322 p18:620:223 p19:680:412 p20:740:224 p21:800:332 p22:880:242 p23:960:333 p24:1040:423 p25:1120:234 p26:1200:343 p27:1320:433 p28:1460:344 p29:1640:443 p30:2000:444 '
+    + 'b1:0 b2:30 b3:45 b4:60 b5:75 b6:90 b7:120 b8:150 b9:200 b10:260 b11:340 b12:450 b13:80 b14:100 b15:110 b16:130 b17:150 b18:170 b19:190 b20:220 b21:240 b22:280 b23:320 b24:360 b25:400 b26:450 b27:520 b28:600 b29:680 b30:760 b31:850 b32:1000 '
+    + 'g1:3:trail g2:5:sink g3:8:flag g4:10:trail g5:12:flag g6:13:sink g7:15:ace g8:16:sink g9:18:trail g10:20:sink g11:22:flag g12:25:trail g13:28:sink g14:30:ace g15:34:putter g16:38:ball g17:75:ace g18:120:ace';
+  const lostOnes = sold.split(' ').map(s => s.split(':')).filter(([id, price, x]) => { const it = S.SHOP_ITEMS[id]; return !it || it.price > +price || (id[0] !== 'g' && it.price !== +price) || (id[0] === 'p' && it.f.join('') !== x) || (id[0] === 'g' && it.kind !== x); });
+  check('everything the first shop sold is still there: same kind, same feel, no dearer', lostOnes.length === 0, lostOnes.join(' '));
   check('mulligan packs: 3 for 60, 10 for 180, 25 for 400', JSON.stringify(S.PACKS.map(p => [p.n, p.price])) === '[[3,60],[10,180],[25,400]]');
   const mr = v => S.shopRepair(v === undefined ? {} : { mulligans: v }).mulligans;
   check('repair (pure): mulligans default to 5, anything but a whole number >= 0 resets to 5, tops out at 9999',
@@ -69,7 +75,7 @@ const S = ctx.api;
   const G = S.GOLD, first = sim.playable()[0], c1 = sim.WORLDS[first].holes.map(h => h.key), w1 = sim.coursesOf(first).flatMap(c => sim.WORLDS[c].holes.map(h => h.key));
   const lost = keys => Object.fromEntries(keys.map(k => [k, 1]));
   const kinds = k => G.filter(it => it.kind === k).length;
-  check('gold: at least 12 items, trails, sinks, aces, flags, a ball and a putter, unique ids', G.length >= 12 && ['trail', 'sink', 'ace', 'flag', 'ball', 'putter'].every(kinds) && new Set(G.map(it => it.id)).size === G.length
+  check('gold: 24 items, trails, sinks, aces, flags, a ball and a putter, unique ids', G.length === 24 && ['trail', 'sink', 'ace', 'flag', 'ball', 'putter'].every(kinds) && new Set(G.map(it => it.id)).size === G.length
     && G.every(it => !S.PUTTERS.includes(it) && !S.BALLS.includes(it) && it.gold === true), G.map(it => it.id + ' ' + it.kind + ' ' + it.price).join(', '));
   check('gold: whole prices, never cheaper down the list, a few cheap, two or three truly hard', G.every((it, i) => Number.isInteger(it.price) && it.price > 0 && (!i || it.price >= G[i - 1].price))
     && G.filter(it => it.price <= 10).length >= 3 && G.filter(it => it.price >= 50).length >= 2 && G.filter(it => it.price >= 50).length <= 3);
@@ -120,14 +126,15 @@ const shopKeys = page => page.evaluate(() => ({ coins: progress.coins, owned: pr
   saved: JSON.parse(localStorage.getItem(SAVE_KEY)) }));
 const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
 
-(async () => {
+/* three counters that share nothing but the page: each in its own browser, all at once */
+async function coinShop() {
   const { browser, page, errors } = await open('?map');
   await fresh(page, '?map');
   /* a card, on whichever page it stands */
   const pick = id => page.evaluate(id => { shopGoPage(pageOf(shopUi.tab, id)); shopGrid.querySelector(`[data-id="${id}"]`).click(); }, id);
   const f0 = await page.evaluate(() => ({ coins: progress.coins, mull: progress.mulligans, owned: progress.owned.join(), eq: progress.equipped, feel: JSON.stringify(FEEL) === JSON.stringify(FEEL_BASE),
-    head: GEAR.putter.head, ball: GEAR.ball.base, map: !!ballMesh.material.map, wallet: mapCoinsN.textContent }));
-  check('fresh save: 0 coins, 5 mulligans, starters owned and equipped, FEEL is base', f0.coins === 0 && f0.mull === 5 && f0.owned === 'p1,b1' && f0.eq.putter === 'p1' && f0.eq.ball === 'b1' && f0.feel && f0.head === '#c9ced6' && f0.ball === '#fffdf7' && f0.map && f0.wallet === '0', JSON.stringify(f0));
+    style: putter.getObjectByName('head').userData.style, ball: ballMesh.material.userData.skin === ballSkin(SHOP_ITEMS.b1), map: !!ballMesh.material.map, wallet: mapCoinsN.textContent }));
+  check('fresh save: 0 coins, 5 mulligans, starters owned and equipped, FEEL is base', f0.coins === 0 && f0.mull === 5 && f0.owned === 'p1,b1' && f0.eq.putter === 'p1' && f0.eq.ball === 'b1' && f0.feel && f0.style === 'heelblade' && f0.ball && f0.map && f0.wallet === '0', JSON.stringify(f0));
   await page.evaluate(() => showWorlds());
   check('worlds: wallet and shop button, no words, no small targets', await page.evaluate(() => getComputedStyle(mapWallet).display !== 'none' && shopBtn.getBoundingClientRect().width >= 64)
     && (await visibleLetters(page)).length === 0 && (await smallTargets(page)).length === 0, JSON.stringify(await smallTargets(page)));
@@ -164,6 +171,8 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
   check('shop button opens the shop on putters (a page of 8), the starter equipped, coins and mulligans shown', sc.scene === 'shop' && sc.cards === 8 && sc.wallet === '100' && sc.mull === '5' && sc.eq === 'p1', JSON.stringify(sc));
   check('shop (putters): no words, no small targets', (await visibleLetters(page)).length === 0 && (await smallTargets(page)).length === 0, JSON.stringify([await visibleLetters(page), await smallTargets(page)]));
   const pix = await page.evaluate(() => {
+    /* the pictures come one a frame: draw the ones still to come now */
+    while (thumbWait.size) thumbTick();
     const busy = c => { if (!c.width) return 0; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; const s = new Set(); for (let i = 0; i < d.length; i += 4 * 37) s.add(d[i] >> 3 << 10 | d[i + 1] >> 3 << 5 | d[i + 2] >> 3); return s.size; };
     return { thumbs: [...shopGrid.querySelectorAll('canvas.thumb')].map(busy), view: busy(shopView) };
   });
@@ -177,6 +186,7 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
     const cardOf = () => { const b = shopGrid.querySelector('.card').getBoundingClientRect(); return [b.width, b.height].map(v => Math.round(v / stageScale)).join('x'); };
     const out = { n: shopPages(), want: Math.ceil(all.length / per), dots: shopDots.children.length, bad: [], size: [] }, last = out.n - 1;
     for (let p = 0; p <= last; p++) {
+      while (thumbWait.size) thumbTick();
       if (ids().join() !== all.slice(p * per, p * per + per).join()) out.bad.push('page ' + p + ' ' + ids());
       if (!drawn()) out.bad.push('undrawn on ' + p);
       if ([...shopDots.children].findIndex(i => i.classList.contains('on')) !== p) out.bad.push('dot ' + p);
@@ -196,8 +206,8 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
   check('shop (putter pages): no words, no small targets', (await visibleLetters(page)).length === 0 && (await smallTargets(page)).length === 0, JSON.stringify(await smallTargets(page)));
   const g = await page.evaluate(() => { const r = shopGrid.getBoundingClientRect(); return { x: r.left + r.width * 0.75, y: r.top + r.height * 0.3, w: r.width }; });
   await page.mouse.move(g.x, g.y); await page.mouse.down(); await page.mouse.move(g.x - g.w * 0.4, g.y + 4, { steps: 6 }); await page.mouse.up();
-  const swiped = await page.evaluate(() => ({ pg: shopUi.page.putter, first: shopGrid.querySelector('.card').dataset.id, eq: progress.equipped.putter }));
-  check('a swipe left across the grid turns the page (and buys or equips nothing)', swiped.pg === 1 && swiped.first === 'p9' && swiped.eq === 'p1', JSON.stringify(swiped));
+  const swiped = await page.evaluate(() => ({ pg: shopUi.page.putter, first: shopGrid.querySelector('.card').dataset.id, want: PUTTERS[PER_PAGE.putter].id, eq: progress.equipped.putter }));
+  check('a swipe left across the grid turns the page (and buys or equips nothing)', swiped.pg === 1 && swiped.first === swiped.want && swiped.eq === 'p1', JSON.stringify(swiped));
   await page.waitForTimeout(350);
   await page.evaluate(() => shopGoPage(0));
 
@@ -214,32 +224,33 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
   await pick('p2');
   await page.evaluate(() => shopAction.click());
   const bought = await page.evaluate(() => ({ coins: progress.coins, owned: progress.owned.includes('p2'), eq: progress.equipped.putter, feel: Object.assign({}, FEEL), base: FEEL_BASE, head: GEAR.putter.head,
-    saved: JSON.parse(localStorage.getItem(SAVE_KEY)), log: sfxLog.slice(-3).join(), card: shopGrid.querySelector('.card.equipped').dataset.id, puttHead: putter.getObjectByName('head').material.color.getHexString() }));
+    saved: JSON.parse(localStorage.getItem(SAVE_KEY)), log: sfxLog.slice(-3).join(), card: shopGrid.querySelector('.card.equipped').dataset.id, style: putter.getObjectByName('head').userData.style }));
   check('buying deducts the price, owns and equips it, and saves', bought.coins === 60 && bought.owned && bought.eq === 'p2' && bought.saved.coins === 60 && bought.saved.owned.includes('p2') && bought.saved.equipped.putter === 'p2' && bought.card === 'p2' && /coin/.test(bought.log), JSON.stringify(bought));
   check('the new putter changes FEEL (wider sweet spot, bigger tempo band) and the look', bought.feel.sweet > bought.base.sweet && bought.feel.tempoDead > bought.base.tempoDead && bought.feel.toeLoss < bought.base.toeLoss
-    && bought.head === '#ffd66e' && bought.puttHead === 'ffd66e', JSON.stringify(bought.feel));
+    && bought.head === '#d9a63c' && bought.style === 'flange', JSON.stringify(bought.feel));
   check('buying an owned item does nothing', await page.evaluate(() => shopBuy('p2') === false && progress.coins === 60));
 
-  /* the crazy heads: each one sits inside the plain head's footprint (never past the face toward the
-     ball, never under the ground, no wider than the plain head reaches), one head only, survives re-equips */
+  /* the heads: each one sits inside the footprint the game keeps clear for a club (never past the face toward
+     the ball, never under the ground, no wider or deeper), one head only, survives re-equips, and stays light */
   const heads = await page.evaluate(() => {
-    const was = progress.equipped.putter, bad = [], v = new THREE.Vector3();
-    for (const p of PUTTERS.slice(10)) {
+    const was = progress.equipped.putter, had = progress.owned.slice(), bad = [], v = new THREE.Vector3(), heavy = [];
+    for (const p of PUTTERS) {
       if (!progress.owned.includes(p.id)) progress.owned.push(p.id);
       shopEquip(p.id); shopEquip(p.id);
       const g = putter, head = g.getObjectByName('head'), n = g.children.filter(o => o.name === 'head').length;
       g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1); g.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(head);
-      const ok = head.isGroup && head.userData.style === p.look.style && n === 1 && box.max.z <= 0.0015 && box.min.z >= -HEAD_D - 0.007 && box.min.y >= -0.001
+      const ok = head.isGroup && head.userData.style === p.look.style && n === 1 && box.max.z <= 0.0015 && box.min.z >= -HEAD_D - 0.005 && box.min.y >= -0.001
         && box.max.x <= HEAD_W / 2 + 0.008 && box.min.x >= -HEAD_W / 2 - 0.008 && box.max.y <= 0.1 && GEAR.putter.style === p.look.style;
+      let tris = 0, draws = 0; g.traverse(o => { if (o.isMesh) { draws += [].concat(o.material).length; tris += (o.geometry.index || o.geometry.attributes.position).count / 3 * (o.count || 1); } }); heavy.push([Math.round(tris), draws, p.id]);
       if (!ok) bad.push(p.id + ' ' + JSON.stringify([box.min.toArray(v.toArray()).map(x => +x.toFixed(4)), box.max.toArray().map(x => +x.toFixed(4)), n]));
     }
-    progress.owned.push('p10'); shopEquip('p10'); const plain = putter.getObjectByName('head').isMesh && GEAR.putter.style === undefined && GEAR.putter.shape === 'mallet';
-    progress.owned = progress.owned.filter(id => !/^p(1\d|2\d|30)$/.test(id)); shopEquip(was);
-    return { bad, plain };
+    progress.owned = had; shopEquip(was);
+    return { bad, plain: putter.getObjectByName('head').userData.style === 'flange' && scene.children.filter(o => o.getObjectByName('head')).length === 1, tris: heavy.sort((a, b) => b[0] - a[0]).slice(0, 5), draws: Math.max(...heavy.map(h => h[1])) };
   });
-  check('crazy putter heads: one head, inside the plain footprint, no clipping into the ball or the ground', heads.bad.length === 0, heads.bad.join(' | '));
-  check('a plain putter after a crazy one gets its plain head back', heads.plain);
+  check('all 50 clubs are light enough for a phone: under 60k triangles and 20 draw calls', heads.tris[0][0] < 60000 && heads.draws <= 20, JSON.stringify([heads.tris, heads.draws]));
+  check('putter heads: one head, inside the footprint, no clipping into the ball or the ground', heads.bad.length === 0, heads.bad.join(' | '));
+  check('one club at a time: putting the first one back leaves nothing of the rest', heads.plain);
   const handed = await page.evaluate(() => { progress.owned.push('p25'); shopEquip('p25'); setPutter(GEAR.putter); const st = putter.getObjectByName('head').userData.style; progress.owned.pop(); shopEquip('p2'); return st; });
   check('any later setPutter keeps the style head', handed === 'trident', handed);
 
@@ -273,23 +284,46 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
   const ball = await page.evaluate(() => {
     const oldMap = ballMesh.material.map;
     shopAction.click();
-    return { coins: progress.coins, eq: progress.equipped.ball, base: GEAR.ball.base, newMap: ballMesh.material.map !== oldMap, w: ballMesh.material.map.image.width };
+    return { coins: progress.coins, eq: progress.equipped.ball, skin: ballMesh.material.userData.skin === ballSkin(SHOP_ITEMS.b11), newMap: ballMesh.material.map !== oldMap, w: ballMesh.material.map.image.width };
   });
-  check('buying a premium ball pays, equips and re-skins the ball', ball.coins === 160 && ball.eq === 'b11' && ball.base === '#1d2340' && ball.newMap && ball.w === 256, JSON.stringify(ball));
+  check('buying a premium ball pays, equips and re-skins the ball', ball.coins === 160 && ball.eq === 'b11' && ball.skin && ball.newMap && ball.w === 512, JSON.stringify(ball));
   await pick('b1'); const tapOwned = [await page.evaluate(() => progress.equipped.ball)]; await pick('b11'); tapOwned.push(...await page.evaluate(() => [progress.equipped.ball, progress.coins]));
   check('tapping an owned item equips it for free', tapOwned.join() === 'b1,b11,160', tapOwned.join());
   const skins = await page.evaluate(() => {
     const out = { disposed: 0, maps: new Set(), pulse: [] };
-    for (const b of BALLS.slice(12)) {
+    for (const b of BALLS.filter(b => b.id !== 'b11')) {
       const old = ballMesh.material.map; old.addEventListener('dispose', () => out.disposed++);
       progress.owned.push(b.id); shopEquip(b.id); out.maps.add(ballMesh.material.map.uuid);
       if (b.pulse) out.pulse.push(ballMesh.material.userData.pulse === b.glow && ballMesh.material.emissiveIntensity > 0);
     }
     const raf = glowRaf;
-    progress.owned = progress.owned.filter(id => !BALLS.slice(12).some(b => b.id === id)); shopEquip('b11');
+    progress.owned = progress.owned.filter(id => ['b1', 'b11'].includes(id) || !/^b/.test(id)); shopEquip('b11');
     return { disposed: out.disposed, maps: out.maps.size, pulse: out.pulse, raf };
   });
-  check('20 new balls each re-skin the ball and dispose the old skin; glowing ones breathe', skins.disposed === 20 && skins.maps === 20 && skins.pulse.length >= 5 && skins.pulse.every(Boolean) && skins.raf > 0, JSON.stringify(skins));
+  check('every ball re-skins the ball and disposes the old skin; glowing ones breathe', skins.disposed === 59 && skins.maps === 59 && skins.pulse.length >= 5 && skins.pulse.every(Boolean) && skins.raf > 0, JSON.stringify(skins));
+
+  /* in play: the side with the face or the number looks at the player from the tee, and at night a skin keeps its colours */
+  const teed = await page.evaluate(() => {
+    const base = JSON.stringify(progress), out = { face: [], night: {}, day: {} };
+    for (const id of ['b8', 'b24', 'b9', 'b31']) if (!progress.owned.includes(id)) progress.owned.push(id);
+    shopEquip('b8');
+    for (const key of ['1-1', '1-2', '1-3']) {
+      startHole(key); renderFrame(1 / 60);
+      const f = new THREE.Vector3(0, 0, 1).applyQuaternion(ballMesh.quaternion), a = play.aim * Math.PI / 180;
+      out.face.push(+(f.x * -Math.sin(a) + f.z * -Math.cos(a)).toFixed(3), +f.y.toFixed(3));
+    }
+    for (const night of [true, false]) {
+      progress.neon = night; startHole('1-1');
+      for (const id of ['b24', 'b9', 'b31']) {
+        shopEquip(id); renderFrame(1 / 60); const m = ballMesh.material, s = m.userData.skin;
+        out[night ? 'night' : 'day'][id] = [m.emissiveMap === s.map ? 'skin' : m.emissiveMap === s.glow && s.glow ? 'glow' : 'none', +(m.emissive.r * m.userData.glow).toFixed(2)];
+      }
+    }
+    progress = JSON.parse(base); applyGear(); showMap(1); shopBtn.click(); return out;
+  });
+  check('teed up, the ball turns its face to the player on every hole', teed.face.every((v, i) => i % 2 ? v > 0.5 && v < 0.8 : v > 0.6), JSON.stringify(teed.face));
+  check('at night a bought skin shines in its own colours, a faint glow is turned up, and by day nothing changes', teed.night.b24[0] === 'skin' && teed.night.b9[0] === 'glow' && teed.night.b31[0] === 'glow' && teed.night.b31[1] >= 0.69
+    && teed.day.b24[0] === 'none' && teed.day.b9[0] === 'glow' && teed.day.b31[1] < 0.2, JSON.stringify(teed));
 
   /* mulligan packs */
   await page.evaluate(() => { progress.coins = 100; shopTabMull.click(); });
@@ -315,11 +349,11 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
   /* equip persists across a reload and re-applies */
   await page.reload(); await page.waitForFunction(() => window.booted === true);
   const re = await page.evaluate(() => ({ eq: progress.equipped, coins: progress.coins, feel: JSON.stringify(FEEL) === JSON.stringify(feelOf('p2')), head: GEAR.putter.head,
-    ball: GEAR.ball.base, glow: ballMesh.material.emissiveIntensity, puttHead: putter.getObjectByName('head').material.color.getHexString() }));
+    ball: ballMesh.material.userData.skin === ballSkin(SHOP_ITEMS.b11), glow: ballMesh.material.emissiveMap ? ballMesh.material.emissiveIntensity : 0, style: putter.getObjectByName('head').userData.style }));
   check('mulligan tokens persist across a reload', await page.evaluate(() => progress.mulligans === 43));
-  check('equip persists across a reload: putter look and FEEL, ball skin, coins', re.eq.putter === 'p2' && re.eq.ball === 'b11' && re.coins === 160 && re.feel && re.head === '#ffd66e' && re.puttHead === 'ffd66e' && re.ball === '#1d2340' && re.glow > 0, JSON.stringify(re));
-  const back = await page.evaluate(() => { shopEquip('p1'); shopEquip('b1'); return { feel: JSON.stringify(FEEL) === JSON.stringify(FEEL_BASE), head: GEAR.putter.head, glow: ballMesh.material.emissiveIntensity, ball: GEAR.ball.base }; });
-  check('the starter putter puts FEEL back to base exactly', back.feel && back.head === '#c9ced6' && back.glow === 0 && back.ball === '#fffdf7', JSON.stringify(back));
+  check('equip persists across a reload: putter look and FEEL, ball skin, coins', re.eq.putter === 'p2' && re.eq.ball === 'b11' && re.coins === 160 && re.feel && re.head === '#d9a63c' && re.style === 'flange' && re.ball && re.glow > 0, JSON.stringify(re));
+  const back = await page.evaluate(() => { shopEquip('p1'); shopEquip('b1'); return { feel: JSON.stringify(FEEL) === JSON.stringify(FEEL_BASE), style: putter.getObjectByName('head').userData.style, glow: ballMesh.material.emissiveMap ? 1 : 0, ball: ballMesh.material.userData.skin === ballSkin(SHOP_ITEMS.b1) }; });
+  check('the starter putter puts FEEL back to base exactly', back.feel && back.style === 'heelblade' && back.glow === 0 && back.ball, JSON.stringify(back));
   check('cannot equip what you do not own', await page.evaluate(() => shopEquip('p9') === false && progress.equipped.putter === 'p1'));
 
   /* back to the worlds */
@@ -342,7 +376,31 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
   });
   check('all four counters lay out with nothing overlapping, one tab lit', counters.length === 0, JSON.stringify(counters));
 
-  /* ---- the gold market ---- */
+  /* corrupt shop saves repair at boot */
+  for (const [name, junk] of [
+    ['junk types', { coins: 'lots', owned: 5, equipped: 'p9', firsts: 'x' }],
+    ['negative coins, unknown and unowned ids', { coins: -300, owned: ['p4', 'zzz', null], equipped: { putter: 'p9', ball: { x: 1 } }, firsts: [1, '1-1'] }],
+    ['NaN-ish and huge', { coins: 1e15, owned: [], equipped: { putter: 'b2', ball: 'p1' }, mulligans: 1e9 }],
+    ['junk mulligans', { mulligans: 'lots' }],
+    ['negative mulligans', { mulligans: -4 }],
+  ]) {
+    await page.evaluate(j => { const p = JSON.parse(localStorage.getItem(SAVE_KEY)); localStorage.setItem(SAVE_KEY, JSON.stringify(Object.assign(p, j))); }, junk);
+    await page.reload(); await page.waitForFunction(() => window.booted === true);
+    const rep = await page.evaluate(() => ({ coins: progress.coins, mull: progress.mulligans, mullSaved: JSON.parse(localStorage.getItem(SAVE_KEY)).mulligans, owned: progress.owned, eq: progress.equipped, firsts: Array.isArray(progress.firsts), feel: JSON.stringify(FEEL) === JSON.stringify(feelOf(progress.equipped.putter)), saved: JSON.parse(localStorage.getItem(SAVE_KEY)).coins }));
+    check('corrupt save repairs (' + name + ')', Number.isInteger(rep.coins) && rep.coins >= 0 && rep.coins <= 999999 && rep.owned.includes('p1') && rep.owned.includes('b1') && rep.owned.every(id => typeof id === 'string' && /^[pb]\d+$/.test(id))
+      && rep.owned.includes(rep.eq.putter) && rep.eq.putter[0] === 'p' && rep.owned.includes(rep.eq.ball) && rep.eq.ball[0] === 'b' && rep.firsts && rep.feel && rep.saved === rep.coins
+      && Number.isInteger(rep.mull) && rep.mull >= 0 && rep.mull <= 9999 && rep.mullSaved === rep.mull && ({ 'junk mulligans': 5, 'negative mulligans': 5 }[name] ?? rep.mull) === rep.mull, JSON.stringify(rep));
+  }
+  await page.evaluate(() => { showMap(1); shopBtn.click(); });
+  check('the repaired shop still opens cleanly', await page.evaluate(() => currentScene === 'shop' && shopGrid.querySelectorAll('.card').length === PER_PAGE.putter));
+
+  check('no console errors', realErrors(errors).length === 0, realErrors(errors).join(' | '));
+  await browser.close();
+}
+
+/* ---- the gold market ---- */
+async function goldMarket() {
+  const { browser, page, errors } = await open('?map');
   await fresh(page, '?map');
   const gm = await page.evaluate(() => {
     const keys = playable().flatMap(coursesOf).flatMap(c => WORLDS[c].holes.map(h => h.key));
@@ -359,7 +417,7 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
     const busy = c => { if (!c.width) return 0; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; const s = new Set(); for (let i = 0; i < d.length; i += 4 * 37) s.add(d[i] >> 3 << 10 | d[i + 1] >> 3 << 5 | d[i + 2] >> 3); return s.size; };
     const out = { thumbs: [], box: true }, r = el => el.getBoundingClientRect(), hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
     for (let p = 0; p < shopPages(); p++) {
-      shopGoPage(p); for (const c of shopGrid.querySelectorAll('canvas.thumb')) out.thumbs.push(busy(c));
+      shopGoPage(p); while (thumbWait.size) thumbTick(); for (const c of shopGrid.querySelectorAll('canvas.thumb')) out.thumbs.push(busy(c));
       const bs = [shopGrid, shopPager, shopStage, goldWallet, shopTabGold, shopTabMull, shopTabBalls, shopTabPutters, shopBack].map(r); if (bs.some((a, i) => bs.some((b, j) => j > i && hit(a, b)))) out.box = false;
       if ([...shopGrid.querySelectorAll('.card')].some(c => r(c).bottom > r(shopGrid).bottom + 1 || r(c).right > r(shopGrid).right + 1)) out.box = false;
     }
@@ -372,7 +430,7 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
     for (const it of GOLD) {
       shopTap(it.id);
       const seen = new Set(), t0 = performance.now(); let n = 0;
-      while (seen.size < 2 && n++ < 60 && performance.now() - t0 < 6000) { await new Promise(r => requestAnimationFrame(r)); seen.add(shopView.toDataURL().length + shopView.toDataURL().slice(-400)); }
+      while (seen.size < 2 && n++ < 60 && performance.now() - t0 < 30000) { await new Promise(r => requestAnimationFrame(r)); seen.add(shopView.toDataURL().length + shopView.toDataURL().slice(-400)); }
       out.push([it.id, shopUi.sel.gold === it.id && seen.size > 1 && !owns(it.id)]);
     }
     return out.filter(o => !o[1]).map(o => o[0]);
@@ -427,8 +485,9 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
   check('a feat keeps an item locked however many gold balls you have, counts wordlessly, then opens', gfeat.length === 0, JSON.stringify(gfeat));
   /* every item, worn, in play: something of its own is on screen, the putt and the result are the same to the bit */
   const gplay = await page.evaluate(() => {
-    /* every frame is stepped, one in eight is drawn: software GL is slow */
-    const draw = renderer.render; let nth = 0; let peak = [0, 0];
+    /* every frame is stepped, one in eight is drawn, and small: software GL is slow, and what is counted (triangles, draw
+       calls) does not depend on the size of the picture */
+    const draw = renderer.render, size = renderer.getSize(new THREE.Vector2()); renderer.setSize(size.x / 5, size.y / 5, false); let nth = 0; let peak = [0, 0];
     /* what the gold costs: the same frame drawn with it and without it, the dearest frame of the run (the worn flag's whole stick counts) */
     renderer.render = (...a) => {
       if (nth++ % 8) return;
@@ -441,11 +500,11 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
     registerWorld(97, { holes: [{ par: 3, tee: [0, 0.5], cup: [0, 3.5], shape: rect(-0.6, 0, 0.6, 4) }] });
     const run = () => {
       startHole('97-1'); loopPaused = true;
-      const h = play.hole, path = [], flag = flagGroup.children.map(o => o.name).join(); let alive = 0, crown = false, club = false; peak = [0, 0];
-      poseputter(0, 0, 0); renderFrame(1 / 60); club = putter.visible && putter.getObjectByName('head').userData.style === 'royal';
+      const h = play.hole, path = [], flag = flagGroup.children.map(o => o.name).join(); let alive = 0, crown = false; peak = [0, 0];
+      poseputter(0, 0, 0); renderFrame(1 / 60); const club = putter.visible && putter.getObjectByName('head').userData.style, skin = ballMesh.visible && ballMesh.material.userData.skin;
       play.ball = newBall(h, 0, 2.2); beginPutt(0, 0.24);
       for (let i = 0; i < 600 && play.phase !== 'done'; i++) { if (play.phase === 'replay') endReplay(); advance(1 / 60); renderFrame(1 / 60); path.push(play.phase === 'roll' ? [play.ball.x, play.ball.z] : 0); alive = Math.max(alive, goldAlive()); crown = crown || goldCrownOn(); }
-      return { path: JSON.stringify(path.filter(Boolean)), score: play.round.score, par: h.par, phase: play.phase, power: JSON.stringify(play.log), alive, crown, flag, club, calls: peak[0], tris: peak[1], cup: JSON.stringify([h.cup, h.segs, h.par]) };
+      return { path: JSON.stringify(path.filter(Boolean)), score: play.round.score, par: h.par, phase: play.phase, power: JSON.stringify(play.log), alive, crown, flag, club, skin, calls: peak[0], tris: peak[1], cup: JSON.stringify([h.cup, h.segs, h.par]) };
     };
     const base = JSON.stringify(progress), plain = JSON.parse(base); plain.equipped = { putter: 'p1', ball: 'b1' }; progress = plain; applyGear();
     const ref = run(), out = { ref: { score: ref.score, phase: ref.phase, alive: ref.alive }, bad: [], tris: 0, calls: 0, each: {} };
@@ -453,7 +512,7 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
     const same = r => r.path === ref.path && r.score === ref.score && r.power === ref.power && r.cup === ref.cup && r.phase === 'done';
     for (const it of GOLD) {
       wear([it.id]); const r = run(); out.each[it.id] = [r.calls, r.tris];
-      const seen = it.kind === 'flag' ? r.flag !== ref.flag : it.kind === 'ball' ? r.crown : it.kind === 'putter' ? r.club : r.alive > 5;
+      const seen = it.kind === 'flag' ? r.flag !== ref.flag : it.kind === 'ball' ? r.skin === ballSkin(it) && r.skin !== ref.skin && r.crown === (it.id === 'g16') : it.kind === 'putter' ? r.club === it.look.style && r.club !== ref.club : r.alive > 5;
       if (!same(r) || !seen) out.bad.push([it.id, same(r), seen, r.alive]);
     }
     for (const pick of [0, 1, 2]) {   /* the first of each kind, the last, the one with the most draw calls */
@@ -462,7 +521,7 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
       if (!same(r) || JSON.stringify(FEEL) !== JSON.stringify(FEEL_BASE)) out.bad.push('all ' + pick);
       const h = holeAt(playable()[0] + '-1'); out['sim' + pick] = JSON.stringify(simulatePutt(h, h.tee, 3, 0.4));
     }
-    progress = JSON.parse(base); applyGear(); loopPaused = false; renderer.render = draw;
+    progress = JSON.parse(base); applyGear(); loopPaused = false; renderer.render = draw; renderer.setSize(size.x, size.y, false);
     const h = holeAt(playable()[0] + '-1'); out.sim = JSON.stringify(simulatePutt(h, h.tee, 3, 0.4)) === out.sim0 && out.sim0 === out.sim1; delete out.sim0; delete out.sim1; delete out.sim2;
     return out;
   });
@@ -485,7 +544,8 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
     progress.gold = { g15: 34, g16: 38 }; shopEquip('g15'); shopEquip('g16'); showMap(playable()[0]); shopBtn.click();
     for (const [t, first] of [['putter', 'p1'], ['ball', 'b1']]) {
       shopSetTab(t); const sel = [...shopGrid.querySelectorAll('.card.sel')].map(c => c.dataset.id).join(), seen = new Set(), t0 = performance.now();
-      while (seen.size < 2 && performance.now() - t0 < 6000) { await new Promise(r => requestAnimationFrame(r)); seen.add(shopView.toDataURL().slice(-4000)); }
+      /* up to ten frames, however long a busy machine takes over them; a minute at most */
+      for (let n = 0; seen.size < 2 && n < 10 && performance.now() - t0 < 60000; n++) { await new Promise(r => requestAnimationFrame(r)); seen.add(shopView.toDataURL()); }
       const act = shopAction.getAttribute('aria-label'); shopTap(first); out.push([sel === first, seen.size > 1, act === 'equip', progress.equipped[t] === first]);
     }
     progress = JSON.parse(base); applyGear(); saveProgress(); return out;
@@ -502,29 +562,12 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
       return { left: goldLeft(progress), gold: progress.gold, eq: progress.equipped, ok: Object.keys(progress.gold).every(id => (SHOP_ITEMS[id] ? SHOP_ITEMS[id].gold : id === 'g99') && progress.gold[id] >= 1) && Object.values(progress.equipped).every(owns) && progress.owned.every(id => /^[pb]\d+$/.test(id)), saved: JSON.stringify(JSON.parse(localStorage.getItem(SAVE_KEY)).gold) === JSON.stringify(progress.gold) }; });
     check('corrupt gold save repairs (' + name + ')', rep.ok && rep.left >= 0 && rep.saved && (!junk.gold.g99 || rep.gold.g99 === junk.gold.g99), JSON.stringify(rep));
   }
-  await page.evaluate(() => { showMap(playable()[0]); });
-
-  /* corrupt shop saves repair at boot */
-  for (const [name, junk] of [
-    ['junk types', { coins: 'lots', owned: 5, equipped: 'p9', firsts: 'x' }],
-    ['negative coins, unknown and unowned ids', { coins: -300, owned: ['p4', 'zzz', null], equipped: { putter: 'p9', ball: { x: 1 } }, firsts: [1, '1-1'] }],
-    ['NaN-ish and huge', { coins: 1e15, owned: [], equipped: { putter: 'b2', ball: 'p1' }, mulligans: 1e9 }],
-    ['junk mulligans', { mulligans: 'lots' }],
-    ['negative mulligans', { mulligans: -4 }],
-  ]) {
-    await page.evaluate(j => { const p = JSON.parse(localStorage.getItem(SAVE_KEY)); localStorage.setItem(SAVE_KEY, JSON.stringify(Object.assign(p, j))); }, junk);
-    await page.reload(); await page.waitForFunction(() => window.booted === true);
-    const rep = await page.evaluate(() => ({ coins: progress.coins, mull: progress.mulligans, mullSaved: JSON.parse(localStorage.getItem(SAVE_KEY)).mulligans, owned: progress.owned, eq: progress.equipped, firsts: Array.isArray(progress.firsts), feel: JSON.stringify(FEEL) === JSON.stringify(feelOf(progress.equipped.putter)), saved: JSON.parse(localStorage.getItem(SAVE_KEY)).coins }));
-    check('corrupt save repairs (' + name + ')', Number.isInteger(rep.coins) && rep.coins >= 0 && rep.coins <= 999999 && rep.owned.includes('p1') && rep.owned.includes('b1') && rep.owned.every(id => typeof id === 'string' && /^[pb]\d+$/.test(id))
-      && rep.owned.includes(rep.eq.putter) && rep.eq.putter[0] === 'p' && rep.owned.includes(rep.eq.ball) && rep.eq.ball[0] === 'b' && rep.firsts && rep.feel && rep.saved === rep.coins
-      && Number.isInteger(rep.mull) && rep.mull >= 0 && rep.mull <= 9999 && rep.mullSaved === rep.mull && ({ 'junk mulligans': 5, 'negative mulligans': 5 }[name] ?? rep.mull) === rep.mull, JSON.stringify(rep));
-  }
-  await page.evaluate(() => { showMap(1); shopBtn.click(); });
-  check('the repaired shop still opens cleanly', await page.evaluate(() => currentScene === 'shop' && shopGrid.querySelectorAll('.card').length === PER_PAGE.putter));
-
-  check('no console errors', realErrors(errors).length === 0, realErrors(errors).join(' | '));
+  check('gold market: no console errors', realErrors(errors).length === 0, realErrors(errors).join(' | '));
   await browser.close();
+}
 
+/* ---- the quiet way ---- */
+async function calmShop() {
   /* reduced motion: the preview holds still, the shop still works */
   const rm = await open('?map', { reducedMotion: 'reduce' });
   await rm.page.evaluate(() => { shopBtn.click(); });
@@ -556,5 +599,6 @@ const realErrors = errs => errs.filter(e => !/Failed to load resource/.test(e));
   check('reduced motion: every gold item has a calm version that holds still', calm.length === 0, JSON.stringify(calm));
   check('reduced motion: no console errors', realErrors(rm.errors).length === 0, realErrors(rm.errors).join(' | '));
   await rm.browser.close();
-  done();
-})().catch(e => { console.error(e); process.exit(1); });
+}
+
+Promise.all([coinShop(), goldMarket(), calmShop()]).then(done).catch(e => { console.error(e); process.exit(1); });

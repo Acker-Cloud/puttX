@@ -20,19 +20,20 @@ async function open(query = '', { reducedMotion = 'no-preference', viewport = { 
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
   });
   const page = await browser.newPage({ viewport, reducedMotion });
+  page.setDefaultNavigationTimeout(90000);   /* a busy machine loads slowly; that is not a fault in the page */
   const errors = [], requests = [];
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', e => errors.push(String(e)));
   page.on('request', r => requests.push(r.url()));
   await page.goto(URL + query);
-  await page.waitForFunction(() => window.booted === true, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.booted === true, null, { timeout: 60000 });
   return { browser, page, errors, requests };
 }
 /* clear the save and reload with a query, for suites that need a fresh kid */
 async function fresh(page, query = '') {
   await page.evaluate(() => localStorage.clear());
   await page.goto(URL + query);
-  await page.waitForFunction(() => window.booted === true, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.booted === true, null, { timeout: 60000 });
 }
 /* rendered text nodes that contain a letter (numerals and symbols are fine) */
 const visibleLetters = page => page.evaluate(() => {
