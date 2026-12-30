@@ -593,7 +593,7 @@ const t="170",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN
    4. audio   5. render (+ world looks)   6. play   7. scenes   8. fx   9. boot */
 'use strict';
 /* this build's fingerprint (scripts/build.cjs fills it in): a home-screen app compares it with the live page to pick up updates */
-const BUILD_ID = '4874196d2300';
+const BUILD_ID = 'c18339486527';
 /* ============ 1. STAGE ============ */
 let stageScale = 1, currentScene = '';
 function fit() {
@@ -8965,10 +8965,10 @@ WORLD_LOOK[5] = (() => {
       k.turn(0); k.add(w, new THREE.TorusGeometry(R * 0.86, 0.032, 10, 60), [0, 0.2, 0], [Q90, 0, 0], [1, 1, 0.7]); k.add(b, new THREE.TorusGeometry(R * 0.86, 0.01, 8, 60), [0, 0.222, 0], [Q90, 0, 0]); for (let q = 0; q < n * 2; q++) { const a = q * Math.PI / n; k.strut(d, [Math.sin(a) * R * 0.86, 0.1, Math.cos(a) * R * 0.86], [Math.sin(a) * R * 0.86, 0.19, Math.cos(a) * R * 0.86], 0.014, 0.014, 10); } for (let q = 0; q < 8; q++) { const a = (q + 0.5) * Math.PI / 4; k.strut(w, [Math.sin(a) * 0.05, 0.2, Math.cos(a) * 0.05], [Math.sin(a) * R * 0.84, 0.2, Math.cos(a) * R * 0.84], 0.012, 0.009, 8); }
       k.rod(d, 0.078, 0.064, 0.24, [0, 0.12, 0], 'y', 28); k.rod(b, 0.056, 0.05, 0.03, [0, 0.25, 0], 'y', 26); k.ball(b, 0.024, [0, 0.272, 0], undefined, 16); return k.done();
     },
-    /* the anchor capstan: a whelped drum wound with cable, one long bar through its head */
+    /* the anchor capstan: a whelped drum wound with cable, a long bar through its head for every blade */
     capstan(m) {
       const k = moverKit(), L = m.len, w = wood(), d = dark(), i = iron(), b = brass(), r = rope();
-      k.box(w, 0.09, 0.085, L * 2 - 0.012, 0.02, [0, 0.082, 0]); for (const e of [-1, 1]) { k.box(i, 0.1, 0.1, 0.035, 0.006, [0, 0.082, e * (L - 0.02)]); for (let q = 0; q < 4; q++) k.ringed(r, 0.052, 0.008, [0, 0.082, e * (L * 0.62 + q * 0.014)], undefined, [1, 0.96, 1]); }
+      for (let j = 0; j < (m.blades || 1); j++) { k.turn(j * Math.PI / (m.blades || 1)); k.box(w, 0.09, 0.085, L * 2 - 0.012, 0.02, [0, 0.082, 0]); for (const e of [-1, 1]) { k.box(i, 0.1, 0.1, 0.035, 0.006, [0, 0.082, e * (L - 0.02)]); for (let q = 0; q < 4; q++) k.ringed(r, 0.052, 0.008, [0, 0.082, e * (L * 0.62 + q * 0.014)], undefined, [1, 0.96, 1]); } } k.turn(0);
       k.spin(d, [[0.085, 0], [0.09, 0.03], [0.07, 0.06], [0.064, 0.14], [0.085, 0.2], [0.14, 0.22], [0.15, 0.25], [0.15, 0.31], [0.13, 0.33], [0, 0.34]], [0, 0, 0]); for (let q = 0; q < 8; q++) { const a = q * Math.PI / 4; k.turn(a); k.box(ink(), 0.034, 0.034, 0.02, 0.003, [0, 0.28, 0.145]); } k.turn(0); for (let q = 0; q < 4; q++) k.ringed(r, 0.086 - q * 0.002, 0.011, [0, 0.15 + q * 0.019, 0], [Q90, 0, 0]);
       k.rod(b, 0.05, 0.05, 0.012, [0, 0.344, 0], 'y', 28); k.add(b, new THREE.CylinderGeometry(0.018, 0.022, 0.05, 6), [0, 0.37, 0]); return k.done();
     },
