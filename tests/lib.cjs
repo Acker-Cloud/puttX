@@ -36,7 +36,7 @@ async function fresh(page, query = '') {
   await page.waitForFunction(() => window.booted === true, null, { timeout: 60000 });
 }
 /* golf's own scoreboard labels: the only text with letters a screen may show, each a whole text node of its own */
-const LABELS = ['HOLE', 'PAR', 'SHOT', 'OUT', 'IN', 'TOT', 'THRU', 'E', 'F', 'T1', 'T2', 'T3'];
+const LABELS = ['HOLE', 'PAR', 'SHOT', 'OUT', 'IN', 'TOT', 'THRU', 'FT', 'E', 'F', 'T1', 'T2', 'T3'];
 /* rendered text nodes that contain a letter and are not one of those (numerals and symbols are fine) */
 const visibleLetters = page => page.evaluate(labels => {
   const out = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);

@@ -300,11 +300,18 @@ import Testing
         each { s, m, l in #expect(l.shop(tabs: 4).ticks.width * m.scale >= 10 * 36, "\(s)") }
     }
 
+    /// golf's units: whole feet to the cup, never none while there is a putt left, and whole inches up or down
+    @Test func distancesAreFeetAndInches() {
+        #expect([7.1, 0.3, 0.08, 1.0, 12.4].map(PuttDistance.feet) == [23, 1, 1, 3, 41])
+        #expect([0.41, -0.41, 0.012, -0.012, 0.013, 0].map(PuttDistance.inches) == [16, -16, 0, 0, 1, 0])
+        #expect(PuttDistance.said(7.1, rise: 0) == "23 feet to the cup" && PuttDistance.said(0.3, rise: 0) == "1 foot to the cup")
+        #expect(PuttDistance.said(7.1, rise: 0.41) == "23 feet to the cup, 16 inches up" && PuttDistance.said(7.1, rise: -0.0254) == "23 feet to the cup, 1 inch down")
+    }
     /// a cup round the corner: its distance tag stays on the stage and beside the pad, and its caret leans to the cup
     @Test func distanceTagStaysInSight() {
         each { s, m, l in
             for lefty in [false, true] {
-                for w in [CGFloat(118), 200] {
+                for w in [l.pinWidth(far: 1, rise: 0), l.pinWidth(far: 41, rise: 16), l.pinWidth(far: 99, rise: 99)] {
                     let pad = l.hud(lefty: lefty, tools: 3).pad
                     for cup in stride(from: CGFloat(-200), through: m.w + 200, by: 20) {
                         let t = l.pin(cup: cup, width: w, lefty: lefty), tag = CGRect(x: t.x - w / 2, y: pad.minY, width: w, height: 52)

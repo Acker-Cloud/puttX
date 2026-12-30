@@ -191,6 +191,18 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   });
   check('a scrim sits behind the top of the HUD and takes no taps', hud.scrim, JSON.stringify(hud));
   check('the distance tag points at the flag, up or down as it lies', hud.tags.every(t => t.shown && t.arrow && t.over === t.want), JSON.stringify(hud));
+  /* golf's units, said out loud on the tag: a flag, feet to the cup, inches up or down; and never under the swing pad */
+  const far = await page.evaluate(() => {
+    const out = { said: [], hit: [] }, say = () => [...pinTag.querySelectorAll('span, i')].filter(e => e.getClientRects().length && !e.children.length && e.textContent).map(e => e.textContent).join(' '), was = play.hole;
+    const flat = makeHole({ tee: [0, 0.5], cup: [0, 7.6], shape: rect(-1.2, 0, 1.2, 9) }), high = makeHole({ tee: [0, 0.5], cup: [0, 7.6], shape: rect(-1.2, 0, 1.2, 9), tiers: [{ poly: rect(-1.2, 6, 1.2, 9), h: 0.41 }] });
+    const at = (h, x, z) => { play.hole = h; play.ball = newBall(h, x, z); play.aim = Math.atan2(h.cup[0] - x, h.cup[1] - z) * 180 / Math.PI; snapCamera(); camera.updateMatrixWorld(); updatePinTag(); return pinTag.classList.contains('show'); };
+    for (const [h, z] of [[flat, 0.5], [flat, 7.3], [flat, 7.52], [high, 0.5]]) { at(h, 0, z); out.said.push(say()); }
+    out.flag = !!pinTag.querySelector(':scope > .ic use[href="#g-flag"]') && getComputedStyle(pinTag.querySelector(':scope > .ic')).display !== 'none'; out.aria = pinTag.getAttribute('aria-label');
+    for (const hand of ['R', 'L']) { hole.classList.toggle('lefty', hand === 'L'); for (let a = -60; a <= 60; a += 4) { if (!at(high, 0, 0.5)) continue; play.aim = a; snapCamera(); camera.updateMatrixWorld(); updatePinTag(); if (!pinTag.classList.contains('show')) continue; const t = pinTag.getBoundingClientRect(), p = swingPad.getBoundingClientRect(), s = stage.getBoundingClientRect(); if (t.right > p.left - 7 && t.left < p.right + 7 || t.left < s.left || t.right > s.right) out.hit.push(hand + a); } }
+    hole.classList.toggle('lefty', progress.hand === 'L'); play.hole = was; play.ball = newBall(was, ...was.tee); snapCamera(); updatePinTag(); return out;
+  });
+  check('the distance tag is a flag and feet, with inches up or down beside it on a slope', far.flag && far.said.join('|') === '23 FT|1 FT|1 FT|23 FT 16 IN' && far.aria === '23 feet to the cup, 16 inches up', JSON.stringify(far));
+  check('the distance tag keeps clear of the swing pad and on the stage, for either hand', far.hit.length === 0, far.hit.join());
   const hudText = await page.evaluate(() => { mulliganBtn.classList.add('show'); hudMode.classList.add('show'); shotPanel.classList.add('show'); partyChip.classList.add('show'); partyChipBall.innerHTML = partyBall(3, 44); }).then(smallText);
   check('no HUD numeral is under 20 stage px', hudText.length === 0, hudText.join());
   /* everything the HUD can show at once: 88 stage px targets, nothing over anything, the pad on the player's side, the top bar fixed */
@@ -214,7 +226,7 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
     const out = [at(0), at(1), at(par), at(par + 1)]; play.round.strokes = was; updateHud(); return { out, want: [`${par}/0/0/1`, `${par}/1/0/2`, `${par}/${par}/0/${par + 1}`, `${par}/${par}/1/${Math.min(par + 2, par * 2)}`] }; });
   check('a pip per stroke of par fills as you play, and one more is outlined for each past it', pips.out.join() === pips.want.join(), JSON.stringify(pips));
   const intro = await page.evaluate(() => { goHole(play.key); const s = stage.getBoundingClientRect(), r = holeBanner.getBoundingClientRect(), h = play.hole;
-    const out = { top: (r.top - s.top) / stageScale, shown: getComputedStyle(holeBanner).visibility, far: holeBannerFar.textContent, want: Math.hypot(h.cup[0] - h.tee[0], h.cup[1] - h.tee[1]).toFixed(1), dark: holeBannerMap.innerHTML.includes(NIGHT.felt), emblem: !!holeBannerCourse.querySelector('.ic use[href="#g-w' + worldOf(Number(play.key.split('-')[0])) + '"]'), pad: getComputedStyle(swingPad).visibility };
+    const out = { top: (r.top - s.top) / stageScale, shown: getComputedStyle(holeBanner).visibility, far: holeBannerFar.parentElement.textContent, want: Math.round(Math.hypot(h.cup[0] - h.tee[0], h.cup[1] - h.tee[1]) / 0.3048) + 'FT', dark: holeBannerMap.innerHTML.includes(NIGHT.felt), emblem: !!holeBannerCourse.querySelector('.ic use[href="#g-w' + worldOf(Number(play.key.split('-')[0])) + '"]'), pad: getComputedStyle(swingPad).visibility };
     skipIntro(); return out; });
   check('the hole introduces itself in a lower third: number, par, layout, distance, course', intro.shown === 'visible' && intro.top > 470 && intro.far === intro.want && intro.dark && intro.emblem, JSON.stringify(intro));
   await page.evaluate(() => { for (const e of [mulliganBtn, hudMode, shotPanel, partyChip]) e.classList.remove('show'); loopPaused = false; });

@@ -271,6 +271,11 @@ public struct ClubLayout: Sendable {
     public func party(_ n: Int) -> (now: CGRect, order: CGRect) { let o = up((28 * CGFloat(n) - 8) * q + 24); return (right(o), right(0, o)) }
     /// or practice, or the hole of the day with its days in a row
     public func mode(streak: Bool) -> CGRect { right(0, streak ? hold("999") : T) }
+    /// how wide the distance tag is: a flag, the feet, and on a slope a hairline, an arrow and the inches (Hud.swift's PinTag)
+    public func pinWidth(far: Int, rise: Int) -> CGFloat {
+        func unit(_ n: Int, _ word: String) -> CGFloat { FigureWidth.of(String(abs(n)), 35) + 4 + FigureWidth.of(word, 22) }
+        return 32 + 17 + 8 + unit(far, "FT") + (rise == 0 ? 0 : 8 + 8 + 8 + 19 + 4 + unit(rise, "IN"))
+    }
     /// the distance tag's centre over a cup at `cup`, kept on the stage and off the swing pad, and how far its caret leans to the cup
     public func pin(cup: CGFloat, width w: CGFloat, lefty: Bool) -> (x: CGFloat, caret: CGFloat) {
         let pad = hud(lefty: lefty, tools: 2).pad, lo = (lefty ? pad.maxX : 0) + far + w / 2, hi = (lefty ? W : pad.minX) - far - w / 2

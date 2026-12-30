@@ -82,7 +82,7 @@ const ROOT = path.resolve(__dirname, '..');
   const P = named.par;
   check('a hole is HOLE and a par is PAR on home, the map, the banner, the HUD and the result', named.home === `HOLE3,PAR${P}` && named.map === `PAR${P}` && named.tee === 'HOLE3' && named.banner === `HOLE3,PAR${P}` && named.hud === `HOLE3,PAR${P},SHOT1` && named.done === `HOLE3,PAR${P}` && named.next === 'HOLE4' && named.diff === 'E', JSON.stringify(named));
   const other = await visibleLetters(page);
-  check('the labels are these and nothing else', LABELS.join() === 'HOLE,PAR,SHOT,OUT,IN,TOT,THRU,E,F,T1,T2,T3' && other.length === 0, other.join());
+  check('the labels are these and nothing else', LABELS.join() === 'HOLE,PAR,SHOT,OUT,IN,TOT,THRU,FT,E,F,T1,T2,T3' && other.length === 0, other.join());
 
   check('no console errors', errors.length === 0, errors.join(' | '));
   await browser.close();

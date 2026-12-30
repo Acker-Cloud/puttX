@@ -2727,19 +2727,23 @@ function startHole(key, opts = {}) {
   snapCamera();
   return true;
 }
-/* centimetres up or down to the cup, in the colour of the change; under two is flat */
-function setRise(el, rise) {
-  el.classList.toggle('flat', Math.abs(rise) < 2); el.classList.toggle('down', rise <= -2);
-  el.querySelector('span').textContent = Math.abs(rise) >= 2 ? Math.abs(rise) : '';
+/* a putt in golf's units, from the metres the game is in: whole feet to the cup, never none while there is a putt left,
+   and whole inches up or down */
+const feet = m => Math.max(1, Math.round(m / 0.3048)), inches = m => Math.sign(m) * Math.round(Math.abs(m) / 0.0254);
+const sayFar = (far, up) => `${far} ${far === 1 ? 'foot' : 'feet'} to the cup` + (up ? `, ${Math.abs(up)} ${Math.abs(up) === 1 ? 'inch' : 'inches'} ${up > 0 ? 'up' : 'down'}` : '');
+/* the inches, with an arrow that says which way; none is flat */
+function setRise(el, up) {
+  el.classList.toggle('flat', !up); el.classList.toggle('down', up < 0);
+  el.querySelector('.unit > span').textContent = up ? Math.abs(up) : '';
 }
 function goHole(key, opts) {
   sfx('tap'); wipe(); startHole(key, opts); sfx('jingle', (Number(key.split('-')[0])));
   /* the hole introduces itself: a sweep from over the cup back to the tee, with its number and par */
   if (!reducedMotion()) { play.intro = { t: 0, dur: 2.4 }; snapCamera(); }
-  const h = play.hole, c = Number(key.split('-')[0]), rise = Math.round((groundH(h, ...h.cup) - groundH(h, ...h.tee)) * 100);
+  const h = play.hole, c = Number(key.split('-')[0]), rise = inches(groundH(h, ...h.cup) - groundH(h, ...h.tee));
   holeBannerN.textContent = key.split('-')[1]; holeBannerPar.textContent = h.par; holeBanner.setAttribute('aria-label', `hole ${key.split('-')[1]}, par ${h.par}`);
   holeBannerMap.innerHTML = holeMapSvg(h, play.aim);
-  holeBannerFar.textContent = Math.hypot(h.cup[0] - h.tee[0], h.cup[1] - h.tee[1]).toFixed(1); setRise(holeBannerRise, rise);
+  holeBannerFar.textContent = feet(Math.hypot(h.cup[0] - h.tee[0], h.cup[1] - h.tee[1])); setRise(holeBannerRise, rise);
   holeBannerCourse.innerHTML = whereAt(c);
   holeBanner.classList.remove('show'); void holeBanner.offsetWidth; holeBanner.classList.add('show');
   /* with no intro flight (reduced motion) the banner still steps aside after a moment */
@@ -3276,9 +3280,9 @@ function showTrace() {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
   traceMesh.geometry = g; traceMesh.visible = true;
 }
-/* the pin tag: while you aim, a little tag rides over the flag with the distance to the cup (metres)
-   and how far it rises or falls (centimetres), the numbers a caddie would give you */
-let pinTagKey = '';
+/* the pin tag: while you aim, a little tag rides over the flag with the distance to the cup (feet)
+   and how far it rises or falls (inches), the numbers a caddie would give you */
+let pinTagKey = '', pinTagW = 0;
 function updatePinTag() {
   const show = play.phase === 'aim' && !play.overview && !play.intro && !!play.hole && currentScene === 'hole';
   if (!show) { if (pinTag.classList.contains('show')) pinTag.classList.remove('show'); return; }
@@ -3287,16 +3291,17 @@ function updatePinTag() {
   const h = play.hole, b = play.ball, cy = groundH(h, h.cup[0], h.cup[1]), v = new THREE.Vector3(h.cup[0], cy + 0.12, h.cup[1]).project(camera);
   if (v.z > 1 || Math.abs(v.x) > 0.95 || v.y < -0.9) { pinTag.classList.remove('show'); return; }
   const fx = v.x, fy = (1 - v.y) / 2 * 700, over = fy < 190;
-  v.x = clamp(v.x, -0.78, 0.6);
-  const d = Math.hypot(h.cup[0] - b.x, h.cup[1] - b.z), rise = Math.round((cy - b.y) * 100), key = d.toFixed(1) + '/' + rise;
-  if (key !== pinTagKey) {
-    pinTagKey = key; pinTagD.textContent = d.toFixed(1);
-    setRise(pinTagR.parentElement, rise);
-  }
-  pinTag.style.left = ((v.x + 1) / 2 * 1200) + 'px'; pinTag.style.top = (over ? Math.max(134, fy + 16) : fy) + 'px';
-  /* its pointer leans to the flag's side; a flag too high for the tag to stand over has it hanging below, pointing up */
-  pinTag.style.setProperty('--px', clamp((fx - v.x) * 600, -30, 30) + 'px'); pinTag.classList.toggle('over', over);
+  const far = feet(Math.hypot(h.cup[0] - b.x, h.cup[1] - b.z)), up = inches(cy - b.y), key = far + '/' + up;
   pinTag.classList.add('show');
+  if (key !== pinTagKey) {
+    pinTagKey = key; pinTagD.textContent = far; pinTag.setAttribute('aria-label', sayFar(far, up));
+    setRise(pinTagR.closest('.rise'), up); pinTagW = pinTag.offsetWidth / 2;
+  }
+  /* the whole tag stays on the stage and 8 clear of the swing pad, on whichever side the hand has it */
+  const pad = swingPad.offsetLeft, cup = (fx + 1) * 600, x = clamp(cup, (pad < 600 ? pad + swingPad.offsetWidth + 8 : 24) + pinTagW, (pad < 600 ? 1176 : pad - 8) - pinTagW);
+  pinTag.style.left = x + 'px'; pinTag.style.top = (over ? Math.max(134, fy + 16) : fy) + 'px';
+  /* its pointer leans to the flag's side; a flag too high for the tag to stand over has it hanging below, pointing up */
+  pinTag.style.setProperty('--px', clamp(cup - x, 24 - pinTagW, pinTagW - 24) + 'px'); pinTag.classList.toggle('over', over);
 }
 /* puffs: a small pool of dust and water particles for landings, splashes and tube exits */
 function initPuffs() {
