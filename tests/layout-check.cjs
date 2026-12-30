@@ -117,7 +117,8 @@ const cells = () => {
   for (const e of all('.where > *, #homeAt > *, #cardSum > *, .where').filter(e => !e.matches('.lab, #homeAt'))) add(e, 'y');
   return out;
 };
-const HIDE = `#stage * { color: transparent !important; } #stage svg:not(#sprite), #stage .lay, #stage .pball, #stage .mk::before, #stage .mk::after, #stage .vs::before, #stage .swatches, #stage .tk { opacity: 0 !important; }`;
+/* a score's plate stays in both pictures: its number is what has to be centred, and a dark plate's edge is lost on a dark sky */
+const HIDE = `#stage * { color: transparent !important; } #stage svg:not(#sprite), #stage .lay, #stage .pball, #stage .mk::before, #stage .mk::after, #stage .swatches, #stage .tk { opacity: 0 !important; }`;
 
 (async () => {
   const { browser, page, errors } = await open('', { reducedMotion: 'reduce', viewport: { width: 1200, height: 700 }, scale: 2 });
@@ -157,6 +158,8 @@ const HIDE = `#stage * { color: transparent !important; } #stage svg:not(#sprite
   /* the stage is one picture, scaled: a phone and a tablet have every box in the same place, whole and in the middle */
   for (const [what, width, height] of [['a phone', 844, 390], ['a tablet', 1024, 768]]) {
     await page.setViewportSize({ width, height }); await page.waitForTimeout(80); const bad = [];
+    /* a busy machine hands the page its new size late; a stage that never takes it still fails below */
+    await page.waitForFunction(w => innerWidth === w && Math.abs(stage.getBoundingClientRect().left + stage.getBoundingClientRect().right - w) < 1 && stage.getBoundingClientRect().width <= w + 1, width, { timeout: 5000 }).catch(() => {});
     for (const [name, sizes] of Object.entries(SCREENS)) { if (only && !only.includes(name) || /result|home/.test(name)) continue; await put(sizes[1]); const b = await page.evaluate(boxes), s = await page.evaluate(() => { const r = stage.getBoundingClientRect(); return Math.abs(r.left + r.right - innerWidth) < 1 && Math.abs(r.top + r.bottom - innerHeight) < 1 && r.width <= innerWidth + 1 && r.height <= innerHeight + 1; });
       if (!s) bad.push(name + ': the stage is cut or off the middle'); bad.push(...b.bad.map(x => name + ': ' + x)); for (const k in b.out) if (seen[name][k] && !/pinTag/.test(k) && b.out[k].some((v, i) => Math.abs(v - seen[name][k][i]) > 0.8)) bad.push(`${name}: ${k} has moved`); }
     check(`${what}: the same boxes in the same places`, bad.length === 0, bad.slice(0, 12).join('; '));
