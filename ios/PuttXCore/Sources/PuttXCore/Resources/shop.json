@@ -510,7 +510,7 @@
    "id": "p42",
    "price": 650,
    "f": [
-    3,
+    2,
     2,
     3
    ],
@@ -944,6 +944,19 @@
    ]
   },
   {
+   "id": "b13",
+   "price": 80,
+   "pat": "soccer",
+   "base": "#f8f8f4",
+   "band": "#1a1b20",
+   "mark": "#c9ced6",
+   "finish": [
+    0.22,
+    0,
+    1
+   ]
+  },
+  {
    "id": "b6",
    "price": 90,
    "pat": "checker",
@@ -970,12 +983,12 @@
    ]
   },
   {
-   "id": "b35",
-   "price": 105,
-   "pat": "camo",
-   "base": "#7d8a4a",
-   "band": "#3f4a2a",
-   "mark": "#c4b27a",
+   "id": "b14",
+   "price": 100,
+   "pat": "basket",
+   "base": "#e0702a",
+   "band": "#1c1512",
+   "mark": "#f08a45",
    "finish": [
     0.88,
     0,
@@ -983,38 +996,12 @@
    ]
   },
   {
-   "id": "b36",
-   "price": 140,
-   "pat": "splat",
-   "base": "#fbfaf4",
-   "band": "#ff3f6a",
-   "mark": "#22b8e0",
-   "finish": [
-    0.42,
-    0,
-    1
-   ]
-  },
-  {
-   "id": "b13",
-   "price": 80,
-   "pat": "soccer",
-   "base": "#f8f8f4",
-   "band": "#1a1b20",
-   "mark": "#c9ced6",
-   "finish": [
-    0.22,
-    0,
-    1
-   ]
-  },
-  {
-   "id": "b14",
-   "price": 100,
-   "pat": "basket",
-   "base": "#e0702a",
-   "band": "#1c1512",
-   "mark": "#f08a45",
+   "id": "b35",
+   "price": 105,
+   "pat": "camo",
+   "base": "#7d8a4a",
+   "band": "#3f4a2a",
+   "mark": "#c4b27a",
    "finish": [
     0.88,
     0,
@@ -1032,6 +1019,32 @@
     0.88,
     0,
     0
+   ]
+  },
+  {
+   "id": "b7",
+   "price": 120,
+   "pat": "melon",
+   "base": "#5fbf4a",
+   "band": "#1f6b2a",
+   "mark": "#ff4f5f",
+   "finish": [
+    0.22,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "b40",
+   "price": 125,
+   "pat": "orange",
+   "base": "#ff8f1f",
+   "band": "#ffb45a",
+   "mark": "#3f8f2f",
+   "finish": [
+    0.45,
+    0,
+    0.6
    ]
   },
   {
@@ -1056,6 +1069,19 @@
    "mark": "#2f9fe0",
    "finish": [
     0.22,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "b36",
+   "price": 140,
+   "pat": "splat",
+   "base": "#fbfaf4",
+   "band": "#ff3f6a",
+   "mark": "#22b8e0",
+   "finish": [
+    0.42,
     0,
     1
    ]
@@ -1087,58 +1113,6 @@
    ]
   },
   {
-   "id": "b39",
-   "price": 165,
-   "pat": "marble",
-   "base": "#2f9aa4",
-   "band": "#ff7a1f",
-   "mark": "#ff3f6a",
-   "finish": [
-    0.04,
-    0,
-    1
-   ]
-  },
-  {
-   "id": "b21",
-   "price": 240,
-   "pat": "bowling",
-   "base": "#22348f",
-   "band": "#7a9cff",
-   "mark": "#0b1130",
-   "finish": [
-    0.05,
-    0,
-    1
-   ]
-  },
-  {
-   "id": "b7",
-   "price": 120,
-   "pat": "melon",
-   "base": "#5fbf4a",
-   "band": "#1f6b2a",
-   "mark": "#ff4f5f",
-   "finish": [
-    0.22,
-    0,
-    1
-   ]
-  },
-  {
-   "id": "b40",
-   "price": 125,
-   "pat": "orange",
-   "base": "#ff8f1f",
-   "band": "#ffb45a",
-   "mark": "#3f8f2f",
-   "finish": [
-    0.45,
-    0,
-    0.6
-   ]
-  },
-  {
    "id": "b17",
    "price": 150,
    "pat": "cookie",
@@ -1160,6 +1134,19 @@
    "mark": "#3f9a3a",
    "finish": [
     0.22,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "b39",
+   "price": 165,
+   "pat": "marble",
+   "base": "#2f9aa4",
+   "band": "#ff7a1f",
+   "mark": "#ff3f6a",
+   "finish": [
+    0.04,
     0,
     1
    ]
@@ -1191,45 +1178,6 @@
    ]
   },
   {
-   "id": "b43",
-   "price": 210,
-   "pat": "burger",
-   "base": "#d98a3a",
-   "band": "#6b3a1f",
-   "mark": "#5fae3a",
-   "finish": [
-    0.6,
-    0,
-    0.3
-   ]
-  },
-  {
-   "id": "b44",
-   "price": 230,
-   "pat": "jawbreaker",
-   "base": "#ffffff",
-   "band": "#ff5fa8",
-   "mark": "#3fc4f0",
-   "finish": [
-    0.22,
-    0,
-    1
-   ]
-  },
-  {
-   "id": "b25",
-   "price": 400,
-   "pat": "donut",
-   "base": "#d99a50",
-   "band": "#ff7fbf",
-   "mark": "#ffffff",
-   "finish": [
-    0.18,
-    0,
-    1
-   ]
-  },
-  {
    "id": "b19",
    "price": 190,
    "pat": "snow",
@@ -1256,19 +1204,6 @@
    ]
   },
   {
-   "id": "b46",
-   "price": 205,
-   "pat": "timber",
-   "base": "#c08a50",
-   "band": "#7a4a22",
-   "mark": "#e0b47a",
-   "finish": [
-    0.6,
-    0,
-    0.3
-   ]
-  },
-  {
    "id": "b9",
    "price": 200,
    "pat": "lava",
@@ -1284,25 +1219,12 @@
    "pulse": 1
   },
   {
-   "id": "b22",
-   "price": 280,
-   "pat": "moon",
-   "base": "#c4c4c8",
-   "band": "#8c8c94",
-   "mark": "#ececf0",
-   "finish": [
-    0.88,
-    0,
-    0
-   ]
-  },
-  {
-   "id": "b23",
-   "price": 320,
-   "pat": "planet",
-   "base": "#e4bd88",
-   "band": "#b86a3a",
-   "mark": "#c23f22",
+   "id": "b46",
+   "price": 205,
+   "pat": "timber",
+   "base": "#c08a50",
+   "band": "#7a4a22",
+   "mark": "#e0b47a",
    "finish": [
     0.6,
     0,
@@ -1310,58 +1232,17 @@
    ]
   },
   {
-   "id": "b24",
-   "price": 360,
-   "pat": "earth",
-   "base": "#1f6fc4",
-   "band": "#4a9a3f",
-   "mark": "#ffffff",
+   "id": "b43",
+   "price": 210,
+   "pat": "burger",
+   "base": "#d98a3a",
+   "band": "#6b3a1f",
+   "mark": "#5fae3a",
    "finish": [
-    0.35,
+    0.6,
     0,
-    0.6
+    0.3
    ]
-  },
-  {
-   "id": "b47",
-   "price": 380,
-   "pat": "mars",
-   "base": "#c4552a",
-   "band": "#7a2f1a",
-   "mark": "#f0d8c0",
-   "finish": [
-    0.88,
-    0,
-    0
-   ]
-  },
-  {
-   "id": "b11",
-   "price": 340,
-   "pat": "galaxy",
-   "base": "#12143a",
-   "band": "#8a5fe8",
-   "mark": "#fff3c4",
-   "finish": [
-    0.1,
-    0,
-    1
-   ],
-   "glow": 0.9
-  },
-  {
-   "id": "b48",
-   "price": 430,
-   "pat": "geode",
-   "base": "#5a4a52",
-   "band": "#a05fff",
-   "mark": "#e8c8ff",
-   "finish": [
-    0.3,
-    0,
-    0.8
-   ],
-   "glow": 0.5
   },
   {
    "id": "b20",
@@ -1377,6 +1258,19 @@
    ]
   },
   {
+   "id": "b44",
+   "price": 230,
+   "pat": "jawbreaker",
+   "base": "#ffffff",
+   "band": "#ff5fa8",
+   "mark": "#3fc4f0",
+   "finish": [
+    0.22,
+    0,
+    1
+   ]
+  },
+  {
    "id": "b49",
    "price": 235,
    "pat": "tiger",
@@ -1387,6 +1281,19 @@
     0.6,
     0,
     0.3
+   ]
+  },
+  {
+   "id": "b21",
+   "price": 240,
+   "pat": "bowling",
+   "base": "#22348f",
+   "band": "#7a9cff",
+   "mark": "#0b1130",
+   "finish": [
+    0.05,
+    0,
+    1
    ]
   },
   {
@@ -1416,6 +1323,19 @@
    ]
   },
   {
+   "id": "b10",
+   "price": 260,
+   "pat": "rainbow",
+   "base": "#ffffff",
+   "band": "#ff5a4a",
+   "mark": "#3fb8f0",
+   "finish": [
+    0.22,
+    0,
+    1
+   ]
+  },
+  {
    "id": "b52",
    "price": 270,
    "pat": "penguin",
@@ -1426,6 +1346,19 @@
     0.22,
     0,
     1
+   ]
+  },
+  {
+   "id": "b22",
+   "price": 280,
+   "pat": "moon",
+   "base": "#c4c4c8",
+   "band": "#8c8c94",
+   "mark": "#ececf0",
+   "finish": [
+    0.88,
+    0,
+    0
    ]
   },
   {
@@ -1443,6 +1376,19 @@
    "glow": 1.4
   },
   {
+   "id": "b23",
+   "price": 320,
+   "pat": "planet",
+   "base": "#e4bd88",
+   "band": "#b86a3a",
+   "mark": "#c23f22",
+   "finish": [
+    0.6,
+    0,
+    0.3
+   ]
+  },
+  {
    "id": "b54",
    "price": 330,
    "pat": "zombie",
@@ -1453,6 +1399,33 @@
     0.6,
     0,
     0.3
+   ]
+  },
+  {
+   "id": "b11",
+   "price": 340,
+   "pat": "galaxy",
+   "base": "#12143a",
+   "band": "#8a5fe8",
+   "mark": "#fff3c4",
+   "finish": [
+    0.1,
+    0,
+    1
+   ],
+   "glow": 0.9
+  },
+  {
+   "id": "b24",
+   "price": 360,
+   "pat": "earth",
+   "base": "#1f6fc4",
+   "band": "#4a9a3f",
+   "mark": "#ffffff",
+   "finish": [
+    0.35,
+    0,
+    0.6
    ]
   },
   {
@@ -1467,32 +1440,30 @@
     0,
     1
    ],
-   "glow": 0.35
+   "glow": 0.18
   },
   {
-   "id": "b31",
-   "price": 850,
-   "pat": "smile",
-   "base": "#ffd21f",
-   "band": "#17130f",
-   "mark": "#ff7a5a",
+   "id": "b47",
+   "price": 380,
+   "pat": "mars",
+   "base": "#c4552a",
+   "band": "#7a2f1a",
+   "mark": "#f0d8c0",
    "finish": [
-    0.22,
+    0.88,
     0,
-    1
-   ],
-   "glow": 0.3,
-   "pulse": 1
+    0
+   ]
   },
   {
-   "id": "b10",
-   "price": 260,
-   "pat": "rainbow",
-   "base": "#ffffff",
-   "band": "#ff5a4a",
-   "mark": "#3fb8f0",
+   "id": "b25",
+   "price": 400,
+   "pat": "donut",
+   "base": "#d99a50",
+   "band": "#ff7fbf",
+   "mark": "#ffffff",
    "finish": [
-    0.22,
+    0.18,
     0,
     1
    ]
@@ -1509,6 +1480,20 @@
     0,
     0
    ]
+  },
+  {
+   "id": "b48",
+   "price": 430,
+   "pat": "geode",
+   "base": "#5a4a52",
+   "band": "#a05fff",
+   "mark": "#e8c8ff",
+   "finish": [
+    0.3,
+    0,
+    0.8
+   ],
+   "glow": 0.5
   },
   {
    "id": "b12",
@@ -1621,6 +1606,21 @@
     1,
     0
    ]
+  },
+  {
+   "id": "b31",
+   "price": 850,
+   "pat": "smile",
+   "base": "#ffd21f",
+   "band": "#17130f",
+   "mark": "#ff7a5a",
+   "finish": [
+    0.22,
+    0,
+    1
+   ],
+   "glow": 0.12,
+   "pulse": 1
   },
   {
    "id": "b59",
