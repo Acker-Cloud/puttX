@@ -2234,7 +2234,7 @@ const FEEL_BASE = { sweet: 0.18, tempoDead: 0.22, tempoK: 0.18, pathK: 0.5, toeL
 const FEEL = Object.assign({}, FEEL_BASE);
 const AIM_DEG_PX = 0.12, NUDGE_DEG = 0.25;
 const PUTTER_SCALE = 0.83;   /* the club shrank with the ball; it is built full size and scaled */
-const PUTTER_BACK_M = 0.36, PUTTER_GAP = 0.006, HEAD_W = 0.17, HEAD_D = 0.062, AIM_LEN = 1.8, AIM_POWER = 0.5;
+const PUTTER_BACK_M = 0.36, PUTTER_GAP = 0.006, HEAD_W = 0.17, HEAD_D = 0.07, AIM_LEN = 1.8, AIM_POWER = 0.5;
 let loopPaused = false, lastNow = 0, simAcc = 0, aimGroup = null, aimLine = null, aimRing = null, putter = null;
 
 /* pure: a pad gesture's samples [{t, x, y}] (first = the touch) -> the stroke, or null (no contact) */
@@ -2531,6 +2531,8 @@ function startHole(key, opts = {}) {
   for (const p of puffs) p.visible = false;
   goldClear();
   syncBall(0);
+  /* teed up with its face to the player, who looks down at it from behind */
+  ballMesh.quaternion.setFromEuler(new THREE.Euler(-0.7, (play.aim + 180) * Math.PI / 180, 0, 'YXZ'));
   showScene('hole');
   updateHud(); drawPad();
   snapCamera();
@@ -3454,7 +3456,12 @@ function tickNight(dt, t) {
     ballHalo.scale.setScalar(BALL_R * 12); ballMesh.add(ballHalo);
   }
   ballHalo.visible = on;
-  if (!ballMesh.material.emissiveMap) ballMesh.material.emissive.set(on ? 0x9a9ab0 : 0x000000);   /* a skin that glows brings its own light */
+  /* a skin that glows brings its own light, any other shines in its own colours under the black light */
+  const bm = ballMesh.material, skin = bm.userData.skin;
+  if (skin && !skin.glow) {
+    const lit = on ? skin.map : null; if (bm.emissiveMap !== lit) { bm.emissiveMap = lit; bm.needsUpdate = true; }
+    bm.emissive.set(on ? 0xb4b4ca : 0x000000).multiply(bm.color);
+  } else if (skin) bm.emissive.setScalar(on ? Math.max(1, 0.7 / bm.userData.glow) : 1);   /* a faint one turned up in the dark */
   neonBeat(on && currentScene === 'hole');
   if (!on || reducedMotion()) return;
   /* everything breathes on the beat */

@@ -41,7 +41,7 @@ const PUTTERS = [
   putterOf('p17', 560, [3, 2, 2], 'bone', 'wild', '#f1e8d2', 'bone', '#6f57c0'),
   putterOf('p41', 590, [2, 3, 2], 'piano', 'wild', '#17181c', 'black', '#f4f1ea'),
   putterOf('p18', 620, [2, 2, 3], 'ice', 'wild', '#a9e2ff', 'ice', '#3f8fc4'),
-  putterOf('p42', 650, [3, 2, 3], 'racer', 'wild', '#e3262e', 'carbon', '#ffd23e'),
+  putterOf('p42', 650, [2, 2, 3], 'racer', 'wild', '#e3262e', 'carbon', '#ffd23e'),
   putterOf('p19', 680, [4, 1, 2], 'hammer', 'wild', '#b4bcc7', 'hickory', '#d8382f'),
   putterOf('p43', 710, [3, 2, 3], 'croc', 'wild', '#5f8f3a', 'branch', '#d9c27a'),
   putterOf('p20', 740, [2, 2, 4], 'shark', 'wild', '#5d86a3', 'steel', '#23465f'),
@@ -69,61 +69,55 @@ const PUTTERS = [
 const ballItem = (id, price, pat, base, band, mark, finish, o) => Object.assign({ id, price, pat, base, band, mark, finish }, o);
 const SATIN = [0.42, 0, 1], GLOSS = [0.22, 0, 1], MATT = [0.88, 0, 0], METAL = [0.24, 1, 0], SOFT = [0.6, 0, 0.3];
 const BALLS = [
-  /* golf balls, as golf balls are */
+  /* cheapest first: golf balls, other games' balls, things to eat, planets and stones, faces, showpieces */
   ballItem('b1', 0, 'tour', '#fbfaf4', '#ffc83d', '#ef5a44', SATIN),
   ballItem('b2', 30, 'range', '#ffd21f', '#e23b2e', '#ffffff', SATIN),
   ballItem('b3', 45, 'stripes', '#fbfaf4', '#3da64a', '#1d6b30', SATIN),
   ballItem('b4', 60, 'dots', '#fbfaf4', '#2f9fe0', '#ff5a7a', SATIN),
   ballItem('b5', 75, 'swirl', '#fbfaf4', '#ff4a4a', '#ffc21f', GLOSS),
   ballItem('b33', 80, 'split', '#ff4f8b', '#ffffff', '#ff4f8b', SATIN),
+  ballItem('b13', 80, 'soccer', '#f8f8f4', '#1a1b20', '#c9ced6', GLOSS),
   ballItem('b6', 90, 'checker', '#fbfaf4', '#17181c', '#ffc83d', SATIN),
   ballItem('b34', 95, 'argyle', '#1f3f7a', '#e8c14a', '#f4f1ea', SATIN),
-  ballItem('b35', 105, 'camo', '#7d8a4a', '#3f4a2a', '#c4b27a', MATT),
-  ballItem('b36', 140, 'splat', '#fbfaf4', '#ff3f6a', '#22b8e0', SATIN),
-  /* from other games */
-  ballItem('b13', 80, 'soccer', '#f8f8f4', '#1a1b20', '#c9ced6', GLOSS),
   ballItem('b14', 100, 'basket', '#e0702a', '#1c1512', '#f08a45', MATT),
+  ballItem('b35', 105, 'camo', '#7d8a4a', '#3f4a2a', '#c4b27a', MATT),
   ballItem('b15', 110, 'tennis', '#d4ee3a', '#fbfbf2', '#a9c71f', MATT),
-  ballItem('b16', 130, 'baseball', '#faf6ea', '#d4222a', '#e2dac4', SOFT),
-  ballItem('b37', 135, 'beach', '#ffffff', '#ff4a3c', '#2f9fe0', GLOSS),
-  ballItem('b38', 145, 'volley', '#ffd83a', '#2a5fc4', '#ffffff', SOFT),
-  ballItem('b8', 150, 'eight', '#101114', '#ffffff', '#101114', [0.06, 0, 1]),
-  ballItem('b39', 165, 'marble', '#2f9aa4', '#ff7a1f', '#ff3f6a', [0.04, 0, 1]),
-  ballItem('b21', 240, 'bowling', '#22348f', '#7a9cff', '#0b1130', [0.05, 0, 1]),
-  /* good enough to eat */
   ballItem('b7', 120, 'melon', '#5fbf4a', '#1f6b2a', '#ff4f5f', GLOSS),
   ballItem('b40', 125, 'orange', '#ff8f1f', '#ffb45a', '#3f8f2f', [0.45, 0, 0.6]),
+  ballItem('b16', 130, 'baseball', '#faf6ea', '#d4222a', '#e2dac4', SOFT),
+  ballItem('b37', 135, 'beach', '#ffffff', '#ff4a3c', '#2f9fe0', GLOSS),
+  ballItem('b36', 140, 'splat', '#fbfaf4', '#ff3f6a', '#22b8e0', SATIN),
+  ballItem('b38', 145, 'volley', '#ffd83a', '#2a5fc4', '#ffffff', SOFT),
+  ballItem('b8', 150, 'eight', '#101114', '#ffffff', '#101114', [0.06, 0, 1]),
   ballItem('b17', 150, 'cookie', '#c98a4a', '#3a2014', '#a86a32', MATT),
   ballItem('b41', 160, 'strawberry', '#e8263a', '#ffd97a', '#3f9a3a', GLOSS),
+  ballItem('b39', 165, 'marble', '#2f9aa4', '#ff7a1f', '#ff3f6a', [0.04, 0, 1]),
   ballItem('b18', 170, 'pizza', '#f4b93a', '#c22a1f', '#3f8f34', SOFT),
   ballItem('b42', 175, 'sushi', '#f8f4ea', '#16241c', '#ff7a4a', SOFT),
-  ballItem('b43', 210, 'burger', '#d98a3a', '#6b3a1f', '#5fae3a', SOFT),
-  ballItem('b44', 230, 'jawbreaker', '#ffffff', '#ff5fa8', '#3fc4f0', GLOSS),
-  ballItem('b25', 400, 'donut', '#d99a50', '#ff7fbf', '#ffffff', [0.18, 0, 1]),
-  /* out of the ground, and off it */
   ballItem('b19', 190, 'snow', '#f8fcff', '#cfe6fa', '#4f9fe8', MATT),
   ballItem('b45', 195, 'wool', '#e8574a', '#f28a7a', '#b8362c', MATT),
-  ballItem('b46', 205, 'timber', '#c08a50', '#7a4a22', '#e0b47a', SOFT),
   ballItem('b9', 200, 'lava', '#231614', '#ff6a1f', '#ffd24a', [0.8, 0, 0], { glow: 1.5, pulse: 1 }),
-  ballItem('b22', 280, 'moon', '#c4c4c8', '#8c8c94', '#ececf0', MATT),
-  ballItem('b23', 320, 'planet', '#e4bd88', '#b86a3a', '#c23f22', SOFT),
-  ballItem('b24', 360, 'earth', '#1f6fc4', '#4a9a3f', '#ffffff', [0.35, 0, 0.6]),
-  ballItem('b47', 380, 'mars', '#c4552a', '#7a2f1a', '#f0d8c0', MATT),
-  ballItem('b11', 340, 'galaxy', '#12143a', '#8a5fe8', '#fff3c4', [0.1, 0, 1], { glow: 0.9 }),
-  ballItem('b48', 430, 'geode', '#5a4a52', '#a05fff', '#e8c8ff', [0.3, 0, 0.8], { glow: 0.5 }),
-  /* faces */
+  ballItem('b46', 205, 'timber', '#c08a50', '#7a4a22', '#e0b47a', SOFT),
+  ballItem('b43', 210, 'burger', '#d98a3a', '#6b3a1f', '#5fae3a', SOFT),
   ballItem('b20', 220, 'eye', '#fbf8f4', '#2f8fd8', '#0c0d12', [0.05, 0, 1]),
+  ballItem('b44', 230, 'jawbreaker', '#ffffff', '#ff5fa8', '#3fc4f0', GLOSS),
   ballItem('b49', 235, 'tiger', '#ff9a2b', '#1c1410', '#fff6e8', SOFT),
+  ballItem('b21', 240, 'bowling', '#22348f', '#7a9cff', '#0b1130', [0.05, 0, 1]),
   ballItem('b50', 245, 'panda', '#fbfaf6', '#17181c', '#ff9ab0', SOFT),
   ballItem('b51', 255, 'frog', '#5fc83f', '#eaf5c0', '#12180f', GLOSS),
-  ballItem('b52', 270, 'penguin', '#1f2a3f', '#ffffff', '#ffa51f', GLOSS),
-  ballItem('b53', 300, 'pumpkin', '#f0761f', '#b84a10', '#ffd23e', SOFT, { glow: 1.4 }),
-  ballItem('b54', 330, 'zombie', '#9ac46a', '#4a6b34', '#ff4a4a', SOFT),
-  ballItem('b55', 370, 'alien', '#8cf04a', '#17131f', '#c8ff9a', GLOSS, { glow: 0.35 }),
-  ballItem('b31', 850, 'smile', '#ffd21f', '#17130f', '#ff7a5a', GLOSS, { glow: 0.3, pulse: 1 }),
-  /* the showpieces */
   ballItem('b10', 260, 'rainbow', '#ffffff', '#ff5a4a', '#3fb8f0', GLOSS),
+  ballItem('b52', 270, 'penguin', '#1f2a3f', '#ffffff', '#ffa51f', GLOSS),
+  ballItem('b22', 280, 'moon', '#c4c4c8', '#8c8c94', '#ececf0', MATT),
+  ballItem('b53', 300, 'pumpkin', '#f0761f', '#b84a10', '#ffd23e', SOFT, { glow: 1.4 }),
+  ballItem('b23', 320, 'planet', '#e4bd88', '#b86a3a', '#c23f22', SOFT),
+  ballItem('b54', 330, 'zombie', '#9ac46a', '#4a6b34', '#ff4a4a', SOFT),
+  ballItem('b11', 340, 'galaxy', '#12143a', '#8a5fe8', '#fff3c4', [0.1, 0, 1], { glow: 0.9 }),
+  ballItem('b24', 360, 'earth', '#1f6fc4', '#4a9a3f', '#ffffff', [0.35, 0, 0.6]),
+  ballItem('b55', 370, 'alien', '#8cf04a', '#17131f', '#c8ff9a', GLOSS, { glow: 0.18 }),
+  ballItem('b47', 380, 'mars', '#c4552a', '#7a2f1a', '#f0d8c0', MATT),
+  ballItem('b25', 400, 'donut', '#d99a50', '#ff7fbf', '#ffffff', [0.18, 0, 1]),
   ballItem('b56', 410, 'patchwork', '#ffeccb', '#d63a30', '#1f86c4', MATT),
+  ballItem('b48', 430, 'geode', '#5a4a52', '#a05fff', '#e8c8ff', [0.3, 0, 0.8], { glow: 0.5 }),
   ballItem('b12', 450, 'gold', '#f0b92f', '#fff0b8', '#b87f1c', METAL),
   ballItem('b26', 450, 'disco', '#d4dbe4', '#ffffff', '#ff8fe0', [0.08, 1, 0]),
   ballItem('b27', 520, 'neon', '#0e0c1f', '#ff3fc8', '#3ff0ff', GLOSS, { glow: 1.8, pulse: 1 }),
@@ -132,6 +126,7 @@ const BALLS = [
   ballItem('b58', 640, 'kintsugi', '#17324a', '#f0c24a', '#0d2030', GLOSS),
   ballItem('b29', 680, 'sun', '#ffa01f', '#fff0a0', '#e84a0f', MATT, { glow: 1.3, pulse: 1 }),
   ballItem('b30', 760, 'chrome', '#e8edf2', '#aab3bf', '#ffc83d', [0.04, 1, 0]),
+  ballItem('b31', 850, 'smile', '#ffd21f', '#17130f', '#ff7a5a', GLOSS, { glow: 0.12, pulse: 1 }),
   ballItem('b59', 900, 'dragonegg', '#1c5f52', '#3fe0a8', '#0c2a26', [0.25, 0.35, 1], { glow: 0.25, pulse: 1 }),
   ballItem('b32', 1000, 'diamond', '#dff6ff', '#ffffff', '#b8a8ff', [0.03, 0.12, 1], { glow: 0.34, pulse: 1 }),
   ballItem('b60', 1400, 'phoenix', '#8a1410', '#ff8a1f', '#ffe27a', [0.3, 0.2, 1], { glow: 1.1, pulse: 1 }),
@@ -139,7 +134,7 @@ const BALLS = [
 
 /* ---- the kit: a workshop for one club ----
    The frame is the putter's: the face is the plane z = 0 and looks down +z at the ball, the sole stands on y = 0, the
-   player is behind it at -z looking down, and the heel is at +x. A head stays inside HEAD_W across, HEAD_DEEP back
+   player is behind it at -z looking down, and the heel is at +x. A head stays inside HEAD_W across, HEAD_D back
    and 0.1 up, so it never reaches the ball, a wall or the ground. Parts are gathered by material and come out as one
    mesh each, so the most elaborate club costs a handful of draw calls. */
 const HOSEL = [0.0612, 0.042, -0.026], Q90 = Math.PI / 2;
@@ -192,16 +187,17 @@ function gearKit() {
     /* both sides of the middle: f(-1), f(1) */
     twin(f) { f(-1); f(1); return k; },
     box: (m, w, h, d, r, pos, rot) => k.add(m, gearBox(w, h, d, r), pos, rot),
-    ball: (m, r, pos, scl, w = 22) => k.add(m, new THREE.SphereGeometry(r, w, Math.round(w * 0.7)), pos, undefined, scl),
+    ball: (m, r, pos, scl, w = r < 0.003 ? 12 : 22) => k.add(m, new THREE.SphereGeometry(r, w, Math.round(w * 0.7)), pos, undefined, scl),
     /* a rod along x, y or z */
     rod: (m, r0, r1, len, pos, ax = 'x', seg = 24) => k.add(m, new THREE.CylinderGeometry(r1, r0, len, seg), pos, ax === 'x' ? [0, 0, -Q90] : ax === 'z' ? [Q90, 0, 0] : undefined),
     pill: (m, r, len, pos, rot = [0, 0, Q90], scl) => k.add(m, new THREE.CapsuleGeometry(r, len, 8, 22), pos, rot, scl),
-    ringed: (m, R, r, pos, rot, scl, arc) => k.add(m, new THREE.TorusGeometry(R, r, 10, 36, arc || Math.PI * 2), pos, rot, scl),
+    ringed: (m, R, r, pos, rot, scl, arc) => k.add(m, new THREE.TorusGeometry(R, r, r < 0.0015 ? 6 : 10, R < 0.012 ? 24 : 36, arc || Math.PI * 2), pos, rot, scl),
     cone: (m, r, h, pos, rot, seg = 18, scl) => k.add(m, new THREE.ConeGeometry(r, h, seg), pos, rot, scl),
     limb(m, a, b, r, r2 = r) {
       const p = new THREE.Vector3(...a), q = new THREE.Vector3(...b), d = q.clone().sub(p), L = d.length();
       M.compose(p.addScaledVector(d, 0.5), Q.setFromUnitVectors(v.set(0, 1, 0), d.normalize()), S.setScalar(1));
-      return k.put(m, r2 === r ? new THREE.CapsuleGeometry(r, L, 6, 14) : new THREE.CylinderGeometry(r2, r, L, 14), M);
+      /* a wire needs fewer sides than a leg */
+      return k.put(m, r2 === r ? r < 0.0012 ? new THREE.CapsuleGeometry(r, L, 2, 6) : r < 0.003 ? new THREE.CapsuleGeometry(r, L, 3, 8) : new THREE.CapsuleGeometry(r, L, 6, 14) : new THREE.CylinderGeometry(r2, r, L, 14), M);
     },
     tube: (m, pts, r, seg = 40, closed = false) => k.add(m, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), closed), seg, r, 12, closed)),
     /* an outline seen from above, [x, z] with z counted back from the face, raised from y0 to y1 with soft edges */
@@ -615,9 +611,9 @@ const HEADS = {
     k.ball(b, 0.0062, [0.074, y, z]); for (let i = 0; i < 4; i++) k.add(b, new THREE.SphereGeometry(1, 14, 10), [0.0785, y + Math.cos(i * Q90 + 0.5) * 0.0105, z + Math.sin(i * Q90 + 0.5) * 0.0105], [i * Q90 + 0.5, 0.5, 0], [0.0016, 0.0105, 0.0052]); k.ball(d, 0.0001, [0, 0.01, z]); neckOf(k, b, 'post', 0.042, 0.044); return { hosel: [0.042, 0.056, HOSEL[2] - 0.006], trim: '#f0c24a' };
   },
   robot(k, L) {
-    const m = paintOf(L.head, 0.35, { metalness: 0.4 }), d = metalOf('#39414d', 0.35), y = paintOf('#ffc83d', 0.25), e = litOf('#4ff0ff', 1.8), r = litOf('#ff5a3c', 1.6), s = metalOf('#dfe5ec', 0.2), z = -0.036;
-    k.twin(q => { k.box(d, 0.03, 0.02, 0.066, 0.008, [q * 0.045, 0.0102, z]); for (let i = 0; i < 9; i++) k.box(blackish(), 0.0312, 0.0024, 0.003, 0.0006, [q * 0.045, 0.021 - Math.abs(i - 4) * 0.0002, z - 0.028 + i * 0.007]); }); k.box(m, 0.07, 0.03, 0.05, 0.006, [0, 0.029, z]); k.box(d, 0.046, 0.018, 0.003, 0.002, [0, 0.031, z - 0.0252]); k.rod(r, 0.0048, 0.0048, 0.003, [-0.013, 0.031, z - 0.0268], 'z', 20); for (let i = 0; i < 4; i++) k.box(i < 3 ? e : d, 0.0036, 0.004 + i * 0.0022, 0.0022, 0.0006, [0.0 + i * 0.0062, 0.0265 + i * 0.0011, z - 0.0268]);
-    k.rod(d, 0.009, 0.009, 0.008, [0, 0.047, z], 'y'); k.box(m, 0.05, 0.031, 0.038, 0.007, [0, 0.065, z]); k.box(blackish(), 0.041, 0.018, 0.004, 0.004, [0, 0.067, z - 0.0185]); k.twin(q => { k.rod(e, 0.0058, 0.0058, 0.0024, [q * 0.0105, 0.068, z - 0.0208], 'z', 22); k.rod(y, 0.0078, 0.0062, 0.006, [q * 0.0275, 0.066, z], 'x', 20); k.limb(d, [q * 0.036, 0.034, z], [q * 0.056, 0.041, z - 0.006], 0.0042); k.ball(y, 0.0062, [q * 0.057, 0.0415, z - 0.006]); k.limb(d, [q * 0.057, 0.0415, z - 0.006], [q * 0.071, 0.034, z - 0.02], 0.0038); k.ringed(y, 0.0068, 0.0026, [q * 0.0755, 0.0315, z - 0.0245], [Q90 - 0.5, 0, q > 0 ? -2.2 : -1.2], undefined, Math.PI * 1.45); });
+    const m = paintOf(L.head, 0.35, { metalness: 0.4 }), d = metalOf('#39414d', 0.35), y = paintOf('#ffc83d', 0.25), e = litOf('#4ff0ff', 1.8), r = litOf('#ff5a3c', 1.6), s = metalOf('#dfe5ec', 0.2), bk = blackish(), z = -0.036;
+    k.twin(q => { k.box(d, 0.03, 0.02, 0.066, 0.008, [q * 0.045, 0.0102, z]); for (let i = 0; i < 9; i++) k.box(bk, 0.0312, 0.0024, 0.003, 0.0006, [q * 0.045, 0.021 - Math.abs(i - 4) * 0.0002, z - 0.028 + i * 0.007]); }); k.box(m, 0.07, 0.03, 0.05, 0.006, [0, 0.029, z]); k.box(d, 0.046, 0.018, 0.003, 0.002, [0, 0.031, z - 0.0252]); k.rod(r, 0.0048, 0.0048, 0.003, [-0.013, 0.031, z - 0.0268], 'z', 20); for (let i = 0; i < 4; i++) k.box(i < 3 ? e : d, 0.0036, 0.004 + i * 0.0022, 0.0022, 0.0006, [0.0 + i * 0.0062, 0.0265 + i * 0.0011, z - 0.0268]);
+    k.rod(d, 0.009, 0.009, 0.008, [0, 0.047, z], 'y'); k.box(m, 0.05, 0.031, 0.038, 0.007, [0, 0.065, z]); k.box(bk, 0.041, 0.018, 0.004, 0.004, [0, 0.067, z - 0.0185]); k.twin(q => { k.rod(e, 0.0058, 0.0058, 0.0024, [q * 0.0105, 0.068, z - 0.0208], 'z', 22); k.rod(y, 0.0078, 0.0062, 0.006, [q * 0.0275, 0.066, z], 'x', 20); k.limb(d, [q * 0.036, 0.034, z], [q * 0.056, 0.041, z - 0.006], 0.0042); k.ball(y, 0.0062, [q * 0.057, 0.0415, z - 0.006]); k.limb(d, [q * 0.057, 0.0415, z - 0.006], [q * 0.071, 0.034, z - 0.02], 0.0038); k.ringed(y, 0.0068, 0.0026, [q * 0.0755, 0.0315, z - 0.0245], [Q90 - 0.5, 0, q > 0 ? -2.2 : -1.2], undefined, Math.PI * 1.45); });
     for (let i = 0; i < 5; i++) k.box(e, 0.0024, 0.0022, 0.0016, 0.0004, [-0.0085 + i * 0.0042, 0.0555, z - 0.0192]); k.limb(s, [-0.012, 0.079, z], [-0.012, 0.089, z], 0.0012); k.ball(r, 0.0042, [-0.012, 0.0935, z]); k.limb(m, [HOSEL[0] - 0.024, 0.036, HOSEL[2] + 0.004], [HOSEL[0] - 0.024, 0.05, HOSEL[2] + 0.004], 0.0078); k.limb(m, [HOSEL[0] - 0.024, 0.036, HOSEL[2] + 0.004], [0.02, 0.034, HOSEL[2]], 0.0078); return { hosel: [HOSEL[0] - 0.024, 0.05, HOSEL[2] + 0.004] };
   },
   chest(k, L) {
@@ -836,8 +832,8 @@ const SKINS = {
   penguin: b => { const w = hexRgb(b.base), l = hexRgb(b.band), a = hexRgb(b.mark); return (x, y, z, o) => { lay(o, w); const p = onFront(x, y, z, 0.12), X = Math.abs(p.x), d = Math.min(oval(X, p.y, 0.2, 0.2, 0.3, 0.32), oval(p.x, p.y, 0, -0.32, 0.62, 0.62)); lay(o, l, inside(d)); eyeOn(o, X, p.y, 0.21, 0.2, 0.09, { pupil: 0.8 }); const k = Math.max(X * 0.8 + Math.abs(p.y - 0.02) * 1.25 - 0.115, -1); lay(o, hexRgb('#c86a08'), inside(k - 0.014)); lay(o, a, inside(k)); lay(o, hexRgb('#c86a08'), inside(Math.max(Math.abs(p.y - 0.02 + X * X * 1.2) - 0.009, k))); o.h += 0.09 * inside(k, 0.05); lay(o, hexRgb('#ff9ab0'), inside(oval(X, p.y, 0.38, 0.03, 0.075, 0.048), 0.04) * 0.8); lay(o, hexRgb('#e0303a'), inside(Math.abs(p.y + 0.36 + p.x * p.x * 0.25) - 0.075) * (z > -0.9 ? 1 : 0)); lay(o, SNOW, inside(Math.abs(p.y + 0.36 + p.x * p.x * 0.25) - 0.075) * (Math.sin(p.x * 26) > 0.35 ? 0.9 : 0)); }; },
   pumpkin: b => { const w = hexRgb(b.base), d = hexRgb(b.band), g = hexRgb(b.mark); return (x, y, z, o) => { const a = Math.atan2(x, z), q = Math.sqrt(1 - y * y), r = Math.abs(Math.cos(a * 5)); lay(o, w); lay(o, d, sstep(0.45, 0, r) * 0.85 * q); lay(o, hexRgb('#ff9a4a'), sstep(0.8, 1, r) * 0.35); o.h += 0.12 * r * q + noise3(x * 8, y * 8, z * 8) * 0.01; const t = Math.acos(clamp(y, -1, 1)), s = starAt(Math.sin(a) * t, Math.cos(a) * t, 0.36, 0.2, 5); lay(o, hexRgb('#3f7a2a'), inside(s)); lay(o, hexRgb('#6b8f3a'), inside(t - 0.1)); o.h += 0.08 * inside(s, 0.03); const p = onFront(x, y, z, 0.12), X = Math.abs(p.x), tri = Math.max((p.y - 0.06) * -1, (X - 0.24) * 0.86 + (p.y - 0.06) * 0.55 - 0.115, -(X - 0.24) * 0.86 + (p.y - 0.06) * 0.55 - 0.13), nose = Math.max(-(p.y + 0.09), X * 0.86 + (p.y + 0.09) * 0.55 - 0.045); const c = p.x * p.x * 0.75, up = -0.19 + c, lo = -0.42 + c * 1.45, tooth = (Math.abs(X - 0.11) < 0.04 ? 0.075 : 0), tl = (X < 0.045 ? 0.07 : 0); const m = Math.max(p.y - up + tooth, lo + tl - p.y, X - 0.46), f = Math.min(tri, nose, m); lay(o, hexRgb('#8a3208'), inside(f - 0.028)); lay(o, g, inside(f)); lay(o, hexRgb('#ff8a1f'), inside(f) * sstep(-0.05, 0, f) * 0.7); o.e = inside(f); o.h -= 0.09 * inside(f, 0.02); }; },
   zombie: b => { const w = hexRgb(b.base), d = hexRgb(b.band), r = hexRgb(b.mark); return (x, y, z, o) => { const n = fbm3(x * 3, y * 3, z * 3); lay(o, w); lay(o, d, sstep(0.05, 0.3, n) * 0.6); o.h += n * 0.04; const p = onFront(x, y, z, 0.2), h = p.y - 0.52 - Math.abs(Math.sin(p.x * 11)) * 0.1; if (p.a < 1.7) lay(o, hexRgb('#2a2a3a'), inside(-h) * sstep(-0.2, 0.2, y)); else lay(o, hexRgb('#2a2a3a'), sstep(0.18, 0.24, y)); lay(o, hexRgb('#5a3a6a'), inside(oval(p.x, p.y, -0.23, 0.12, 0.2, 0.19)) * 0.6); lay(o, hexRgb('#5a3a6a'), inside(oval(p.x, p.y, 0.24, 0.1, 0.16, 0.15)) * 0.6); eyeOn(o, p.x, p.y, -0.23, 0.12, 0.15, { iris: r, white: hexRgb('#ffffd0'), look: [0.2, -0.1], pupil: 0.3 }); eyeOn(o, p.x, p.y, 0.24, 0.1, 0.105, { iris: r, white: hexRgb('#ffffd0'), look: [-0.25, 0.2], pupil: 0.3 }); const m = oval(p.x, p.y, 0.02, -0.27, 0.25, 0.1); lay(o, hexRgb('#3a1420'), inside(m)); for (const [u, v] of [[-0.12, 1], [-0.02, -1], [0.1, 1], [0.17, -1]]) lay(o, hexRgb('#f4ecc0'), inside(Math.max(Math.abs(p.x - u) - 0.028, Math.abs(p.y + 0.27 - v * 0.065) - 0.036, m))); for (const [ax, ay, bx, by] of [[0.42, 0.42, 0.62, 0.0], [-0.62, -0.1, -0.42, -0.42]]) { let s = stroke(p.x, p.y, ax, ay, bx, by, 0.011); for (let i = 0; i < 4; i++) { const u = (i + 0.5) / 4, cx = ax + (bx - ax) * u, cy = ay + (by - ay) * u, l = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / l * 0.055, ny = (bx - ax) / l * 0.055; s = Math.min(s, stroke(p.x, p.y, cx - nx, cy - ny, cx + nx, cy + ny, 0.01)); } lay(o, INK, inside(s)); } }; },
-  alien: b => { const w = hexRgb(b.base), k = hexRgb(b.band), l = hexRgb(b.mark), s = ballDots(40, 0.3, 8); return (x, y, z, o) => { lay(o, w); lay(o, l, clamp(y * 0.7, 0, 0.7)); const e = nearest(s, x, y, z), p = onFront(x, y, z, 0.2), X = Math.abs(p.x); if (p.a > 0.75) { const t = inside(e.a - 0.05 - s[e.i][3] * 0.08); lay(o, hexRgb('#3fae2a'), t * 0.8); } const d = oval(X, p.y, 0.27, 0.08, 0.17, 0.27, -0.5); lay(o, k, inside(d)); lay(o, hexRgb('#5a3f8a'), inside(oval(X, p.y, 0.31, -0.04, 0.08, 0.11, -0.5), 0.06) * 0.7); lay(o, SNOW, inside(oval(p.x, p.y, -0.22, 0.2, 0.045, 0.06, 0.5))); lay(o, SNOW, inside(oval(p.x, p.y, 0.33, 0.21, 0.045, 0.06, -0.5))); o.h += 0.04 * inside(d, 0.05); lay(o, k, inside(Math.max(Math.abs(oval(p.x, p.y, 0, -0.25, 0.12, 0.08)) - 0.013, p.y + 0.265))); lay(o, k, inside(oval(X, p.y, 0.028, -0.17, 0.01, 0.016))); o.e = 0.5; }; },
-  smile: b => { const w = hexRgb(b.base), k = hexRgb(b.band), c = hexRgb(b.mark); return (x, y, z, o) => { lay(o, w); lay(o, hexRgb('#ffe98a'), clamp(0.2 + y * 0.6, 0, 0.6)); lay(o, hexRgb('#ff9a1f'), sstep(-0.3, -1, y) * 0.6); const p = onFront(x, y, z, 0.22), X = Math.abs(p.x); eyeOn(o, X, p.y, 0.2, 0.17, 0.1, { ry: 0.135, pupil: 0.68 }); const m = Math.max(oval(p.x, p.y, 0, -0.06, 0.4, 0.36), p.y + 0.07); lay(o, k, inside(m - 0.012)); lay(o, hexRgb('#6b1420'), inside(m + 0.012)); lay(o, SNOW, inside(Math.max(m + 0.014, -(p.y + 0.145)))); lay(o, hexRgb('#ff5a6a'), inside(Math.max(oval(p.x, p.y, 0, -0.42, 0.22, 0.14), m + 0.014))); lay(o, c, inside(oval(X, p.y, 0.46, 0.0, 0.1, 0.065), 0.05) * 0.8); o.e = 0.4; o.h += 0.03 * inside(-m, 0.03); }; },
+  alien: b => { const w = hexRgb(b.base), k = hexRgb(b.band), l = hexRgb(b.mark), s = ballDots(40, 0.3, 8); return (x, y, z, o) => { lay(o, w); lay(o, l, clamp(y * 0.7, 0, 0.7)); const e = nearest(s, x, y, z), p = onFront(x, y, z, 0.2), X = Math.abs(p.x); if (p.a > 0.75) { const t = inside(e.a - 0.05 - s[e.i][3] * 0.08); lay(o, hexRgb('#3fae2a'), t * 0.8); } const d = oval(X, p.y, 0.27, 0.08, 0.17, 0.27, -0.5); lay(o, k, inside(d)); lay(o, hexRgb('#5a3f8a'), inside(oval(X, p.y, 0.31, -0.04, 0.08, 0.11, -0.5), 0.06) * 0.7); lay(o, SNOW, inside(oval(p.x, p.y, -0.22, 0.2, 0.045, 0.06, 0.5))); lay(o, SNOW, inside(oval(p.x, p.y, 0.33, 0.21, 0.045, 0.06, -0.5))); o.h += 0.04 * inside(d, 0.05); lay(o, k, inside(Math.max(Math.abs(oval(p.x, p.y, 0, -0.25, 0.12, 0.08)) - 0.013, p.y + 0.265))); lay(o, k, inside(oval(X, p.y, 0.028, -0.17, 0.01, 0.016))); o.e = 1; }; },
+  smile: b => { const w = hexRgb(b.base), k = hexRgb(b.band), c = hexRgb(b.mark); return (x, y, z, o) => { lay(o, w); lay(o, hexRgb('#ffe98a'), clamp(0.2 + y * 0.6, 0, 0.6)); lay(o, hexRgb('#ff9a1f'), sstep(-0.3, -1, y) * 0.6); const p = onFront(x, y, z, 0.22), X = Math.abs(p.x); eyeOn(o, X, p.y, 0.2, 0.17, 0.1, { ry: 0.135, pupil: 0.68 }); const m = Math.max(oval(p.x, p.y, 0, -0.06, 0.4, 0.36), p.y + 0.07); lay(o, k, inside(m - 0.012)); lay(o, hexRgb('#6b1420'), inside(m + 0.012)); lay(o, SNOW, inside(Math.max(m + 0.014, -(p.y + 0.145)))); lay(o, hexRgb('#ff5a6a'), inside(Math.max(oval(p.x, p.y, 0, -0.42, 0.22, 0.14), m + 0.014))); lay(o, c, inside(oval(X, p.y, 0.46, 0.0, 0.1, 0.065), 0.05) * 0.8); o.e = 1; o.h += 0.03 * inside(-m, 0.03); }; },
 
   rainbow: b => { const c = ['#ff4a4a', '#ff8f2a', '#ffd82e', '#4fc84a', '#3fa0f0', '#8a5fe8'].map(hexRgb), s = hexRgb('#8fd8ff'); return (x, y, z, o) => { lay(o, hexRgb('#c8f0ff')); lay(o, s, clamp(0.4 + y * 0.8, 0, 1)); const p = onFront(x, y, z, 0.12), r = Math.hypot(p.x, p.y + 0.36), t = (0.94 - r) / 0.095; if (t > 0 && t < 6 && p.y > -0.4) { const i = Math.floor(t); lay(o, c[i], inside(Math.max(-t, t - 6) * 0.095)); } const R = [[0.64, -0.38, 0.17], [0.47, -0.42, 0.14], [0.8, -0.44, 0.14], [0.62, -0.26, 0.12]]; let d = 9; for (const [u, v, q] of R) d = Math.min(d, oval(Math.abs(p.x), p.y, u, v, q)); lay(o, SNOW, inside(d)); lay(o, hexRgb('#d4e8f4'), inside(d) * sstep(-0.35, -0.52, p.y) * 0.8); o.h += 0.06 * inside(d, 0.05); const k = fbm3(x * 2.4 + 6, y * 5, z * 2.4); if (z < 0.1) { lay(o, SNOW, sstep(0.1, 0.18, k)); } lay(o, hexRgb('#ffe27a'), inside(starAt(p.x, p.y + 0.3, 0.19, 0.08))); }; },
   patchwork: b => { const c = [b.base, b.band, b.mark, '#ffb81f', '#2f8f5a', '#f0709a', '#23386f', '#f07a2a'].map(hexRgb), p = ballDots(24, 0.22, 13); return (x, y, z, o) => { const e = nearest(p, x, y, z), i = e.i, m = p[i], ux = [m[2], 0, -m[0]], q = Math.hypot(ux[0], ux[2]) || 1, u = (x * ux[0] + z * ux[2]) / q, v = (y - m[1]) / Math.max(0.3, Math.sqrt(1 - m[1] * m[1])), A = c[i * 5 % 8], B = c[(i * 5 + 3) % 8]; lay(o, A); const k = i % 4; if (k === 0) { const a = ((u * 9 % 1) + 1) % 1 - 0.5, d = ((v * 9 % 1) + 1) % 1 - 0.5; lay(o, B, inside((Math.hypot(a, d) - 0.27) / 9)); } else if (k === 1) lay(o, B, inside((Math.abs(((u + v) * 7 % 1 + 1) % 1 - 0.5) - 0.24) / 9)); else if (k === 2) { lay(o, B, inside((Math.abs((u * 7 % 1 + 1) % 1 - 0.5) - 0.2) / 7) * 0.6); lay(o, B, inside((Math.abs((v * 7 % 1 + 1) % 1 - 0.5) - 0.2) / 7) * 0.6); } const s = Math.abs(e.d - 0.075) - 0.01; lay(o, hexRgb('#4a2f1f'), inside(e.d - 0.012) * 0.8); lay(o, SNOW, inside(s) * (Math.sin((u * 1.3 - v) * 58) > -0.1 ? 1 : 0)); o.h += 0.07 * sstep(0, 0.1, e.d) - 0.03 * inside(s, 0.015) + noise3(x * 55, y * 55, z * 55) * 0.008; }; },
@@ -901,7 +897,7 @@ function dressBall(m, b, W = 512) {
   if (m.userData.skin && m.userData.skin !== s) m.userData.skin.free();
   m.userData.skin = s; m.map = s.map; m.normalMap = s.dimples ? dimpleTex() : s.normal; if (m.normalScale) m.normalScale.setScalar(s.dimples ? 0.9 : 1);
   m.roughness = rough; m.metalness = metal; if (m.isMeshPhysicalMaterial) { m.clearcoat = coat; m.clearcoatRoughness = 0.07; m.clearcoatNormalMap = s.dimples ? m.normalMap : null; }
-  m.color.set('#ffffff'); m.emissiveMap = s.glow; m.emissive.set(s.glow ? '#ffffff' : '#000000'); m.emissiveIntensity = b.glow || 1; m.userData.pulse = b.pulse ? b.glow : 0; m.needsUpdate = true;
+  m.color.set('#ffffff'); m.emissiveMap = s.glow; m.emissive.set(s.glow ? '#ffffff' : '#000000'); m.emissiveIntensity = b.glow || 1; m.userData.glow = b.glow || 0; m.userData.pulse = b.pulse ? b.glow : 0; m.needsUpdate = true;
 }
 const dimpleTex = () => { if (!gearTex.dimples) { const d = texOf(dimpleNormalCanvas(), false); d.wrapT = THREE.ClampToEdgeWrapping; d.userData.keep = true; gearTex.dimples = d; } return gearTex.dimples; };
 
