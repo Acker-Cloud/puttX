@@ -96,9 +96,9 @@ const clean = async (page, what) => {
 
   /* player 2 takes 3: player 1 is crowned and keeps the honour */
   await page.evaluate(sink(2));
-  const board = await page.evaluate(() => ({ show: partyDone.classList.contains('show'), rows: partyRows.children.length, crowns: partyRows.querySelectorAll('.crown').length, order: party.order.join() }));
+  const board = await page.evaluate(() => ({ show: partyDone.classList.contains('show'), rows: partyRows.querySelectorAll('.prow:not(.top)').length, crowns: partyRows.querySelectorAll('.crown').length, order: party.order.join() }));
   check('the hole scoreboard lists both players and crowns the best', board.show && board.rows === 2 && board.crowns === 1, JSON.stringify(board));
-  check('the best score alone wears the wash', await page.evaluate(() => [...partyRows.children].map(r => r.classList.contains('best')).join()) === 'true,false');
+  check('the best score alone wears the wash', await page.evaluate(() => [...partyRows.querySelectorAll('.prow:not(.top)')].map(r => r.classList.contains('best')).join()) === 'true,false');
   check('the honour goes to the lowest score', board.order === '0,1', JSON.stringify(board));
   await clean(page, 'hole scoreboard');
 
@@ -117,7 +117,7 @@ const clean = async (page, what) => {
       else if (partyDone.classList.contains('show')) partyNextBtn.click();
       else ${sink(0)};
     }
-    return { scene: currentScene, rows: cardRow.querySelectorAll('.sc.lb .pball').length, nines: cardRow.children.length, crown: cardSum.querySelectorAll('.crown').length === 1, next: getComputedStyle(cardNext).display };
+    return { scene: currentScene, rows: cardRow.querySelectorAll('.sc.lb .pball').length, nines: cardRow.children.length, crown: cardPanel.querySelectorAll('.crown').length === 1, next: getComputedStyle(cardNext).display };
   })()`);
   check('the course ends on a scorecard with a row per player, nine by nine', card.scene === 'card' && card.rows === 2 * card.nines, JSON.stringify(card));
   check('the winner is crowned and the card offers no next course', card.crown && card.next === 'none', JSON.stringify(card));
@@ -151,9 +151,9 @@ const clean = async (page, what) => {
     startParty(4, playable()[0]);
     WORLDS[party.course].holes.forEach((h, i) => { party.scores[h.key] = i ? [3, 3, 3, 3] : [2, 3, 2, 5]; });
     showCard(party.course);
-    return { ranks: [...cardRanks.querySelectorAll('.rk')].map(e => e.querySelector('.r').textContent + ':' + e.querySelector('.pball').textContent + ':' + e.querySelector('.t').textContent).join(' '), crowns: cardSum.querySelectorAll('.crown').length, wash: cardRow.querySelectorAll('.win').length };
+    return { ranks: [...cardRanks.querySelectorAll('.rk')].map(e => e.querySelector('.r').textContent + ':' + e.querySelector('.pball').textContent + ':' + [...e.querySelectorAll('.lab > span')].pop().textContent).join(' '), crowns: cardPanel.querySelectorAll('.crown').length, wash: cardRow.querySelectorAll('.win').length };
   });
-  check('tied players share a rank, the next rank is skipped and no crown is given', tied.ranks === '1:1:53 1:3:53 3:2:54 4:4:56' && tied.crowns === 0 && tied.wash === 0, JSON.stringify(tied));
+  check('tied players share a place with a T, the next place is skipped and no crown is given', tied.ranks === 'T1:1:53 T1:3:53 3:2:54 4:4:56' && tied.crowns === 0 && tied.wash === 0, JSON.stringify(tied));
   await clean(page, 'four player scorecard');
   const fit = await page.evaluate(() => { const r = e => e.getBoundingClientRect(), hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, P = r(cardPanel);
     const parts = [...cardRow.children, cardRanks, cardMap, cardAgain].map(r); return parts.flatMap((a, i) => parts.slice(i + 1).filter(b => hits(a, b)).map(() => i)).concat(parts.filter(a => a.left < P.left || a.right > P.right || a.bottom > P.bottom).map(() => 'out')); });
@@ -167,7 +167,7 @@ const clean = async (page, what) => {
   await page.evaluate(() => { WORLDS[party.course].holes.forEach(h => { party.scores[h.key] = [3, 3, 3, 3]; }); showCard(party.course); });
   /* a tie on a hole: nobody is washed or crowned, and the order of play stays */
   const drawn = await page.evaluate(() => { startParty(3, playable()[0]); for (const s of [2, 2, 3]) { play.phase = 'done'; partyFinish(s); partyGo(); }
-    return { rows: partyRows.children.length, best: partyRows.querySelectorAll('.best').length, crowns: partyRows.querySelectorAll('.crown').length, order: party.order.join() }; });
+    return { rows: partyRows.querySelectorAll('.prow:not(.top)').length, best: partyRows.querySelectorAll('.best').length, crowns: partyRows.querySelectorAll('.crown').length, order: party.order.join() }; });
   check('a tie on a hole washes and crowns nobody', drawn.rows === 3 && drawn.best === 0 && drawn.crowns === 0 && drawn.order === '0,1,2', JSON.stringify(drawn));
   /* a finger still on the glass must not skip the hand-over; the next tap moves on */
   await page.evaluate(() => { startParty(2, playable()[0]); });

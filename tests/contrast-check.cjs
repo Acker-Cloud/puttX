@@ -31,14 +31,15 @@ const pairs = [], pair = (name, fg, bg, need) => pairs.push({ name, r: ratio(ove
 const glass = over(token('glass'), '#FFFFFF'), solid = over(token('glass-solid'), '#FFFFFF');
 for (const [n, under] of [['glass', glass], ['solid glass', solid]]) {
   pair(`white on ${n} over white`, token('white'), under, TEXT);
-  pair(`the quieter white on ${n} over white`, token('soft'), under, TEXT);
+  pair(`the quieter white on ${n} over white`, token('soft'), under, TEXT); pair(`a label on ${n} over white`, token('label'), under, TEXT);
   for (const a of ['accent', 'earned']) pair(`${a} on ${n} over white`, token(a), under, TEXT);
 }
-for (const a of ['accent', 'earned', 'world']) pair(`what is written on ${a}`, token('on-' + a), token(a), TEXT);
+for (const a of ['accent', 'earned']) pair(`what is written on ${a}`, token('on-' + a), token(a), TEXT);
 pair('a stroke gone wrong on glass over white', token('off'), glass, GLYPH);
 pair('white on the armed bin', token('white'), token('danger'), TEXT);
 for (const p of [1, 2, 3, 4]) pair(`ink on ball ${p}`, token('ink'), token('p' + p), TEXT);
 for (const c of ['ink', 'stage-dark', 'card-dark']) { pair(`white on ${c}`, token('white'), token(c), TEXT); pair(`quiet on ${c}`, token('quiet'), token(c), TEXT); for (const a of ['accent', 'earned']) pair(`${a} on ${c}`, token(a), token(c), TEXT); }
+pair('white on the red of under par', token('white'), token('under'), TEXT);
 pair('focus ring: the accent on ink', token('accent'), token('ink'), GLYPH);
 check('glass is never thinner than .69, nor its solid stand-in than .85', rgba(token('glass'))[3] >= 0.69 && rgba(token('glass-solid'))[3] >= 0.85);
 /* the accent lives in the stylesheet's tokens alone: a new one is a change of that line, and of the icons drawn from it */
@@ -68,7 +69,7 @@ for (const p of pairs) check(p.name, p.r >= p.need, `${p.r.toFixed(2)}, needs ${
   const measure = async () => {
     await page.evaluate(() => { for (const a of document.getAnimations()) { try { a.finish(); } catch (e) { /* endless */ } } });
     const list = await marks();
-    const hide = await page.addStyleTag({ content: '#stage * { color: transparent !important; text-shadow: none !important; } #stage svg:not(#sprite) { opacity: 0 !important; } #stage .mk::before, #stage #doneDiff::before { opacity: 0 !important; }' });
+    const hide = await page.addStyleTag({ content: '#stage * { color: transparent !important; text-shadow: none !important; } #stage svg:not(#sprite) { opacity: 0 !important; } #stage .mk:not(.a)::before, #stage .mk::after { opacity: 0 !important; }' });
     const png = (await page.screenshot()).toString('base64');
     await hide.evaluate(e => e.remove());
     return page.evaluate(async ([list, png]) => {
@@ -83,14 +84,16 @@ for (const p of pairs) check(p.name, p.r >= p.need, `${p.r.toFixed(2)}, needs ${
   const save = c => page.evaluate(c => { endParty(); settings.classList.remove('show'); progress = freshProgress(); repairExtras(progress); shopRepair(progress);
     for (const w of WORLD_ORDER.flatMap(coursesOf)) { if (!progress.worlds.includes(w)) progress.worlds.push(w); if (w === c) break; for (const h of WORLDS[w].holes) progress.holes[h.key] = { best: h.par, stars: 2 }; }
     WORLDS[c].holes.slice(0, 5).forEach((h, i) => { progress.holes[h.key] = { best: h.par - 1 + i % 3, stars: 3 - i % 3 }; }); progress.coins = 2655; saveProgress(); updatePlayers(); }, c);
+  /* the result comes up as home does: the course's picture, then whoever stands in it */
+  await page.evaluate(() => { window.posed = () => { for (let i = 0; i < 400 && doneState !== 'on'; i++) doneFrame(1); while (castDue(0)) { castRest = 0; castTake(0); } castFrame(1); return doneState; }; });
   const sink = "play.ball = newBall(play.hole, ...play.hole.cup); play.ball.y -= 0.15; play.cam.yaw = play.aim * Math.PI / 180;";
   const SCREENS = {
     home: () => { homeKey = ''; showTitle(); homeWait = 0; for (let i = 0; i < 60 && !homeRest; i++) homeFrame(1); },
     options: () => { homeKey = ''; showTitle(); homeWait = 0; for (let i = 0; i < 60 && !homeRest; i++) homeFrame(1); openSettings(); },
     hole: c => { settings.classList.remove('show'); goHole(c + '-6'); play.intro = null; holeBanner.classList.remove('show'); loopPaused = true; snapCamera(); for (const e of [mulliganBtn, guideBtn, shotPanel]) e.classList.add('show'); renderFrame(0); },
     intro: c => { for (const e of [mulliganBtn, guideBtn, shotPanel]) e.classList.remove('show'); goHole(c + '-6'); loopPaused = true; if (play.intro) play.intro.t = 1; clearTimeout(holeBanner._t); holeBanner.classList.add('show'); renderFrame(0); },
-    under: (c, s) => { goHole(c + '-6'); play.intro = null; holeBanner.classList.remove('show'); loopPaused = true; eval(s); play.round.score = play.hole.par - 1; finishHole(true); snapCamera(); renderFrame(0); },
-    over: (c, s) => { goHole(c + '-3'); play.intro = null; holeBanner.classList.remove('show'); loopPaused = true; eval(s); play.round.score = play.hole.par + 1; finishHole(true); snapCamera(); renderFrame(0); },
+    under: (c, s) => { goHole(c + '-6'); play.intro = null; holeBanner.classList.remove('show'); loopPaused = true; eval(s); play.round.score = play.hole.par - 1; finishHole(true); snapCamera(); posed(); },
+    over: (c, s) => { goHole(c + '-3'); play.intro = null; holeBanner.classList.remove('show'); loopPaused = true; eval(s); play.round.score = play.hole.par + 1; finishHole(true); snapCamera(); posed(); },
     party: (c, s) => { startParty(3, c); play.intro = null; holeBanner.classList.remove('show'); loopPaused = true; for (const n of [2, 3, 4]) { eval(s); play.phase = 'done'; partyFinish(n); if (n < 4) partyGo(); } snapCamera(); renderFrame(0); },
     pass: (c, s) => { endParty(); startParty(3, c); play.intro = null; holeBanner.classList.remove('show'); loopPaused = true; eval(s); play.phase = 'done'; partyFinish(2); snapCamera(); renderFrame(0); },
     worlds: () => { endParty(); progress.players = 1; showWorlds(); }, world: c => showWorld(worldOf(c)), map: c => showMap(c), card: c => showCard(coursesOf(worldOf(c))[0] === c ? c - 1 : c), profiles: () => showProfiles(),
