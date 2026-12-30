@@ -67,8 +67,8 @@ Rooms and course colours come only from the pictures; the ten room dyes go.
 Asked for by the owner on 2026-12-29: exact to a golf scoreboard, and a hole's number and par must be plain at a glance.
 Where this disagrees with the pictures, this wins.
 
-- **Labels.** Golf's own scoreboard labels are allowed, and only these: `HOLE` `PAR` `SHOT` `OUT` `IN` `TOT` `THRU`, and
-  the letters `E` (even), `F` (finished), `T` (tied). Capitals, white 62%, at least 20 stage px, above its number or right
+- **Labels.** Golf's own scoreboard labels are allowed, and only these: `HOLE` `PAR` `SHOT` `OUT` `IN` `TOT` `THRU`, the
+  units `FT` and `IN` right after a distance, and the letters `E` (even), `F` (finished), `T` (tied). Capitals, white 62%, at least 20 stage px, above its number or right
   before it, never alone. Nothing else is written: no player names, no "birdie", no "next".
 - **The flag no longer means par.** Every flag-and-number pair that meant par becomes `PAR 3`. A hole is `HOLE 7`. In a grid
   or a row of eighteen the hole's number stands alone, since the row or the page is labelled. World and course keep the

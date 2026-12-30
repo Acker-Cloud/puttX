@@ -1,6 +1,19 @@
 // The look's rules, apart from any drawing: how a score is written (src/game.js rel, num), how it is
 // marked against par, and who leads a party when players tie.
 
+/// a putt in golf's units, from the metres the game is in
+public enum PuttDistance {
+    /// whole feet to the cup, never none while there is a putt left
+    public static func feet(_ m: Double) -> Int { max(1, Int((m / 0.3048).rounded())) }
+    /// whole inches up or down; none is flat
+    public static func inches(_ m: Double) -> Int { Int((m / 0.0254).rounded()) }
+    /// and as it is said: 23 feet to the cup, 16 inches up
+    public static func said(_ m: Double, rise: Double) -> String {
+        let f = feet(m), i = inches(rise), n = abs(i)
+        return "\(f) \(f == 1 ? "foot" : "feet") to the cup" + (i == 0 ? "" : ", \(n) \(n == 1 ? "inch" : "inches") \(i > 0 ? "up" : "down")")
+    }
+}
+
 public enum ScoreText {
     /// a score against par, as a leaderboard has it: a true minus, a plus, and E for even
     public static func relative(_ d: Int) -> String { d < 0 ? "\u{2212}\(-d)" : d > 0 ? "+\(d)" : "E" }

@@ -63,15 +63,15 @@ struct PartyChip: View {
 /// the distance to the cup and how far it rises or falls
 struct PinTag: View {
     @Environment(\.stage) private var st
-    let metres: Double, riseCm: Int
+    let metres: Double, rise: Double
     /// the tag hangs under the cup
     var under = false
     /// how far the cup is from the tag's middle when the tag cannot stand over it, stage px: a small point says where
     var caret: CGFloat = 0
     var body: some View {
         HStack(spacing: 8) {
-            Fig(String(format: "%.1f", metres), 35)
-            if abs(riseCm) >= 2 { Hair(length: 28); Rise(cm: riseCm, size: 35) }
+            Ic(.flag, 27); Measure(PuttDistance.feet(metres), .feet, 35)
+            if PuttDistance.inches(rise) != 0 { Hair(length: 28); Rise(rise, size: 35) }
         }
         .foregroundStyle(.white).fixedSize()
         .padding(.horizontal, 16).frame(height: st.s(55)).glass(st, radius: Club.rCell, live: true)
@@ -83,14 +83,20 @@ struct PinTag: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .tag("pinTag", String(format: "%.1f metres to the cup", metres) + (abs(riseCm) >= 2 ? ", \(abs(riseCm)) centimetres \(riseCm > 0 ? "up" : "down")" : ""))
+        .tag("pinTag", PuttDistance.said(metres, rise: rise))
     }
 }
-/// centimetres up or down: the arrow says which
+/// a number and its unit on one line of type
+struct Measure: View {
+    let n: Int, word: Lab.Word, size: CGFloat
+    init(_ n: Int, _ word: Lab.Word, _ size: CGFloat) { self.n = n; self.word = word; self.size = size }
+    var body: some View { HStack(alignment: .bottom, spacing: 4) { Fig(n, size); Lab(word, 22) } }
+}
+/// inches up or down, from metres: the arrow says which
 struct Rise: View {
-    @Environment(\.stage) private var st
-    let cm: Int, size: CGFloat
-    var body: some View { HStack(spacing: 4) { Ic(.up, size * 0.76).rotationEffect(.degrees(cm < 0 ? 180 : 0)); Fig(abs(cm), size) }.foregroundStyle(Club.accent).fixedSize() }
+    let inches: Int, size: CGFloat
+    init(_ m: Double, size: CGFloat) { inches = PuttDistance.inches(m); self.size = size }
+    var body: some View { HStack(spacing: 4) { Ic(.up, size * 0.76).rotationEffect(.degrees(inches < 0 ? 180 : 0)); Measure(abs(inches), .inches, size) }.foregroundStyle(Club.accent).fixedSize() }
 }
 
 /// the distance tag over the cup. The 3D view moves it every frame the camera turns, so it reads the
@@ -106,9 +112,9 @@ struct PinLayer: View {
         if let p = play.pinOnScreen {
             // over the cup, or under it when that would tuck the tag behind the top bar
             let h = play.hole, b = play.ball, high = inset.top + st.s(ClubLayout(st).bar + 8 + 26), under = p.y - st.s(36) < high
-            let rise = Int(((h.groundH(h.cup.x, h.cup.z) - b.y) * 100).rounded())
-            let at = ClubLayout(st).pin(cup: (p.x - dx - inset.leading) / st.s(1), width: abs(rise) >= 2 ? 200 : 118, lefty: lefty)
-            PinTag(metres: hypot(h.cup.x - b.x, h.cup.z - b.z), riseCm: rise, under: under, caret: at.caret)
+            let far = hypot(h.cup.x - b.x, h.cup.z - b.z), rise = h.groundH(h.cup.x, h.cup.z) - b.y
+            let at = ClubLayout(st).pin(cup: (p.x - dx - inset.leading) / st.s(1), width: ClubLayout(st).pinWidth(far: PuttDistance.feet(far), rise: PuttDistance.inches(rise)), lefty: lefty)
+            PinTag(metres: far, rise: rise, under: under, caret: at.caret)
                 .position(x: inset.leading + st.s(at.x), y: under ? max(high + st.s(10), p.y + st.s(40)) : p.y - st.s(36))
                 .allowsHitTesting(false)
         }
@@ -150,7 +156,7 @@ struct HoleIntro: View {
     var brief = false
     var body: some View {
         let n = Catalog.number(of: hole.key)
-        let far = hypot(hole.cup.x - hole.tee.x, hole.cup.z - hole.tee.z), rise = Int(((hole.groundH(hole.cup.x, hole.cup.z) - hole.groundH(hole.tee.x, hole.tee.z)) * 100).rounded())
+        let far = hypot(hole.cup.x - hole.tee.x, hole.cup.z - hole.tee.z), rise = hole.groundH(hole.cup.x, hole.cup.z) - hole.groundH(hole.tee.x, hole.tee.z)
         Snug {
             HStack(spacing: 16) {
                 HStack(alignment: .bottom, spacing: 16) { Stacked(.hole, n, 88, label: 26); Hair(length: 60.5); Stacked(.par, hole.par, 88, label: 26) }
@@ -158,7 +164,7 @@ struct HoleIntro: View {
                 HoleMap(hole, 104, snug: true)
                 if !brief {
                     Hair(length: 60.5)
-                    HStack(spacing: 16) { Fig(String(format: "%.1f", far), Club.fig); if abs(rise) >= 2 { Rise(cm: rise, size: Club.fig) } }
+                    HStack(spacing: 16) { HStack(spacing: 8) { Ic(.flag, Club.fig * 0.76); Measure(PuttDistance.feet(far), .feet, Club.fig) }; if PuttDistance.inches(rise) != 0 { Rise(rise, size: Club.fig) } }
                 }
                 Hair(length: 60.5)
                 CourseMark(c: Catalog.course(of: hole.key))

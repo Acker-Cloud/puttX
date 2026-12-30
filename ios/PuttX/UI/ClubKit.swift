@@ -7,7 +7,7 @@ import PuttXCore
 // MARK: glyphs
 /// the web's sprite, exported by scripts/export-ios.cjs as template vectors (Assets.xcassets/Art/g-*)
 enum ClubGlyph: String {
-    case home, back, fwd, play, gear, users, user, bag, cal, flame, snd, mute, sun, moon, padL, padR, flag, putter, rew, retry, eye, slope, guide, ruler, up, lock
+    case home, back, fwd, play, gear, users, user, bag, cal, flame, snd, mute, sun, moon, padL, padR, flag, putter, rew, retry, eye, slope, guide, up, lock
     case target, under, nowall, ballg, check, close, plus, trophy, tee, map, bin, trail, burst, sink, spot, metro, line, sigma, card
     case w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w98, w99
     /// a course's emblem: its world's, or an extra's own
@@ -196,7 +196,7 @@ struct CourseMark: View {
 // MARK: scores, the way golf writes them
 /// one of golf's own labels: HOLE PAR SHOT OUT IN TOT THRU, and nothing else. Quiet, and never without its number
 struct Lab: View {
-    enum Word: String { case hole = "HOLE", par = "PAR", shot = "SHOT", out = "OUT", back = "IN", tot = "TOT", thru = "THRU" }
+    enum Word: String { case hole = "HOLE", par = "PAR", shot = "SHOT", out = "OUT", back = "IN", tot = "TOT", thru = "THRU", feet = "FT"; static let inches = back }
     @Environment(\.overPicture) private var bare
     let word: Word, size: CGFloat
     /// 20 stage px is the least it is read at
