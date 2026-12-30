@@ -1,11 +1,11 @@
-// Where everything sits. The stage is the web's: every layout is written in its stage pixels (a 1200 x 700
-// design) and scaled to the screen like the web's fit(). One rule bends it: an 88 stage px button must never
-// render under 64 pt, so on a small phone the scale stops shrinking and the stage itself gets smaller
-// instead. An 11 inch iPad's stage is about 1200 x 807; an iPhone 17 Pro's, inside its safe area, 1031 x 524.
+// Where everything sits (docs/design/glass/geometry.md). The boxes are worked out in points on a grid of 8, from the
+// edges of the screen, and handed out in stage pixels: the web's 1200 x 700 design, whose sizes the type and the
+// drawings keep. A phone draws a stage px at 64/88 pt, so an 88 px button is 64 pt; an iPad draws it at 1 pt.
 //
-// ClubLayout holds the boxes of docs/design/ui-overhaul/final-spec.md section 4 for whatever stage there is:
-// the design's own numbers at 1200 x 700, bars pinned to the top, docks to the bottom and sheets centred on a
-// taller one, and tighter rows on a shorter one. Pure sums, so the tests hold every screen on every device.
+// Four lines hold every screen: the left edge, the right edge, the top row's centre line, and the bar's foot. Two
+// gaps part things: 8 where they belong together, 16 where they do not. What stretches between them takes what is
+// left, so a column shared equally may stand off the grid but never its outer edges. Pure sums, so the tests hold
+// every screen on every device.
 import Foundation
 #if canImport(CoreGraphics)
 import CoreGraphics
@@ -16,16 +16,19 @@ public struct StageMetrics: Equatable, Sendable {
     public var size: CGSize
     /// points per stage px
     public var scale: CGFloat
+    /// points of screen under the stage (the home indicator's), and at each side of it (the island's)
+    public var below: CGFloat, beside: CGFloat
 
-    public init(size: CGSize, scale: CGFloat) { self.size = size; self.scale = scale }
+    public init(size: CGSize, scale: CGFloat, below: CGFloat = 0, beside: CGFloat = 0) { self.size = size; self.scale = scale; self.below = below; self.beside = beside }
 
     public static let design = CGSize(width: 1200, height: 700)
     public static let minScale: CGFloat = 64.0 / 88.0
 
-    public static func fit(_ s: CGSize) -> StageMetrics {
+    /// a phone's scale or an iPad's, and nothing between, so 8 points stay 8 points
+    public static func fit(_ s: CGSize, below: CGFloat = 0, beside: CGFloat = 0) -> StageMetrics {
         guard s.width > 0, s.height > 0 else { return StageMetrics(size: design, scale: 1) }
-        let k = max(min(s.width / design.width, s.height / design.height), minScale)
-        return StageMetrics(size: CGSize(width: s.width / k, height: s.height / k), scale: k)
+        let k = min(s.width / design.width, s.height / design.height) < 0.9 ? minScale : 1
+        return StageMetrics(size: CGSize(width: s.width / k, height: s.height / k), scale: k, below: below, beside: beside)
     }
     /// stage px to points
     @inline(__always) public func s(_ v: CGFloat) -> CGFloat { v * scale }
@@ -34,243 +37,369 @@ public struct StageMetrics: Equatable, Sendable {
     public var h: CGFloat { size.height }
 }
 
-private func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect { CGRect(x: x, y: y, width: w, height: h) }
+/// how wide a figure can get, for the boxes that must hold the largest: the font's own advances, in thousandths
+public enum FigureWidth {
+    private static let wide: [Character: CGFloat] = ["1": 449, "4": 493, ",": 216, ".": 228, "+": 424, "\u{2212}": 424,
+        "A": 493, "E": 428, "F": 414, "H": 469, "I": 228, "L": 423, "N": 506, "O": 464, "P": 459, "R": 467, "S": 441, "T": 470, "U": 466, "X": 475]
+    public static func of(_ s: String, _ size: CGFloat) -> CGFloat { s.reduce(0) { $0 + (wide[$1] ?? 449) } * size / 1000 }
+    /// the largest that can happen
+    public static let coins = "9,999,999", stars = "1,620", balls = "540", day = "31", strokes = "10", hole = "18"
+}
+
+/// the one bar along a screen's foot: its segments, and the coloured end that is the screen's main action. The end's
+/// edge is cut at the slant; its box starts at the middle of the cut, so what is centred in it is centred by eye
+public struct ClubBar: Sendable {
+    public let frame: CGRect, segs: [CGRect], go: CGRect
+    /// how much of their full size its icons and figures have: 1, or less on a narrow phone
+    public let k: CGFloat
+}
+
+/// where a number made of the world's stuff and its character stand on a course's picture: either side of the flag, on
+/// one ground line. Stage px; one unit is the height of a number (docs/design/glass/spec.md, The cast)
+public struct ClubStand: Sendable {
+    public let flag: CGFloat, ground: CGFloat, unit: CGFloat, off: CGFloat
+    public init(flag: CGFloat, ground: CGFloat, unit: CGFloat, off: CGFloat) { self.flag = flag; self.ground = ground; self.unit = unit; self.off = off }
+    /// the character's middle
+    public var buddy: CGFloat { flag + off }
+    /// the middle of a number that stands `wide` units across, nothing of it left of `left`
+    public func number(_ wide: CGFloat, clear left: CGFloat = 0) -> CGFloat { max(flag - off, left + unit * wide / 2) }
+    /// the widest number, 14
+    public static let widest: CGFloat = 1.1
+    /// how much of a number's height the character is drawn at
+    public static let small: CGFloat = 0.97
+}
 
 public struct ClubLayout: Sendable {
     public let W: CGFloat, H: CGFloat
     /// an iPhone: the rows tighten
     public let short: Bool
-    /// the side margin, and the top bar's top and bottom
-    public let m: CGFloat, top: CGFloat, bar: CGFloat
-    /// a top bar gap
-    let g: CGFloat
+    /// stage px: the side margin, the top row's top and foot, and the bar's foot
+    public let m: CGFloat, top: CGFloat, bar: CGFloat, foot: CGFloat
+    /// stage px a point, and the two gaps in stage px
+    public let u: CGFloat, near: CGFloat, far: CGFloat
+    /// how much of their full size a row's icons and figures have
+    public let k: CGFloat
     public static let target: CGFloat = 88
-    private let T = ClubLayout.target
+
+    // all in points from here: the edges, a button, the bar, the top row's foot, the bar's top and foot, the screen
+    private let x0: CGFloat, x1: CGFloat, T: CGFloat, B: CGFloat, c1: CGFloat, yb: CGFloat, yf: CGFloat, screen: CGFloat, across: CGFloat
+    /// between the rows of a screen: 16, or 8 where a phone is low
+    private let v: CGFloat
+    /// a phone's drawing sizes, and what an iPad makes of them
+    private let q: CGFloat
+    private var cw: CGFloat { x1 - x0 }
 
     public init(_ st: StageMetrics) {
-        W = st.w; H = st.h
-        short = H < 620
-        m = W >= 1100 ? 24 : 12
-        top = short ? 12 : 24
-        g = W >= 1100 ? 12 : 10
-        bar = top + ClubLayout.target
+        W = st.w; H = st.h; u = 1 / st.scale
+        let w = st.w * st.scale
+        short = st.scale < 0.9
+        screen = st.h * st.scale + st.below; across = w + 2 * st.beside
+        // an iPhone's safe area already stands clear of the island and the corners; one with a home button has no
+        // such insets, so there the margin is ours
+        x0 = !short ? 24 : w < 700 ? 12 : 0; x1 = w - x0
+        T = short ? 64 : 88; B = short ? 80 : 104; q = short ? 1 : 1.375
+        c1 = 24 + T; yf = screen - 24; yb = yf - B; v = screen < 420 ? 8 : 16
+        k = !short || w >= 800 ? 1 : w >= 740 ? 0.9 : 0.7
+        near = 8 * u; far = 16 * u
+        m = x0 * u; top = 24 * u; bar = c1 * u; foot = yf * u
     }
-    private func left(_ i: CGFloat) -> CGRect { box(m + i * (T + g), top, T, T) }
-    private func right(_ i: CGFloat) -> CGRect { box(W - m - T - i * (T + g), top, T, T) }
 
-    // MARK: 4.1 home
-    public struct Home: Sendable { public let logo, go, courses, players, shop, profile, settings, daily: CGRect }
+    // MARK: sums
+    /// a box in points, as stage px
+    private func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect { CGRect(x: x * u, y: y * u, width: w * u, height: h * u) }
+    private func down(_ x: CGFloat) -> CGFloat { ((x + 0.001) / 8).rounded(.down) * 8 }
+    private func up(_ x: CGFloat) -> CGFloat { ((x - 0.001) / 8).rounded(.up) * 8 }
+    /// room for an icon, 8, and its largest figure (`more`, what it is out of, 8 on from there), and `pad` clear in all
+    private func hold(_ s: String, _ more: String? = nil, size: CGFloat = 36, k: CGFloat = 1, pad: CGFloat = 24) -> CGFloat {
+        max(T, up((28 + FigureWidth.of(s, size)) * q * k + 8 + (more.map { 8 + FigureWidth.of($0, 24) * q * k } ?? 0) + pad))
+    }
+    /// coins and gold balls, each 8 from its count, 16 between
+    private func purse(_ k: CGFloat) -> CGFloat { (56 + FigureWidth.of(FigureWidth.coins, 36) + FigureWidth.of(FigureWidth.balls, 36)) * q * k + 32 }
+    /// a top row box, from the left or the right edge
+    private func left(_ x: CGFloat, _ w: CGFloat? = nil) -> CGRect { box(x0 + x, 24, w ?? T, T) }
+    private func right(_ x: CGFloat, _ w: CGFloat? = nil) -> CGRect { box(x1 - x - (w ?? T), 24, w ?? T, T) }
+    /// the bar: segments as wide as asked, what is over shared out by `grow` in steps of 8, the last of those taking the
+    /// odd points; the end `go` wide
+    private func dock(_ want: [CGFloat], grow: [CGFloat], go: CGFloat, leading: Bool = false) -> ClubBar {
+        let end = min(go, cw - want.reduce(0, +)), over = cw - end - want.reduce(0, +), all = grow.reduce(0, +), last = grow.lastIndex { $0 > 0 }
+        var ws = zip(want, grow).map { $0 + down(over * $1 / max(all, 1)) }
+        if let last { ws[last] += cw - end - ws.reduce(0, +) }
+        var x = leading ? x0 + end : x0, segs: [CGRect] = []
+        for w in ws { segs.append(box(x, yb, w, B)); x += w }
+        return ClubBar(frame: box(x0, yb, cw, B), segs: segs, go: box(leading ? x0 : x1 - end, yb, end, B), k: k)
+    }
+    /// the next button: the same on every screen of its kind, so it stays under the thumb
+    private var next: CGFloat { cw < 700 ? 160 : up(208 * q) }
+
+    // MARK: the cast
+    /// the course's picture is 3 by 2 with the flag in its middle, and fills the screen: this is what the lens that took it
+    /// makes of one unit, of the ground, and of the turf there is either side
+    private var stand: ClubStand {
+        let pic = max(across, screen * 1.5), mid = (x0 + x1) / 2, ground = min(screen / 2 + 0.0976 * pic, yb - 8), room = mid - x0 - 16
+        let unit = min(0.2155 * pic, ground - c1 - 8, room / ClubStand.widest)
+        return ClubStand(flag: mid * u, ground: ground * u, unit: unit * u, off: min(0.2594 * pic, mid - x0 - unit * ClubStand.widest / 2) * u)
+    }
+    /// a character's own box: a tap makes it hop
+    public func touch(_ s: ClubStand) -> CGRect { let w = max(T * u, s.unit * 0.92), h = max(T * u, s.unit); return CGRect(x: s.buddy - w / 2, y: s.ground - h, width: w, height: h) }
+
+    // MARK: home
+    /// logo: the wordmark, the course, the hole and its par, on the top row
+    public struct Home: Sendable { public let logo, profile, settings: CGRect, stand: ClubStand, bar: ClubBar }
+    /// segments: the hole of the day, the stars, the players (all one width), and the wallet
     public var home: Home {
-        let x = W >= 1100 ? m + 24 : m, w = min(496, (W * 0.48).rounded(.down))
-        let d = short ? 0 : ((H - 700) * 0.4).rounded(.down)
-        let logo = short ? box(x + 4, 6, 300, 80) : box(x + 4, 42 + d, 420, 112)
-        let go = short ? box(x, 94, w, 116) : box(x, 176 + d, w, 144)
-        func row(_ i: CGFloat) -> CGRect { short ? box(x, 220 + 96 * i, w, T) : box(x, 334 + 102 * i + d, w, 90) }
-        let dw = min(472, W - m - go.maxX - 16), dh: CGFloat = short ? 96 : 108
-        return Home(logo: logo, go: go, courses: row(0), players: row(1), shop: row(2), profile: right(1), settings: right(0),
-                    daily: box(W - m - dw, H - dh - (short ? 12 : 28), dw, dh))
+        let s = hold(FigureWidth.stars, k: k, pad: 11), purse = up(purse(k) + 12)
+        let b = dock([s, s, s, purse], grow: [1, 1, 1, 1], go: min(cw - 3 * s - purse, 320), leading: true), pw = hold("3")
+        return Home(logo: left(0, min(up(400 * q), down(cw - T - pw - 16))), profile: right(T, pw), settings: right(0), stand: stand, bar: b)
     }
 
-    // MARK: 4.2 options
-    public struct Options: Sendable { public let panel: CGRect, header: CGFloat, close, players, sound, night, hand: CGRect, rule: CGFloat }
+    // MARK: options
+    public struct Options: Sendable { public let panel, close, players, sound, night, hand: CGRect }
     public var options: Options {
-        let w = min(900, W - 2 * m), h: CGFloat = short ? 456 : 544, x = (W - w) / 2, y = (H - h) / 2
-        let header: CGFloat = short ? 96 : 104, inset: CGFloat = short ? 24 : 32, seg: CGFloat = short ? 112 : 124
-        let px = x + inset + 72, sw = (w - 2 * inset - 56) / 3, sy = y + h - inset - seg - (short ? 0 : 16)
-        func s(_ i: CGFloat) -> CGRect { box(x + inset + i * (sw + 28), sy, sw, seg) }
-        let players = box(px, y + header + (short ? 18 : 28), x + w - inset - px, short ? 162 : 176)
-        return Options(panel: box(x, y, w, h), header: header, close: box(x + w - 8 - T, y + (header - T) / 2, T, T), players: players,
-                       sound: s(0), night: s(1), hand: s(2), rule: (players.maxY + sy) / 2)
+        // four players and three switches both divide it into eights
+        let c: CGFloat = !short ? 800 : cw < 656 ? 512 : 608, p: CGFloat = !short ? 32 : cw < 656 ? 16 : 24, w = c + 2 * p, x = (x0 + x1 - w) / 2
+        let sh: CGFloat = !short ? 96 : v == 16 ? 72 : 64, ph: CGFloat = !short ? 160 : v == 16 ? 128 : 120, h = 2 * p + T + 16 + ph + 16 + sh, y = (screen - h) / 2
+        let py = y + p + T + 16, sy = py + ph + 16, sw = (c - 32) / 3
+        func s(_ i: CGFloat) -> CGRect { box(x + p + i * (sw + 16), sy, sw, sh) }
+        return Options(panel: box(x, y, w, h), close: box(x + w - p - T - 24, y + p, T + 24, T), players: box(x + p, py, c, ph), sound: s(0), night: s(1), hand: s(2))
     }
 
-    // MARK: 4.3 profiles
-    public struct Profiles: Sendable { public let back: CGRect, cards, bins, plays: [CGRect], spine: CGFloat
-        /// the row under a profile set to two or more players: the bin, the player count, the way on
-        public let party: [(bin: CGRect, players: CGRect, play: CGRect)]
+    // MARK: profiles
+    /// a card per save, and under it one plate: the bin, how many play when there are two or more, and the way on
+    public struct Profiles: Sendable { public let back: CGRect, cards, plates: [CGRect], unit: CGFloat, many: CGFloat
+        public func bin(_ i: Int) -> CGRect { let p = plates[i]; return CGRect(x: p.minX, y: p.minY, width: unit, height: p.height) }
+        public func players(_ i: Int) -> CGRect { let p = plates[i]; return CGRect(x: p.minX + unit, y: p.minY, width: many, height: p.height) }
+        public func play(_ i: Int, party: Bool) -> CGRect { let p = plates[i], x = p.minX + unit + (party ? many : 0); return CGRect(x: x, y: p.minY, width: p.maxX - x, height: p.height) }
     }
     public var profiles: Profiles {
-        let gap: CGFloat = W >= 1150 ? 40 : 20, w = min(328, ((W - 2 * m - 2 * gap) / 3).rounded(.down)), x0 = (W - 3 * w - 2 * gap) / 2
-        let under: CGFloat = short ? 10 : 12, foot: CGFloat = short ? 10 : 24, y0 = bar + (short ? 10 : 24)
-        let h = min(452, H - y0 - foot - T - under), y = y0 + (H - y0 - foot - T - under - h) / 2
-        let cards = (0..<3).map { box(x0 + CGFloat($0) * (w + gap), y, w, h) }
-        let pair = T + 8 + 146, gap3 = min(16, (w - 2 * T - 96) / 2), three = 2 * T + 96 + 2 * gap3
-        return Profiles(back: left(0), cards: cards, bins: cards.map { box($0.midX - pair / 2, y + h + under, T, T) },
-                        plays: cards.map { box($0.midX - pair / 2 + T + 8, y + h + under, 146, T) }, spine: short ? 56 : 72,
-                        party: cards.map { let x = $0.midX - three / 2, y = y + h + under; return (box(x, y, T, T), box(x + T + gap3, y, T, T), box(x + 2 * (T + gap3), y, 96, T)) })
+        let w = (cw - 32) / 3, y = c1 + v, h = yf - T - 8 - y
+        return Profiles(back: left(0), cards: (0..<3).map { box(x0 + CGFloat($0) * (w + 16), y, w, h) }, plates: (0..<3).map { box(x0 + CGFloat($0) * (w + 16), yf - T, w, T) }, unit: T * u, many: hold("4", pad: 12) * u)
     }
 
-    // MARK: 4.4 worlds
-    public struct Worlds: Sendable { public let home, classic, bonus, stars, wallet, shop, settings: CGRect, cards: [CGRect], foot: CGFloat, ofAll: Bool }
-    public var worlds: Worlds {
-        // the total (of 1 620) shows where there is room for it
-        let all = W >= 1000, cw: CGFloat = W >= 1150 ? 190 : all ? 150 : 136, ww: CGFloat = W >= 1150 ? 190 : 150
-        let shop = right(1), wallet = box(shop.minX - g - ww, top, ww, T)
-        let c = box(m + T + g, top, cw, T), b = box(c.maxX + g, top, cw, T)
-        let stars = box(b.maxX + g, top, min(all ? 232 : 124, wallet.minX - g - b.maxX - g), T)
-        let gap: CGFloat = short ? 12 : 18, w = (W - 2 * m - 4 * gap) / 5, y0 = bar + (short ? 10 : 18), foot: CGFloat = short ? 10 : 28
-        let h = min((w * 1.38).rounded(.down), (H - y0 - foot - gap) / 2), y = y0 + (H - y0 - foot - gap - 2 * h) / 2
-        return Worlds(home: left(0), classic: c, bonus: b, stars: stars, wallet: wallet, shop: shop, settings: right(0),
-                      cards: (0..<10).map { box(m + CGFloat($0 % 5) * (w + gap), y + CGFloat($0 / 5) * (h + gap), w, h) }, foot: short ? 64 : 80, ofAll: all)
-    }
-
-    // MARK: 4.5 a world
-    public struct World: Sendable { public let back, badge, stars, night, trophy: CGRect, plaques: [CGRect], foot: CGFloat }
-    /// current: which of the three holds the next hole; it stands taller
-    public func world(current: Int?) -> World {
-        let gap: CGFloat = short ? 18 : 24, w = min(368, (W - 2 * m - 2 * gap) / 3), x0 = (W - 3 * w - 2 * gap) / 2
-        let y0 = bar + (short ? 14 : 24), room = H - y0 - (short ? 14 : 32), h = min(560, room), y = y0 + (room - h) / 2, less: CGFloat = short ? 12 : 20
-        let badge = box(m + T + g, top, 136, T)
-        return World(back: left(0), badge: badge, stars: box(badge.maxX + g, top, 212, T), night: right(1), trophy: right(0),
-                     plaques: (0..<3).map { let k: CGFloat = $0 == current ? 0 : less; return box(x0 + CGFloat($0) * (w + gap), y + k, w, h - 2 * k) }, foot: short ? 112 : 152)
-    }
-
-    // MARK: 4.6 the map
-    public struct Map: Sendable {
-        public let back, badge, stars, lost, practice, players, sheet, total, tee: CGRect
-        /// the denominators show where there is room
-        public let ofAll: Bool
-        public let pad: CGFloat, gap: CGFloat, nineH: CGFloat, colW: CGFloat, totW: CGFloat, header: CGFloat
-        /// one hole's column, 0 up; the whole of it is the target
-        public func column(_ i: Int) -> CGRect { box(sheet.minX + pad + CGFloat(i % 9) * colW, nineY(i / 9), colW, nineH) }
-        public func totals(_ nine: Int) -> CGRect { box(sheet.minX + pad + 9 * colW, nineY(nine), totW, nineH) }
-        private func nineY(_ n: Int) -> CGFloat { sheet.minY + pad + CGFloat(n) * (nineH + gap) }
-    }
-    public func map(nines: Int) -> Map {
-        let n = CGFloat(nines), pad: CGFloat = short ? 6 : 9, gap: CGFloat = short ? 6 : 10, fh: CGFloat = short ? 88 : 92
-        let fy = H - fh - (short ? 8 : 12), y0 = bar + (short ? 8 : 14), room = fy - (short ? 8 : 12) - y0
-        let nineH = min(nines == 1 ? 260 : 280, (room - 2 * pad - (n - 1) * gap) / n), h = 2 * pad + n * nineH + (n - 1) * gap
-        let sheet = box(m, y0 + (room - h) / 2, W - 2 * m, h), inner = sheet.width - 2 * pad
-        let colW = ((inner - (W < 1000 ? 80 : short ? 92 : 110)) / 9).rounded(.down)
-        let all = W >= 1000, badge = box(m + T + g, top, all ? 136 : 124, T), stars = box(badge.maxX + g, top, all ? 184 : 112, T)
-        return Map(back: left(0), badge: badge, stars: stars, lost: box(stars.maxX + g, top, all ? 172 : 104, T), practice: right(1), players: right(0),
-                   sheet: sheet, total: box(m, fy, 230, fh), tee: box(W - m - 348, fy, 348, fh), ofAll: all,
-                   pad: pad, gap: gap, nineH: nineH, colW: colW, totW: inner - 9 * colW, header: short ? 32 : 44)
-    }
-
-    // MARK: 4.14 shop
-    /// gap: between cards both ways. The grid runs to the foot of the panel; the pager takes its last 88
-    public struct Shop: Sendable {
-        public let back, tabs, wallet, panel, view, stats, action, grid, prev, next: CGRect, gap: CGFloat
-        /// as many as fit, up to the design's five putters and six balls
-        public func cols(_ kind: String) -> Int {
-            switch kind {
-            case "putter": min(5, max(3, Int(grid.width / 132)))
-            case "ball": min(6, max(4, Int(grid.width / 108)))
-            case "gold": 4
-            default: 3
-            }
+    // MARK: worlds
+    public struct Worlds: Sendable { public let home, stars, classic, bonus, shop: CGRect, cards: [CGRect]
+        /// the world's number and its character in a tile, from the tile's own corner
+        /// (two digits stay clear of its edge)
+        public func stand(_ r: CGRect, wide: CGFloat = 0.7) -> (unit: CGFloat, ground: CGFloat, number: CGFloat, buddy: CGFloat) {
+            let unit = min(r.width * 0.575, r.height * 0.605)
+            return (unit, r.height * 0.79, max(r.width * 0.3, near / 2 + unit * wide / 2), r.width * 0.706)
         }
-        /// how tall a card is: two rows over the pager, or one tall pack
-        public func card(rows: Int) -> CGFloat { rows == 1 ? min(440, grid.height) : min(230, ((prev.minY - grid.minY - gap * 2) / 2).rounded(.down)) }
+        let near: CGFloat
     }
-    /// gold: the market's panel, its picture taller over one row of discs; `feat`: with a feat's meter under them
-    public func shop(tabs n: Int, gold: Bool = false, feat: Bool = false) -> Shop {
-        let y = short ? bar + 16 : bar + 24, h = H - y - (short ? 12 : 24), pw: CGFloat = W >= 1100 ? 372 : 330
-        let ah: CGFloat = short ? T : 92, foot: CGFloat = 12, sh: CGFloat = gold ? (feat ? (short ? 104 : 144) : (short ? 48 : 82)) : short ? 112 : 150
-        let action = box(m + 18, y + h - foot - ah, pw - 36, ah)
-        let vh = short ? action.minY - 8 - sh - 8 - (y + 10) : min(330, h - 302) + (gold ? (feat ? 24 : 78) : 0)
-        let view = box(m + 10, y + 10, pw - 20, vh)
-        let left = action.minY - view.maxY, stats = box(m + 24, view.maxY + (left - sh) / 2, pw - 48, sh)
-        let gx = m + pw + (W >= 1100 ? 20 : 12), gw = W - m - gx
-        let tw = CGFloat(n) * 100 + 4, tx = m + T + g, pager = y + h - T
-        return Shop(back: box(m, top, T, T), tabs: box(tx, top - 4, tw, 100), wallet: box(tx + tw + g, top, W - m - tx - tw - g, T),
-                    panel: box(m, y, pw, h), view: view, stats: stats, action: action, grid: box(gx, y, gw, h),
-                    prev: box(gx, pager, T, T), next: box(W - m - T, pager, T, T), gap: 12)
+    public var worlds: Worlds {
+        let e = hold(FigureWidth.hole), w = (cw - 32) / 5, y = c1 + v, h = (yf - y - 8) / 2
+        return Worlds(home: left(0), stars: left(T + 16, hold(FigureWidth.stars, FigureWidth.stars)), classic: right(T + 16 + e, e), bonus: right(T + 16, e), shop: right(0),
+                      cards: (0..<10).map { box(x0 + CGFloat($0 % 5) * (w + 8), y + CGFloat($0 / 5) * (h + 8), w, h) }, near: near)
     }
 
-    // MARK: 4.7 the HUD
-    public struct Hud: Sendable { public let home, bug, mulligan, chip, tools, aim, pad, panel: CGRect, dock: CGFloat }
-    /// tools: how many buttons stand over the aim pair (three in practice, for the guide)
-    public func hud(lefty: Bool, tools: Int) -> Hud {
-        let e: CGFloat = 24, th = T * CGFloat(tools) + CGFloat(tools - 1), aw: CGFloat = 2 * T + 1
-        func side(_ w: CGFloat, left: Bool) -> CGFloat { left ? e : W - e - w }
-        // the last shot, centred; on a short stage that is where the ball lies, so it goes between ball and pad
-        let ball = W * (lefty ? 0.55 : 0.45), pw: CGFloat = short ? 304 : 396
-        let px = !short ? (W - pw) / 2 : lefty ? (e + 120 + ball - 36 - pw) / 2 : (ball + 36 + W - e - 120 - pw) / 2
-        return Hud(home: box(e, top, T, T), bug: box(e + T + 12, top, 262, T), mulligan: box(e + T + 12 + 262 + 12, top, T, T),
-                   // the widest it gets, four players: it hugs the right edge
-                   chip: box(W - e - 288, top, 288, T),
-                   tools: box(side(T, left: !lefty), H - 124 - th, T, th), aim: box(side(aw, left: !lefty), H - e - T, aw, T),
-                   pad: box(side(120, left: lefty), H - e - 360, 120, 360), panel: box(px, H - e - 84, pw, 84), dock: H - e)
+    // MARK: a world
+    /// mark and stars share a plate, and so do night and trophy
+    public struct World: Sendable { public let back, mark, stars, night, trophy: CGRect, cards: [CGRect]
+        /// the play plate in the chosen card's corner
+        public let corner: CGSize
+        /// the course's number, and the character in the chosen card, from the card's own corner. One ground line for all three
+        public func stand(_ r: CGRect, now: Bool) -> (unit: CGFloat, ground: CGFloat, number: CGFloat, buddy: CGFloat) {
+            (now ? min(r.width * 0.575, r.height * 0.62) : min(r.width * 0.75, r.height * 0.56), min(r.height * 0.723, r.height - corner.height - 11), r.width * (now ? 0.307 : 0.5), r.width * 0.69)
+        }
     }
+    /// current: which of the three holds the next hole; it stands wider
+    public func world(current: Int?) -> World {
+        let y = c1 + v, side = current == nil ? (cw - 32) / 3 : down((cw - 32) * 0.29), mw = hold("3")
+        var x = x0
+        let cards = (0..<3).map { i in let w = i == current ? cw - 32 - 2 * side : side, r = box(x, y, w, yf - y); x += w + 16; return r }
+        return World(back: left(0), mark: left(T + 16, mw), stars: left(T + 16 + mw, hold("162", "162")), night: right(T), trophy: right(0), cards: cards, corner: CGSize(width: up(120 * q) * u, height: up(72 * q) * u))
+    }
+
+    // MARK: the map
+    public struct Map: Sendable {
+        /// mark, stars and lost share a plate, and so do practice and players
+        public let back, mark, stars, lost, practice, players: CGRect
+        /// a hole's cell, 0 up; the whole of it is the target
+        public let cells: [CGRect]
+        /// segments: the strokes so far, the holes done
+        public let bar: ClubBar
+    }
+    /// neon: a moon stands beside the course's number
+    public func map(holes n: Int, neon: Bool = false) -> Map {
+        let rows = CGFloat((n + 8) / 9), mw = hold("3") + (neon ? up(28 * q + 8) : 0), cnt = hold("54", "54"), pw = hold("4")
+        let b = dock([up((FigureWidth.of("TOT", 20) + FigureWidth.of("180", 36) + FigureWidth.of("+99", 26 * 1.6)) * q * k + 32), 0], grow: [0, 1], go: next)
+        // nine holes keep two rows' height, standing in the middle
+        let y = c1 + v, h = (yb - v - y - 8) / 2, w = (cw - 64) / 9, off = rows == 1 ? (h + 8) / 2 : 0
+        return Map(back: left(0), mark: left(T + 16, mw), stars: left(T + 16 + mw, cnt), lost: left(T + 16 + mw + cnt, cnt), practice: right(pw), players: right(0, pw),
+                   cells: (0..<n).map { box(x0 + CGFloat($0 % 9) * (w + 8), y + off + CGFloat($0 / 9) * (h + 8), w, h) }, bar: b)
+    }
+
+    // MARK: shop
+    /// gap: between cards both ways. The page's ticks take the grid's last 16
+    public struct Shop: Sendable {
+        public let back, tabs, wallet, view, stats, action, grid, ticks: CGRect, gap: CGFloat
+        /// how much of their full size the wallet's figures have
+        public let k: CGFloat
+        /// a page is two rows of four, as on the web, always of this one size, however many items a tab holds. The three
+        /// packs stand in one row
+        public static let cols = 4, rows = 2, page = cols * rows, packs = 3
+        /// how tall a card is: a page's rows over its ticks, or one tall pack
+        public func card(rows n: Int) -> CGFloat { n == 1 ? grid.height : (ticks.minY - gap - grid.minY - gap * CGFloat(n - 1)) / CGFloat(n) }
+    }
+    public func shop(tabs n: Int) -> Shop {
+        // the tabs and the wallet together are as wide as the grid under them; the narrowest phone cannot
+        let tw = CGFloat(n) * T, ww: CGFloat = !short ? up(purse(1) + 12) : cw >= 800 ? 240 : cw >= 700 ? 224 : 208, pw = min(456, max(200, cw - 32 - tw - ww)), gx = x0 + pw + 16
+        let y = c1 + v, sh: CGFloat = short ? 64 : 112, ay = yf - T, sy = ay - v - sh, tx = min(gx, x1 - ww - 16 - tw)
+        return Shop(back: left(0), tabs: box(tx, 24, tw, T), wallet: box(x1 - ww, 24, ww, T), view: box(x0, y, pw, sy - v - y), stats: box(x0, sy, pw, sh), action: box(x0, ay, pw, T),
+                    grid: box(gx, y, x1 - gx, yf - y), ticks: box(gx, yf - 8, x1 - gx, 8), gap: near, k: min(1, (ww - 44) / (purse(1) - 32)))
+    }
+
+    // MARK: the HUD
+    /// hole, par and shot are three cells of one plate
+    public struct Hud: Sendable { public let home, hole, par, shot, mulligan, tools, aim, pad, panel: CGRect }
+    /// tools: how many buttons stand over the aim pair (three in practice, for the guide)
+    public func hud(lefty: Bool, tools n: Int) -> Hud {
+        let aim = yf - T
+        // the pad is the stroke's own size: a finger wide and 360 stage px of travel. Where that would come within a gap of
+        // the top row it runs up to 8 under it instead
+        let pw: CGFloat = short ? 88 : 120, full: CGFloat = short ? 264 : 360, ph = yf - full < c1 + 16 ? yf - c1 - 8 : full
+        func side(_ w: CGFloat, left: Bool) -> CGFloat { left ? x0 : x1 - w }
+        // the tools stand 16 over the aim pair, in a column; in a row where the column would reach the top row
+        let col = T * CGFloat(n), row = aim - 16 - col < c1 + 16, tw = row ? col : T, th = row ? T : col
+        // the last shot, centred; on a phone that is where the ball lies, so it goes between ball and pad
+        let mid = (x0 + x1) / 2, ball = W / u * (lefty ? 0.55 : 0.45), w: CGFloat = short ? 224 : 400
+        let px = !short ? mid - w / 2 : lefty ? (x0 + pw + ball - 26 - w) / 2 : (ball + 26 + x1 - pw - w) / 2
+        return Hud(home: left(0), hole: left(T + 16), par: left(2 * T + 16), shot: left(3 * T + 16), mulligan: left(4 * T + 24),
+                   tools: box(side(tw, left: !lefty), aim - 16 - th, tw, th), aim: box(side(2 * T, left: !lefty), aim, 2 * T, T),
+                   pad: box(side(pw, left: lefty), yf - ph, pw, ph), panel: box(px, yf - T, w, T))
+    }
+    /// top right while a hole is played: whose turn it is and the order, `n` players
+    public func party(_ n: Int) -> (now: CGRect, order: CGRect) { let o = up((28 * CGFloat(n) - 8) * q + 24); return (right(o), right(0, o)) }
+    /// or practice, or the hole of the day with its days in a row
+    public func mode(streak: Bool) -> CGRect { right(0, streak ? hold("999") : T) }
     /// the distance tag's centre over a cup at `cup`, kept on the stage and off the swing pad, and how far its caret leans to the cup
     public func pin(cup: CGFloat, width w: CGFloat, lefty: Bool) -> (x: CGFloat, caret: CGFloat) {
-        let pad = hud(lefty: lefty, tools: 2).pad, lo = (lefty ? pad.maxX : 0) + 12 + w / 2, hi = (lefty ? W : pad.minX) - 12 - w / 2
+        let pad = hud(lefty: lefty, tools: 2).pad, lo = (lefty ? pad.maxX : 0) + far + w / 2, hi = (lefty ? W : pad.minX) - far - w / 2
         let x = min(max(cup, lo), hi)
         return (x, min(max(cup - x, 24 - w / 2), w / 2 - 24))
     }
-    /// 4.8: the lower third while the hole introduces itself
-    public var intro: CGRect { let w = min(780, W - 2 * m), h: CGFloat = short ? 132 : 148; return box((W - w) / 2, H - h - (short ? 28 : 56), w, h) }
+    /// the row of glass while the hole introduces itself
+    public var intro: CGRect { let w = min(up(560 * q), cw), h: CGFloat = short ? 96 : 136; return box((x0 + x1 - w) / 2, yf - h, w, h) }
 
-    /// the same strip when there is no flight (Reduce Motion): the controls are live at once, so on a phone it
+    /// the same row when there is no flight (Reduce Motion): the controls are live at once, so on a phone it
     /// stands between the aim buttons and the pad
-    public func introBeside(lefty: Bool) -> CGRect {
-        if !short { return intro }
-        let h = hud(lefty: lefty, tools: 2), l = lefty ? h.pad.maxX : h.aim.maxX, r = lefty ? h.aim.minX : h.pad.minX
-        return box(l + 12, intro.minY, r - l - 24, intro.height)
+    public func introBeside(lefty: Bool, tools: Int = 2) -> CGRect {
+        let h = hud(lefty: lefty, tools: tools), l = (lefty ? h.pad.maxX : max(h.aim.maxX, h.tools.maxX)) + near, r = (lefty ? min(h.aim.minX, h.tools.minX) : h.pad.minX) - near, w = min(intro.width, r - l)
+        return CGRect(x: min(max(intro.midX - w / 2, l), r - w), y: intro.minY, width: w, height: intro.height)
     }
 
-    // MARK: 4.9 and 4.11, the dock a finished hole and a party's hole share
+    // MARK: a finished hole, and a party's
     public struct Done: Sendable {
-        public let card, spine, score, goals, map, retry, next: CGRect
-        /// smaller marks on a narrow or a short stage
-        public let compact: Bool
-        /// a party's columns, between the spine and the buttons
-        public func players(_ n: Int) -> [CGRect] {
-            let x = spine.maxX, w = min(168, (retry.minX - 12 - x) / CGFloat(n)), x0 = x + (retry.minX - 12 - x - w * CGFloat(n)) / 2
-            return (0..<n).map { box(x0 + CGFloat($0) * w, card.minY, w, card.height) }
-        }
+        /// where the hole is written on the top row, how the strokes stand against par, and a star each
+        public let hole, chip: CGRect, stars: [CGRect]
+        /// the strokes left of the flag, the character right of it; under par two smaller ones join it, `flank` either side
+        /// of `lead`
+        public let stand: ClubStand, lead: CGFloat, flank: CGFloat
+        public let bar: ClubBar
+        /// the strokes stand clear of the chip
+        public func strokes(_ wide: CGFloat) -> CGFloat { stand.number(wide, clear: chip.maxX + (chip.minY - hole.maxY) / 2) }
     }
-    public var done: Done {
-        let c = short || W < 1160, w = min(1120, W - 2 * m), h: CGFloat = c ? 224 : 270, x = (W - w) / 2, y = H - h - (short ? 14 : 32)
-        let narrow = W < 1000, spine: CGFloat = c ? (narrow ? 84 : 96) : 112, nw: CGFloat = c ? 140 : 164, nh: CGFloat = c ? 180 : 200, end: CGFloat = c ? 16 : 28
-        let next = box(x + w - end - nw, y + (h - nh) / 2, nw, nh), gap: CGFloat = narrow ? 8 : 12
-        let retry = box(next.minX - gap - T, y + (h - T) / 2, T, T), map = box(retry.minX - gap - T, retry.minY, T, T)
-        let x1 = x + spine, room = map.minX - gap - x1, goals: CGFloat = narrow ? 222 : c ? 256 : 270
-        return Done(card: box(x, y, w, h), spine: box(x, y, spine, h), score: box(x1, y, room - goals, h), goals: box(x1 + room - goals, y, goals, h),
-                    map: map, retry: retry, next: next, compact: c)
+    /// segments: the three challenges, what the hole paid, the map, again. They stand still whatever it paid; a hole
+    /// that paid nothing gives that room to the challenges. A party has everyone's totals, and the map. `trio`: under par
+    public func done(paid: Bool = true, party: Bool = false, trio: Bool = false) -> Done {
+        let icon = cw < 700 ? T : cw < 800 ? T + 8 : up(96 * q), go = cw < 700 ? 160 : up((cw < 800 ? 192 : 232) * q)
+        let won = up((56 + FigureWidth.of("+999", 36) + FigureWidth.of("+1", 36)) * q * k + 32 + 12)
+        var b = party ? dock([0, icon], grow: [1, 0], go: go) : dock([up(3 * 28 * q * k + 32 + 12), won, icon, icon], grow: [1, 0, 0, 0], go: go)
+        if !party && !paid { b = ClubBar(frame: b.frame, segs: [b.segs[0].union(b.segs[1])] + b.segs[2...], go: b.go, k: b.k) }
+        // three characters stand closer to the flag where the last would run past the edge
+        let s = stand, flank = s.unit * 0.6, lead = trio ? min(s.buddy, (x1 - 8) * u - flank - s.unit * 0.33) : s.buddy
+        return Done(hole: left(0, up(304 * q)), chip: box(x0, c1 + 16, up(88 * q), T), stars: (-1...1).map { CGRect(x: lead + (CGFloat($0) - 0.5) * T * u, y: top, width: T * u, height: T * u) },
+                    stand: s, lead: lead, flank: flank, bar: b)
+    }
+    /// a party's leaderboard after a hole, over the bar: a line of labels and one a player. It ends short of the middle of the
+    /// screen, where the cup is
+    public func board(_ n: Int) -> Table {
+        let w = min(down((x0 + x1) / 2 - 8 - x0), short ? 384 : 560), hh: CGFloat = short ? 24 : 40, y = yb - 8, h = min(short ? 44 : 64, (y - c1 - v - hh) / CGFloat(n))
+        // shares of 308 points: what each needs on the narrowest phone
+        let cols: [(Table.Col, CGFloat)] = [(.place, 40), (.player, 36), (.against, 60), (.thru, 52), (.tot, 48), (.hole(0), 72)]
+        return table(y - hh - h * CGFloat(n), w, cols.map { ($0.0, $0.1 / 308 * w) }, [hh] + (0..<n).map { _ in h })
     }
 
-    // MARK: 4.10 the pass screen
+    // MARK: the pass screen
     public struct Pass: Sendable {
-        public let hole: CGRect, ball: CGFloat, ring: CGFloat, outerRing: CGRect
-        let W: CGFloat, y: CGFloat, h: CGFloat
-        public func strip(_ n: Int) -> CGRect { let w = CGFloat(n) * 112 + 28; return box((W - w) / 2, y, w, h) }
+        public let hole: CGRect, ball: CGRect
+        let mid: CGFloat, y: CGFloat, h: CGFloat, cell: CGFloat
+        public func strip(_ n: Int) -> CGRect { let w = CGFloat(n) * cell; return CGRect(x: mid - w / 2, y: y, width: w, height: h) }
     }
     public var pass: Pass {
-        let hole = short ? box(W / 2 - 42, 12, 84, 84) : box(W / 2 - 46, 36, 92, 96), sh: CGFloat = 116
-        let sy: CGFloat = H - sh - (short ? 12 : 52)
-        let pad: CGFloat = short ? 10 : 20, a = hole.maxY + pad, b = sy - pad, outer = min(328, b - a), k = outer / 328
-        return Pass(hole: hole, ball: 232 * k, ring: 280 * k, outerRing: box(W / 2 - outer / 2, (a + b - outer) / 2, outer, outer), W: W, y: sy, h: sh)
+        let d = min(short ? 320 : 400, down(yb - 16 - 24)), y = (24 + yb - 16 - d) / 2, mid = (x0 + x1) / 2
+        return Pass(hole: left(0, min(304, down(mid - d / 2 - 8 - x0))), ball: box(mid - d / 2, y, d, d), mid: mid * u, y: yb * u, h: B * u, cell: up(120 * q) * u)
     }
 
-    // MARK: 4.12 the scorecard
+    // MARK: tables
+    /// a scorecard's nine, or a leaderboard: what each column holds, and how high each line is. `hole`: 0 up; `back`: IN
+    public struct Table: Sendable {
+        public enum Col: Sendable, Equatable { case label, hole(Int), out, back, tot, place, player, against, thru }
+        public let frame: CGRect, cols: [(of: Col, x: CGFloat, w: CGFloat)], lines: [CGFloat]
+    }
+    private func table(_ y: CGFloat, _ w: CGFloat, _ cols: [(Table.Col, CGFloat)], _ lines: [CGFloat]) -> Table {
+        var x: CGFloat = 0
+        return Table(frame: box(x0, y, w, lines.reduce(0, +)), cols: cols.map { c in defer { x += c.1 }; return (c.0, x * u, c.1 * u) }, lines: lines.map { $0 * u })
+    }
+
+    // MARK: the scorecard
     public struct Card: Sendable {
-        public let sheet: CGRect, header: CGFloat, rail, map, next: CGRect
-        public let rowH: CGFloat, lab: CGFloat, cell: CGFloat, tot: CGFloat, rows: Int
-        let x: CGFloat, y: CGFloat, w: CGFloat, gap: CGFloat
-        public func nine(_ i: Int) -> CGRect { let h = rowH * CGFloat(rows); return box(x, y + CGFloat(i) * (h + gap), w, h) }
+        public let total, info: CGRect
+        /// segments: the tally or the standings, then the map when there is somewhere further to go
+        public let bar: ClubBar
+        /// a nine each, the second under the first, their holes in the same columns: HOLE, PAR, then a line a player. A party
+        /// on a phone has all eighteen on one, for there is no room for its lines twice
+        public let tables: [Table]
     }
-    /// players: one on a solo card, whose rows then grow
-    public func card(nines: Int, players: Int) -> Card {
-        let inset: CGFloat = short ? 8 : 24, h = min(720, H - 2 * inset), sheet = box(m, (H - h) / 2, W - 2 * m, h), header: CGFloat = short ? 64 : 92
-        let p: CGFloat = short ? 12 : 24, y = sheet.minY + header + (short ? 12 : 20), bottom = sheet.maxY - p
-        let railW: CGFloat = W < 1000 ? 236 : short ? 260 : 294, x = sheet.minX + p, rows = 2 + players, n = CGFloat(nines), gap: CGFloat = short ? 10 : 14
-        let railX = sheet.maxX - p - railW, w = railX - max(p, 20) - x
-        let rowH = min(players == 1 ? 72 : 48, (bottom - y - (n - 1) * gap) / (n * CGFloat(rows)))
-        let lab: CGFloat = short ? 56 : 76, tot: CGFloat = short ? 76 : 92
-        let by = bottom - T
-        return Card(sheet: sheet, header: header, rail: box(railX, y, railW, by - 10 - y), map: box(railX, by, T, T), next: box(railX + T + 12, by, railW - T - 12, T),
-                    rowH: rowH, lab: lab, cell: (w - lab - tot) / 9, tot: tot, rows: rows, x: x, y: y, w: w, gap: gap)
+    public func card(holes n: Int, players p: Int, onward: Bool = true) -> Card {
+        let b = dock(onward ? [0, T + 16] : [0], grow: onward ? [1, 0] : [1], go: next), y = c1 + v, high = yb - v - y, one = n <= 9, wide = !one && p > 1 && short
+        // the label column, the sum of a nine, and of the round
+        let lab: CGFloat, sum: CGFloat, tot: CGFloat
+        if !short { (lab, sum, tot) = (80, 72, 88) } else if wide { (lab, sum, tot) = cw < 700 ? (33, 31, 40) : cw < 800 ? (40, 36, 48) : (48, 40, 56) } else { (lab, sum, tot) = cw < 700 ? (40, 40, 48) : (56, 48, 64) }
+        func holes(_ r: Range<Int>, _ w: CGFloat) -> [(Table.Col, CGFloat)] { r.map { (.hole($0), w) } }
+        // the lines: a nine alone keeps the height it has of two
+        let each = wide || (one && p > 1) ? high : (high - 8) / 2
+        let hh: CGFloat = p == 1 ? each * 0.25 : !short ? 40 : v == 8 ? 18 : 24, ph: CGFloat = p == 1 ? each * 0.22 : !short ? 36 : v == 8 ? 18 : 24
+        let row = p == 1 ? each - hh - ph : min(short ? 56 : 88, (each - hh - ph) / CGFloat(p)), lines = [hh, ph] + (0..<p).map { _ in row }, tall = lines.reduce(0, +)
+        let tables: [Table]
+        if wide {
+            let w = (cw - lab - 2 * sum - tot) / 18
+            tables = [table(y + (high - tall) / 2, cw, [(.label, lab)] + holes(0..<9, w) + [(.out, sum)] + holes(9..<18, w) + [(.back, sum), (.tot, tot)], lines)]
+        } else {
+            let w = (cw - lab - sum - tot) / 9
+            // OUT stands over IN and TOT together
+            tables = one ? [table(y + (high - tall) / 2, cw, [(.label, lab)] + holes(0..<9, w) + [(.tot, sum + tot)], lines)]
+                : [table(y + (high - 2 * tall - 8) / 2, cw, [(.label, lab)] + holes(0..<9, w) + [(.out, sum + tot)], lines),
+                   table(y + (high - 8) / 2 + 8, cw, [(.label, lab)] + holes(9..<18, w) + [(.back, sum), (.tot, tot)], lines)]
+        }
+        return Card(total: left(0, down(cw * 0.5)), info: right(0, down(cw * 0.4)), bar: b, tables: tables)
     }
 
-    // MARK: 4.13 the tracker
-    public struct Tracker: Sendable { public let sheet: CGRect, header: CGFloat, close: CGRect, totals: [CGRect], grid: CGRect }
+    // MARK: the tracker
+    /// the sheet stands from the top row's line to the bar's foot; the four feats share its first line with the cup and the way out
+    public struct Tracker: Sendable { public let sheet, cup, close: CGRect, totals: [CGRect], grid: CGRect }
     public var tracker: Tracker {
-        let w = min(1080, W - 2 * m), h = min(580, H - (short ? 16 : 48)), x = (W - w) / 2, y = (H - h) / 2, p: CGFloat = short ? 16 : 24
-        let header: CGFloat = short ? 92 : 96, tw = (w - 2 * p - 3 * 16) / 4, th: CGFloat = short ? 84 : 104, ty = y + header + p
-        let gy = ty + th + (short ? 12 : 20)
-        return Tracker(sheet: box(x, y, w, h), header: header, close: box(x + w - 6 - T, y + (header - T) / 2, T, T),
-                       totals: (0..<4).map { box(x + p + CGFloat($0) * (tw + 16), ty, tw, th) }, grid: box(x + p, gy, w - 2 * p, y + h - p - gy))
+        let w = min(short ? 784 : 1040, cw), x = (x0 + x1 - w) / 2, p: CGFloat = short ? 16 : 32, cx = x + w - p - T - 24, tw = (cx - 16 - x - p - T) / 4, gy = 24 + p + T + 16
+        return Tracker(sheet: box(x, 24, w, yf - 24), cup: box(x + p, 24 + p, T, T), close: box(cx, 24 + p, T + 24, T), totals: (0..<4).map { box(x + p + T + CGFloat($0) * tw, 24 + p, tw, T) },
+                       grid: box(x + p, gy, w - 2 * p, yf - p - gy))
     }
+}
+
+/// a shop tab's cards in one long strip, a page of `cols` by `rows` at a time. A last page that is not full keeps only the
+/// columns it needs, and the strip stops with its end at the grid's edge: the view is full on every page
+public struct ShopStrip: Sendable {
+    public let count: Int, cols: Int, rows: Int
+    public init(count: Int, cols: Int, rows: Int) { self.count = count; self.cols = cols; self.rows = rows }
+    public var pages: Int { max(1, (count + cols * rows - 1) / (cols * rows)) }
+    /// each page's items, row by row
+    public var blocks: [[[Int]]] {
+        (0..<pages).map { p in
+            let from = p * cols * rows, to = min(count, from + cols * rows), wide = min(cols, max(1, (to - from + rows - 1) / rows))
+            return stride(from: from, to: to, by: wide).map { Array($0..<min(to, $0 + wide)) }
+        }
+    }
+    public var columns: Int { (pages - 1) * cols + (blocks.last?.first?.count ?? 0) }
+    /// the column a page starts at
+    public func start(_ page: Int) -> Int { max(0, min(page * cols, columns - cols)) }
+    /// the page nearest to where the strip lies, in columns
+    public func page(at x: Double) -> Int { (0..<pages).min { abs(Double(start($0)) - x) < abs(Double(start($1)) - x) } ?? 0 }
 }

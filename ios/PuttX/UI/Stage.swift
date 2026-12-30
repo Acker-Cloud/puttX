@@ -16,7 +16,7 @@ struct Stage<Content: View>: View {
     @ViewBuilder var content: (StageMetrics) -> Content
     var body: some View {
         GeometryReader { geo in
-            let st = StageMetrics.fit(geo.size)
+            let st = StageMetrics.fit(geo.size, below: geo.safeAreaInsets.bottom, beside: max(geo.safeAreaInsets.leading, geo.safeAreaInsets.trailing))
             content(st).environment(\.stage, st).frame(width: geo.size.width, height: geo.size.height)
         }
     }

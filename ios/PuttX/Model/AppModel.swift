@@ -226,11 +226,15 @@ final class AppModel {
     }
     /// the hole the player would carry on with; all done, the first tee of the course they were last on
     var carryOn: String { progress.nextHole(catalog: catalog) ?? "\(lastCourse)-1" }
-    /// home's brass row: carry on, alone or as a party on that course; a new player picks a profile first
+    /// home's play button: carry on, alone or as a party on that course; a new player picks a profile first
     func playOn() {
         if !progress.started { go(.profiles) } else if isParty { startParty(progress.players, course: Catalog.course(of: carryOn)) } else { go(.hole(carryOn)) }
     }
     @ObservationIgnored private var lastCourse = 1
+    /// the course whose picture stands behind a sheet: the one on screen, else the one you would carry on with
+    var here: Int { switch route { case .map(let c), .card(let c): c; case .hole(let k): Catalog.course(of: k); case .world(let w): w; default: Catalog.course(of: carryOn) } }
+    /// the colour of the world a course is in
+    func tint(course c: Int) -> Color { Club.tints[CastInfo.cast(of: c, catalog)] ?? Club.accent }
     /// gold balls found
     var goldBalls: Int { progress.goldLeft(.shared, catalog: catalog) }
     func finished(course c: Int) -> Bool { catalog.holes(course: c).allSatisfy { progress.holes[$0.key] != nil } }

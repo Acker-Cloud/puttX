@@ -4,7 +4,7 @@
    replay plus a fixed fan of extra shots, with every contact) to
    ios/PuttXCore/Tests/PuttXCoreTests/Resources/golden.json. The Swift sim must match them to the bit.
    It also writes each course's look palette (resolved as lookOf resolves it, by day) to
-   ios/PuttX/Resources/looks.json, and the sprite's glyphs and the wordmark, as the same SVGs the web draws, into
+   ios/PuttX/Resources/looks.json, and the sprite's glyphs, as the same SVGs the web draws, into
    ios/PuttX/Assets.xcassets/Art.
 
    node scripts/export-ios.cjs          write both
@@ -82,25 +82,24 @@ function playGolden() {
   return JSON.stringify({ v: 1, feels, strokes, fixed }) + '\n';
 }
 
-/* the Clubhouse glyphs: every symbol of the sprite in src/shell.html as a template (g-home, g-w1, ...),
-   its filled parts (class s) spelled out for Xcode; and the wordmark, from the approved mockup */
+/* the glyphs: every symbol of the sprite in src/shell.html as a template (g-home, g-w1, ...),
+   its filled parts (class s) spelled out for Xcode. The web crops each symbol to its ink; the app trims its own, so here
+   they all keep the 32 grid they are drawn on */
 function readSprite() {
   const src = fs.readFileSync(path.join(ROOT, 'src/shell.html'), 'utf8'), out = {};
-  for (const [, id, body] of src.matchAll(/<symbol id="(g-[A-Za-z0-9]+)" viewBox="0 0 32 32">(.*?)<\/symbol>/g)) {
+  for (const [, id, body] of src.matchAll(/<symbol id="(g-[A-Za-z0-9]+)" viewBox="[^"]*">(.*?)<\/symbol>/g)) {
     out[id] = `<svg viewBox="0 0 32 32"><g fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body.replace(/class="s"/g, 'fill="#000" stroke="none"')}</g></svg>`;
   }
-  const word = fs.readFileSync(path.join(ROOT, 'docs/design/ui-overhaul/final/mockup.html'), 'utf8').match(/WORD\s*=\s*(["'`])(.*?)\1/)[2];
-  out.wordmark = `<svg viewBox="0 -1 288 104"><path fill="#FBF8EF" d="${word}"/></svg>`;
   return out;
 }
-/* an asset catalog image set holding one SVG, kept as vectors */
-function imageSet(name, svg, template) {
+/* an asset catalog image set holding one SVG, kept as vectors, for the app to colour */
+function imageSet(name, svg) {
   let xml = svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
   /* Xcode sizes a vector from width and height; the web's SVGs only carry a viewBox */
   const root = xml.slice(0, xml.indexOf('>')), vb = root.match(/viewBox="[\d.-]+ [\d.-]+ ([\d.]+) ([\d.]+)"/);
   if (vb && !/\swidth=/.test(root)) xml = xml.replace('<svg ', `<svg width="${vb[1]}" height="${vb[2]}" `);
   const contents = { images: [{ filename: name + '.svg', idiom: 'universal' }], info: { author: 'export-ios', version: 1 },
-    properties: Object.assign({ 'preserves-vector-representation': true }, template ? { 'template-rendering-intent': 'template' } : {}) };
+    properties: { 'preserves-vector-representation': true, 'template-rendering-intent': 'template' } };
   return { [`${name}.imageset/${name}.svg`]: xml + '\n', [`${name}.imageset/Contents.json`]: JSON.stringify(contents, null, 2) + '\n' };
 }
 
@@ -155,7 +154,7 @@ const looks = readLooks();
 const looksJson = JSON.stringify({ v: 1, looks: looks.map(({ icon, ...l }) => l) }, null, 1) + '\n';
 const art = { 'Contents.json': JSON.stringify({ info: { author: 'export-ios', version: 1 }, properties: { 'provides-namespace': false } }, null, 2) + '\n' };
 const sprite = readSprite();
-for (const [n, svg] of Object.entries(sprite)) Object.assign(art, imageSet(n, svg, n !== 'wordmark'));
+for (const [n, svg] of Object.entries(sprite)) Object.assign(art, imageSet(n, svg));
 /* every glyph the app draws by name (ClubKit.swift's ClubGlyph) must be in the sprite: a renamed or lost symbol is caught here */
 const kit = fs.readFileSync(path.join(ROOT, 'ios/PuttX/UI/ClubKit.swift'), 'utf8').match(/enum ClubGlyph: String \{([\s\S]*?)\n\}/)[1];
 const missing = [...kit.matchAll(/^ *case ([\w, ]+)$/gm)].flatMap(m => m[1].split(',')).map(g => 'g-' + g.trim()).filter(g => !sprite[g]);

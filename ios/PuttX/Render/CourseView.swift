@@ -11,6 +11,8 @@ enum CourseRenderer: String { case exported, hand }
 struct CourseView: UIViewRepresentable {
     let play: HolePlay
     var renderer: CourseRenderer = .exported
+    /// a picture stands in front of it: nothing need be drawn
+    var covered = false
 
     func makeCoordinator() -> Coordinator { Coordinator(play: play) }
 
@@ -24,7 +26,7 @@ struct CourseView: UIViewRepresentable {
         context.coordinator.attach(v, renderer: renderer)
         return v
     }
-    func updateUIView(_ v: ARView, context: Context) {}
+    func updateUIView(_ v: ARView, context: Context) { if covered { context.coordinator.cover() } }
     static func dismantleUIView(_ v: ARView, coordinator: Coordinator) { coordinator.detach() }
 
     @MainActor
@@ -44,6 +46,14 @@ struct CourseView: UIViewRepresentable {
         private var frameDt = 1.0 / 60
 
         init(play: HolePlay) { self.play = play }
+
+        /// once the picture has faded in, the course goes: a still needs no frames
+        private var covering = false
+        func cover() {
+            guard !covering else { return }
+            covering = true
+            Task { [weak self] in try? await Task.sleep(for: .seconds(0.8)); self?.anchor.isEnabled = false; self?.view?.environment.background = .color(.black) }
+        }
 
         func attach(_ v: ARView, renderer: CourseRenderer) {
             camera.camera.fieldOfViewInDegrees = 40

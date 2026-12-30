@@ -18,7 +18,7 @@ struct GoldPreview: UIViewRepresentable {
 
     func makeUIView(context: Context) -> ARView {
         let v = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
-        v.environment.background = .color(UIColor(Club.green800))
+        v.environment.background = .color(UIColor(Club.stage))
         v.renderOptions.formUnion([.disableMotionBlur, .disableDepthOfField])
         v.isUserInteractionEnabled = false
         context.coordinator.build(v, id: id, ball: ball, held: held)
