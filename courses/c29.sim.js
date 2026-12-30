@@ -1,8 +1,6 @@
 /* world 9, course 29: the grand candy works, the world's masterpiece. Layered wafer decks,
    chained candy-cane pipes, conveyor switchbacks and candy presses guarding the drops. */
 const C29_GUM = (x, z, r = 0.13, e = 1.12) => ({ x, z, r, e, look: 'gumdrop' });
-const C29_POP = (x, z, len, w, phase = 0, blades = 1) => ({ kind: 'spin', x, z, len, w, phase, blades, look: 'lollipop' });
-const C29_PRESS = (ax, az, bx, bz, len, ang, period, phase = 0) => ({ kind: 'gate', ax, az, bx, bz, len, ang, period, phase, look: 'press' });
 const C29_BELT = (poly, ax, az) => ({ push: [ax, az], poly });
 const C29_PIPE = (a, b, dir, keep, add) => ({ a, b, dir, keep, add, color: '#ef7d6d' });
 const C29_MUD = (x0, z0, x1, z1) => ({ surf: 'mud', poly: rect(x0, z0, x1, z1) });
@@ -85,7 +83,7 @@ registerWorld(29, { holes: [
     tiers: [{ poly: rect(-1.95, -0.1, 1.95, 7.6), h: 0, sz: 0.06 }],
     zones: [{ surf: 'fast', poly: rect(-1.8, 1.9, 1.8, 7.5) }],
     posts: [C29_GUM(0.9, 5.6, 0.16), C29_GUM(-0.3, 5.5, 0.16), C29_GUM(0.3, 4.7, 0.16), C29_GUM(-0.6, 3.6), C29_GUM(1.2, 3.7)],
-    movers: [C29_POP(0.3, 3.4, 0.35, 1.8, 0, 1)] },
+    movers: [{ kind: 'pop', x: 0.3, z: 3.4, r: 0.17, period: 3, phase: 0, look: 'jelly' }] },
   /* 12: a tilted hard-candy slab of gumdrops, the pipe down, the crater green */
   { par: 3, sol: [[340,1,0],[16,0.42,0],[12,0.84,0]], tee: [0, 0.5], cup: [0.5, 8.6], shape: rect(-1.4, 0, 1.4, 9.4),
     inner: [[[-1.4, 5], [1.4, 5]]],
@@ -101,15 +99,15 @@ registerWorld(29, { holes: [
     ramps: [{ x0: -0.3, z0: 5.9, x1: 0.3, z1: 6.9, axis: 'z', h0: 0, h1: 0.25 }],
     tiers: [{ poly: rect(-1.6, 6.9, 1.6, 8.2), h: 0.25 }],
     bumps: [{ x: 0.9, z: 7.6, r: 0.45, h: 0.06 }],
-    movers: [{ kind: 'slide', ax: -0.7, az: 5.3, bx: 0.7, bz: 5.3, r: 0.2, period: 2.8, look: 'guard' }],
+    movers: [{ kind: 'slide', ax: -0.7, az: 5.3, bx: 0.7, bz: 5.3, r: 0.2, period: 3.8, rest: 0.35, look: 'gummy' }],
     posts: [{ x: -0.75, z: 4.35, r: 0.14, top: 0.5, look: 'turret' }, { x: 0.75, z: 4.35, r: 0.14, top: 0.5, look: 'turret' }] },
   /* 14: three pipes chain four pads: belt pad, gumdrop pad, the lollipop green */
-  { par: 4, sol: [[10,0.44,0],[18,0.6,0],[0,0.56,0]], tee: [0, 0.5], cup: [-0.6, 9.3], aim0: 20,
+  { par: 4, sol: [[10,0.44,0],[18,0.6,0],[4,0.6,0]], tee: [0, 0.5], cup: [-0.6, 9.3], aim0: 20,
     floors: [rect(-0.7, 0, 0.7, 2.4), rect(1.2, 3.0, 3.4, 5.2), rect(1.2, 6.0, 3.4, 8.2), rect(-1.6, 6.0, 0.4, 10.0)],
     walls: [ring(rect(-0.7, 0, 0.7, 2.4)), ring(rect(1.2, 3.0, 3.4, 5.2)), ring(rect(1.2, 6.0, 3.4, 8.2)), ring(rect(-1.6, 6.0, 0.4, 10.0))],
     zones: [C29_BELT(rect(1.2, 3.0, 3.4, 4.0), 0, 0.8), { surf: 'fast', poly: rect(1.2, 6.0, 3.4, 8.2) }],
     posts: [C29_GUM(2.2, 7.0), C29_GUM(2.8, 7.5)],
-    movers: [C29_POP(-0.6, 8.0, 0.45, 1.4, 0, 1)],
+    movers: [{ kind: 'swing', x: -0.6, z: 8, len: 0.45, ang: 180, amp: 65, period: 3, phase: 0, look: 'cane' }],
     tubes: [C29_PIPE([0.3, 1.9], [1.6, 3.4], 30), C29_PIPE([3.0, 4.8], [3.0, 6.4], 330), C29_PIPE([1.6, 7.8], [-0.6, 6.4], 0)] },
   /* 15: long green: the sugar dogleg, a broad green leaning right round a ridge at the corner */
   { par: 3, sol: [[332,0.92,0],[14,0.56,0]], tee: [0, 0.5], cup: [4.4, 10.6], aim0: 0, shape: [[-1.5, 0], [1.5, 0], [1.5, 8.5], [5.5, 8.5], [5.5, 12], [-1.5, 12]],
@@ -138,7 +136,7 @@ registerWorld(29, { holes: [
     ramps: [{ x0: -0.6, z0: 1.2, x1: 0.6, z1: 3.5, axis: 'z', h0: 0, h1: 0.44 }],
     tiers: [{ poly: rect(-0.6, 3.5, 3.6, 6.5), h: 0.44 }, { poly: rect(1.6, 7.4, 3.6, 10.2), h: 0.22 }],
     zones: [C29_BELT(rect(-0.6, 1.2, 0.6, 3.5), 0, 2.2), C29_MUD(-1.2, 10.9, -0.7, 11.05), C29_MUD(-0.1, 10.9, 1.6, 11.05)],
-    movers: [C29_POP(2.6, 8.6, 0.45, 1.5, 0, 2), C29_PRESS(2.0, 10.0, 2.9, 10.0, 0.4, 90, 2.8)],
+    movers: [{ kind: 'spin', x: 2.6, z: 8.6, len: 0.45, blades: 2, w: 1.5, phase: 0, look: 'lollipop' }, { kind: 'gate', ax: 2, az: 10, bx: 2.9, bz: 10, len: 0.4, ang: 90, period: 2.8, phase: 0, look: 'press' }],
     posts: [C29_GUM(1.2, 5.0), C29_GUM(2.2, 5.6), C29_GUM(0.4, 9.0)],
     tubes: [C29_PIPE([3.1, 6.0], [3.1, 7.8], 0)] },
 ] });
