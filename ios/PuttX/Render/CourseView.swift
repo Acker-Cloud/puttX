@@ -108,20 +108,7 @@ struct CourseView: UIViewRepresentable {
             let right = camera.transform.matrix.columns.0
             fx?.update(play, dt: dt, ball: props.ball, cameraRight: SIMD3(right.x, right.y, right.z), cameraAt: camera.position, skirt: play.look.skirt)
             // the movers, posed as updateMovers poses them
-            for (e, m) in rig.movers {
-                let s = m.state(at: t)
-                switch m.kind {
-                case .spin:
-                    e.position = SIMD3(Float(m.x!), Float(h.groundH(m.x!, m.z!)), Float(m.z!))
-                    e.orientation = simd_quatf(angle: Float(s.th), axis: [0, 1, 0])
-                case .gate:
-                    e.position = SIMD3(Float(s.x), Float(h.moverFoot(m, s.x, s.z)), Float(s.z))
-                    e.orientation = simd_quatf(angle: Float((m.ang ?? 0) * .pi / 180), axis: [0, 1, 0])
-                case .slide:
-                    e.position = SIMD3(Float(s.x), Float(h.moverFoot(m, s.x, s.z) + (m.r ?? 0)), Float(s.z))
-                    e.orientation = simd_quatf(angle: Float(t * 0.8), axis: [0, 1, 0])
-                }
-            }
+            for m in rig.movers { m.pose(h, t, still: play.reduceMotion) }
             // the scenery's own life: bats, ships, snow, embers, beacons
             if !play.reduceMotion && !rig.anim.isEmpty { rig.anim.update(t) }
             // conveyors flow

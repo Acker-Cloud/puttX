@@ -38,7 +38,7 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
     /// finished by then counts as paid)
     public var firsts: [String]?
     public var phys = PlayerProgress.physVersion
-    public static let physVersion = 4
+    public static let physVersion = 5
 
     public static let coinMax = 999_999
 

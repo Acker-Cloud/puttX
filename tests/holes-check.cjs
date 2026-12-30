@@ -172,6 +172,16 @@ function checkHole(S, h) {
     check(`course ${w}: at most 2 auto holes, 3 to 6 crazy holes`, auto <= 2 && ((crazy >= 3 && crazy <= 6) || S.isExtra(w) || !STRICT), `auto ${auto}, crazy ${crazy}`);
   }
   check('at least one course registered', worlds.length > 0);
+  if (STRICT) {
+    /* variety: what moves belongs to its world, and is not the same thing to and fro all game long */
+    const all = worlds.flatMap(w => S.WORLDS[w].holes.flatMap(h => h.movers.map(m => ({ w, m, world: S.isExtra(w) ? w : (w - 1) % 10 + 1 }))));
+    const fresh = m => ['orbit', 'swing', 'pop'].includes(m.kind) || m.rest > 0, by = (k, f) => all.reduce((o, a) => { (o[k(a)] = o[k(a)] || new Set()).add(f(a)); return o; }, {});
+    const looks = by(a => a.world, a => a.m.look), homes = by(a => a.m.look, a => a.world), wears = {}; for (const { m } of all) wears[m.look] = (wears[m.look] || 0) + 1;
+    check('every world has at least six different moving things', Object.values(looks).every(s => s.size >= 6), Object.entries(looks).map(([w, s]) => w + ': ' + s.size).join(', '));
+    check('no moving thing is borrowed from another world', Object.values(homes).every(s => s.size === 1), Object.entries(homes).filter(([, s]) => s.size > 1).map(([l]) => l).join(', '));
+    check('no one look on more than eight movers', Object.values(wears).every(k => k <= 8), JSON.stringify(wears));
+    check('at least a third of all movers go round, swing, pop up or wait, on every course', all.filter(a => fresh(a.m)).length * 3 >= all.length && worlds.every(w => S.isExtra(w) || all.some(a => a.w === w && fresh(a.m))), all.filter(a => fresh(a.m)).length + ' of ' + all.length);
+  }
   const keys = worlds.flatMap(w => S.WORLDS[w].holes.map(h => h.key));
   const n = Math.max(1, Math.min(os.cpus().length, 4)), parts = Array.from({ length: n }, (_, i) => keys.filter((_, k) => k % n === i));
   const results = await Promise.all(parts.filter(p => p.length).map(p => new Promise((res, rej) => {
