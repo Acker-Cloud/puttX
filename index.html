@@ -125,13 +125,13 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; bo
 /* a player's ball */
 .pball { flex: none; display: inline-grid; place-items: center; border-radius: 50%; line-height: .7; color: var(--ink); box-shadow: inset -.06em -.1em .22em rgba(0, 0, 0, .28), 0 2px 6px rgba(0, 0, 0, .3); }
 .pball.p1 { background: var(--p1); } .pball.p2 { background: var(--p2); } .pball.p3 { background: var(--p3); } .pball.p4 { background: var(--p4); }
-.balls { display: flex; } .balls .pball + .pball { margin-left: -8px; } .go .pball { box-shadow: 0 0 0 3px var(--on-accent), inset -.06em -.1em .22em rgba(0, 0, 0, .28); }
+.balls { display: flex; } .balls .pball + .pball { margin-left: -8px; } .go .balls { margin: 0 3px; } .go .pball { box-shadow: 0 0 0 3px var(--on-accent), inset -.06em -.1em .22em rgba(0, 0, 0, .28); }
 /* a score on a card, in golf's marks: circles under par, squares over it, two of either for two or more, a hole in one filled */
 .mk { position: relative; z-index: 0; flex: none; display: inline-grid; place-items: center; } .mk:is(.b, .e, .o, .d)::before, .mk:is(.e, .d)::after { content: ''; position: absolute; z-index: -1; inset: 0; border: 2px solid currentColor; border-radius: 4px; }
 .mk:is(.e, .d)::after { inset: 4px; border-radius: 2px; } .mk:is(.b, .e)::before, .mk.e::after { border-radius: 50%; } .mk.a { color: var(--on-earned); } .mk.a::before { background: var(--earned); border-color: var(--earned); }
 
 /* where you are, on the top row's centre line: the world's emblem and the course, the hole, its par; each as wide as its largest */
-.where { position: absolute; left: 24px; top: 24px; height: 88px; } .where, #homeAt { display: flex; align-items: center; gap: 16px; } :is(.where, #homeAt) > * + * { position: relative; padding-left: 18px; } .where .lab { font-size: 57.2px; min-width: 74px; } .where .ct { --ic: 40px; font-size: 57.2px; }
+.where { position: absolute; left: 24px; top: 24px; height: 88px; } .where, #homeAt { display: flex; align-items: center; gap: 16px; } :is(.where, #homeAt) > * + * { position: relative; padding-left: 18px; } .where .lab { font-size: 57.2px; min-width: 74px; } .where { --label: var(--soft); } .where .ct { --ic: 40px; font-size: 57.2px; }
 :is(.where, #homeAt) > * + *::before { content: ''; position: absolute; left: 0; top: calc(50% - 20px); width: 2px; height: 40px; background: var(--hair); transform: skewX(-9deg); }
 .lay, .lay svg { display: block; flex: none; } .lay svg { height: 100%; width: auto; overflow: visible; }
 #soundBtn .cross, #soundBtn.off .wave { display: none; } #soundBtn.off .cross { display: block; }
@@ -172,7 +172,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; bo
 #pinTag::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: calc(var(--px, 0px) - 8px); border: 8px solid transparent; border-top-color: var(--glass); border-bottom-width: 0; }
 #pinTag.over { translate: -50% 0; } #pinTag.over::after { top: -8px; border: 8px solid transparent; border-bottom-color: var(--glass); border-top-width: 0; }
 .pill { left: 544px; top: 128px; width: 112px; height: 64px; display: none; justify-content: center; gap: 8px; border-radius: 20px; pointer-events: none; }
-#lostPop.show, #replayTag.show { display: flex; } #lostPop.show { animation: rise24 var(--t-card) var(--ease-out) both; }
+#lostPop.show, #replayTag.show { display: flex; } #hole:has(:is(#lostPop, #replayTag).show) #pinTag { visibility: hidden; } #lostPop.show { animation: rise24 var(--t-card) var(--ease-out) both; }
 #updateBtn { left: 552px; top: 24px; display: none; } #updateBtn.show { display: grid; }
 @keyframes rise24 { from { transform: translateY(24px); opacity: 0; } }
 #holeBanner { pointer-events: none; visibility: hidden; opacity: 0; transition: opacity var(--t-state), visibility var(--t-state); }
@@ -189,7 +189,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; bo
 .cast { position: absolute; inset: 0; pointer-events: none; }
 .act { position: absolute; display: block; pointer-events: none; } button.act { pointer-events: auto; } button.act:active { transform: none; filter: none; }
 .act canvas { position: absolute; opacity: 0; pointer-events: none; }
-#title::before, #hole[data-phase="done"]::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(9, 10, 12, .58), rgba(9, 10, 12, .52) 11%, rgba(9, 10, 12, .28) 20%, rgba(9, 10, 12, .1) 28%, transparent 38%), linear-gradient(transparent 62%, rgba(9, 10, 12, .32)); pointer-events: none; }
+#title::before, #hole[data-phase="done"]::after { content: ''; position: absolute; inset: 0; background: radial-gradient(900px 280px at 0 0, rgba(9, 10, 12, .56), rgba(9, 10, 12, .46) 40%, transparent), linear-gradient(rgba(9, 10, 12, .58), rgba(9, 10, 12, .54) 13%, rgba(9, 10, 12, .28) 22%, rgba(9, 10, 12, .1) 30%, transparent 40%), linear-gradient(transparent 62%, rgba(9, 10, 12, .32)); pointer-events: none; }
 #holeDone, #partyDone { position: absolute; inset: 0; display: none; z-index: 2; } :is(#holeDone, #partyDone).show { display: block; }
 .show #partyRows { animation: slideIn var(--t-sheet) var(--ease-out) both; } .show > .bar { animation: rise40 var(--t-sheet) var(--ease-out) both; }
 @keyframes rise40 { from { transform: translateY(40px); opacity: 0; } }
@@ -228,7 +228,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; bo
 #partyPassBall::after { inset: -40px; border: 2px solid rgba(255, 255, 255, .3); animation: breathe 2.4s ease-in-out infinite; }
 @keyframes breathe { 50% { transform: scale(1.05); } }
 #partyPassBall .pball { display: grid; }
-.pp .s { display: grid; place-items: center; } .pp.up { color: var(--accent); } .pp.wait .pball { opacity: .5; } .pp .s i { width: 8px; height: 8px; border-radius: 50%; background: var(--quiet); }
+.pp .s { display: grid; place-items: center; } .pp .mk[class="mk"] { width: auto !important; } .pp.up { color: var(--accent); } .pp.wait .pball { opacity: .5; } .pp .s i { width: 8px; height: 8px; border-radius: 50%; background: var(--quiet); }
 
 /* ---------- 5. THE MAP: a cell a hole, the next one in the accent ---------- */
 .scene.panel.active { animation: fadeIn var(--t-state) backwards; }
@@ -593,7 +593,7 @@ const t="170",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN
    4. audio   5. render (+ world looks)   6. play   7. scenes   8. fx   9. boot */
 'use strict';
 /* this build's fingerprint (scripts/build.cjs fills it in): a home-screen app compares it with the live page to pick up updates */
-const BUILD_ID = 'a4cfe8965911';
+const BUILD_ID = '7b28139d973a';
 /* ============ 1. STAGE ============ */
 let stageScale = 1, currentScene = '';
 function fit() {
@@ -6409,7 +6409,7 @@ function initRenderer() {
   ballMesh.castShadow = true; ballMesh.renderOrder = 2;
   /* where scenery or a passing obstacle covers the ball, its place shows in gold: drawn after the course and
      before the ball, only where something stands in front */
-  ballSpot = new THREE.Mesh(new THREE.SphereGeometry(BALL_R * 0.8, 24, 16), new THREE.MeshBasicMaterial({ color: '#FFC83D', depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false, toneMapped: false }));
+  ballSpot = new THREE.Mesh(new THREE.SphereGeometry(BALL_R * 0.8, 24, 16), new THREE.MeshBasicMaterial({ color: ACCENT, depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false, toneMapped: false }));
   ballSpot.renderOrder = 1; ballSpot.visible = false;
   scene.add(ballMesh, ballSpot);
   /* a soft contact shadow under the ball: the sun's shadow map is too coarse to ground a 5 cm ball */
@@ -7454,7 +7454,7 @@ function updateCamera(dt) {
 function renderFrame(dt) {
   const hs = document.getElementById('hole');
   if (hs.dataset.phase !== play.phase) hs.dataset.phase = play.phase;
-  const intro = play.intro ? '1' : '';
+  const intro = introOn() ? '1' : '';
   if (hs.dataset.intro !== intro) hs.dataset.intro = intro;
   /* the 2D scenes cover the whole stage: no point drawing a hole behind them */
   tickAmbience(dt);
@@ -10495,14 +10495,14 @@ const evT = e => (e.timeStamp || performance.now()) / 1000;
 function onViewDown(e) {
   if (play.phase === 'replay') { endReplay(); return; }
   if (goldSkip()) return;
-  if (play.intro) { skipIntro(); return; }
+  if (introOn()) { skipIntro(); return; }
   if (play.phase !== 'aim' || play.aimDrag || play.swing) return;
   const [x, y] = stageXY(e);
   play.aimDrag = { id: e.pointerId, x, y, aim0: play.aim, zoom0: play.camZoom || 0, mode: null };
 }
 function onPadDown(e) {
   e.preventDefault();
-  if (play.intro) skipIntro();
+  if (introOn()) skipIntro();
   if (play.phase === 'replay') { endReplay(); return; }
   if (goldSkip()) return;
   if (play.phase !== 'aim' || play.swing || play.aimDrag || b0()) return;
@@ -10678,7 +10678,9 @@ function holeMapSvg(h, aimDeg, pal = NIGHT) {
     h.walls.map(w => `<polyline points="${w.map(S).join(' ')}" fill="none" stroke="${pal.wall}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`).join('') +
     `<circle cx="${tx}" cy="${ty}" r="4.5" fill="${pal.tee}" stroke="${pal.cup}" stroke-width="1.5"/><path d="M${cx} ${cy} V${+cy - 14}" stroke="${pal.wall}" stroke-width="2"/><path d="M${cx} ${+cy - 14} L${+cx + 9} ${+cy - 10.5} L${cx} ${+cy - 7} Z" fill="${pal.flag}"/><circle cx="${cx}" cy="${cy}" r="3" fill="${pal.cup}"/></svg>`;
 }
-function skipIntro() { if (play.intro) { play.intro = null; holeBanner.classList.remove('show'); } }
+/* the hole is introducing itself: the flight in, or with reduced motion the banner alone */
+const introOn = () => !!play.intro || holeBanner.classList.contains('show');
+function skipIntro() { play.intro = null; holeBanner.classList.remove('show'); }
 function beginPutt(angle, power, clean = true) {
   if (play.phase !== 'aim') return false;
   const b = play.ball;
@@ -12146,7 +12148,7 @@ function renderMap() {
       const i = k + j, rec = plain ? null : recs[i], open = many || holeUnlocked(progress, h.key) || (practiceMode && progress.worlds.includes(mapWorld));
       const now = open && !plain && !rec && h === next, b = document.createElement('button');
       b.className = 'node' + (open ? now ? ' next' : '' : ' locked') + (h.crazy ? ' crazy' : '');
-      b.setAttribute('aria-label', 'hole ' + (i + 1));
+      b.setAttribute('aria-label', `hole ${i + 1}, par ${h.par}` + (rec ? `, best ${rec.best}, ${sayRel(rec.best - h.par)}` : ''));
       b.innerHTML = `<span class="hd"><span>${i + 1}</span>${lab('PAR', h.par, true)}</span>${layout(h, plain ? 112 : 80, now ? LIT : NIGHT)}<span class="foot">`
         + (rec ? `${mark(rec.best, h.par, 36)}<span class="stars">${[0, 1, 2].map(s => star(s < rec.stars)).join('')}</span>` : now ? I('play') : open ? '' : `<span class="lock">${I('lock')}</span>`) + '</span>';
       b.onclick = () => many ? startParty(progress.players, mapWorld) : open ? goHole(h.key) : refuse(b);
