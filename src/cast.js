@@ -189,7 +189,8 @@ const CAST = {
     ribs(put(g, new THREE.CapsuleGeometry(0.2, 0.5, 20, 96), m, 0, 0.42, 0));
     for (const k of [-1, 1]) { const up = mood === 'aww' ? -1 : 1, y = mood === 'aww' ? 0.46 : k > 0 ? 0.36 : 0.44; castLimb(g, m, [k * 0.15, y, 0], [k * 0.33, y, 0.02], 0.072); ribs(castLimb(g, m, [k * 0.33, y, 0.02], [k * (mood === 'yay' ? 0.4 + swing * 0.18 : 0.33 + (k > 0 ? swing * 0.16 : 0)), y + up * (mood === 'yay' ? 0.32 : mood === 'aww' ? 0.16 : 0.18 + (k > 0 ? swing * 0.2 : 0)), 0.03], 0.072)); }
     const petal = castMat({ color: '#FF5C93', roughness: 0.5 }); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, o = ballOf(g, 0.05, petal, 0.05 + Math.cos(a) * 0.055, 0.88, 0.06 + Math.sin(a) * 0.055, 0.6); o.rotation.z = -Math.cos(a) * 0.5; } ballOf(g, 0.036, castMat({ color: CAST_GOLD }), 0.05, 0.9, 0.06);
-    const sp = [], r = rng32(2); for (let i = 0; i < 46; i++) { const a = r() * Math.PI, y = 0.12 + r() * 0.68; if (y > 0.36 && Math.abs(a - Math.PI / 2) < 0.85) continue; sp.push([Math.cos(a) * 0.212, y, Math.sin(a) * 0.212, 0.0055]); } g.add(castDots(sp, castMat({ color: '#FFF6D8' })));
+    /* spines sit on the crests of the ribs, on the skin at every height, clear of the face */
+    const sp = []; for (let i = 0; i <= 6; i++) for (let j = 0; j < 9; j++) { const a = i * Math.PI / 6, y = 0.1 + j * 0.08 + (i % 2) * 0.04, d = Math.max(0, 0.17 - y, y - 0.67), R = Math.sqrt(0.04 - d * d) * 1.045; if (y > 0.36 && Math.abs(a - Math.PI / 2) < 0.85) continue; sp.push([Math.cos(a) * R, y, Math.sin(a) * R, 0.0055]); } g.add(castDots(sp, castMat({ color: '#FFF6D8' })));
     castFace(g, mood, { shut, y: 0.64, z: 0.165, s: 0.073, gap: 0.082, my: -0.16, mz: 0.045, mw: 0.075, skin: m }); return g;
   },
   /* the idol, with leaves for hair */
