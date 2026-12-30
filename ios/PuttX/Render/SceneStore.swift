@@ -77,7 +77,9 @@ struct SceneHole: Decodable {
     /// what moves between putts (SceneAnim.swift)
     let anims: [SceneAnim]?
     let matAnims: [SceneMatAnim]?
-    let weeds: [SceneWeed]?
+    /// what moves on the movers, and which of them turn round at each end
+    let rigs: [SceneRig]?
+    let turns: [Int]?
     /// lights the hole adds (the night's lamp over the cup)
     let lights: [SceneLight]?
 }

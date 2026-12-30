@@ -183,6 +183,16 @@ function makeHole(def) {
    gap) keeps the height of the floor it stands on: the ground where its path is on the floor, nearest
    the middle of the path. Undefined when it never stands on a floor at all. */
 function pathFoot(h, m) {
+  if (m.kind === 'orbit') {
+    for (let i = 0; i < 20; i++) { const a = i * Math.PI / 10, x = m.x + m.rx * dsin(a), z = m.z + (m.rz || m.rx) * dcos(a); if (onFloor(h, x, z)) return groundH(h, x, z); }
+    return undefined;
+  }
+  if (m.kind === 'swing' || m.kind === 'pop') {
+    /* a pop stands on its spot; a swing on its hinge, and one hinged in a wall on the floor its arm hangs over */
+    const a = (m.ang || 0) * Math.PI / 180, len = m.len || 0;
+    for (let i = 0; i <= 10; i++) { const x = m.x + dsin(a) * len * i / 10, z = m.z + dcos(a) * len * i / 10; if (onFloor(h, x, z)) return groundH(h, x, z); }
+    return undefined;
+  }
   for (let d = 0; d <= 10; d++) for (const i of d ? [10 - d, 10 + d] : [10]) {
     const x = m.ax + (m.bx - m.ax) * i / 20, z = m.az + (m.bz - m.az) * i / 20;
     if (onFloor(h, x, z)) return groundH(h, x, z);
@@ -355,7 +365,27 @@ function hitCircle(b, cx, cz, cr, e, svx = 0, svz = 0) {
 }
 /* movers: a spinning arm (`blades` lines through the hub: 1 = a two-ended arm, 2 = a windmill
    cross), a disc easing between two points (`slide`), or a wall bar easing between two points
-   keeping its heading `ang` degrees (`gate`) */
+   keeping its heading `ang` degrees (`gate`). With a `rest` a slide or a gate waits at each end for
+   that share of its way there, then dashes across. An `orbit` is a disc that runs round (x, z) at rx,
+   or round an oval of half widths rx and rz, at w radians a second. A `swing` is an arm hinged at
+   (x, z) that goes to and fro `amp` degrees either side of `ang` (`both`: it reaches out of the hinge
+   both ways). A `pop` comes up out of the ground at (x, z) and goes down again: for `up` of its period
+   it stands there, and its radius grows from nothing, so it eases a ball off its spot */
+const POP_T = 0.32;
+function dashAt(u, k, rest) {
+  const c = u / (2 * Math.PI), f = (c - Math.floor(c)) * 2, back = f >= 1, q = ((back ? f - 1 : f) - rest) / (1 - rest);
+  if (q <= 0) return [back ? 1 : 0, 0];
+  const e = 0.5 - 0.5 * dcos(Math.PI * q), de = 0.5 * dsin(Math.PI * q) * k / (1 - rest);
+  return back ? [1 - e, -de] : [e, de];
+}
+function popAt(m, t) {
+  const c = t / m.period + (m.phase || 0) / (2 * Math.PI), f = (c - Math.floor(c)) * m.period, d = m.period * (1 - (m.up || 0.45));
+  if (f <= d) return [0, 0];
+  const q = f < d + POP_T ? (f - d) / POP_T : f > m.period - POP_T ? (m.period - f) / POP_T : 1;
+  if (q >= 1) return [1, 0];
+  const v = 0.5 * dsin(Math.PI * q) * Math.PI / POP_T;
+  return [0.5 - 0.5 * dcos(Math.PI * q), f < d + POP_T ? v : -v];
+}
 function moverState(m, t) {
   if (m.kind === 'spin') {
     const th = m.phase + m.w * t, n = m.blades || 1, bars = [];
@@ -365,7 +395,22 @@ function moverState(m, t) {
     }
     return { th, bars, ax: bars[0][0], az: bars[0][1], bx: bars[0][2], bz: bars[0][3] };
   }
-  const k = 2 * Math.PI / m.period, u = k * t + (m.phase || 0), s = 0.5 - 0.5 * dcos(u), ds = 0.5 * dsin(u) * k;
+  if (m.kind === 'orbit') {
+    const th = (m.phase || 0) + m.w * t, rz = m.rz || m.rx, sn = dsin(th), cs = dcos(th);
+    return { th, x: m.x + m.rx * sn, z: m.z + rz * cs, vx: m.rx * cs * m.w, vz: -rz * sn * m.w };
+  }
+  if (m.kind === 'pop') {
+    const [up, du] = popAt(m, t), R = m.r + BALL_R;
+    /* vy: how fast its top rose over the last step */
+    return { x: m.x, z: m.z, vx: 0, vz: 0, up, r: R * up - BALL_R, vr: R * du, vy: 2 * m.r * (up - popAt(m, t - SIM_DT)[0]) / SIM_DT };
+  }
+  const k = 2 * Math.PI / m.period, u = k * t + (m.phase || 0);
+  if (m.kind === 'swing') {
+    const amp = m.amp * Math.PI / 180, th = (m.ang || 0) * Math.PI / 180 + amp * dsin(u), dx = dsin(th) * m.len, dz = dcos(th) * m.len;
+    return { th, w: amp * dcos(u) * k, x: m.x, z: m.z, vx: 0, vz: 0, bars: [m.both ? [m.x - dx, m.z - dz, m.x + dx, m.z + dz] : [m.x, m.z, m.x + dx, m.z + dz]] };
+  }
+  let s = 0.5 - 0.5 * dcos(u), ds = 0.5 * dsin(u) * k;
+  if (m.rest) [s, ds] = dashAt(u, k, m.rest);
   const st = { x: m.ax + (m.bx - m.ax) * s, z: m.az + (m.bz - m.az) * s, vx: (m.bx - m.ax) * ds, vz: (m.bz - m.az) * ds };
   if (m.kind === 'gate') {
     const a = (m.ang || 0) * Math.PI / 180, dx = dsin(a) * m.len, dz = dcos(a) * m.len;
@@ -377,15 +422,15 @@ function moverState(m, t) {
    at `base` and its top at `top`. 1: the ball is clear of it, over its top or already below its
    foot (off a deck, down a bowl). 2: it came down through the top this step (its height a step ago
    is y - vy dt, near enough even where the cup splits the step). 0: they meet side on. */
-function airPass(b, base, top) {
+function airPass(b, base, top, up = 0) {   /* up: how fast the top itself is rising (a pop) */
   if (b.y > top || b.y + 2 * BALL_R < base) return 1;
-  return b.vy <= 0 && b.y - b.vy * SIM_DT >= top - 1e-6 ? 2 : 0;
+  return b.vy <= up && b.y - (b.vy - up) * SIM_DT >= top - 1e-6 ? 2 : 0;
 }
 /* the ball came down on top of the thing: it bounces off the top and keeps its way, or is shouldered
    off the side it is nearer if it has none, instead of being snapped out sideways through the thing.
    (nx, nz), of length d, runs from the thing's middle to the ball. Returns how hard it landed. */
-function landOnTop(b, top, nx, nz, d) {
-  const v = -b.vy;
+function landOnTop(b, top, nx, nz, d, up = 0) {
+  const v = up ? up - b.vy : -b.vy;
   b.y = top; b.vy = v * TOP_E;
   if (hyp(b.vx, b.vz) < TOP_SHOVE) {
     if (d < 1e-9) { nx = 1; nz = 0; d = 1; }   /* dead on the middle line: any way off will do */
@@ -399,7 +444,7 @@ function moverTouch(h, b, t, pad = 0) {
     const s = moverState(m, t);
     if (s.bars) {
       for (const [ax, az, bx, bz] of s.bars) { const p = closestOnSeg(ax, az, bx, bz, b.x, b.z); if (hyp(b.x - p[0], b.z - p[1]) < BALL_R + WALL_HALF + pad) return true; }
-    } else if (hyp(b.x - s.x, b.z - s.z) < m.r + BALL_R + pad) return true;
+    } else if (hyp(b.x - s.x, b.z - s.z) < (m.kind === 'pop' ? s.r : m.r) + BALL_R + pad) return true;
   }
   return false;
 }
@@ -407,6 +452,23 @@ function moverTouch(h, b, t, pad = 0) {
 function sweepGap(m, x, z) {
   if (m.kind === 'spin') return hyp(x - m.x, z - m.z) - m.len - WALL_HALF;
   if (m.kind === 'slide') { const p = closestOnSeg(m.ax, m.az, m.bx, m.bz, x, z); return hyp(x - p[0], z - p[1]) - m.r; }
+  if (m.kind === 'pop') return hyp(x - m.x, z - m.z) - m.r;
+  if (m.kind === 'orbit') {
+    const rz = m.rz || m.rx, dx = x - m.x, dz = z - m.z;
+    if (rz === m.rx) return Math.abs(hyp(dx, dz) - m.rx) - m.r;
+    /* an oval: the nearest of 48 chords, less what a chord can miss of its arc */
+    let d = Infinity, ax = 0, az = rz;
+    for (let i = 1; i <= 48; i++) { const a = i * Math.PI / 24, bx = m.rx * dsin(a), bz = rz * dcos(a), p = closestOnSeg(ax, az, bx, bz, dx, dz); d = Math.min(d, hyp(dx - p[0], dz - p[1])); ax = bx; az = bz; }
+    return d - 0.0022 * Math.max(m.rx, rz) - m.r;
+  }
+  if (m.kind === 'swing') {
+    /* the slice between its two furthest headings, or the nearer of those two when (x, z) is outside it */
+    const a = (m.ang || 0) * Math.PI / 180, amp = m.amp * Math.PI / 180, dx = x - m.x, dz = z - m.z, on = dx * dsin(a) + dz * dcos(a), off = Math.abs(dx * dcos(a) - dz * dsin(a));
+    if (off * dcos(amp) <= (m.both ? Math.abs(on) : on) * dsin(amp)) return hyp(dx, dz) - m.len - WALL_HALF;
+    let d = Infinity;
+    for (const e of [-1, 1]) { const ex = dsin(a + e * amp) * m.len, ez = dcos(a + e * amp) * m.len, p = closestOnSeg(m.both ? -ex : 0, m.both ? -ez : 0, ex, ez, dx, dz); d = Math.min(d, hyp(dx - p[0], dz - p[1])); }
+    return d - WALL_HALF;
+  }
   /* a gate: the bar's centre line sweeps the parallelogram between its two ends at A and at B */
   const a = (m.ang || 0) * Math.PI / 180, dx = dsin(a) * m.len, dz = dcos(a) * m.len;
   const quad = [[m.ax - dx, m.az - dz], [m.ax + dx, m.az + dz], [m.bx + dx, m.bz + dz], [m.bx - dx, m.bz - dz]];
@@ -455,40 +517,47 @@ function collideAll(h, b, t) {
   /* a wall or a post pushed the ball just now (along (pnx, pnz)): a mover that pushes back against that is squeezing it */
   if (fixed) b.pin = PINCH_N; else if (b.pin > 0) b.pin--;
   for (const m of h.movers) {
-    const s = moverState(m, t);
+    const s = moverState(m, t), pop = m.kind === 'pop';
+    if (pop && s.up <= 0) continue;   /* it is down: there is nothing there */
     if (air) {
       /* it stands on its own ground, and where its bar reaches over lower or higher floor it stands on that too: the floor under the part of it nearest the ball */
       const own = m.kind === 'spin' ? groundH(h, m.x, m.z) : moverFoot(h, m, s);
       let under = own;
-      if (m.kind !== 'slide') {
+      if (s.bars) {
         let near = Infinity, qx = 0, qz = 0;
         for (const [ax, az, bx, bz] of s.bars) { const p = closestOnSeg(ax, az, bx, bz, b.x, b.z), d = hyp(b.x - p[0], b.z - p[1]); if (d < near) { near = d; qx = p[0]; qz = p[1]; } }
         if (onFloor(h, qx, qz)) under = groundH(h, qx, qz);
       }
-      const base = Math.min(own, under), top = Math.max(own, under) + (m.kind === 'slide' ? 2 * m.r : MOVER_TOP + (m.rise || 0)), pass = airPass(b, base, top);
+      const base = Math.min(own, under), up = pop ? s.vy : 0, top = Math.max(own, under) + (s.bars ? MOVER_TOP + (m.rise || 0) : pop ? 2 * m.r * s.up : 2 * m.r), pass = airPass(b, base, top, up);
       if (pass === 1) continue;
       if (pass === 2) {
-        let nx = b.x - s.x, nz = b.z - s.z, d = hyp(nx, nz), reach = m.r + BALL_R;
+        let nx = b.x - s.x, nz = b.z - s.z, d = hyp(nx, nz), reach = (pop ? s.r : m.r) + BALL_R;
         if (s.bars) {
           d = Infinity; reach = BALL_R + WALL_HALF;
           for (const [ax, az, bx, bz] of s.bars) { const p = closestOnSeg(ax, az, bx, bz, b.x, b.z), qx = b.x - p[0], qz = b.z - p[1], q = hyp(qx, qz); if (q < d) { d = q; nx = qx; nz = qz; } }
         }
-        if (d < reach) { const v = landOnTop(b, top, nx, nz, d); if (v > 0.3) b.hits.push(['mover', v]); }
+        if (d < reach) { const v = landOnTop(b, top, nx, nz, d, up); if (v > 0.3) b.hits.push(['mover', v]); }
         continue;
       }
     }
     let v = 0, ms = 0, against = false;
     /* does the mover's push, from (qx, qz) on it, oppose the wall's or the post's */
     const opposes = (qx, qz, reach) => b.pin > 0 && (b.x - qx) * b.pnx + (b.z - qz) * b.pnz < -0.5 * reach;
-    if (m.kind === 'spin') {
+    if (m.kind === 'spin' || m.kind === 'swing') {
+      const w = m.kind === 'swing' ? s.w : m.w;
       for (const [ax, az, bx, bz] of s.bars) {
-        const p = closestOnSeg(ax, az, bx, bz, b.x, b.z), rx = p[0] - m.x, rz = p[1] - m.z, hv = hitSeg(b, ax, az, bx, bz, MOVER_E, m.w * rz, -m.w * rx);   /* contact point velocity = w x r */
-        if (hv) { v = Math.max(v, hv); ms = Math.max(ms, Math.abs(m.w) * hyp(rx, rz)); const q = closestOnSeg(ax, az, bx, bz, b.x, b.z); if (opposes(q[0], q[1], BALL_R + WALL_HALF)) against = true; }
+        const p = closestOnSeg(ax, az, bx, bz, b.x, b.z), rx = p[0] - m.x, rz = p[1] - m.z, hv = hitSeg(b, ax, az, bx, bz, MOVER_E, w * rz, -w * rx);   /* contact point velocity = w x r */
+        if (hv) { v = Math.max(v, hv); ms = Math.max(ms, Math.abs(w) * hyp(rx, rz)); const q = closestOnSeg(ax, az, bx, bz, b.x, b.z); if (opposes(q[0], q[1], BALL_R + WALL_HALF)) against = true; }
       }
     } else if (m.kind === 'gate') {
       const g = s.bars[0];
       v = hitSeg(b, g[0], g[1], g[2], g[3], MOVER_E, s.vx, s.vz);
       if (v) { ms = hyp(s.vx, s.vz); const q = closestOnSeg(g[0], g[1], g[2], g[3], b.x, b.z); against = opposes(q[0], q[1], BALL_R + WALL_HALF); }
+    } else if (pop) {   /* its side comes outward at the rate it grows, whichever side the ball is on */
+      const dx = b.x - s.x, dz = b.z - s.z, d = hyp(dx, dz);
+      if (d < 1e-9) b.x += 1e-6;   /* dead on the middle: any way off will do */
+      v = hitCircle(b, s.x, s.z, s.r, MOVER_E, d < 1e-9 ? s.vr : dx / d * s.vr, d < 1e-9 ? 0 : dz / d * s.vr);
+      if (v) { ms = Math.abs(s.vr); against = opposes(s.x, s.z, s.r + BALL_R); }
     } else {
       v = hitCircle(b, s.x, s.z, m.r, MOVER_E, s.vx, s.vz);
       if (v) { ms = hyp(s.vx, s.vz); against = opposes(s.x, s.z, m.r + BALL_R); }
@@ -1670,22 +1739,128 @@ function defaultPost(p, look) {
   m.position.y = (p.top || 0.22) / 2; m.castShadow = true;
   const g = new THREE.Group(); g.add(m); return g;
 }
-function defaultMover(m, look) {
-  const g = new THREE.Group();
-  if (m.kind === 'spin') {
-    for (let i = 0; i < (m.blades || 1); i++) {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(WALL_HALF * 2, 0.1, m.len * 2), mat(look.wall, { roughness: 0.5 }));
-      arm.position.y = 0.09; arm.rotation.y = i * Math.PI / (m.blades || 1); arm.castShadow = true; g.add(arm);
-    }
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.24, 20), mat('#ef7d6d', { roughness: 0.5 })); hub.position.y = 0.12;
-    hub.castShadow = true; g.add(hub);
-  } else if (m.kind === 'gate') {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(WALL_HALF * 2, 0.16, m.len * 2), mat('#ef7d6d', { roughness: 0.5 })); bar.position.y = 0.08;
-    bar.castShadow = true; g.add(bar);
-  } else {
-    const s = new THREE.Mesh(new THREE.SphereGeometry(m.r, 24, 16), mat('#fffdf7', { roughness: 0.6 })); s.castShadow = true; g.add(s);
+/* ---- rocks, and anything else that is a ball pushed in and out ----
+   A dent belongs to a place, not to a corner: every face of a three.js polyhedron carries its own copy of its corners,
+   and dented one by one they come apart at every edge. So the ball is welded first (each corner once, shared by its
+   faces) and its radius is a function of the direction */
+const LUMP = {};
+function lumpGeo(detail, f) {
+  let u = LUMP[detail];
+  if (!u) {
+    const g = new THREE.IcosahedronGeometry(1, detail), P = g.attributes.position, seen = new Map(), at = [], idx = [];
+    for (let i = 0; i < P.count; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(v => Math.round(v * 1e5)).join(); let q = seen.get(k); if (q === undefined) { q = seen.size; seen.set(k, q); at.push(P.getX(i), P.getY(i), P.getZ(i)); } idx.push(q); }
+    u = LUMP[detail] = { at, idx }; g.dispose();
   }
-  return g;
+  const pos = new Float32Array(u.at.length), uv = new Float32Array(u.at.length / 3 * 2);
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = u.at[i], y = u.at[i + 1], z = u.at[i + 2], r = f(x, y, z);
+    pos[i] = x * r; pos[i + 1] = y * r; pos[i + 2] = z * r; uv[i / 3 * 2] = Math.atan2(x, z) / Math.PI * 2; uv[i / 3 * 2 + 1] = y * 1.2;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(u.idx.slice()); g.computeVertexNormals(); return g;
+}
+/* smooth noise in space, 0 to 1 */
+function lumpNoise(seed) {
+  const h = (x, y, z) => { let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1440662683) ^ Math.imul(seed + 1, 1274126177); n = Math.imul(n ^ n >>> 13, 1103515245); n = Math.imul(n ^ n >>> 15, 461845907); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
+  const e = t => t * t * (3 - 2 * t), l = (a, b, t) => a + (b - a) * t;
+  return (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), u = e(x - i), v = e(y - j), w = e(z - k), row = (b, c) => l(h(i, b, c), h(i + 1, b, c), u); return l(l(row(j, k), row(j + 1, k), v), l(row(j, k + 1), row(j + 1, k + 1), v), w); };
+}
+/* a broken stone's radius, never more than 1: a ball with flats knocked off it, and a grain */
+function rockRadius(seed, { cuts = 14, deep = 0.72, grain = 0.05 } = {}) {
+  const r = rng32(seed * 7919 + 13), n = lumpNoise(seed), P = [];
+  for (let i = 0; i < cuts; i++) { const y = r() * 2 - 1, a = r() * Math.PI * 2, s = Math.sqrt(1 - y * y); P.push([Math.cos(a) * s, y, Math.sin(a) * s, deep + r() * (0.98 - deep)]); }
+  return (x, y, z) => { let d = 1; for (const [a, b, c, h] of P) { const q = a * x + b * y + c * z; if (q > 0.05) d = Math.min(d, h / q); } return d * (1 - grain * n(x * 2.3, y * 2.3, z * 2.3) - grain * 0.6 * n(x * 6, y * 6, z * 6)); };
+}
+/* a rock of the scenery's: r across, squashed to `flat` of its height, standing on the middle of its underside */
+function rockMesh(r, seed, material, flat = 0.75) {
+  const f = rockRadius(seed, { cuts: 11, deep: 0.66, grain: 0.08 }), g = lumpGeo(3, (x, y, z) => r * f(x, y, z)); g.scale(1, flat, 1); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, material); m.castShadow = true; return m;
+}
+
+/* ---- the moving parts ----
+   A model stands on y = 0 with the middle of its collision shape (a spin's or a swing's hinge) over the origin, and
+   looks down +z: the way a disc travels, the way an arm points. `MOVER_LOOKS[look] = (m, look) => Group`, filled in by
+   the worlds' look files. What moves inside a model is told, not coded, so that the app can do the same:
+     moverRoll(g, part, r, hop)   the part rolls along the way as a ball or a wheel of radius r does (and skips by hop)
+     moverRise(g, part, h, k)     a pop's part: it sinks by h, and narrows to k of its width, as the pop goes down
+     part.userData.ch = { ry: [c, rate, a, f, p, ...] }   c + rate t + sum a sin(f t + p), over px py pz rx ry rz;
+     part.userData.by = 1         ... of the way gone in metres, not the seconds: legs that stop when the walker does
+     g.userData.turn = true       the model faces the way it is going, and turns round at the ends of a slide */
+const MOVER_LOOKS = {};
+const moverRoll = (g, o, r, hop = 0) => { (g.userData.rig = g.userData.rig || []).push({ o, roll: [r, hop] }); return o; };
+const moverRise = (g, o, h, k = 0.6) => { (g.userData.rig = g.userData.rig || []).push({ o, rise: [h, k] }); return o; };
+/* the club maker's kit (src/gear.js), without the floor it keeps a club above */
+function moverKit() {
+  const k = gearKit(), put = k.put, done = k.done, up = new THREE.Matrix4().makeTranslation(0, 4, 0), M = new THREE.Matrix4(), seen = new Map();
+  /* two materials made alike are one: a mesh each is what a model costs to draw */
+  const same = m => { const s = [m.type, m.color && m.color.getHex(), m.roughness, m.metalness, m.clearcoat, m.emissive && m.emissive.getHex(), m.emissiveIntensity, m.opacity, m.side, m.flatShading, m.map && m.map.uuid, m.roughnessMap && m.roughnessMap.uuid].join(); if (!seen.has(s)) seen.set(s, m); return seen.get(s); };
+  k.put = (m, geo, mx) => put(same(m), geo, M.multiplyMatrices(up, mx));
+  k.turn = a => { up.makeRotationY(a).setPosition(0, 4, 0); return k; };   /* what is added from here on is turned by a */
+  k.done = name => { const g = done(name); for (const c of g.children) c.geometry.translate(0, -4, 0); return g; };
+  k.flank = (m, pts, x0, x1, r = 0.002, round = 0) => k.add(m, gearPlan(pts, x1 - x0, r, [], round, true), [x1, 0, 0], [0, -Q90, 0]);   /* an outline seen from the side, [z, y], from x0 across to x1 */
+  k.strut = (m, a, b, r, r2 = r, n = 6) => {   /* a thin straight piece, for lattices, legs and spokes */
+    const p = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(p), l = d.length(); return k.put(m, new THREE.CylinderGeometry(r2, r, l, n), new THREE.Matrix4().compose(p.addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)));
+  };
+  k.wire = (m, pts, r, seg = 12, n = 5) => k.add(m, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), seg, r, n));
+  /* a skin pulled over a frame: f(v, a) gives the point at v (0 at the top, 1 at the foot) and angle a, from a0 round to a1 */
+  k.skin = (m, rows, seg, f, a0 = 0, a1 = Math.PI * 2, pos, rot, scl) => {
+    const geo = new THREE.BufferGeometry(), P = [], U = [], I = [], n = seg + 1;
+    for (let y = 0; y <= rows; y++) for (let i = 0; i <= seg; i++) { P.push(...f(y / rows, a0 + (a1 - a0) * i / seg)); U.push(i / seg, y / rows); if (y < rows && i < seg) { const q = y * n + i; I.push(q, q + n, q + 1, q + 1, q + n, q + n + 1); } }
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I); geo.computeVertexNormals();
+    if (a1 - a0 > 6.28) { const N = geo.attributes.normal, v = new THREE.Vector3(); for (let y = 0; y <= rows; y++) { const q = y * n, e = q + seg; v.set(N.getX(q) + N.getX(e), N.getY(q) + N.getY(e), N.getZ(q) + N.getZ(e)).normalize(); N.setXYZ(q, v.x, v.y, v.z); N.setXYZ(e, v.x, v.y, v.z); } }
+    return k.add(m, geo, pos, rot, scl);
+  };
+  k.lump = (m, detail, f, pos, rot, scl) => k.add(m, lumpGeo(detail, f), pos, rot, scl);
+  k.rock = (m, r, seed, pos, o, detail = 6) => { const f = rockRadius(seed, o); return k.lump(m, detail, (x, y, z) => r * f(x, y, z), pos); };
+  return k;
+}
+/* a part of its own, for what rolls, turns or flaps: put the group where it hangs and it moves about there */
+function moverPart(g, k, pos, name) { const p = k.done(name); if (pos) p.position.fromArray(pos); g.add(p); return p; }
+/* an axle with its two wheels, turning as the thing goes: r their radius, half how far apart, z where */
+function moverAxle(g, r, half, z, w, tyre, rim) {
+  const k = moverKit();
+  for (const s of [-1, 1]) {
+    k.rod(tyre, r, r, w, [s * half, 0, 0], 'x', 26); k.rod(rim, r * 0.6, r * 0.6, w * 1.12, [s * half, 0, 0], 'x', 18);
+    for (let i = 0; i < 5; i++) { const a = i * Math.PI * 0.4; k.ball(tyre, r * 0.1, [s * (half + w * 0.56), Math.cos(a) * r * 0.36, Math.sin(a) * r * 0.36], [0.6, 1, 1], 8); }
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; k.add(tyre, new THREE.BoxGeometry(w * 0.96, r * 0.12, r * 0.16), [s * half, Math.cos(a) * r, Math.sin(a) * r], [a, 0, 0]); }
+  }
+  k.rod(rim, r * 0.16, r * 0.16, half * 2, [0, 0, 0]);
+  return moverRoll(g, moverPart(g, k, [0, r, z]), r);
+}
+/* a pair of eyes looking ahead */
+function moverEyes(k, r, y, z, gap, { ink = '#120f0d', white = '#fbfaf4', big = 0.58, lid = null } = {}) {
+  const w = paintOf(white, 0.12), b = paintOf(ink, 0.06);
+  for (const s of [-1, 1]) {
+    k.ball(w, r, [s * gap, y, z], [1, 1, 0.75], 16); k.ball(b, r * big, [s * gap * 0.94, y - r * 0.04, z + r * 0.44], [1, 1, 0.62], 14); k.ball(w, r * 0.17, [s * gap * 0.94 + r * 0.2, y + r * 0.22, z + r * 0.75], undefined, 8);
+    if (lid) k.add(lid, new THREE.SphereGeometry(r * 1.12, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.42), [s * gap, y, z], [0.25, 0, s * 0.18], [1, 1, 0.85]);
+  }
+}
+function defaultMover(m, look) {
+  const k = moverKit(), a = mat(look.wall, { roughness: 0.5 }), hub = mat('#ef7d6d', { roughness: 0.5 });
+  if (m.kind === 'spin') { for (let i = 0; i < (m.blades || 1); i++) k.box(a, WALL_HALF * 2, 0.1, m.len * 2, 0.02, [0, 0.09, 0], [0, i * Math.PI / (m.blades || 1), 0]); k.rod(hub, 0.1, 0.08, 0.24, [0, 0.12, 0], 'y'); return k.done(); }
+  if (m.kind === 'swing') { k.box(a, WALL_HALF * 2, 0.1, m.len * (m.both ? 2 : 1), 0.02, [0, 0.09, m.both ? 0 : m.len / 2]); k.rod(hub, 0.1, 0.08, 0.24, [0, 0.12, 0], 'y'); return k.done(); }
+  if (m.kind === 'gate') { k.box(hub, WALL_HALF * 2, 0.16, m.len * 2, 0.02, [0, 0.08, 0]); return k.done(); }
+  const g = new THREE.Group(), white = mat('#fffdf7', { roughness: 0.6 });
+  if (m.kind === 'pop') { k.pill(white, m.r, 0.1, [0, 0.05, 0], [0, 0, 0]); moverRise(g, moverPart(g, k), m.r + 0.12); return g; }
+  k.ball(white, m.r, [0, 0, 0]); moverRoll(g, moverPart(g, k, [0, m.r, 0]), m.r); return g;
+}
+const moverModel = (m, look) => (MOVER_LOOKS[m.look] || defaultMover)(m, look);
+/* one channel at t */
+const chanAt = (c, t) => { let v = c[0] + c[1] * t; for (let i = 2; i < c.length; i += 3) v += c[i] * Math.sin(c[i + 1] * t + c[i + 2]); return v; };
+/* where the model stands, which way it looks and how far it has gone (metres; to and fro for one that never turns round) */
+function moverPose(h, m, s, t, turn) {
+  if (m.kind === 'spin') return { x: m.x, y: groundH(h, m.x, m.z), z: m.z, yaw: s.th, go: s.th };
+  const p = { x: s.x, y: moverFoot(h, m, s), z: s.z, yaw: 0, go: 0 };
+  if (m.kind === 'swing') { p.yaw = p.go = s.th; return p; }
+  if (m.kind === 'gate') { p.yaw = (m.ang || 0) * Math.PI / 180; return p; }
+  if (m.kind === 'orbit') { p.yaw = Math.atan2(s.vx, s.vz); p.go = Math.abs(m.w) * (m.rx + (m.rz || m.rx)) / 2 * t; return p; }
+  if (m.kind === 'pop') { p.yaw = (m.ang || 0) * Math.PI / 180; return p; }
+  const L = Math.hypot(m.bx - m.ax, m.bz - m.az) || 1, on = Math.hypot(s.x - m.ax, s.z - m.az), c = t / m.period + (m.phase || 0) / (2 * Math.PI), n = Math.floor(c), u = (c - n) * 2, back = u >= 1, v = back ? u - 1 : u;
+  p.yaw = Math.atan2(m.bx - m.ax, m.bz - m.az); p.go = on;
+  if (!turn) return p;
+  /* round it goes: while it waits, or, with no rest, over the slow end of one way and the start of the next */
+  const e = q => { q = clamp(q, 0, 1); return q * q * (3 - 2 * q); }, k = m.rest ? 1 - e((v - m.rest * 0.1) / (m.rest * 0.8)) : v < 0.12 ? 0.5 - 0.5 * e(v / 0.12) : v > 0.88 ? -0.5 * e((v - 0.88) / 0.12) : 0;
+  p.yaw += (back ? 1 - k : k) * Math.PI; p.go = n * 2 * L + (back ? 2 * L - on : on);
+  return p;
 }
 /* a gate in a deck's doorway (its `rise`): the gate, lifted to deck height on a footing as long and as thick as its bar */
 function raised(o, m, look) {
@@ -1942,7 +2117,12 @@ function buildHoleScene(h) {
   holeGroup.add(wallGroup(h, wallMaterial(look, holeWorld(h))), cupGroup(h, look), tubeGroup(h), teeGroup(h, look));
   const caps = wallCaps(h, look); if (caps) holeGroup.add(caps);
   for (const p of h.posts) { const o = (look.post || defaultPost)(p, look); o.position.set(p.x, groundH(h, p.x, p.z), p.z); holeGroup.add(o); }
-  for (const mv of h.movers) { const o = raised((look.mover || defaultMover)(mv, look), mv, look); o.userData.mover = mv; moverMeshes.push(o); holeGroup.add(o); }
+  for (const mv of h.movers) {
+    const model = moverModel(mv, look), o = raised(model, mv, look), rig = (model.userData.rig || []).slice();
+    model.traverse(q => { if (q.userData.ch) rig.push({ o: q, ch: q.userData.ch, by: q.userData.by || 0 }); });
+    for (const r of rig) r.at = r.o.position.clone();
+    Object.assign(o.userData, { mover: mv, rig, turn: !!model.userData.turn }); moverMeshes.push(o); holeGroup.add(o);
+  }
   if (look.ground) {
     /* drawn first without depth, so bowls that dip below it still show: the ground is backdrop */
     const gg = new THREE.PlaneGeometry(120, 120, 60, 60), gp = gg.attributes.position, gn = fbm(113, 4, 3), gc = [];
@@ -1973,12 +2153,18 @@ function buildHoleScene(h) {
   scene.add(holeGroup);
   updateMovers(play.time);
 }
+const RIG_OF = { px: ['position', 'x'], py: ['position', 'y'], pz: ['position', 'z'], rx: ['rotation', 'x'], ry: ['rotation', 'y'], rz: ['rotation', 'z'] };
 function updateMovers(t) {
+  const still = reducedMotion();
   for (const o of moverMeshes) {
-    const m = o.userData.mover, s = moverState(m, t);
-    if (m.kind === 'spin') { o.position.set(m.x, groundH(play.hole, m.x, m.z), m.z); o.rotation.y = s.th; }
-    else if (m.kind === 'gate') { o.position.set(s.x, moverFoot(play.hole, m, s), s.z); o.rotation.y = (m.ang || 0) * Math.PI / 180; }
-    else { o.position.set(s.x, moverFoot(play.hole, m, s) + m.r, s.z); o.rotation.y = t * 0.8; }
+    const m = o.userData.mover, s = moverState(m, t), p = moverPose(play.hole, m, s, t, o.userData.turn);
+    o.position.set(p.x, p.y, p.z); o.rotation.y = p.yaw;
+    for (const r of o.userData.rig) {
+      if (r.rise) { const w = r.rise[1] + (1 - r.rise[1]) * s.up; r.o.position.y = r.at.y - r.rise[0] * (1 - s.up); r.o.scale.set(w, 1, w); r.o.visible = s.up > 0; }
+      else if (still) continue;
+      else if (r.roll) { const a = p.go / r.roll[0]; r.o.rotation.x = a; r.o.position.y = r.at.y + r.roll[1] * Math.abs(Math.sin(a / 2)); }
+      else for (const c of Object.keys(r.ch)) r.o[RIG_OF[c][0]][RIG_OF[c][1]] = chanAt(r.ch[c], r.by ? p.go : t);
+    }
   }
 }
 const _axis = new THREE.Vector3(), _q = new THREE.Quaternion();
@@ -3281,7 +3467,7 @@ function lostScore(h, x, z) {
   if (h.segs.some(sg => d(...sg) < BALL_R + WALL_HALF + 0.06)) return -1;
   if (h.posts.some(q => Math.hypot(x - q.x, z - q.z) < q.r + 0.16)) return -1;
   if (h.tubes.some(t => [t.a, t.b].some(e => Math.hypot(x - e[0], z - e[1]) < TUBE_R + 0.16))) return -1;
-  if (h.movers.some(m => m.kind === 'spin' ? Math.hypot(x - m.x, z - m.z) < m.len + 0.2 : d(m.ax, m.az, m.bx, m.bz) < (m.kind === 'gate' ? m.len : m.r) + 0.2)) return -1;
+  if (h.movers.some(m => m.kind === 'spin' ? Math.hypot(x - m.x, z - m.z) < m.len + 0.2 : m.kind === 'slide' || m.kind === 'gate' ? d(m.ax, m.az, m.bx, m.bz) < (m.kind === 'gate' ? m.len : m.r) + 0.2 : sweepGap(m, x, z) < 0.2)) return -1;
   const y = groundH(h, x, z);
   for (let a = 0; a < 6.28; a += 0.8) if (Math.abs(groundH(h, x + Math.cos(a) * 0.12, z + Math.sin(a) * 0.12) - y) > 0.012) return -1;
   return d(h.tee[0], h.tee[1], h.cup[0], h.cup[1]);

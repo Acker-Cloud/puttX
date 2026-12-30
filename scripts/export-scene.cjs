@@ -57,7 +57,7 @@ function grabHole([key, neon]) {
   const ticks = new Set([lk.tick]);
   if (lk.tick && /WORLD_LOOK\[10\]/.test(String(lk.tick)) && WORLD_LOOK[10]) ticks.add(WORLD_LOOK[10].tick);
   const uses = n => !!(WORLD_LOOK[n] && WORLD_LOOK[n].tick && ticks.has(WORLD_LOOK[n].tick));
-  const A = { objs: new Map(), mats: [], pts: new Map(), weeds: new Set() };
+  const A = { objs: new Map(), mats: [], pts: new Map() };
   const ch = (o, k, spec) => { let r = A.objs.get(o); if (!r) A.objs.set(o, r = { ch: {} }); r.ch[k] = spec; return r; };
   const ud = G.userData;
   if (lk.tick) {
@@ -77,7 +77,6 @@ function grabHole([key, neon]) {
         ch(b, 'py', [u.y, 0, 0.3, 0.7, u.a]); ch(b, 'ry', [-u.a, -u.sp]);
         b.children.forEach(c => { if (c.children[0] && c.children[0].userData.c7Wing) ch(c, 'rz', [0, 0, c.children[0].userData.c7Wing * 0.5, 9, u.a]); });
       }
-      for (const o of d.bobs) ch(o, 'py', [0, 0, 0.02, 2.2, o.userData.c7Bob]);
     }
     if (uses(8)) for (const o of G.children) {
       if (o.name === 'stars' && o.isPoints) { A.pts.set(o, { k: 'spin', rate: 0.004 }); ch(o, 'ry', [0, 0.004]); }
@@ -101,7 +100,6 @@ function grabHole([key, neon]) {
     for (const b of ud.c30bands || []) { A.mats.push({ m: b.m.material, p: 'op', ch: [0.25, 0, 0.12, 0.4, b.ph] }); ch(b.m, 'rz', [0, 0, 0.08, 0.15, b.ph]); }
     if (uses(98)) for (const o of G.children) if (o.userData.c98sign) for (const c of o.children) if (c.userData.c98flag) ch(c, 'ry', [0, 0, 0.35, 1.7, 0, 0.12, 4.3, 0]);
     if (uses(99)) for (const o of G.children) if (o.userData.c99spin) o.children.forEach((c, i) => { if (c.material && c.material.emissive && i > 0) A.mats.push({ m: c.material, p: 'ei', ch: [0.5, 0, 0.5, 3, -i * 0.6], relu: 1 }); });
-    G.traverse(o => { if (o.userData.weed && o.userData.mover) A.weeds.add(o.userData.weed); });
   }
   /* the flagstick: its own rig (no formula), so the app can lift it out of the cup as a ball nears */
   if (typeof flagGroup !== 'undefined' && flagGroup && flagGroup.parent) { let r = A.objs.get(flagGroup); if (!r) A.objs.set(flagGroup, r = { ch: {} }); r.name = 'flag'; }
@@ -147,14 +145,12 @@ function grabHole([key, neon]) {
     const allMats = new Set(); G.traverse(o => { if (o.material) [].concat(o.material).forEach(m => allMats.add(m)); });
     const msnap = [...allMats].map(m => [m, m.color ? m.color.clone() : null, m.opacity, m.emissiveIntensity]);
     const psnap = []; G.traverse(o => { if (o.isPoints) psnap.push([o, Array.from(o.geometry.attributes.position.array)]); });
-    const inWeed = o => { for (let a = o; a; a = a.parent) if (A.weeds.has(a)) return true; return false; };
     const dt = 1 / 240, bad = new Set();
     for (let k = 1; k <= 720; k++) {
       const t = k * dt;
       tickAll(dt, t);
       if (k % 240) continue;
       for (const [o, p, r, , vis] of snap) {
-        if (inWeed(o)) continue;
         const sp = A.objs.get(o), want = { px: p.x, py: p.y, pz: p.z, rx: r.x, ry: r.y, rz: r.z };
         if (sp) for (const [c, v] of Object.entries(sp.ch)) want[c] = chan(v, t);
         if (sp && sp.orbit) { const q = orbitAt(sp.orbit, t); want.px = q.x; want.py = q.y; want.pz = q.z; }
@@ -250,27 +246,30 @@ function grabHole([key, neon]) {
   const lights = [];
   G.traverse(o => { if (o.isPointLight) { o.updateMatrixWorld(true); const v = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); lights.push({ color: lin(o.color), intensity: o.intensity, distance: o.distance, decay: o.decay, pos: v.toArray() }); } });
   if (lights.length) out.lights = lights;
+  /* a mover: the parts fixed to it, and its rigs, what rolls, turns, flaps or comes up out of the
+     ground on it (each in its parent rig's frame, or the mover's; see moverPose and updateMovers) */
   for (const mv of moverMeshes) {
-    const keep = { p: mv.position.clone(), r: mv.rotation.clone() };
-    mv.position.set(0, 0, 0); mv.rotation.set(0, 0, 0); mv.updateMatrixWorld(true);
-    const parts = [], inner = mv.userData.weed;
-    const within = (o, a) => { for (let p = o; p; p = p.parent) if (p === a) return true; return false; };
-    /* something animated riding a mover (c07's ghosts bob inside theirs): its own rig, in the mover's
-       frame, carried along as the mover goes */
-    const riders = []; mv.traverse(o => { if (o !== mv && A.objs.has(o) && !riders.some(r => within(o, r))) riders.push(o); });
-    for (const o of riders) {
-      const sp = A.objs.get(o), px = new THREE.Matrix4().copy(mv.matrixWorld).invert().multiply(o.parent.matrixWorld), rp = [];
-      o.traverseVisible(q => { if (q.isMesh) rp.push(node(q, o)); });
-      (out.anims = out.anims || []).push({ up: -1, mover: out.movers.length, px: Array.from(px.elements, r6), b: [...o.position.toArray(), o.rotation.x, o.rotation.y, o.rotation.z, ...o.scale.toArray()].map(r6), ch: sp.ch, vis: sp.vis || null, name: null, orbit: null, parts: rp });
-    }
-    mv.traverseVisible(o => { if (o.isMesh && !(inner && within(o, inner)) && !riders.some(r => within(o, r))) parts.push(node(o, mv)); });
+    const keep = { p: mv.position.clone(), r: mv.rotation.clone() }, i = out.movers.length, parts = [], rigs = mv.userData.rig;
+    mv.position.set(0, 0, 0); mv.rotation.set(0, 0, 0);
+    for (const r of rigs) { if (r.roll) r.o.rotation.x = 0; if (r.roll || r.rise) r.o.position.y = r.at.y; if (r.rise) { r.o.scale.set(1, 1, 1); r.o.visible = true; } }
+    mv.updateMatrixWorld(true);
+    const walkMover = (o, up) => {
+      const r = rigs.find(q => q.o === o);
+      if (r) {
+        if (o.rotation.order !== 'XYZ') warn.push('mover rig rotation order ' + o.rotation.order);
+        const px = new THREE.Matrix4().copy((up ? up.o : mv).matrixWorld).invert().multiply(o.parent.matrixWorld);
+        const rec = { i, up: up ? up.n : -1, px: Array.from(px.elements, r6), b: [...o.position.toArray(), o.rotation.x, o.rotation.y, o.rotation.z, ...o.scale.toArray()].map(r6), parts: [] };
+        for (const k of ['roll', 'rise', 'ch']) if (r[k]) rec[k] = r[k];
+        if (r.by) rec.by = 1;
+        up = { o, rec, n: (out.rigs = out.rigs || []).push(rec) - 1 };
+      }
+      if (A.objs.has(o)) warn.push('a tick moves part of a mover');
+      if (o.isMesh) (up ? up.rec.parts : parts).push(node(o, up ? up.o : mv));
+      for (const c of o.children) if (c.visible) walkMover(c, up);
+    };
+    walkMover(mv, null);
     out.movers.push(parts);
-    if (inner) {
-      /* a tumbleweed: the inner ball rolls (and hops) as the mover travels, as c02's tick turns it */
-      const ip = []; inner.traverseVisible(o => { if (o.isMesh) ip.push(node(o, inner)); });
-      const x = new THREE.Matrix4().copy(mv.matrixWorld).invert().multiply(inner.matrixWorld);
-      (out.weeds = out.weeds || []).push({ i: out.movers.length - 1, x: Array.from(x.elements, r6), r: mv.userData.mover.r, parts: ip });
-    }
+    if (mv.userData.turn) (out.turns = out.turns || []).push(i);
     mv.position.copy(keep.p); mv.rotation.copy(keep.r); mv.updateMatrixWorld(true);
   }
   /* the light and air the hole was lit with: the app sets its own sun, sky and fog from these */
@@ -319,7 +318,7 @@ srv.listen(0, '127.0.0.1', async () => {
         tmap[id] = hsh;
       }
       const fix = n => { n.g = gmap[n.g]; return n; };
-      out.static.forEach(fix); out.movers.forEach(p => p.forEach(fix)); (out.anims || []).forEach(a => a.parts.forEach(fix)); (out.weeds || []).forEach(w => w.parts.forEach(fix));
+      out.static.forEach(fix); out.movers.forEach(p => p.forEach(fix)); (out.anims || []).forEach(a => a.parts.forEach(fix)); (out.rigs || []).forEach(r => r.parts.forEach(fix));
       for (const m of out.mats) for (const k of Object.keys(m)) if (m[k] && typeof m[k] === 'object' && 't' in m[k]) m[k].t = tmap[m[k].t];
       const js = JSON.stringify(out);
       fs.writeFileSync(path.join(OUT, 'holes', key + (neon ? '.n' : '') + '.json'), js + '\n');

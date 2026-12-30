@@ -4,7 +4,6 @@
    Each hole's `sol` is printed by `PUTTX_ONLY=22 node scripts/solve.cjs --hole 22-K`. */
 const C22_CACTUS = (x, z, r = 0.09) => ({ x, z, r, top: 0.34, look: 'cactus' });
 const C22_ROCK = (x, z, r = 0.14) => ({ x, z, r, top: 0.2, look: 'rock' });
-const C22_WEED = (ax, az, bx, bz, period, phase = 0, r = 0.15) => ({ kind: 'slide', ax, az, bx, bz, r, period, phase, look: 'weed' });
 const C22_BUMPER = (x, z, r = 0.16) => ({ x, z, r, e: 1.5, top: 0.24, look: 'bumper' });
 const C22_DEVIL = (cx, cz, s, k) => [
   { push: [k, 0], poly: [[cx - s, cz + s], [cx + s, cz + s], [cx, cz]] }, { push: [0, -k], poly: [[cx + s, cz + s], [cx + s, cz - s], [cx, cz]] },
@@ -58,12 +57,12 @@ registerWorld(22, { holes: [
     posts: [C22_CACTUS(1.0, 1.4), C22_ROCK(-1.4, 12.5, 0.12)] },
   /* 5. three decks down: drop through the left gap, cross the middle deck past the tumbleweed, drop through
      the right gap; or dive into the shaft on the top deck */
-  { par: 3, sol: [[228,0.92,0],[50.75,1,2]], tee: [0, 0.5], cup: [0, 8.2], shape: rect(-1.5, 0, 1.5, 9),
+  { par: 3, sol: [[228,0.92,0],[52.25,0.94,2]], tee: [0, 0.5], cup: [0, 8.2], shape: rect(-1.5, 0, 1.5, 9),
     inner: [[[-1.5, 3], [0.6, 3]], [[-0.6, 6], [1.5, 6]]],
     tiers: [{ poly: rect(-1.6, -0.1, 1.6, 3), h: 0.42 }, { poly: rect(-1.6, 3, 1.6, 6), h: 0.22 }, { poly: rect(-1.6, 6, 1.6, 9.1), h: 0.02 }],
     tubes: [{ a: [-0.9, 2.3], b: [0.9, 6.6], dir: 0, keep: 0.5, add: 0.3 }],
     zones: [{ surf: 'sand', poly: rect(-1.5, 8.4, -0.7, 9) }],
-    movers: [C22_WEED(-1.0, 4.5, 1.0, 4.5, 2.4)],
+    movers: [{ kind: 'orbit', x: 0, z: 4.5, rx: 0.8, rz: 0.6, r: 0.15, w: 1.6, phase: 0, look: 'devil' }],
     posts: [C22_CACTUS(0.5, 7.6), C22_CACTUS(-0.4, 7.4), C22_ROCK(0.9, 1.4)] },
   /* 6. the corral jump: charge the ramp and the ball flies off its lip, over the fence and into the round corral
      where the cup is. Too timid and it drops short, too wild and it sails clean over into the sand behind */
@@ -80,7 +79,7 @@ registerWorld(22, { holes: [
     tiers: [{ poly: rect(-1.5, 7.3, 1.5, 9.1), h: 0.25 }],
     zones: [{ surf: 'fast', poly: rect(-0.4, 2.2, 0.4, 3.0) }, { surf: 'water', poly: rect(-1.4, 3.1, 0.9, 3.9) }, { surf: 'fast', poly: rect(0.9, 3.0, 1.4, 4.0) },
       { surf: 'sand', poly: rect(0.5, 8.6, 1.4, 9) }],
-    movers: [{ kind: 'spin', x: 0, z: 5.2, len: 0.55, w: 1.4, phase: 0 }],
+    movers: [{ kind: 'swing', x: 0, z: 5.2, len: 0.55, ang: 180, amp: 65, period: 3, phase: 0, look: 'corral' }],
     posts: [C22_CACTUS(0.3, 8.3), C22_CACTUS(-1.0, 1.6)] },
   /* 8. canyon pinball: plunge the ball up the lane on the right and round the top arch, and it drops onto the
      tilted table, pings off the three bumpers and runs down between the flipper boards to the cup in the drain */
@@ -108,13 +107,13 @@ registerWorld(22, { holes: [
     zones: [{ surf: 'sand', poly: rect(-2.4, 11.2, -1.2, 12) }],
     posts: [C22_CACTUS(2.0, 6.4), C22_ROCK(-2.0, 3.2, 0.12)] },
   /* 11. three rivers: the plank, the island shaft or kicker, the far plank, then the green */
-  { par: 4, sol: [[210,0.84,1.5],[36,0.72,0]], tee: [0, 0.5], cup: [-0.6, 10.2], shape: rect(-1.6, 0, 1.6, 11),
+  { par: 4, sol: [[210,0.84,1.5],[76,0.4,0]], tee: [0, 0.5], cup: [-0.6, 10.2], shape: rect(-1.6, 0, 1.6, 11),
     ramps: [{ x0: -0.35, z0: 1.7, x1: 0.35, z1: 2.5, axis: 'z', h0: 0, h1: 0.2 }, { x0: -0.3, z0: 4.7, x1: 0.3, z1: 5.5, axis: 'z', h0: 0, h1: 0.2 }],
     tubes: [{ a: [1.0, 5.0], b: [1.0, 6.9], dir: 0, keep: 0.5, add: 0.3 }],
     zones: [{ surf: 'fast', poly: rect(-0.35, 1.7, 0.35, 2.5) }, { surf: 'fast', poly: rect(-0.3, 4.7, 0.3, 5.5) },
       { surf: 'water', poly: rect(-1.1, 2.6, 1.6, 3.3) }, { surf: 'fast', poly: rect(-1.6, 2.5, -1.1, 3.4) },
       { surf: 'water', poly: rect(-1.6, 5.6, 1.6, 6.3) }, { surf: 'water', poly: rect(-1.6, 8.4, 1.1, 9.0) }, { surf: 'fast', poly: rect(1.1, 8.3, 1.6, 9.1) }],
-    movers: [C22_WEED(-1.1, 4.2, 0.7, 4.2, 2.2), C22_WEED(-1.1, 7.6, 0.4, 7.6, 2.4, 1)],
+    movers: [{ kind: 'orbit', x: -0.2, z: 4.2, rx: 0.8, rz: 0.35, r: 0.15, w: 1.7, phase: 0, look: 'devil' }, { kind: 'slide', ax: -1.1, az: 7.6, bx: 0.4, bz: 7.6, r: 0.15, period: 3.2, phase: 1, rest: 0.35, look: 'scorpion' }],
     posts: [C22_CACTUS(0.9, 1.4), C22_CACTUS(0.3, 10.0), C22_ROCK(-1.2, 4.9, 0.12)] },
   /* 12. twin dust devils spinning opposite ways down the canyon, then up the ramp to the mesa */
   { par: 4, crazy: true, sol: [[340,0.9,0],[10,0.44,0]], tee: [0, 0.5], cup: [0.6, 9.1], shape: rect(-1.4, 0, 1.4, 10),
@@ -131,7 +130,7 @@ registerWorld(22, { holes: [
       { x0: 0.2, z0: 8.2, x1: 0.8, z1: 9.0, axis: 'z', h0: 0, h1: 0.2 }],
     tubes: [{ a: [-0.5, 8.4], b: [-0.5, 10.4], dir: 15, keep: 0.5, add: 0.3 }],
     zones: [{ surf: 'sand', poly: rect(-1.2, 11.8, -0.3, 12.4) }],
-    movers: [C22_WEED(-0.6, 4.6, 0.6, 4.6, 2.2, 0, 0.12)],
+    movers: [{ kind: 'slide', ax: -0.6, az: 4.6, bx: 0.6, bz: 4.6, r: 0.12, period: 2.2, phase: 0, look: 'weed' }],
     posts: [C22_CACTUS(-0.2, 11.2), C22_CACTUS(1.1, 10.8)] },
   /* 14. the fort: up the drawbridge and through the gate between the two towers into the courtyard, then round
      the keep wall to the cup. Slip off the bridge into the dry moat and it is the postern ramp, far left */
@@ -147,7 +146,7 @@ registerWorld(22, { holes: [
   { par: 5, sol: [[328,0.96,0],[282,1,0.5],[40,0.4,0]], crazy: true, tee: [0, 0.5], cup: [0.95, 9.5], aim0: 0, shape: c22Lane([[0, 0], [0, 2], [1.4, 3.4], [-0.9, 5.7], [1, 7.6], [1, 10.1]], 0.84),
     tiers: [{ poly: rect(-3, -0.1, 3, 3.4), h: 0.36 }, { poly: rect(-3, 3.4, 3, 5.7), h: 0.24 }, { poly: rect(-3, 5.7, 3, 7.6), h: 0.12 }],
     zones: [{ surf: 'sand', poly: [[1.05, 3.4], [2.1, 3.4], [2.1, 4], [1.6, 4]] }, { surf: 'water', poly: rect(0.5, 8.2, 1.02, 8.65) }, { surf: 'fast', poly: rect(1.02, 8.1, 1.42, 8.75) }],
-    movers: [C22_WEED(0.12, 4.42, 0.38, 4.68, 2.2, 0, 0.13)],
+    movers: [{ kind: 'pop', x: 0.25, z: 4.55, r: 0.13, period: 2.8, phase: 0, look: 'rattler' }],
     posts: [C22_CACTUS(0.05, 6.65)] },
   /* 16. long green: the dogleg. Up the long lane and round the corner to the left, a ridge on the corner and the
      whole green leaning back toward the tee; the lag has to turn the corner off the far wall or die at it */

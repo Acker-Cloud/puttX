@@ -1,7 +1,6 @@
 /* world 3, jungle temple: rivers and pools with narrow stone bridges, temple tunnels (tubes, some
    of them risky shortcuts), stepped temple tiers with ramps, mud, idol posts and a rolling boulder. */
 const J3_IDOL = (x, z, r = 0.13) => ({ x, z, r, top: 0.3, look: 'idol' });
-const J3_ROCK = (ax, az, bx, bz, period, phase = 0, r = 0.18) => ({ kind: 'slide', ax, az, bx, bz, r, period, phase, look: 'boulder' });
 const J3_WATER = poly => ({ surf: 'water', poly });
 const J3_MUD = poly => ({ surf: 'mud', poly });
 /* a curved wall: n straight pieces round (cx, cz) from heading a0 to a1 degrees (0 is +z, 90 is +x) */
@@ -53,10 +52,10 @@ registerWorld(3, { holes: [
     posts: [J3_IDOL(0, 4.62)], drains: [{ x: 0, z: 5.25, r: 0.45, depth: 0.03, flat: 0.12 }] },
   /* 9: the turtle moat: a round island behind a ring of water; the front bridge is short, but the river turtle swims across it and an idol guards the cup; or walk round to the wide side
      bridges */
-  { par: 2, sol: [[198,0.96,0]], tee: [-0.3, 0.5], cup: [0, 4.9], aim0: 4,
+  { par: 2, sol: [[198.5,0.91,0]], tee: [-0.3, 0.5], cup: [0, 4.9], aim0: 4,
     shape: [[-0.8, 0], [0.8, 0], [0.8, 1.6], ...J3_ARC(0, 4.9, 2.4, 145, -145, 12), [-0.8, 1.6]],
     zones: [J3_WATER([...J3_ARC(0, 4.9, 1.5, 191, 257, 6), ...J3_ARC(0, 4.9, 1.0, 257, 199, 6)]), J3_WATER([...J3_ARC(0, 4.9, 1.5, 285, 435, 12), ...J3_ARC(0, 4.9, 1.0, 430, 292, 12)]), J3_WATER([...J3_ARC(0, 4.9, 1.5, 105, 169, 6), ...J3_ARC(0, 4.9, 1.0, 161, 112, 6)])],
-    posts: [J3_IDOL(0.08, 4.4, 0.12)], movers: [{ kind: 'slide', ax: -0.8, az: 3.55, bx: 0.8, bz: 3.55, r: 0.15, period: 4, phase: 0, look: 'turtle' }] },
+    posts: [J3_IDOL(0.08, 4.4, 0.12)], movers: [{ kind: 'slide', ax: -0.8, az: 3.55, bx: 0.8, bz: 3.55, r: 0.15, period: 5.2, phase: 0, rest: 0.3, look: 'turtle' }] },
   /* 10: the shrine lawn, a long green: a widening fairway falling away from the tee, a ridge, a swale, a flat back to the cup */
   { par: 3, sol: [[2,0.85,0]], tee: [0, 0.5], cup: [1.6, 11.0], shape: [[-1.4, 0], [1.4, 0], [1.4, 5], [2.6, 7], [2.6, 12.2], [-0.6, 12.2], [-1.4, 9]],
     tiers: [{ poly: [[-1.4, 0], [1.4, 0], [1.4, 5], [2.6, 7], [2.6, 9.5], [-1.4, 9.5]], h: 0.25, sz: -0.015 }, { poly: rect(-1.4, 9.5, 2.6, 12.2), h: 0.1 }],
@@ -78,7 +77,7 @@ registerWorld(3, { holes: [
       { x0: -0.25, z0: 6.4, x1: 0.25, z1: 7, axis: 'z', h0: 0.3, h1: 0.42 }],
     tiers: [{ poly: rect(-1.2, 2.5, 1.2, 5), h: 0.15 }, { poly: rect(-1.2, 5, 1.2, 7), h: 0.3 }, { poly: rect(-1.2, 7, 1.2, 9), h: 0.42 }],
     zones: [J3_MUD(rect(-0.2, 3.3, 1.2, 3.9)), J3_MUD(rect(0.5, 5.6, 1.2, 6.3))], posts: [J3_IDOL(-0.6, 5.9), J3_IDOL(0.75, 4.6)],
-    movers: [J3_ROCK(-0.8, 7.75, 0.8, 7.75, 2.4)], bumps: [{ x: 0.5, z: 8.4, r: 0.45, h: -0.08 }] },
+    movers: [{ kind: 'slide', ax: -0.8, az: 7.75, bx: 0.8, bz: 7.75, r: 0.18, period: 2.4, phase: 0, look: 'stonehead' }], bumps: [{ x: 0.5, z: 8.4, r: 0.45, h: -0.08 }] },
   /* 14: the high lawn, a long green: a leaning front, a big ridge and a swale, a broad bank up to the back tier */
   { par: 3, sol: [[2,0.94,0]], tee: [0, 0.5], cup: [-0.8, 12.6], shape: rect(-1.7, 0, 1.7, 13.6),
     tiers: [{ poly: rect(-1.7, 0, 1.7, 8.5), h: 0.05, sx: -0.01 }, { poly: rect(-1.7, 9.5, 1.7, 13.6), h: 0.22, sx: 0.008 }],

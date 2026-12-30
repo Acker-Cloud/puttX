@@ -6,8 +6,6 @@ const V26_CRATER = (x, z, k = 1) => [{ x, z, r: 1.1 * k, h: 0.32 }, { x, z, r: 0
 const V26_LAVA = poly => ({ surf: 'water', poly });
 const V26_MUD = poly => ({ surf: 'mud', poly });
 const V26_COL = (x, z, r = 0.12) => ({ x, z, r, top: 0.3, look: 'basalt' });
-const V26_ROCK = (ax, az, bx, bz, period, phase = 0, r = 0.18) => ({ kind: 'slide', ax, az, bx, bz, r, period, phase, look: 'boulder' });
-const V26_GATE = (ax, az, bx, bz, len, ang, period, phase = 0) => ({ kind: 'gate', ax, az, bx, bz, len, ang, period, phase, look: 'basalt' });
 /* points on a circle, from angle a0 to a1 in degrees (0 is +z, 90 is +x) */
 const V26_ARC = (cx, cz, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + dsin(a) * r, cz + dcos(a) * r]; });
 registerWorld(26, { holes: [
@@ -33,7 +31,7 @@ registerWorld(26, { holes: [
   /* 4: two lava rivers, two bridges, a boulder on the second (3 stages) */
   { par: 3, sol: [[34,0.8,0],[298,0.92,0]], tee: [0, 0.5], cup: [0.6, 7.8], shape: rect(-1.5, 0, 1.5, 8.8),
     bumps: [{ x: -0.3, z: 4.2, r: 0.5, h: 0.26 }, ...V26_CRATER(0.6, 7.8, 0.85)],
-    movers: [V26_ROCK(-1.15, 6, -0.25, 6, 2.2)],
+    movers: [{ kind: 'pop', x: -0.7, z: 6, r: 0.18, period: 3, phase: 0, look: 'geyser' }],
     zones: [V26_LAVA(rect(-1.5, 2.6, 0.5, 3.1)), V26_LAVA(rect(-0.5, 5.2, 1.5, 5.7)), V26_MUD(rect(0.5, 3.1, 1.5, 3.5)), V26_LAVA(rect(-1.5, 8.5, 0, 8.8))] },
   /* 5: the triple vortex: down the chute, off the banked corner, round vortex one into its tube,
      spat at a fixed pace round vortex two into a second tube, then spat into the last vortex and
@@ -56,10 +54,10 @@ registerWorld(26, { holes: [
     inner: [[[-0.6, 3.6], [0.1, 4.09]]],
     zones: [V26_LAVA(rect(-1.6, -0.6, -0.6, 5.6)), V26_LAVA(rect(-0.6, 4.6, 4, 5.6)), V26_LAVA(rect(0.6, -0.6, 4, 2.8)), V26_LAVA(rect(3, 2.8, 4, 4.6))] },
   /* 8: lava falls: four decks stepping down through offset gaps, a gate on the first (crazy, 4 stages) */
-  { par: 4, crazy: true, sol: [[176,0.84,1.5],[190,0.97,0]], tee: [0, 0.5], cup: [-0.6, 10.4], shape: rect(-1.2, 0, 1.2, 11.2),
+  { par: 4, crazy: true, sol: [[176,0.84,2.25],[190,0.97,0]], tee: [0, 0.5], cup: [-0.6, 10.4], shape: rect(-1.2, 0, 1.2, 11.2),
     inner: [[[-1.2, 2.8], [-0.35, 2.8]], [[0.35, 2.8], [1.2, 2.8]], [[-1.2, 5.6], [0.3, 5.6]], [[-0.3, 8.4], [1.2, 8.4]]],
     tiers: [{ poly: rect(-1.4, -0.2, 1.4, 2.8), h: 0.42 }, { poly: rect(-1.4, 2.8, 1.4, 5.6), h: 0.28 }, { poly: rect(-1.4, 5.6, 1.4, 8.4), h: 0.14 }],
-    movers: [V26_GATE(-0.55, 2.4, 0.55, 2.4, 0.3, 90, 3)],
+    movers: [{ kind: 'swing', x: 0, z: 2.4, len: 0.6, ang: 180, amp: 65, period: 3, phase: 0, look: 'dragontail' }],
     posts: [V26_COL(-0.2, 9.8), V26_COL(-1.0, 9.8)],
     zones: [V26_LAVA(rect(0.4, 4, 1.2, 4.6)), V26_LAVA(rect(-1.2, 6.8, -0.4, 7.4)), V26_LAVA(rect(0.2, 10.8, 1.2, 11.2)), V26_MUD(rect(-1.2, 3.8, -0.6, 4.4))] },
   /* 9: long green: the caldera floor, 13 m across a big shoulder, a hollow and a last knoll */
@@ -107,12 +105,12 @@ registerWorld(26, { holes: [
       { x0: -1.2, z0: 5.8, x1: 1.2, z1: 6.4, axis: 'z', h0: 0, h1: 0.1 }, { x0: -1.2, z0: 6.4, x1: 1.2, z1: 7, axis: 'z', h0: 0.1, h1: 0 }],
     zones: [V26_LAVA(rect(0, 2.85, 1.2, 3.65)), V26_LAVA(rect(-1.2, 4.95, 0, 5.75))] },
   /* 15: the stacked decks: ramp up, ramp up again, then a gated drop to the crater (crazy, 4 stages) */
-  { par: 4, crazy: true, sol: [[6,1,0],[122,1,0],[144,0.84,0]], tee: [0, 0.5], cup: [1.6, 2], aim0: 0,
+  { par: 4, crazy: true, sol: [[6,1,0],[122,1,0.5],[144,0.84,0]], tee: [0, 0.5], cup: [1.6, 2], aim0: 0,
     shape: [[-0.9, 0], [0.9, 0], [0.9, 6.4], [1.2, 6.4], [1.2, 0.6], [2.6, 0.6], [2.6, 8], [-0.9, 8]],
     inner: [[[-0.9, 5.6], [0, 5.6]]],
     ramps: [{ x0: -0.9, z0: 2, x1: 0.9, z1: 3.2, axis: 'z', h0: 0, h1: 0.18 }, { x0: 0, z0: 4.8, x1: 0.9, z1: 5.8, axis: 'z', h0: 0.18, h1: 0.36 }],
     tiers: [{ poly: rect(-1, 3.2, 1, 5.6), h: 0.18 }, { poly: rect(-1, 5.6, 1.15, 8.1), h: 0.36 }, { poly: rect(1.15, 3.6, 2.7, 8.1), h: 0.36 }],
-    movers: [V26_GATE(1.6, 3.95, 2.2, 3.95, 0.24, 90, 3.2)],
+    movers: [{ kind: 'gate', ax: 1.6, az: 3.95, bx: 2.2, bz: 3.95, len: 0.24, ang: 90, period: 4.2, phase: 0, rest: 0.3, look: 'basalt' }],
     bumps: [{ x: -0.3, z: 4.2, r: 0.4, h: 0.18 }, ...V26_CRATER(1.9, 1.7, 0.75)],
     zones: [V26_LAVA(rect(-0.9, 7.5, 0.3, 8)), V26_LAVA(rect(2.1, 6.6, 2.6, 7.4)), V26_MUD(rect(-0.9, 1, -0.3, 1.6))] },
   /* 16: the tube maze: ramp to the deck, the crater tube or the drop, the boulder ledge and the cup plateau (crazy, 4 stages) */
@@ -123,7 +121,7 @@ registerWorld(26, { holes: [
     inner: [[[2.2, 3.4], [3.2, 3.4]]],
     bumps: [...V26_CRATER(1.4, 4.5, 0.65), ...V26_CRATER(3, 0.8, 0.8)],
     tubes: [{ a: [1.4, 4.5], b: [3.4, 2.9], dir: 200 }],
-    movers: [V26_ROCK(2.6, 2.2, 3.4, 2.2, 2, 0.3, 0.15)],
+    movers: [{ kind: 'slide', ax: 2.6, az: 2.2, bx: 3.4, bz: 2.2, r: 0.15, period: 2, phase: 0.3, look: 'lavaball' }],
     zones: [V26_LAVA(rect(-0.8, 5, 0.4, 5.4)), V26_LAVA(rect(3.3, 4.6, 3.8, 5.4)), V26_MUD(rect(2.2, 2.6, 2.6, 3.3))] },
   /* 17: long green: a 9 m side-slope with a crown in the middle: round it high or low */
   { par: 2, sol: [[348.76,0.68,0]], tee: [0, 0.5], cup: [-0.6, 8.6], shape: rect(-1.6, 0, 1.6, 9.6),
@@ -135,7 +133,7 @@ registerWorld(26, { holes: [
     inner: [[[-0.8, 6.8], [1.6, 6.8]], [[2.4, 6.8], [3.2, 6.8]]],
     ramps: [{ x0: -0.8, z0: 2.6, x1: 0.8, z1: 3.8, axis: 'z', h0: 0, h1: 0.18 }, { x0: 0.8, z0: 3.6, x1: 2, z1: 5.2, axis: 'x', h0: 0.18, h1: 0.32 }],
     tiers: [{ poly: rect(-1, 3.8, 0.8, 6.8), h: 0.18 }, { poly: rect(2, 3.6, 3.4, 6.8), h: 0.32 }, { poly: rect(0.8, 5.2, 2, 6.8), h: 0.32 }, { poly: rect(-1, 6.8, 3.4, 11), h: 0.12 }],
-    movers: [V26_ROCK(-0.45, 1.6, 0.45, 1.6, 2.2), V26_GATE(1.6, 6.4, 2.6, 6.4, 0.18, 90, 3)],
+    movers: [{ kind: 'slide', ax: -0.45, az: 1.6, bx: 0.45, bz: 1.6, r: 0.18, period: 2.2, phase: 0, look: 'lavaball' }, { kind: 'orbit', x: 2.1, z: 5.9, rx: 0.5, rz: 0.4, r: 0.16, w: 1.6, phase: 0, look: 'salamander' }],
     bumps: [...V26_CRATER(2.2, 9.6, 0.9), ...V26_CRATER(2.5, 4.7, 0.6)],
     tubes: [{ a: [2.5, 4.7], b: [0, 10.1], dir: 140 }],
     zones: [V26_LAVA(rect(-0.8, 8, 1.2, 8.5)), V26_LAVA(rect(2.6, 7.6, 3.2, 8.2)), V26_MUD(rect(-0.8, 5.6, -0.2, 6.2)), V26_LAVA(rect(0.4, 10.4, 3.2, 10.8))] },

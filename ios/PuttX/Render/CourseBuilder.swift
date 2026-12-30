@@ -12,7 +12,7 @@ import PuttXCore
 final class CourseRig {
     let root = Entity()
     /// each mover's entity and its sim definition, posed from moverState as the web's updateMovers does
-    var movers: [(Entity, Mover)] = []
+    var movers: [MoverRig] = []
     var ball = ModelEntity()
     /// textures that flow (conveyors): their material slots, and how fast
     var flows: [(ModelEntity, Int, Double)] = []
@@ -86,19 +86,17 @@ enum CourseBuilder {
         for (i, parts) in hole.movers.enumerated() where i < h.data.movers.count {
             let m = Entity()
             for n in parts { m.addChild(try part(n)) }
-            // a tumbleweed's inner ball, which rolls as it travels
-            for w in hole.weeds ?? [] where w.i == i {
-                let inner = Entity()
-                inner.transform = Transform(matrix: matrix(w.x))
-                for n in w.parts { inner.addChild(try part(n)) }
-                m.addChild(inner)
-                rig.anim.addWeed(inner, mover: h.data.movers[i], r: w.r)
-            }
             rig.root.addChild(m)
-            rig.movers.append((m, h.data.movers[i]))
+            rig.movers.append(MoverRig(m, h.data.movers[i], turns: hole.turns?.contains(i) ?? false))
         }
-        // the animated scenery, riders on movers included, once the movers stand
-        try rig.anim.build(hole, root: rig.root, movers: rig.movers.map(\.0), mesh: part)
+        // what rolls, turns, flaps or comes up on them: a rig comes after the one it hangs on
+        var hung: [Entity] = []
+        for a in hole.rigs ?? [] where a.i < rig.movers.count {
+            let o = rig.movers[a.i].add(a, under: a.up >= 0 ? hung[a.up] : nil)
+            for n in a.parts { o.addChild(try part(n)) }
+            hung.append(o)
+        }
+        try rig.anim.build(hole, root: rig.root, mesh: part)
 
         // the surfaces grown from the sim
         let turf = hole.mats[hole.native.floor]

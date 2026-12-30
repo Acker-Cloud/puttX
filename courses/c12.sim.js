@@ -3,7 +3,6 @@
    Each hole's `sol` is printed by `PUTTX_ONLY=12 node scripts/solve.cjs --hole 12-K`. */
 const C12_CACTUS = (x, z, r = 0.09) => ({ x, z, r, top: 0.34, look: 'cactus' });
 const C12_ROCK = (x, z, r = 0.14) => ({ x, z, r, top: 0.2, look: 'rock' });
-const C12_WEED = (ax, az, bx, bz, period, phase = 0, r = 0.17) => ({ kind: 'slide', ax, az, bx, bz, r, period, phase, look: 'weed' });
 const C12_PEG = (x, z) => ({ x, z, r: 0.08, top: 0.3, look: 'cactus' });
 registerWorld(12, { holes: [
   /* 1. two ramps up the mesa: the wide one on the right, the narrow one on the left */
@@ -48,7 +47,7 @@ registerWorld(12, { holes: [
     ramps: [{ x0: -0.9, z0: 2, x1: 0.9, z1: 3.5, axis: 'z', h0: 0.4, h1: 0 }, { x0: -0.9, z0: 6, x1: 0.2, z1: 6.8, axis: 'z', h0: 0, h1: 0.2 }],
     tiers: [{ poly: rect(-1, -0.1, 1, 2), h: 0.4 }, { poly: rect(-1, 6.8, 1, 9.1), h: 0.2 }],
     zones: [{ surf: 'fast', poly: rect(-0.9, 2, 0.9, 3.5) }, { surf: 'sand', poly: rect(0.3, 3.7, 0.9, 4.3) }],
-    movers: [C12_WEED(-0.5, 4.9, 0.5, 4.9, 2.2)],
+    movers: [{ kind: 'slide', ax: -0.5, az: 4.9, bx: 0.5, bz: 4.9, r: 0.17, period: 2.2, phase: 0, look: 'sandstone' }],
     posts: [C12_CACTUS(-0.2, 7.7), C12_ROCK(0.55, 6.2, 0.13)] },
   /* 6. switchback: up the lane, round the ramp at the top, back down the leaning mesa, or dive into the shaft */
   { par: 3, sol: [[2,0.92,0]], tee: [0, 0.5], cup: [-2.6, 1.8], aim0: 0,
@@ -58,7 +57,7 @@ registerWorld(12, { holes: [
     bumps: [{ x: -0.2, z: 3.0, r: 0.45, h: 0.2 }],
     tubes: [{ a: [0.3, 4.6], b: [-2.6, 5.2], dir: 180, keep: 0.5, add: 0.3 }],
     zones: [{ surf: 'sand', poly: rect(-2.4, 2.3, -1.8, 2.9) }],
-    movers: [C12_WEED(-2.2, 3.6, -3.0, 3.6, 2.4)],
+    movers: [{ kind: 'slide', ax: -2.2, az: 3.6, bx: -3, bz: 3.6, r: 0.17, period: 2.4, phase: 0, look: 'weed' }],
     posts: [C12_CACTUS(0.45, 5.6), C12_CACTUS(-3.0, 6.0)] },
   /* 7. flash flood: fly the kicker over the river or cross the plank on the left, then up to the mesa green */
   { par: 3, sol: [[0,1,0],[23.75,0.92,0]], tee: [0, 0.5], cup: [0.7, 8.7], shape: rect(-1.6, 0, 1.6, 9.5),
@@ -76,7 +75,7 @@ registerWorld(12, { holes: [
     ramps: [{ x0: -0.3, z0: 3.75, x1: 0.3, z1: 4.95, axis: 'z', h0: 0.3, h1: 0.035 }],
     tiers: [{ poly: rect(-1.3, -0.1, 1.3, 3.75), h: 0.3 }, { poly: rect(-1.3, 3.75, 1.3, 8.1), h: 0.035, sx: -0.025 }],
     zones: [{ surf: 'fast', poly: rect(-0.3, 3.75, 0.3, 4.95) }, { surf: 'sand', poly: rect(-1.2, 3.75, -0.5, 6.6) }],
-    movers: [{ kind: 'spin', x: 0.33, z: 2.85, len: 0.7, w: 1.3, phase: 0, blades: 2, look: 'whim' }],
+    movers: [{ kind: 'spin', x: 0.33, z: 2.85, len: 0.7, blades: 2, w: 1.3, phase: 0, look: 'whim' }],
     posts: [C12_CACTUS(-0.85, 7.3), C12_ROCK(0.9, 5.4, 0.13)] },
   /* 9. the mine railway: off the top deck down the fast chute, banked off two corner boards, down the rail,
      into the shaft, and spat out sideways at a fixed pace into the big coin-funnel drain that spirals it
@@ -129,13 +128,13 @@ registerWorld(12, { holes: [
     posts: [C12_CACTUS(1.1, 1.8), C12_CACTUS(-1.1, 2.0), C12_CACTUS(0.2, 7.5), C12_ROCK(-1.0, 8.0, 0.12)] },
   /* 14. the gap jumps: kick over the first canyon to the island, then the second kicker or the shaft to the green;
      the cautious walk the left ledge */
-  { par: 4, crazy: true, sol: [[4,0.96,0]], tee: [0, 0.5], cup: [0.6, 9.0],
+  { par: 4, crazy: true, sol: [[4,0.96,0.5]], tee: [0, 0.5], cup: [0.6, 9.0],
     floors: [[[-0.8, 0], [1.4, 0], [1.4, 4.1], [0.9, 4.1], [0.9, 3.0], [-0.8, 3.0]], rect(-1.2, 3.9, 1.4, 6.4), rect(-1.2, 7.1, 1.4, 9.8)],
     walls: [[[-0.8, 3.0], [-0.8, 0], [1.4, 0], [1.4, 6.4]], [[0.9, 1.4], [0.9, 2.1]], [[-1.2, 3.9], [-1.2, 6.4]], [[-1.2, 7.1], [-1.2, 9.8], [1.4, 9.8], [1.4, 7.1]]],
     ramps: [{ x0: -0.35, z0: 2.2, x1: 0.35, z1: 3.0, axis: 'z', h0: 0, h1: 0.2 }, { x0: 0.2, z0: 5.6, x1: 0.8, z1: 6.4, axis: 'z', h0: 0, h1: 0.2 }],
     tubes: [{ a: [-0.6, 5.8], b: [-0.6, 7.6], dir: 10, keep: 0.5, add: 0.3 }],
     zones: [{ surf: 'sand', poly: rect(-1.2, 9.2, -0.3, 9.8) }],
-    movers: [C12_WEED(-0.7, 4.6, 0.9, 4.6, 2.4, 0, 0.15)],
+    movers: [{ kind: 'slide', ax: -0.7, az: 4.6, bx: 0.9, bz: 4.6, r: 0.15, period: 3.1, phase: 0, rest: 0.3, look: 'minecart' }],
     posts: [C12_CACTUS(-0.2, 8.6), C12_CACTUS(1.1, 8.2)] },
   /* 15. long green: the saddle. A wide fan of felt falling gently away, a swale in the middle, and the cup
      on the saddle between two big low dunes at the back */
@@ -154,7 +153,7 @@ registerWorld(12, { holes: [
     tiers: [{ poly: rect(-0.6, 6, 1.5, 7.3), h: 0.14 }, { poly: rect(0.5, 3.6, 1.5, 6), h: 0.14 }, { poly: rect(0.5, -0.1, 2.6, 1.2), h: 0.28 },
       { poly: rect(0.5, 1.2, 1.5, 2.4), h: 0.28 }, { poly: rect(1.5, 2.4, 2.6, 7.3), h: 0.42 }],
     zones: [{ surf: 'sand', poly: rect(0.5, 6.6, 1.0, 7.2) }],
-    movers: [C12_WEED(-0.15, 2.8, 0.15, 2.8, 1.8, 0, 0.12), C12_WEED(1.0, 4.4, 1.0, 5.4, 2.2, 0.8, 0.12)],
+    movers: [{ kind: 'pop', x: 0, z: 2.8, r: 0.12, period: 2.6, phase: 0, look: 'rattler' }, { kind: 'slide', ax: 1, az: 4.4, bx: 1, bz: 5.4, r: 0.12, period: 2.2, phase: 0.8, look: 'armadillo' }],
     posts: [C12_CACTUS(2.2, 4.2), C12_CACTUS(1.75, 5.2)] },
   /* 17. the rope bridges: three planks over the gorge. The thinnest one runs straight at the ramp up the mesa; the middling
      one on the left ends in a blind yard, the broad one on the right goes round by the side ramp. The cup is behind the spur */
@@ -176,7 +175,7 @@ registerWorld(12, { holes: [
     ramps: [{ x0: -2.1, z0: 6.4, x1: -1.2, z1: 7.6, axis: 'z', h0: 0.3, h1: 0 }],
     drains: [{ x: -0.45, z: 4.6, r: 1.1, depth: 0.25, flat: 0.14 }],
     tubes: [{ a: [-0.45, 4.6], b: [1.2, 7.4], dir: 270, keep: 0, add: 1.15 }],
-    movers: [{ kind: 'gate', ax: -0.3, az: 2.4, bx: 0.36, bz: 2.4, len: 0.27, ang: 90, period: 2.6, phase: 0 }],
+    movers: [{ kind: 'gate', ax: -0.3, az: 2.4, bx: 0.36, bz: 2.4, len: 0.27, ang: 90, period: 3.5, phase: 0, rest: 0.35, look: 'corral' }],
     zones: [{ surf: 'water', poly: rect(-0.78, 8.2, 2, 8.9) }, { surf: 'water', poly: rect(-2, 8.2, -1.44, 8.9) }, { surf: 'fast', poly: rect(-1.44, 8.1, -0.78, 9) }, { surf: 'sand', poly: rect(-2, 10.8, -1.5, 11.4) }],
     posts: [C12_CACTUS(1.3, 3.8), C12_CACTUS(0.3, 10.7), C12_ROCK(-1.15, 9.55, 0.14)] },
 ] });
