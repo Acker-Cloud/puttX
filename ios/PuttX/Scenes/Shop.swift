@@ -16,6 +16,10 @@ struct ShopView: View {
     @State private var tab: Tab = .putter
     @State private var sel: [Tab: String] = [:]
     @State private var page: [Tab: Int] = [:]
+    /// where the strip lies, whether a finger is moving it, and whether the ticks are
+    @State private var place = ScrollPosition()
+    @State private var dragged = false
+    @State private var turning = false
     @State private var nudge = 0
     @State private var shake = 0
     @State private var market: GoldMarket
@@ -24,9 +28,9 @@ struct ShopView: View {
     private var tabs: [Tab] { [.putter, .ball, .mull, .gold] }
     private var box: ClubLayout.Shop { ClubLayout(st).shop(tabs: tabs.count) }
     private func perOf(_ t: Tab) -> Int { t == .mull ? ClubLayout.Shop.packs : ClubLayout.Shop.page }
-    private var per: Int { perOf(tab) }
     private var ids: [String] { tab == .putter ? shop.putters.map(\.id) : tab == .ball ? shop.balls.map(\.id) : tab == .gold ? market.items.map(\.id) : shop.packs.map(\.id) }
-    private var pages: Int { max(1, (ids.count + per - 1) / per) }
+    private var strip: ShopStrip { tab == .mull ? ShopStrip(count: ids.count, cols: ClubLayout.Shop.packs, rows: 1) : ShopStrip(count: ids.count, cols: ClubLayout.Shop.cols, rows: ClubLayout.Shop.rows) }
+    private var pages: Int { strip.pages }
     private var current: String {
         tab == .gold ? market.picked : sel[tab] ?? (tab == .mull ? "m10" : app.progress.coinGear(tab == .putter ? "putter" : "ball", shop: shop))
     }
@@ -129,36 +133,46 @@ struct ShopView: View {
             .tag("shopAction", tab == .mull ? "buy for \(price)" : eq ? "equipped" : own ? "equip" : "buy for \(price)")
     }
 
-    /// the cards, a page wide of the grid each. The strip runs 8 past the grid on every side, so a ring is never cut
+    /// the cards in one strip, a page of it in the grid at a time. It runs 8 past the grid on every side, so a ring is
+    /// never cut
     private var grid: some View {
-        let box = box, per = per, cols = tab == .mull ? ClubLayout.Shop.packs : ClubLayout.Shop.cols, ids = ids, out: CGFloat = 8, w = st.s(box.grid.width), gap = st.s(box.gap)
-        let one = (w - gap * CGFloat(cols - 1)) / CGFloat(cols)
+        let box = box, strip = strip, ids = ids, out: CGFloat = 8, w = st.s(box.grid.width), gap = st.s(box.gap)
+        let one = (w - gap * CGFloat(strip.cols - 1)) / CGFloat(strip.cols), step = one + gap, stops = (0..<strip.pages).map { CGFloat(strip.start($0)) * step }
         return ScrollView(.horizontal) {
-            LazyHStack(alignment: .top, spacing: 0) {
-                ForEach(0..<pages, id: \.self) { pg in
-                    let slice = Array(ids.dropFirst(pg * per).prefix(per))
+            LazyHStack(alignment: .top, spacing: gap) {
+                ForEach(0..<strip.pages, id: \.self) { pg in
                     VStack(alignment: .leading, spacing: gap) {
-                        ForEach(Array(stride(from: 0, to: slice.count, by: cols)), id: \.self) { from in
+                        ForEach(strip.blocks[pg], id: \.self) { row in
                             HStack(spacing: gap) {
-                                ForEach(slice[from..<min(slice.count, from + cols)], id: \.self) { id in
+                                ForEach(row, id: \.self) { i in
+                                    let id = ids[i]
                                     Group { if tab == .gold, let g = shop.gold(id) { GoldCard(market: market, item: g, height: box.card(rows: ClubLayout.Shop.rows)) } else { card(id) } }.frame(width: one)
                                 }
                             }
                         }
                     }
-                    .padding(out).frame(width: w + 2 * out, alignment: .topLeading)
                 }
             }
-            .scrollTargetLayout()
+            .padding(out)
         }
         // the pages either side are ready before they are turned to
         .task(id: "\(tab)\(page[tab] ?? 0)") {
             guard tab != .mull else { return }
-            let at = page[tab] ?? 0
-            for pg in [at, at + 1, at - 1] where pg >= 0 && pg < pages { for id in ids.dropFirst(pg * per).prefix(per) { await ShopArt.load(id, one * scale) } }
+            let at = page[tab] ?? 0, wide = ShopArt.width(on: CGSize(width: one, height: st.s(box.card(rows: strip.rows))), foot: st.s(44), tab)
+            for pg in [at, at + 1, at - 1] where strip.blocks.indices.contains(pg) { for i in strip.blocks[pg].joined() { await ShopArt.load(ids[i], wide * scale) } }
         }
-        .scrollTargetBehavior(.paging).scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
-        .scrollPosition(id: Binding { page[tab] ?? 0 } set: { to in if let to, to != page[tab] { page[tab] = to; SFX.tick() } })
+        .scrollTargetBehavior(PageStops(stops: stops)).scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
+        .scrollPosition($place)
+        .onScrollGeometryChange(for: Int.self) { strip.page(at: Double($0.contentOffset.x / step)) } action: { _, to in
+            // only a finger turns the page here: a tap on the ticks has already said where it goes
+            if dragged, to != page[tab] ?? 0 { page[tab] = to; SFX.tick() }
+        }
+        .onScrollPhaseChange { _, now in if now == .interacting { dragged = true } else if now == .idle { dragged = false } }
+        .onChange(of: page[tab] ?? 0, initial: true) { _, to in
+            guard !dragged else { return }
+            withAnimation(turning ? .easeOut(duration: 0.2) : nil) { place.scrollTo(x: stops[min(to, stops.count - 1)]) }
+            turning = false
+        }
         .id(tab)
         // and no further: a page beyond the edge would show under the screen's side
         .frame(width: w + 2 * out, height: st.s(box.grid.height) + 2 * out).clipped()
@@ -209,7 +223,7 @@ struct ShopView: View {
     }
     private func turn(_ d: Int) {
         let to = min(max((page[tab] ?? 0) + d, 0), pages - 1)
-        if to != page[tab] ?? 0 { withAnimation(.easeOut(duration: 0.2)) { page[tab] = to }; SFX.tick() }
+        if to != page[tab] ?? 0 { turning = true; page[tab] = to; SFX.tick() }
     }
     private func tap(_ id: String) {
         sel[tab] = id
@@ -238,6 +252,15 @@ struct ShopView: View {
     }
 }
 
+/// a swipe turns one page and stops where that page starts
+private struct PageStops: ScrollTargetBehavior {
+    let stops: [CGFloat]
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+        func near(_ x: CGFloat) -> Int { stops.indices.min { abs(stops[$0] - x) < abs(stops[$1] - x) } ?? 0 }
+        let from = near(context.originalTarget.rect.minX), to = near(target.rect.minX)
+        target.rect.origin.x = stops[min(max(to, from - 1), from + 1)]
+    }
+}
 /// a dark room with one soft light, over the picked item
 private struct ShopRoom: View {
     var body: some View {
@@ -295,6 +318,12 @@ struct ShopCard<Picture: View, Foot: View>: View {
     /// `px`: how many pixels wide it is on the screen
     private static func share(_ px: CGFloat) -> Int { px <= 400 ? 400 : px <= 560 ? 560 : 800 }
     static func now(_ id: String, _ px: CGFloat) -> UIImage? { kept.object(forKey: "\(id)@\(share(px))" as NSString) }
+    /// how wide a picture is drawn on a card this size, whose foot takes `foot`. A putter reaches its picture's sides; a
+    /// ball has room round it, and on a tall card grows into that; a gold item fills the card's head from side to side
+    static func width(on card: CGSize, foot: CGFloat, _ kind: ShopView.Tab) -> CGFloat {
+        if kind == .gold { return max(card.width, min(card.height, card.width * 1.25) * shape) }
+        return min(card.width * (kind == .putter ? 1 : 1.36), (card.height - foot) * shape * 1.12)
+    }
     @discardableResult static func load(_ id: String, _ px: CGFloat) async -> UIImage? {
         let wide = share(px), key = "\(id)@\(wide)"
         if let i = kept.object(forKey: key as NSString) { return i }
@@ -331,7 +360,7 @@ struct ShopPicture: View {
     let id: String, putter: Bool
     var body: some View {
         GeometryReader { g in
-            let room = g.size.height - st.s(44), w = min(g.size.width, room * ShopArt.shape * 1.12), h = w / ShopArt.shape, tall = room - h > 24
+            let room = g.size.height - st.s(44), w = ShopArt.width(on: g.size, foot: st.s(44), putter ? .putter : .ball), h = w / ShopArt.shape, tall = room - h > 24
             ShopImage(id: id, width: w)
                 .mask(LinearGradient(stops: [.init(color: putter && tall ? .clear : .black, location: 0), .init(color: .black, location: 0.24)], startPoint: .top, endPoint: .bottom))
                 .position(x: g.size.width / 2, y: putter && !tall ? h / 2 : room / 2)

@@ -383,3 +383,23 @@ public struct ClubLayout: Sendable {
                        grid: box(x + p, gy, w - 2 * p, yf - p - gy))
     }
 }
+
+/// a shop tab's cards in one long strip, a page of `cols` by `rows` at a time. A last page that is not full keeps only the
+/// columns it needs, and the strip stops with its end at the grid's edge: the view is full on every page
+public struct ShopStrip: Sendable {
+    public let count: Int, cols: Int, rows: Int
+    public init(count: Int, cols: Int, rows: Int) { self.count = count; self.cols = cols; self.rows = rows }
+    public var pages: Int { max(1, (count + cols * rows - 1) / (cols * rows)) }
+    /// each page's items, row by row
+    public var blocks: [[[Int]]] {
+        (0..<pages).map { p in
+            let from = p * cols * rows, to = min(count, from + cols * rows), wide = min(cols, max(1, (to - from + rows - 1) / rows))
+            return stride(from: from, to: to, by: wide).map { Array($0..<min(to, $0 + wide)) }
+        }
+    }
+    public var columns: Int { (pages - 1) * cols + (blocks.last?.first?.count ?? 0) }
+    /// the column a page starts at
+    public func start(_ page: Int) -> Int { max(0, min(page * cols, columns - cols)) }
+    /// the page nearest to where the strip lies, in columns
+    public func page(at x: Double) -> Int { (0..<pages).min { abs(Double(start($0)) - x) < abs(Double(start($1)) - x) } ?? 0 }
+}

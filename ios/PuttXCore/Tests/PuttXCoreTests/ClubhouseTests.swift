@@ -249,6 +249,27 @@ import Testing
         #expect(near(l.bar.frame.minY * k, 336) && near(l.bar.frame.height * k, 80) && near(l.settings.minX * k, 768))
         #expect(abs(l.stand.ground * k - 313) < 1 && abs(l.stand.unit * k - 206) < 1 && abs(l.stand.number(0.4) * k - 168) < 1 && abs(l.stand.buddy * k - 664) < 1)
     }
+    /// a tab's cards run on in columns, so the view is full on every page, the last as well, and each item is there once
+    @Test func noShopPageEndsInAGap() {
+        for n in 8...80 {
+            let s = ShopStrip(count: n, cols: 4, rows: 2), all = s.blocks.flatMap { $0 }, items: [Int] = all.flatMap { $0 }
+            #expect(s.pages == (n + 7) / 8)
+            #expect(items == Array(0..<n), "\(n)")
+            for page in s.blocks.dropLast() { #expect(page.map(\.count) == [4, 4]) }
+            #expect(s.start(0) == 0)
+            for p in 0..<s.pages {
+                let from = s.start(p)
+                #expect(from >= 0 && from + 4 <= s.columns, "\(n) page \(p)")
+                #expect(s.page(at: Double(from)) == p && s.page(at: Double(from) + 0.3) == p, "\(n) page \(p)")
+            }
+            // a column is short only where the count is odd, and then only the last one
+            #expect(s.columns == (n + 1) / 2)
+        }
+        let ends: [(n: Int, last: Int)] = [(50, 21), (60, 26), (24, 8)]
+        for e in ends { let s = ShopStrip(count: e.n, cols: 4, rows: 2); #expect(s.start(s.pages - 1) == e.last) }
+        let packs = ShopStrip(count: 3, cols: 3, rows: 1)
+        #expect(packs.pages == 1 && packs.columns == 3 && packs.blocks == [[[0, 1, 2]]])
+    }
     @Test func shop() {
         each { s, st, layout in
             for tabs in [3, 4] {

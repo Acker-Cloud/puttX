@@ -53,7 +53,6 @@ Also from the web, so the app never re-authors what the web already draws:
   (`ios/PuttX/Assets.xcassets/Stills`). Rerun it when a course's look or the hole it shows changes.
 - `export-ios` also writes `shop.json` (stock and coin table) and golden values for the extras (lost-ball
   spots, daily keys) and the shop (coins per finish, every putter's feel), held bit-exact by `swift test`.
-
 - `scripts/export-cast.cjs` photographs each world's character and its numbers 1 to 18 (`ios/PuttX/Resources/Cast`, with
   their sizes in `cast.json`).
 
@@ -82,6 +81,11 @@ buttons, `UI/ClubKit.swift` the parts (`GlassBar`, `Plate`, `Lab`, `Against`, `S
   picture blurred once and kept, so their plates are plain ink. Under Reduce Transparency every plate is 88% ink.
 - A shop picture is a file in the bundle (`Resources/Gear`), drawn by `ShopImage` in `Scenes/Shop.swift`. `ShopArt` decodes
   it off the main thread at about the size it is shown and keeps it; the pages either side of the open one are readied too.
+- The shop's cards are one strip, two rows deep, turned four columns at a time (`ShopStrip` in PuttXCore). A last page
+  that is not full keeps only the columns it needs and the strip stops at the grid's edge, so any number of items fills
+  the view. The putter on the stage is framed as `gearStage` in `src/gear.js` frames it.
+- One row, one height: 64 pt for a button and 80 for the bar on a phone, 88 and 104 on an iPad, 24 from the top and the
+  foot, and 8 or 16 between. A new control takes its box from `ClubLayout` and joins the tests' lists, never a loose offset.
 
 The bundle id is a placeholder (`com.puttx.app` in `ios/project.yml`); set yours and a team before
 running on a device.

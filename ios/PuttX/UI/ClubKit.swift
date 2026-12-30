@@ -201,13 +201,13 @@ struct Lab: View {
     let word: Word, size: CGFloat
     /// 20 stage px is the least it is read at
     init(_ word: Word, _ size: CGFloat = 20) { self.word = word; self.size = size }
-    var body: some View { Fig(word.rawValue, size).opacity(bare ? 0.82 : 0.62) }
+    var body: some View { Fig(word.rawValue, size).opacity(bare ? 0.94 : 0.62) }
 }
 private struct OverPictureKey: EnvironmentKey { static let defaultValue = false }
 extension EnvironmentValues { var overPicture: Bool { get { self[OverPictureKey.self] } set { self[OverPictureKey.self] = newValue } } }
 extension View {
     /// type that stands on a course's picture with no glass under it: brighter labels, and a soft shade round the letters
-    func overPicture(_ st: StageMetrics) -> some View { environment(\.overPicture, true).shadow(color: Club.ink.opacity(0.45), radius: st.s(9)) }
+    func overPicture(_ st: StageMetrics) -> some View { environment(\.overPicture, true).shadow(color: Club.ink.opacity(0.6), radius: st.s(7)) }
 }
 /// a label right before its number, on one line of type
 struct Labelled: View {

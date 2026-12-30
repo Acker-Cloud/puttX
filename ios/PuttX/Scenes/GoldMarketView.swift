@@ -31,7 +31,7 @@ private struct GoldPicture: View {
     var body: some View {
         GeometryReader { g in
             let h = min(g.size.height, g.size.width * 1.25), tall = g.size.height > h + 1
-            Color.clear.overlay { ShopImage(id: item.id, width: max(g.size.width, h * ShopArt.shape)) }.frame(width: g.size.width, height: h).clipped()
+            Color.clear.overlay { ShopImage(id: item.id, width: ShopArt.width(on: g.size, foot: 0, .gold)) }.frame(width: g.size.width, height: h).clipped()
                 .mask(LinearGradient(stops: [.init(color: .black, location: tall ? 0.7 : 1), .init(color: tall ? .clear : .black, location: 1)], startPoint: .top, endPoint: .bottom))
         }
     }

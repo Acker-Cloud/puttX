@@ -63,7 +63,7 @@ import PuttXCore
         return h
     }
     func heroNow(_ course: Int) -> Hero? { heroes.first { $0.course == course } }
-    /// white needs 3 to 1 on the sky behind the top row: measured on the brightest part of it, never less than the pictures' .3
+    /// white needs 3.9 to 1 on the sky behind the top row, and the shade round its letters does the rest (4.5): measured on the brightest part of it, never less than the pictures' .3
     nonisolated private static func shade(_ i: UIImage) -> Double {
         let w = 16, h = 10
         var px = [UInt8](repeating: 0, count: w * h * 4)
@@ -74,7 +74,7 @@ import PuttXCore
         var need = 0.3
         for y in 1...3 { for x in 0..<w {
             let p = (0..<3).map { Double(px[(y * w + x) * 4 + $0]) / 255 }
-            while need < 0.6, 0.2126 * lin(p[0] * (1 - need)) + 0.7152 * lin(p[1] * (1 - need)) + 0.0722 * lin(p[2] * (1 - need)) > 1.05 / 3.15 - 0.05 { need += 0.01 }
+            while need < 0.6, 0.2126 * lin(p[0] * (1 - need)) + 0.7152 * lin(p[1] * (1 - need)) + 0.0722 * lin(p[2] * (1 - need)) > 1.05 / 3.9 - 0.05 { need += 0.01 }
         } }
         return need
     }
