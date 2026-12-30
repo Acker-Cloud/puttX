@@ -4,9 +4,6 @@
    Wrapped in a block so its helpers stay out of the other courses' way. */
 {
   const ALIEN = (x, z, e = 1.25) => ({ x, z, r: 0.14, e, top: 0.3, look: 'alien' });
-  const ROCK = (ax, az, bx, bz, period, phase = 0, r = 0.18) => ({ kind: 'slide', ax, az, bx, bz, r, period, phase, look: 'asteroid' });
-  const LOCK = (ax, az, bx, bz, len, ang, period, phase = 0) => ({ kind: 'gate', ax, az, bx, bz, len, ang, period, phase, look: 'airlock' });
-  const SAT = (x, z, len, w, phase = 0, blades = 1) => ({ kind: 'spin', x, z, len, w, phase, blades, look: 'satellite' });
   /* a raised deck: the tier reaches past the floor so walls on its edge stand on one height */
   const DECK = (x0, z0, x1, z1, h, pad = 0.12) => ({ poly: rect(x0 - pad, z0 - pad, x1 + pad, z1 + pad), h });
   /* walls round a rectangle, leaving the named sides open: s (z0), e (x1), n (z1), w (x0) */
@@ -59,13 +56,16 @@
       walls: [...box(-0.6, 0, 0.6, 4.6, 'n'), ...box(-1.6, 5.6, 1, 8.4, 'w')],
       ramps: [{ x0: -0.6, z0: 3.8, x1: 0.6, z1: 4.6, axis: 'z', h0: 0, h1: 0.22 }],
       bumps: [{ x: -0.1, z: 7.0, r: 0.5, h: -0.22 }],
-      movers: [LOCK(0.17, 1.7, 1.25, 1.7, 0.6, 90, 2.6), LOCK(-0.17, 3.0, -1.25, 3.0, 0.6, 90, 3.2, 1.5)] },
+      movers: [
+      { kind: 'gate', ax: 0.17, az: 1.7, bx: 1.25, bz: 1.7, len: 0.6, ang: 90, period: 2.6, phase: 0, look: 'airlock' },
+      { kind: 'gate', ax: -0.17, az: 3, bx: -1.25, bz: 3, len: 0.6, ang: 90, period: 4.2, phase: 1.5, rest: 0.3, look: 'laser' },
+    ] },
     /* 7. satellite: a slow windmill orbit guards the aliens' pocket */
     { par: 3, sol: [[18,0.56,0]], tee: [0, 0.5], cup: [0.75, 5.15],
       shape: [[-0.8, 0], [0.8, 0], [1.6, 1.5], [1.6, 4.6], [0.8, 6], [-0.8, 6], [-1.6, 4.6], [-1.6, 1.5]],
       bumps: [{ x: -0.7, z: 4.7, r: 0.45, h: -0.2 }],
       posts: [ALIEN(0.3, 4.55), ALIEN(1.05, 4.35), ALIEN(0.25, 5.5)],
-      movers: [SAT(0, 2.8, 0.72, 1.3, 0, 2)] },
+      movers: [{ kind: 'spin', x: 0, z: 2.8, len: 0.72, blades: 2, w: 1.3, phase: 0, look: 'satellite' }] },
     /* 8. stairway to orbit: two ramp jumps, each deck higher than the last */
     { par: 4, sol: [[2,0.6,0],[60,0.96,0]], tee: [0, 0.5], cup: [2.9, 5.9],
       floors: [rect(-0.6, 0, 0.6, 3), rect(-1, 3.6, 1, 6), rect(1.45, 3.8, 3.6, 6.6)],
@@ -126,7 +126,7 @@
       tiers: [DECK(-0.6, 0, 0.6, 2.4, 0.7), DECK(-1.6, 2.8, 1.6, 5.6, 0.3)],
       bumps: [{ x: -0.6, z: 4.3, r: 0.5, h: -0.2 }, { x: 0.7, z: 3.9, r: 0.45, h: -0.2 }],
       tubes: [{ a: [-1.15, 5.15], b: [2.6, 6.85], dir: 0, keep: 0.5, add: 0.2 }],
-      movers: [ROCK(0.25, 7.1, 2.05, 7.1, 2.6)] },
+      movers: [{ kind: 'slide', ax: 0.25, az: 7.1, bx: 2.05, bz: 7.1, r: 0.18, period: 2.6, phase: 0, look: 'asteroid' }] },
     /* 16. the upper deck: a long two-tier green, a broad ramp up to the back tier, a hump and a hollow to read */
     { par: 2, sol: [[33,0.97,0]], tee: [0, 0.5], cup: [-0.2, 10.2],
       shape: [[-1.6, 0], [1.6, 0], [2.2, 2], [2.4, 6], [2.6, 9], [2.2, 12], [0.8, 13], [-1, 12.9], [-2.2, 11.6], [-2.6, 8], [-2.4, 4], [-2.1, 1.6]],

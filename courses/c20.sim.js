@@ -25,7 +25,7 @@ registerWorld(20, { holes: [
     tiers: [{ poly: rect(-0.7, 0, 0.7, 2.6), h: 0.3 }, { poly: C20_PAD(-1.1, 7, 1.1, 9), h: 0.25 }],
     ramps: [{ x0: -0.7, z0: 2.1, x1: 0.7, z1: 2.6, axis: 'z', h0: 0.3, h1: 0.42 }, { x0: -0.3, z0: 6, x1: 0.3, z1: 7, axis: 'z', h0: 0, h1: 0.25 }],
     bumps: [{ x: -0.4, z: 4.6, r: 0.4, h: 0.1 }],
-    movers: [{ kind: 'gate', ax: -0.48, az: 5.3, bx: 0.48, bz: 5.3, len: 0.3, ang: 90, period: 2.6, look: 'gate' }],
+    movers: [{ kind: 'gate', ax: -0.48, az: 5.3, bx: 0.48, bz: 5.3, len: 0.3, ang: 90, period: 2.6, look: 'goldgate' }],
     tubes: [{ a: [-0.42, 1.5], b: [-0.6, 3.95], dir: 10 }] },
   /* 4. sunset fairway (long green): a 10 m banana green that leans left, rises over its back
      half and hides a swale beside the cup; lag up the hill and let it feed down */
@@ -62,8 +62,7 @@ registerWorld(20, { holes: [
     ramps: [{ x0: -0.35, z0: 2, x1: 0.35, z1: 3, axis: 'z', h0: 0.35, h1: 0 }, { x0: -0.4, z0: 6.6, x1: 0.4, z1: 7.4, axis: 'z', h0: 0, h1: 0.3 }],
     zones: [{ surf: 'ice', poly: rect(-1.6, 3, 1.6, 6.6) }],
     bumps: [{ x: 0.5, z: 8.6, r: 0.3, h: -0.05 }],
-    movers: [{ kind: 'gate', ax: -0.95, az: 4.2, bx: 0.95, bz: 4.2, len: 0.45, ang: 90, period: 3, look: 'gate' },
-      { kind: 'gate', ax: 0.95, az: 5.4, bx: -0.95, bz: 5.4, len: 0.45, ang: 90, period: 2.4, phase: 1, look: 'gate' }] },
+    movers: [{ kind: 'gate', ax: -0.95, az: 4.2, bx: 0.95, bz: 4.2, len: 0.45, ang: 90, period: 3, look: 'hedge' }, { kind: 'slide', ax: 0.9, az: 5.4, bx: -0.9, bz: 5.4, r: 0.16, period: 3.4, phase: 1, rest: 0.3, look: 'swan' }] },
   /* 9. (auto) twin whirlwinds: up the rainbow into the gold tube, which fires the ball round the
      banked rail bend into the blue tube, out into the first sky whirlwind; its eye swallows the ball
      into the red tube, which flings it round and round the second whirlwind and down into the cup */
@@ -98,7 +97,7 @@ registerWorld(20, { holes: [
     tiers: [{ poly: C20_PAD(-1, 0, 1, 1.8), h: 0.4 }, { poly: C20_PAD(1.6, 2.4, 3, 5), h: 0.25 }, { poly: C20_PAD(-3, 1.5, -1.6, 4), h: 0.25 }],
     ramps: [{ x0: 1.2, z0: 4.4, x1: 1.6, z1: 4.9, axis: 'x', h0: 0, h1: 0.25 }],
     bumps: [{ x: 0.5, z: 6.8, r: 0.6, h: 0.16 }, { x: 0.5, z: 6.8, r: 0.25, h: -0.065 }],
-    movers: [{ kind: 'spin', x: -0.35, z: 5.75, len: 0.34, w: 1.7, phase: 0.3, blades: 2, look: 'windmill' }],
+    movers: [{ kind: 'spin', x: -0.35, z: 5.75, len: 0.34, blades: 2, w: 1.7, phase: 0.3, look: 'sails' }],
     tubes: [{ a: [0.55, 1.3], b: [2.3, 2.85], dir: 0, color: '#ffd66e' }, { a: [-0.55, 1.3], b: [-2.3, 1.95], dir: 0, color: '#6fc0df' },
       { a: [-2.3, 3.55], b: [-0.7, 4.65], dir: 20 }] },
   /* 12. twilight double (long green): a 13 m two-tier green; the front creeps uphill, a broad bank
@@ -108,14 +107,14 @@ registerWorld(20, { holes: [
     tiers: [{ poly: rect(-3, -1, 3, 5), h: 0, sz: 0.01 }, { poly: rect(-3, 5, 3, 6.5), h: -0.3, sz: 0.07 }, { poly: rect(-3, 6.5, 3, 15), h: 0.2525, sz: -0.015 }],
     bumps: [{ x: 1.5, z: 9.5, r: 2, h: 0.15 }, { x: -1, z: 2.5, r: 1.5, h: -0.08 }] },
   /* 13. bumper stair: a tilted island of springy cloud bumpers, a bridge up, and a gate sweeping in front of the cup */
-  { par: 3, sol: [[0,0.96,0],[278,0.83,0]], tee: [0, 0.6], cup: [-0.5, 9.7],
+  { par: 3, sol: [[0,0.96,0],[277,0.9,0]], tee: [0, 0.6], cup: [-0.5, 9.7],
     floors: [rect(-0.7, 0, 0.7, 2), rect(-0.3, 2, 0.3, 3), rect(-1.6, 3, 1.6, 7.6), rect(-0.3, 7.6, 0.3, 8.4), rect(-1.1, 8.4, 1.1, 10.2)],
     walls: [[[-0.3, 2], [-0.7, 2], [-0.7, 0], [0.7, 0], [0.7, 2], [0.3, 2]], [[-1.6, 7.6], [-0.3, 7.6]], [[0.3, 7.6], [1.6, 7.6]], [[-1.1, 8.4], [-1.1, 10.2], [1.1, 10.2], [1.1, 8.4]]],
     tiers: [{ poly: C20_PAD(-1.6, 3, 1.6, 7.6), h: -0.21, sz: 0.07 }, { poly: C20_PAD(-1.1, 8.4, 1.1, 10.2), h: 0.5 }],
     ramps: [{ x0: -0.3, z0: 7.6, x1: 0.3, z1: 8.4, axis: 'z', h0: 0.322, h1: 0.5 }],
     posts: [{ x: -0.6, z: 4.4, r: 0.14, e: 1.15, look: 'cloud' }, { x: 0.5, z: 5.0, r: 0.14, e: 1.15, look: 'cloud' }, { x: -0.2, z: 6.1, r: 0.14, e: 1.15, look: 'cloud' },
       { x: 1.0, z: 6.5, r: 0.14, e: 1.15, look: 'cloud' }, { x: -1.0, z: 6.9, r: 0.14, e: 1.15, look: 'cloud' }],
-    movers: [{ kind: 'gate', ax: -0.65, az: 9.1, bx: 0.65, bz: 9.1, len: 0.25, ang: 90, period: 2.6, look: 'gate' }] },
+    movers: [{ kind: 'orbit', x: 0, z: 9.1, rx: 0.55, rz: 0.5, r: 0.15, w: 1.6, phase: 0, look: 'balloon' }] },
   /* 14. thunder peaks: three ice-capped mountains stand in the way; thread the pass between the first two and curl round the third off its own flank, or bend one shot at a time round the outside, where the slopes tip you toward the bare edge */
   { par: 2, crazy: true, sol: [[4,0.96,0]], tee: [0, 0.5], cup: [0.45, 8.5], aim0: 0,
     floors: [rect(-0.7, 0, 0.7, 1.8), [[-0.7, 1.8], [0.7, 1.8], [1.9, 2.8], [1.9, 9.0], [1.3, 9.6], [-1.3, 9.6], [-1.9, 9.0], [-1.9, 2.8]]],
@@ -141,7 +140,7 @@ registerWorld(20, { holes: [
       { surf: 'fast', push: [0, 0.35], poly: rect(-2.2, 3.85, -1.0, 4.35) }, { surf: 'fast', poly: rect(-1.0, 3.85, -0.6, 4.35) }, { surf: 'fast', poly: rect(-2.6, 3.85, -2.2, 4.35) },
       { surf: 'fast', push: [0.8, 0], poly: rect(-3.35, 5.6, -2.85, 6.8) }, { surf: 'fast', poly: rect(-3.35, 5.2, -2.85, 5.6) }, { surf: 'fast', poly: rect(-3.35, 6.8, -2.85, 7.2) }],
     bumps: [{ x: -3.3, z: 8.4, r: 0.35, h: -0.05 }],
-    movers: [{ kind: 'gate', ax: -3.85, az: 7.75, bx: -2.75, bz: 7.75, len: 0.25, ang: 90, period: 2.4, look: 'gate' }] },
+    movers: [{ kind: 'gate', ax: -3.85, az: 7.75, bx: -2.75, bz: 7.75, len: 0.25, ang: 90, period: 2.4, look: 'goldgate' }] },
   /* 17. sky locks: a windmill on the bare neck, a gate on the court, the tube or the ramp up to the high green with a sliding cloud */
   { par: 4, sol: [[357,0.6,0.8],[324,0.35,1.4],[320,0.42,0]], tee: [0, 0.6], cup: [-0.4, 9.2],
     floors: [rect(-0.7, 0, 0.7, 2), rect(-0.35, 2, 0.35, 4), rect(-1.4, 4, 1.4, 6.2), rect(0.5, 6.2, 1.1, 7.4), rect(-1.3, 7.4, 1.3, 10)],
@@ -150,9 +149,11 @@ registerWorld(20, { holes: [
     tiers: [{ poly: C20_PAD(-1.4, 4, 1.4, 6.2), h: 0.1 }, { poly: C20_PAD(-1.3, 7.4, 1.3, 10), h: 0.4 }],
     ramps: [{ x0: -0.35, z0: 3.4, x1: 0.35, z1: 4, axis: 'z', h0: 0, h1: 0.1 }, { x0: 0.5, z0: 6.2, x1: 1.1, z1: 7.4, axis: 'z', h0: 0.1, h1: 0.4 }],
     bumps: [{ x: -0.4, z: 9.2, r: 0.3, h: -0.05 }],
-    movers: [{ kind: 'spin', x: 0, z: 2.9, len: 0.28, w: 1.8, phase: 0, blades: 1, look: 'windmill' },
-      { kind: 'gate', ax: -0.55, az: 5.1, bx: 0.55, bz: 5.1, len: 0.3, ang: 90, period: 2.8, look: 'gate' },
-      { kind: 'slide', ax: -0.8, az: 8.4, bx: 0.8, bz: 8.4, r: 0.13, period: 2.6, look: 'cloud' }],
+    movers: [
+      { kind: 'pop', x: 0, z: 2.9, r: 0.14, period: 2.8, phase: 0, look: 'tulip' },
+      { kind: 'pop', x: 0, z: 5.1, r: 0.17, period: 3, phase: 0, look: 'tulip' },
+      { kind: 'slide', ax: -0.8, az: 8.4, bx: 0.8, bz: 8.4, r: 0.13, period: 2.6, look: 'cloud' },
+    ],
     tubes: [{ a: [-0.9, 5.7], b: [-0.6, 7.8], dir: 0 }] },
   /* 18. the sunset crown: tube or windy rainbow to the windmill isle, the kicker onto the walled ice court past two gates,
      then up the royal ramp to the crater cup on the crown, ringed by cloud bumpers */
@@ -168,8 +169,10 @@ registerWorld(20, { holes: [
       { surf: 'ice', poly: rect(-1.6, 7.0, 1.6, 10) }],
     posts: [{ x: 0.45, z: 11.6, r: 0.12, look: 'cloud' }, { x: -0.65, z: 12.25, r: 0.12, look: 'cloud' }],
     bumps: [{ x: -0.3, z: 11.9, r: 0.5, h: 0.12 }, { x: -0.3, z: 11.9, r: 0.24, h: -0.05 }],
-    movers: [{ kind: 'spin', x: 0.5, z: 5.5, len: 0.36, w: -1.7, phase: 0, blades: 2, look: 'windmill' },
-      { kind: 'gate', ax: -0.95, az: 8.4, bx: 0.95, bz: 8.4, len: 0.4, ang: 90, period: 2.8, look: 'gate' },
-      { kind: 'gate', ax: 0.95, az: 9.3, bx: -0.95, bz: 9.3, len: 0.4, ang: 90, period: 2.2, look: 'gate' }],
+    movers: [
+      { kind: 'swing', x: 0.5, z: 5.5, len: 0.36, ang: 180, amp: 65, period: 2.6, phase: 0, look: 'wicket' },
+      { kind: 'slide', ax: -0.9, az: 8.4, bx: 0.9, bz: 8.4, r: 0.16, period: 3.8, phase: 0, rest: 0.35, look: 'swan' },
+      { kind: 'gate', ax: 0.95, az: 9.3, bx: -0.95, bz: 9.3, len: 0.4, ang: 90, period: 2.2, look: 'goldgate' },
+    ],
     tubes: [{ a: [-0.5, 1.7], b: [0, 4.95], dir: 0, keep: 0, add: 0.8 }] },
 ] });

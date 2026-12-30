@@ -256,7 +256,7 @@ WORLD_LOOK[5] = (() => {
         for (let i = 6; i < 50; i += 4) { cv.getPointAt(i / 60, o); const f = (1 - 0.82 * (i / 60) ** 0.9) * r0; for (const e of [-1, 1]) k.ball(s2, f * 0.3, [o.x + e * f * 0.42, o.y, o.z + f * 0.88], [1, 1, 0.5], 9); }
         const t = moverPart(all, k, [Math.sin(a) * d, 0, Math.cos(a) * d]); t.rotation.y = a; t.userData.ch = { rz: [0, 0, 0.09, 1.9, ph], rx: [0.05, 0, 0.07, 2.4, ph + 1] }; };
       arm(0.2, r * 0.36, r * 2.9, r * 0.52, 1.6, 0); arm(2.4, r * 0.42, r * 2.2, r * 0.46, 1.5, 2); arm(4.3, r * 0.42, r * 2.4, r * 0.46, 1.4, 4); const b = moverKit(); b.spin(c, [[r * 0.98, 0], [r * 0.94, r * 0.3], [r * 0.72, r * 0.5], [0, r * 0.56]]); all.add(b.done()); g.add(all); moverRise(g, all, r * 3.3, 0.7);
-      const h = moverKit(); h.add(mat('#12303a', { roughness: 0.15 }), new THREE.CircleGeometry(r * 1.04, 32), [0, 0.003, 0], [-Q90, 0, 0]); const q = rng32(6); for (let i = 0; i < 13; i++) h.rock(mat('#8d8674', { roughness: 1, flatShading: true }), r * (0.13 + q() * 0.08), i + 2, [Math.sin(i * 0.483) * r * 1.12, r * 0.02, Math.cos(i * 0.483) * r * 1.12], undefined, 2); g.add(h.done()); return g;
+      const h = moverKit(); h.add(mat('#12303a', { roughness: 0.15 }), new THREE.CircleGeometry(r * 1.04, 32), [0, 0.003, 0], [-Q90, 0, 0]); const q = rng32(6); for (let i = 0; i < 13; i++) h.rock(mat('#8d8674', { roughness: 1, flatShading: true }), r * (0.13 + q() * 0.08), i + 2, [Math.sin(i * 0.483) * r * 1.07, r * -0.07, Math.cos(i * 0.483) * r * 1.07], undefined, 2); g.add(h.done()); return g;
     },
     /* a treasure chest that is nobody's: it waits with its lid shut, or nearly, and snaps across */
     mimic(m) {

@@ -1,8 +1,6 @@
 /* world 3, course 23, the jungle temple's masterpiece: deep inside the temple, layered terraces,
    chained tunnels, switchback stairs, sky bridges and stone doors sliding across the drops. */
 const J23_IDOL = (x, z, r = 0.12) => ({ x, z, r, top: 0.3, look: 'idol' });
-const J23_ROCK = (ax, az, bx, bz, period, phase = 0, r = 0.15) => ({ kind: 'slide', ax, az, bx, bz, r, period, phase, look: 'boulder' });
-const J23_DOOR = (ax, az, bx, bz, len, period, phase = 0) => ({ kind: 'gate', ax, az, bx, bz, len, ang: 90, period, phase, look: 'door' });
 const J23_WATER = poly => ({ surf: 'water', poly });
 const J23_MUD = poly => ({ surf: 'mud', poly });
 /* a curved wall: n straight pieces round (cx, cz) from heading a0 to a1 degrees (0 is +z, 90 is +x) */
@@ -74,10 +72,13 @@ registerWorld(23, { holes: [
     tiers: [{ poly: rect(-1.8, 0, 1.8, 12.6), h: 0.2, sx: 0.012 }],
     bumps: [{ x: 0.3, z: 6.2, r: 2.2, h: -0.18 }, { x: -1.0, z: 9.6, r: 1.2, h: 0.08 }] },
   /* 10: two stone doors, two drops, a side tunnel round the second door, and a crater cup */
-  { par: 4, sol: [[3,0.78,2]], tee: [0, 0.5], cup: [0.3, 8.8], shape: [[-1, 0], [1, 0], [1, 3.2], [1, 6.4], [1, 9.6], [-1, 9.6], [-1, 6.4], [-1, 3.2]],
+  { par: 4, sol: [[3,0.59,2]], tee: [0, 0.5], cup: [0.3, 8.8], shape: [[-1, 0], [1, 0], [1, 3.2], [1, 6.4], [1, 9.6], [-1, 9.6], [-1, 6.4], [-1, 3.2]],
     tiers: [{ poly: rect(-1, 0, 1, 3.2), h: 0.4 }, { poly: rect(-1, 3.2, 1, 6.4), h: 0.2 }],
     inner: [[[-1, 3.2], [-0.3, 3.2]], [[0.3, 3.2], [1, 3.2]], [[-1, 6.4], [0.2, 6.4]], [[0.8, 6.4], [1, 6.4]]],
-    movers: [J23_DOOR(-0.55, 3.2, 0.55, 3.2, 0.25, 2.8), J23_DOOR(0.0, 6.4, 0.85, 6.4, 0.25, 3.4, 1)],
+    movers: [
+      { kind: 'gate', ax: -0.55, az: 3.2, bx: 0.55, bz: 3.2, len: 0.25, ang: 90, period: 3.6, phase: 0, rest: 0.3, look: 'door' },
+      { kind: 'gate', ax: 0, az: 6.4, bx: 0.85, bz: 6.4, len: 0.25, ang: 90, period: 3.4, phase: 1, look: 'bamboo' },
+    ],
     tubes: [{ a: [-0.7, 5.9], b: [-0.6, 7.0], dir: 0, keep: 0.5 }],
     zones: [J23_MUD(rect(-1, 4.4, -0.2, 4.9))], bumps: [{ x: 0.3, z: 8.8, r: 0.4, h: -0.05 }], posts: [J23_IDOL(-0.5, 8.4)] },
   /* 11: the temple steps lawn, a long green: three broad tiers climbing away, each leaning the other way, a mound, a hump and a swale */
@@ -99,7 +100,7 @@ registerWorld(23, { holes: [
     walls: [ring([[-1, 0], [1, 0], [1, 2.8], [0.3, 2.8], [0.3, 3.6], [-0.3, 3.6], [-0.3, 2.8], [-1, 2.8]]), ring([[1.8, 0], [3.4, 0], [3.4, 4.0], [3.4, 6.8], [-1, 6.8], [-1, 4.0], [1.8, 4.0]]),
       [[1.8, 4.0], [2.3, 4.0]], [[2.9, 4.0], [3.4, 4.0]]],
     tiers: [{ poly: rect(1.8, 0, 3.4, 4.0), h: 0.3 }],
-    movers: [J23_DOOR(-0.55, 3.0, 0.55, 3.0, 0.25, 2.6)],
+    movers: [{ kind: 'gate', ax: -0.55, az: 3, bx: 0.55, bz: 3, len: 0.25, ang: 90, period: 2.6, phase: 0, look: 'door' }],
     tubes: [{ a: [0, 3.3], b: [2.6, 0.4], dir: 0, keep: 0.5 }],
     zones: [J23_MUD(rect(1.8, 1.6, 2.4, 2.2))], posts: [J23_IDOL(-0.5, 1.6), J23_IDOL(0.5, 1.6), J23_IDOL(0.8, 5.2), J23_IDOL(-0.5, 6.2)] },
   /* 14: the aqueduct: up the stair, ride the temple conveyor across the top, down the far stair to the cup */
@@ -115,7 +116,7 @@ registerWorld(23, { holes: [
     ramps: [{ x0: -0.35, z0: 1.8, x1: 0.35, z1: 2.6, axis: 'z', h0: 0, h1: 0.2 }, { x0: 0.7, z0: 6.6, x1: 1.4, z1: 7.4, axis: 'z', h0: 0, h1: 0.3 }],
     tiers: [{ poly: rect(-1.4, 2.6, 1.4, 5.0), h: 0.2 }, { poly: rect(-1.4, 7.4, 1.4, 10), h: 0.3 }],
     inner: [[[-1.4, 5.0], [0.4, 5.0]], [[1.0, 5.0], [1.4, 5.0]], [[-1.4, 7.4], [0.7, 7.4]]],
-    movers: [J23_DOOR(0.25, 5.0, 1.15, 5.0, 0.3, 3.0), J23_ROCK(-0.8, 8.4, 0.8, 8.4, 2.6)],
+    movers: [{ kind: 'gate', ax: 0.25, az: 5, bx: 1.15, bz: 5, len: 0.3, ang: 90, period: 3, phase: 0, look: 'bamboo' }, { kind: 'swing', x: 0, z: 8.4, len: 0.6, ang: 180, amp: 70, period: 3, phase: 0, look: 'croc' }],
     zones: [J23_WATER(rect(-0.6, 5.8, 0.6, 6.6)), J23_MUD(rect(-1.4, 3.4, -0.4, 4.0))],
     tubes: [{ a: [-1.0, 7.0], b: [-1.0, 8.0], dir: 0, keep: 0.5 }],
     posts: [J23_IDOL(-0.6, 1.4), J23_IDOL(0.6, 1.4), J23_IDOL(-0.8, 9.4), J23_IDOL(0.8, 9.4)] },

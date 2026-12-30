@@ -234,8 +234,7 @@ WORLD_LOOK[7] = {
       const b = c7Bat(); b.userData.c7 = { a: r() * Math.PI * 2, rad: B.ext + 2.5 + r() * 2, y: 3 + r() * 1.5, sp: 0.25 + r() * 0.2 };
       group.add(b); bats.push(b);
     }
-    const bobs = []; group.traverse(o => { if (o.userData.c7Bob !== undefined) bobs.push(o); });
-    group.userData.c7 = { bats, bobs, cx: B.cx, cz: B.cz };
+    group.userData.c7 = { bats, cx: B.cx, cz: B.cz };
     this.tick(group, 0, 0, true);
   },
   tick(group, dt, t, force) {
@@ -247,7 +246,6 @@ WORLD_LOOK[7] = {
       const flap = Math.sin(t * 9 + u.a) * 0.5;
       b.children.forEach(c => { if (c.children[0] && c.children[0].userData.c7Wing) c.rotation.z = c.children[0].userData.c7Wing * flap; });
     }
-    for (const o of d.bobs) o.position.y = Math.sin(t * 2.2 + o.userData.c7Bob) * 0.02;
   },
 };
 
@@ -334,7 +332,7 @@ WORLD_LOOK[7] = {
       k.lump(cl, 14, (x, y, z) => r * (1 - 0.1 * nz(x * 6, y * 3, z * 6)), [0, r * 0.35, 0], undefined, [0.99, 0.72, 0.99]); for (let q = 0; q < 9; q++) k.add(cl, new THREE.ConeGeometry(r * 0.16, r * 0.4, 4), [Math.sin(q * 0.7) * r * 0.62, r * 1.02, Math.cos(q * 0.7) * r * 0.62], [0.35 * Math.cos(q * 0.7), 0, -0.35 * Math.sin(q * 0.7)], [1, 1, 0.4]); k.limb(c, [0, r * 0.6, 0], [0, r * 1.7, r * 0.06], r * 0.4, r * 0.34); k.lump(c, 10, (x, y, z) => r * (1 - 0.06 * nz(x * 5, y * 5, z * 5)), [0, r * 2.05, r * 0.06], undefined, [0.62, 0.56, 0.3]); k.ringed(paintOf('#f4f0e6', 0.9), r * 0.37, r * 0.06, [0, r * 1.34, r * 0.04], [Q90 + 0.1, 0, 0]); k.box(n, r * 0.03, r * 0.4, r * 0.03, 0.001, [r * 0.2, r * 1.9, r * 0.34], [0, 0, 0.4]); all.add(k.done());
       const f = [[-0.46, 2.42, 0.7, 0.24], [-0.16, 2.54, 0.86, 0.06], [0.16, 2.52, 0.8, -0.08], [0.46, 2.4, 0.6, -0.26]]; f.forEach(([x, y, l, t], q) => { const a = moverKit(); a.limb(c, [0, 0, 0], [0, r * l * 0.62, r * 0.05], r * 0.145); a.ball(d, r * 0.15, [0, r * l * 0.62, r * 0.05], undefined, 12); a.limb(c, [0, r * l * 0.62, r * 0.05], [0, r * l * 1.06, r * 0.4], r * 0.125); a.ball(n, r * 0.09, [0, r * l * 1.12, r * 0.36], [0.9, 1, 0.8], 10); const p = moverPart(all, a, [x * r, (y - 0.12) * r, r * 0.08]); p.rotation.z = t; p.userData.ch = { rx: [0.12, 0, 0.24, 3.4, q * 0.8] }; });
       const th = moverKit(); th.limb(c, [0, 0, 0], [r * 0.36, r * 0.34, r * 0.14], r * 0.15); th.limb(c, [r * 0.36, r * 0.34, r * 0.14], [r * 0.4, r * 0.7, r * 0.3], r * 0.125); th.ball(n, r * 0.085, [r * 0.4, r * 0.8, r * 0.3], undefined, 10); moverPart(all, th, [r * 0.46, r * 1.84, r * 0.1]).userData.ch = { rz: [0, 0, 0.16, 3.4, 4] };
-      g.add(all); moverRise(g, all, r * 3.9, 0.7); const e = moverKit(), s = mat('#4a3526', { roughness: 1, flatShading: true }), q = rng32(9); e.add(mat('#2a1c14', { roughness: 1 }), new THREE.CircleGeometry(r * 1.03, 30), [0, 0.003, 0], [-Q90, 0, 0]); for (let i = 0; i < 18; i++) e.rock(s, r * (0.12 + q() * 0.1), i + 3, [Math.sin(i * 0.349) * r * 1.12, r * 0.02, Math.cos(i * 0.349) * r * 1.12], undefined, 1); g.add(e.done()); return g;
+      g.add(all); moverRise(g, all, r * 3.9, 0.7); const e = moverKit(), s = mat('#4a3526', { roughness: 1, flatShading: true }), q = rng32(9); e.add(mat('#2a1c14', { roughness: 1 }), new THREE.CircleGeometry(r * 1.03, 30), [0, 0.003, 0], [-Q90, 0, 0]); for (let i = 0; i < 18; i++) e.rock(s, r * (0.12 + q() * 0.1), i + 3, [Math.sin(i * 0.349) * r * 1.07, r * -0.06, Math.cos(i * 0.349) * r * 1.07], undefined, 1); g.add(e.done()); return g;
     },
     /* a spider the size of a cat: it waits in the shadow, then runs */
     spider(m) {
