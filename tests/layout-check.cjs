@@ -109,7 +109,7 @@ const boxes = () => {
 const cells = () => {
   const root = topmost(), all = s => [...root.querySelectorAll(s)].filter(e => seen(e) && e.textContent.trim() + e.innerHTML.includes('<svg') && !e.closest('.locked, [data-off]')), out = [];
   /* a thousands comma hangs under the line: those are measured across only (the same cell's short numbers have been measured both ways) */
-  const add = (e, how = 'xy', pad = 0) => { if (e.textContent.includes(',') || e.querySelector('.th')) how = 'x'; const b = box(e), cut = e.matches('.goL') ? -16.5 : e.matches('.goR') ? 16.5 : 0; out.push({ name: nameOf(e), how, b, x: (b[0] + b[2] + cut) / 2, y: (b[1] + b[3]) / 2, pad, tri: e.children.length === 1 && !e.textContent.trim() && !!e.querySelector(':scope > .tri') }); };
+  const add = (e, how = 'xy', pad = 0) => { if (e.textContent.includes(',') || e.querySelector('.th')) how = 'x'; const b = box(e), cut = e.matches('.goL') ? -16.5 : e.matches('.goR') ? 16.5 : 0; out.push({ name: nameOf(e), how, own: e.matches('.vs'), b, x: (b[0] + b[2] + cut) / 2, y: (b[1] + b[3]) / 2, pad, tri: e.children.length === 1 && !e.textContent.trim() && !!e.querySelector(':scope > .tri') }); };
   for (const e of all('.bar .sg, .bar > .go, .plate > .sg, .plate > .btn, .btn')) if (!e.matches('.run') && !e.querySelector(':scope > :is(.tk, .sg, .ft)') && e.id !== 'shopDots') add(e, 'xy', e.matches('.sg') ? 4 : 0);
   for (const e of all('.sw > button, .sw > span, .sc:not(.lb), .sc.lb, .prow > *:not(.s), .prow .mk, .tt, .ft, .node .mk, .vs, .pball b')) add(e);
   for (const e of all('#hudBug > .lab')) add(e.children[0], 'x'), add(e.children[1], 'x');
@@ -117,36 +117,40 @@ const cells = () => {
   for (const e of all('.where > *, #homeAt > *, #cardSum > *, .where').filter(e => !e.matches('.lab, #homeAt'))) add(e, 'y');
   return out;
 };
-/* a score's plate stays in both pictures: its number is what has to be centred, and a dark plate's edge is lost on a dark sky */
-const HIDE = `#stage * { color: transparent !important; } #stage svg:not(#sprite), #stage .lay, #stage .pball, #stage .mk::before, #stage .mk::after, #stage .swatches, #stage .tk { opacity: 0 !important; }`;
+/* a score's own cell is measured by its number, its plate left in both pictures: a dark plate's edge is lost on a dark sky */
+const BLANK = '#stage * { color: transparent !important; }';
+const HIDE = `#stage * { color: transparent !important; } #stage svg:not(#sprite), #stage .lay, #stage .pball, #stage .mk::before, #stage .mk::after, #stage .vs::before, #stage .swatches, #stage .tk { opacity: 0 !important; }`;
 
 (async () => {
   const { browser, page, errors } = await open('', { reducedMotion: 'reduce', viewport: { width: 1200, height: 700 }, scale: 2 });
   await page.evaluate(() => localStorage.clear()); await page.evaluate(setUp);
   const only = process.env.PUTTX_ONLY && process.env.PUTTX_ONLY.split(',');
   const ink = async () => {
-    const list = await page.evaluate(cells), shot = async () => (await page.screenshot({ timeout: 120000 })).toString('base64'), full = await shot(), hide = await page.addStyleTag({ content: HIDE }), bare = await shot();
+    const list = await page.evaluate(cells), shot = async () => { await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); return (await page.screenshot({ timeout: 120000 })).toString('base64'); }, full = await shot(), hide = await page.addStyleTag({ content: HIDE }), bare = await shot();
     await hide.evaluate(e => e.remove());
-    return page.evaluate(async ([list, a, b]) => {
+    const blank = await page.addStyleTag({ content: BLANK }), plate = list.some(c => c.own) ? await shot() : bare; await blank.evaluate(e => e.remove());
+    return page.evaluate(async ([list, a, b, o]) => {
       const load = async s => { const im = new Image(); im.src = 'data:image/png;base64,' + s; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); return x; };
-      const A = await load(a), B = await load(b), bad = [], k = A.canvas.width / innerWidth * stageScale, off = stage.getBoundingClientRect(), dpr = A.canvas.width / innerWidth;
+      const A = await load(a), B = await load(b), O = await load(o), bad = [], k = A.canvas.width / innerWidth * stageScale, off = stage.getBoundingClientRect(), dpr = A.canvas.width / innerWidth;
       for (const c of list) { const x0 = Math.max(0, Math.round(off.left * dpr + c.b[0] * k)), y0 = Math.max(0, Math.round(off.top * dpr + c.b[1] * k)), w = Math.round((c.b[2] - c.b[0]) * k), h = Math.round((c.b[3] - c.b[1]) * k); if (w < 2 || h < 2) continue;
-        const p = A.getImageData(x0, y0, w, h).data, q = B.getImageData(x0, y0, w, h).data; let l = w, r = -1, t = h, u = -1;
+        const p = A.getImageData(x0, y0, w, h).data, q = (c.own ? O : B).getImageData(x0, y0, w, h).data; let l = w, r = -1, t = h, u = -1;
         for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) > 90) { const x = (i >> 2) % w, y = Math.floor((i >> 2) / w); l = Math.min(l, x); r = Math.max(r, x + 1); t = Math.min(t, y); u = Math.max(u, y + 1); }
         if (r < 0) { bad.push(c.name + ' is empty'); continue; }
         const mx = c.b[0] + (c.tri ? l + (r - l) / 3 : (l + r) / 2) / k - c.x, my = c.b[1] + (t + u) / 2 / k - c.y;
         if (c.how.includes('x') && Math.abs(mx) > 1.05) bad.push(`${c.name} is ${mx.toFixed(1)} off across`); if (c.how.includes('y') && Math.abs(my) > 1.05) bad.push(`${c.name} is ${my.toFixed(1)} off down`);
         if (c.pad && (l / k < c.pad || (w - r) / k < c.pad)) bad.push(`${c.name} is full: ${(l / k).toFixed(1)} and ${((w - r) / k).toFixed(1)} left`); }
       return { bad, n: list.length };
-    }, [list, full, bare]);
+    }, [list, full, bare, plate]);
   };
+  /* a picture can be taken before the page is all painted: what is off is measured again, and what is really off stays off */
+  const inked = async () => { let d = await ink(); for (let i = 0; i < 2 && d.bad.length; i++) d = await ink(); return d; };
   const put = async f => { await page.evaluate(f => { (0, eval)('(' + f + ')')(); for (const a of document.getAnimations()) { try { a.finish(); } catch (e) { /* endless */ } } }, f.toString()); await page.waitForTimeout(30); };
   const seen = {};
   for (const [name, sizes] of Object.entries(SCREENS)) {
     if (only && !only.includes(name)) continue;
     const at = [];
     for (const [i, how] of sizes.entries()) {
-      await put(how); const b = await page.evaluate(boxes), d = await ink(), what = i ? 'largest' : 'smallest';
+      await put(how); const b = await page.evaluate(boxes), d = await inked(), what = i ? 'largest' : 'smallest';
       check(`${name}, ${what} numbers: every box in its place, no overlap, 88 px targets`, b.bad.length === 0, b.bad.slice(0, 12).join('; '));
       check(`${name}, ${what} numbers: what is drawn is centred within 1`, d.n > 0 && d.bad.length === 0, d.bad.slice(0, 12).join('; ') || d.n + ' cells');
       at.push(b.out);
