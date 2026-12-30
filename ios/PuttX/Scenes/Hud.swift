@@ -5,17 +5,17 @@ import SwiftUI
 import PuttXCore
 
 /// HOLE, PAR and SHOT, as on television: three equal cells of one plate, the hole's number the biggest. SHOT is the one
-/// being played; under them a tick for each shot par allows, and an outline for each one past it
+/// being played; under them a tick for each shot par allows, gold once it is taken, and an outline for each one past it
 struct HudBug: View {
     @Environment(\.stage) private var st
     let play: HolePlay, box: ClubLayout.Hud
     var body: some View {
-        let n = Catalog.number(of: play.hole.key), par = play.hole.par, shot = play.round.shot
+        let n = Catalog.number(of: play.hole.key), par = play.hole.par, shot = play.round.shot, taken = play.round.strokes
         Plate(boxes: [box.hole, box.par, box.shot], live: true) {
             cell(.hole) { Fig(n, 52) }.at(box.hole, st)
             cell(.par) { Fig(par, 44) }.at(box.par, st)
             cell(.shot) { Rolling("\(shot)", 44).foregroundStyle(Club.accent) }.at(box.shot, st)
-            Ticks((0..<par).map { $0 < shot }, height: 6, past: max(0, shot - par))
+            Ticks((0..<par).map { $0 < taken }, height: 6, past: max(0, taken - par))
                 .at(CGRect(x: box.hole.minX + 22, y: box.hole.maxY - 14.5, width: box.shot.maxX - box.hole.minX - 44, height: 6), st)
         }
         .foregroundStyle(.white)
