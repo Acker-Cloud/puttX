@@ -147,6 +147,7 @@ final class PlayProps {
 
     /// neon night: the ball lights up under the black light, inside a soft halo (src/game.js tickNight)
     func glow() {
+        litInTheDark(putter)
         if var m = ball.model?.materials.first as? PhysicallyBasedMaterial {
             // a skin that glows brings its own light; any other shines in its own colours under the black light
             // (a texture adds to the colour here), and a party's plain ball in its player's
@@ -156,9 +157,26 @@ final class PlayProps {
             } else { m.emissiveIntensity = max(m.emissiveIntensity, 0.7) }
             ball.model?.materials = [m]
         }
-        var h = UnlitMaterial(color: UIColor(red: 0.85, green: 0.96, blue: 1, alpha: 1)); h.blending = .transparent(opacity: 0.18); h.writesDepth = false
-        let halo = ModelEntity(mesh: .generateSphere(radius: Float(Sim.BALL_R * 2.6)), materials: [h])
+        // a ring of light round the ball, clear in the middle so its colours show; the green does not cut it off
+        var h = UnlitMaterial(color: UIColor(red: 0.85, green: 0.96, blue: 1, alpha: 1)); h.writesDepth = false; h.readsDepth = false
+        guard let t = try? TextureResource.generate(from: PlayProps.haloRing(), options: .init(semantic: .raw)) else { return }
+        h.blending = .transparent(opacity: .init(scale: 1, texture: .init(t)))
+        let wide = Float(Sim.BALL_R * 12), halo = ModelEntity(mesh: .generatePlane(width: wide, height: wide), materials: [h])
+        halo.components.set(BillboardComponent())
         ball.addChild(halo)
+    }
+    /// the club brings a little light of its own at night: black light alone leaves its metal black on the green
+    private func litInTheDark(_ e: Entity) {
+        if let part = e as? ModelEntity, let ms = part.model?.materials {
+            part.model?.materials = ms.map { m in
+                guard var p = m as? PhysicallyBasedMaterial, p.emissiveColor.texture == nil else { return m }
+                var glow: CGFloat = 0; p.emissiveColor.color.getWhite(&glow, alpha: nil)
+                if glow > 0 { return m }   // it glows already
+                p.emissiveColor = p.baseColor.texture == nil ? .init(color: p.baseColor.tint) : .init(color: .black, texture: p.baseColor.texture)
+                p.emissiveIntensity = 0.3; return p
+            }
+        }
+        for c in e.children { litInTheDark(c) }
     }
     /// the equipped gear from the pro shop: its putter (head and all) and its ball's skin
     func wear(putter id: String, ball bid: String, tint: String? = nil) {
@@ -294,6 +312,14 @@ final class PlayProps {
         ctx.setFillColor(red: 1, green: 0.99, blue: 0.97, alpha: 1); ctx.fill(CGRect(x: 0, y: 0, width: W, height: H))
         ctx.setFillColor(red: 1, green: 0.84, blue: 0.43, alpha: 1); ctx.fill(CGRect(x: 0, y: CGFloat(H) * 0.44, width: CGFloat(W), height: CGFloat(H) * 0.12))
         ctx.setFillColor(red: 0.94, green: 0.49, blue: 0.43, alpha: 1); ctx.fillEllipse(in: CGRect(x: 170, y: 22, width: 22, height: 22))
+        return ctx.makeImage()!
+    }
+    /// how strongly the night's ring round the ball shows, as grey: nothing over the ball itself, then fading outward
+    static func haloRing() -> CGImage {
+        let n = 128, grey = CGColorSpaceCreateDeviceGray()
+        let ctx = CGContext(data: nil, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n, space: grey, bitmapInfo: CGImageAlphaInfo.none.rawValue)!
+        let g = CGGradient(colorsSpace: grey, colors: ([0, 0, 0.55, 0.2, 0] as [CGFloat]).map { CGColor(gray: $0, alpha: 1) } as CFArray, locations: [0, 0.15, 0.18, 0.4, 1])!
+        ctx.drawRadialGradient(g, startCenter: CGPoint(x: 64, y: 64), startRadius: 0, endCenter: CGPoint(x: 64, y: 64), endRadius: 64, options: [])
         return ctx.makeImage()!
     }
     /// a soft round shadow, dark in the middle

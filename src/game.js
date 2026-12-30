@@ -3517,7 +3517,9 @@ function nightDecor(group, h) {
 function tickNight(dt, t) {
   const on = !!(holeGroup && holeGroup.getObjectByName('neonDrift'));
   if (!ballHalo) {
-    ballHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0xd8f6ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    /* a ring of light round the ball, clear in the middle so its colours show; the green does not cut it off */
+    const ring = canvasTex(128, 128, x => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [at, a] of [[0, 0], [0.15, 0], [0.18, 0.55], [0.4, 0.2], [1, 0]]) g.addColorStop(at, `rgba(255,255,255,${a})`); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+    ballHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: ring, color: 0xd8f6ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
     ballHalo.scale.setScalar(BALL_R * 12); ballMesh.add(ballHalo);
   }
   ballHalo.visible = on;
