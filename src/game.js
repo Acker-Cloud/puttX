@@ -3442,7 +3442,7 @@ function repairExtras(p) {
      ever go up). Raise PHYS_VERSION, here and in Progress.swift, whenever either changes. */
   if (p.phys !== PHYS_VERSION) { p.ghosts = {}; p.phys = PHYS_VERSION; }
 }
-const PHYS_VERSION = 5;
+const PHYS_VERSION = 6;
 const addCoins = n => { progress.coins = Math.min(COIN_MAX, (progress.coins || 0) + n); return n; };
 
 /* the mode chip: practice (a target), the daily hole (a calendar), a friend's putt (their score) */

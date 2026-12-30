@@ -593,7 +593,7 @@ const t="170",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN
    4. audio   5. render (+ world looks)   6. play   7. scenes   8. fx   9. boot */
 'use strict';
 /* this build's fingerprint (scripts/build.cjs fills it in): a home-screen app compares it with the live page to pick up updates */
-const BUILD_ID = '82924a7310f1';
+const BUILD_ID = '4874196d2300';
 /* ============ 1. STAGE ============ */
 let stageScale = 1, currentScene = '';
 function fit() {
@@ -8889,7 +8889,7 @@ WORLD_LOOK[5] = (() => {
       const g = new THREE.Group(), k = moverKit(), R = m.r, w = wood(), d = dark(), i = iron(), H = R * 0.94, at = y => R * (1 - 0.2 * (y / H) * (y / H));
       for (let q = 0; q < 16; q++) { const a = q * Math.PI / 8, prof = []; for (let u = -6; u <= 6; u++) prof.push(new THREE.Vector2(at(u / 6 * H) * 0.985, u / 6 * H)); k.add(q % 3 ? w : d, new THREE.LatheGeometry(prof, 3, a + 0.012, Math.PI / 8 - 0.024), [0, 0, 0], [0, 0, Q90]); }
       k.rod(ink(), R * 0.78, R * 0.78, H * 1.7, [0, 0, 0], 'x', 20); k.rod(ink(), R * 0.94, R * 0.94, H * 0.7, [0, 0, 0], 'x', 24);
-      for (const s of [-1, 1]) { k.rod(d, at(H) * 0.95, at(H) * 0.95, 0.008, [s * H * 0.9, 0, 0], 'x', 30); for (let q = -3; q <= 3; q++) { const y = q * R * 0.2, l = Math.sqrt(Math.max(0, (at(H) * 0.9) ** 2 - y * y)) * 2; k.box(w, 0.006, R * 0.185, l, 0.0015, [s * (H * 0.9 + 0.005), y, 0]); } for (const [u, t] of [[0.42, R * 0.13], [0.9, R * 0.15]]) k.add(i, new THREE.CylinderGeometry(at(u * H) * (s > 0 ? 1.004 : 1.018), at(u * H) * (s > 0 ? 1.018 : 1.004), t, 40, 1, true), [s * u * H * 0.98, 0, 0], [0, 0, Q90]); for (let q = 0; q < 3; q++) k.ball(i, R * 0.03, [s * H * 0.42, Math.cos(q * 0.1) * at(H * 0.42) * 1.02, Math.sin(q * 0.1) * R], undefined, 7); }
+      for (const s of [-1, 1]) { const lid = at(H) * 0.95; k.rod(w, lid, lid, 0.014, [s * H * 0.9, 0, 0], 'x', 40); k.ringed(d, lid * 0.975, R * 0.03, [s * (H * 0.9 + 0.007), 0, 0], [0, Q90, 0]); for (let q = -3; q <= 2; q++) { const y = (q + 0.5) * R * 0.24, l = Math.sqrt(Math.max(0, (lid * 0.96) ** 2 - y * y)) * 2; k.box(d, 0.003, R * 0.022, l, 0.0005, [s * (H * 0.9 + 0.007), y, 0]); } for (const [u, t] of [[0.42, R * 0.13], [0.9, R * 0.15]]) k.add(i, new THREE.CylinderGeometry(at(u * H) * (s > 0 ? 1.004 : 1.018), at(u * H) * (s > 0 ? 1.018 : 1.004), t, 40, 1, true), [s * u * H * 0.98, 0, 0], [0, 0, Q90]); for (let q = 0; q < 3; q++) k.ball(i, R * 0.03, [s * H * 0.42, Math.cos(q * 0.1) * at(H * 0.42) * 1.02, Math.sin(q * 0.1) * R], undefined, 7); }
       k.rod(brass(), R * 0.11, R * 0.11, R * 0.08, [0, R * 0.99, 0], 'y', 18); k.rod(ink(), R * 0.06, R * 0.06, R * 0.09, [0, R * 0.995, 0], 'y', 14);
       moverRoll(g, moverPart(g, k, [0, R, 0]), R); return g;
     },
@@ -12012,7 +12012,7 @@ function repairExtras(p) {
      ever go up). Raise PHYS_VERSION, here and in Progress.swift, whenever either changes. */
   if (p.phys !== PHYS_VERSION) { p.ghosts = {}; p.phys = PHYS_VERSION; }
 }
-const PHYS_VERSION = 5;
+const PHYS_VERSION = 6;
 const addCoins = n => { progress.coins = Math.min(COIN_MAX, (progress.coins || 0) + n); return n; };
 
 /* the mode chip: practice (a target), the daily hole (a calendar), a friend's putt (their score) */
