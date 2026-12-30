@@ -22,7 +22,7 @@ for (const w of courses) for (const h of S.WORLDS[w].holes) {
   for (let i = 0; i < N; i++) {
     /* aim roughly at a random mover */
     const m = h.movers[i % h.movers.length], st = S.moverState(m, 0);
-    const tx = m.kind === 'spin' ? m.x : st.x, tz = m.kind === 'spin' ? m.z : st.z;
+    const arm = m.kind === 'swing' && st.bars[0], tx = m.kind === 'spin' ? m.x : arm ? (arm[0] + arm[2]) / 2 : st.x, tz = m.kind === 'spin' ? m.z : arm ? (arm[1] + arm[3]) / 2 : st.z;
     const from = h.tee;
     const ang = Math.atan2(tx - from[0], tz - from[1]) * 180 / Math.PI + (rnd() - 0.5) * 30;
     const power = 0.15 + rnd() * 0.85, t0 = rnd() * 20;
@@ -40,7 +40,7 @@ for (const w of courses) for (const h of S.WORLDS[w].holes) {
         moverHits++;
         /* fastest mover surface speed near the ball */
         let ms = 0;
-        for (const mm of h.movers) { if (mm.kind === 'spin') ms = Math.max(ms, Math.abs(mm.w) * (mm.len + 0.08)); else { const q = S.moverState(mm, t - S.SIM_DT); ms = Math.max(ms, hyp(q.vx, q.vz)); } }
+        for (const mm of h.movers) { if (mm.kind === 'spin') ms = Math.max(ms, Math.abs(mm.w) * (mm.len + 0.08)); else { const q = S.moverState(mm, t - S.SIM_DT); ms = Math.max(ms, mm.kind === 'swing' ? Math.abs(q.w) * (mm.len + 0.08) : mm.kind === 'pop' ? Math.abs(q.vr) : hyp(q.vx, q.vz)); } }
         if (s > ps + 2 * ms + 0.3) flag('speedGain', h.key, { ang, power, t0, n, ps, s, ms });
         if (pair && py > S.groundH(h, px, pz) + 0.25 + Math.max(0, ...h.movers.map(q => q.rise || 0))) flag('hitInAir', h.key, { ang, power, t0, n, y: py - S.groundH(h, px, pz) });
         if (newHits.some(x => x[0] === 'wall' || x[0] === 'post')) flag('pinchStep', h.key, { ang, power, t0, n });
@@ -50,7 +50,7 @@ for (const w of courses) for (const h of S.WORLDS[w].holes) {
       if (!b.air && S.moverTouch(h, b, t - S.SIM_DT) && hyp(b.x - px, b.z - pz) > 0) {
         /* depth */
         let depth = 0;
-        for (const mm of h.movers) { const q = S.moverState(mm, t - S.SIM_DT); if (q.bars) for (const [ax, az, bx, bz] of q.bars) { const p = S.closestOnSeg(ax, az, bx, bz, b.x, b.z); depth = Math.max(depth, S.BALL_R + S.WALL_HALF - hyp(b.x - p[0], b.z - p[1])); } else depth = Math.max(depth, mm.r + S.BALL_R - hyp(b.x - q.x, b.z - q.z)); }
+        for (const mm of h.movers) { const q = S.moverState(mm, t - S.SIM_DT); if (q.bars) for (const [ax, az, bx, bz] of q.bars) { const p = S.closestOnSeg(ax, az, bx, bz, b.x, b.z); depth = Math.max(depth, S.BALL_R + S.WALL_HALF - hyp(b.x - p[0], b.z - p[1])); } else depth = Math.max(depth, (mm.kind === 'pop' ? q.r : mm.r) + S.BALL_R - hyp(b.x - q.x, b.z - q.z)); }
         if (depth > 0.005) flag('overlapAfter', h.key, { ang, power, t0, n, depth });
       }
       if (!Number.isFinite(b.x + b.z + b.y + b.vx + b.vz)) { flag('nan', h.key, { ang, power, t0, n }); break; }

@@ -1,9 +1,10 @@
 // What moves on a course between putts, replayed from the formulas export-scene wrote (each checked
 // there against the look's own tick): bats circling, ships rocking, asteroids and buoys bobbing,
 // beacons blinking, mixers turning, the aurora breathing, neon ribs chasing, the clubhouse pennant
-// stirring; fireflies, snow and embers drifting; tumbleweeds rolling along with their movers.
+// stirring; fireflies, snow and embers drifting. And what moves on the movers themselves: wheels and
+// boulders rolling along, legs walking, wings, what comes up out of the ground.
 // Everything is a function of the hole's time, so a frame can be posed from scratch. Still under
-// reduced motion, as on the web.
+// reduced motion, as on the web (all but where a mover stands and how far up it is: that is the game).
 import Foundation
 import RealityKit
 import UIKit
@@ -39,8 +40,6 @@ struct SceneAnim: Decodable {
     let name: String?
     /// a night floor spot: wheels round (cx, cz) at radius r from angle a, on the ground, shown only over the felt
     let orbit: [Double]?
-    /// riding a mover (that mover's index): its frame is the mover's, carried along as it goes
-    let mover: Int?
     let parts: [SceneNode]
 }
 struct SceneMatAnim: Decodable {
@@ -52,10 +51,21 @@ struct SceneMatAnim: Decodable {
     /// pulses on neon night's beat: plus this times exp(-5 x the beat's phase)
     let beat: Double?
 }
-struct SceneWeed: Decodable {
-    let i: Int
-    let x: [Float]
-    let r: Double
+/// a part of a mover that moves on it (the web's moverRoll, moverRise and `ch`)
+struct SceneRig: Decodable {
+    /// the mover it belongs to, and the rig it hangs on there (-1: the mover itself)
+    let i, up: Int
+    /// from that frame to this part's parent frame
+    let px: [Float]
+    /// its own pose: position, rotation (XYZ), scale
+    let b: [Double]
+    /// rolls along the ground: its radius, and how high it hops each half turn
+    let roll: [Double]?
+    /// comes up out of the ground: how far, and how wide it is while it is still down
+    let rise: [Double]?
+    /// turns, bobs or swings to a formula of the time, or (by) of the metres gone
+    let ch: [String: Channel]?
+    let by: Int?
     let parts: [SceneNode]
 }
 struct PointsAnim: Decodable {
@@ -72,23 +82,20 @@ final class SceneAnimator {
     private struct MatTarget { let e: ModelEntity; let slot: Int; let a: SceneMatAnim; let base: SceneMat; var last: Double }
     private var mats: [MatTarget] = []
     private var clouds: [PointCloud] = []
-    private struct Weed { let e: Entity; let mover: Mover; let base: SIMD3<Float>; let r: Double; var roll: Double }
-    private var weeds: [Weed] = []
-    private var lastT: Double?
     /// the hole, for the night spots' ground and felt
     var hole: Hole?
 
     /// a named rig's entity (the flagstick), which the game poses itself
     func named(_ n: String) -> Entity? { rigs.first { $0.a.name == n }?.e }
 
-    var isEmpty: Bool { rigs.isEmpty && mats.isEmpty && clouds.isEmpty && weeds.isEmpty }
+    var isEmpty: Bool { rigs.isEmpty && mats.isEmpty && clouds.isEmpty }
 
     /// the animated objects as entities under `root`, each carrying its meshes
-    func build(_ hole: SceneHole, root: Entity, movers: [Entity] = [], mesh: (SceneNode) throws -> ModelEntity) throws {
+    func build(_ hole: SceneHole, root: Entity, mesh: (SceneNode) throws -> ModelEntity) throws {
         for a in hole.anims ?? [] {
             let parent = Entity()
             parent.transform = Transform(matrix: CourseBuilder.matrix(a.px))
-            let holder = a.mover.flatMap { $0 < movers.count ? movers[$0] : nil } ?? (a.up >= 0 && a.up < rigs.count ? rigs[a.up].e : root)
+            let holder = a.up >= 0 && a.up < rigs.count ? rigs[a.up].e : root
             holder.addChild(parent)
             let o = Entity()
             parent.addChild(o)
@@ -113,15 +120,11 @@ final class SceneAnimator {
         }
     }
     func add(_ c: PointCloud) { clouds.append(c) }
-    func addWeed(_ e: Entity, mover: Mover, r: Double) { weeds.append(Weed(e: e, mover: mover, base: e.position, r: r, roll: 0)) }
 
     func update(_ t: Double) {
-        let dt = lastT.map { max(0, min(0.1, t - $0)) } ?? 0
-        lastT = t
         for i in rigs.indices where rigs[i].a.name == nil { pose(i, t) }
         for i in mats.indices { paint(i, t) }
         for c in clouds { c.update(t) }
-        for i in weeds.indices { roll(i, t, dt) }
     }
 
     private func pose(_ i: Int, _ t: Double) {
@@ -164,18 +167,80 @@ final class SceneAnimator {
         }
         x.e.model?.materials = list
     }
+}
 
-    /// c02's tick: the inner ball rolls about the axis across its travel, undoing the mover's slow
-    /// yaw, and skips a little each half turn
-    private func roll(_ i: Int, _ t: Double, _ dt: Double) {
-        let w = weeds[i], s = w.mover.state(at: t), v = hypot(s.vx, s.vz)
-        guard v > 1e-4, dt > 0 else { return }
-        let yaw = -t * 0.8   // the slide's own turn (updateMovers)
-        let ax = SIMD3(s.vz / v * cos(yaw) + (-s.vx / v) * sin(yaw), 0, -(s.vz / v) * sin(yaw) + (-s.vx / v) * cos(yaw))
-        let k = v * dt / w.r
-        w.e.orientation = simd_quatf(angle: Float(k), axis: SIMD3(Float(ax.x), 0, Float(ax.z))) * w.e.orientation
-        weeds[i].roll += k
-        w.e.position = SIMD3(w.base.x, Float(w.r * 0.12 * abs(sin(weeds[i].roll * 0.5))), w.base.z)
+// MARK: the movers
+/// a mover on the course: its model, and the parts of it that roll, turn, flap or come up
+@MainActor
+final class MoverRig {
+    let e: Entity
+    private let m: Mover
+    /// it faces the way it goes and turns round at each end
+    private let turns: Bool
+    private var parts: [(e: Entity, a: SceneRig)] = []
+
+    init(_ e: Entity, _ m: Mover, turns: Bool) { self.e = e; self.m = m; self.turns = turns }
+
+    /// the entity a rig hangs on: the rig before it in the file, or the mover
+    func add(_ a: SceneRig, under up: Entity?) -> Entity {
+        let frame = Entity(), o = Entity()
+        frame.transform = Transform(matrix: CourseBuilder.matrix(a.px))
+        (up ?? e).addChild(frame)
+        frame.addChild(o)
+        parts.append((o, a))
+        return o
+    }
+
+    /// where the model stands, which way it looks and how far it has gone (the web's moverPose: metres, to
+    /// and fro for one that never turns round)
+    private func place(_ h: Hole, _ s: MoverState, _ t: Double) -> (at: SIMD3<Double>, yaw: Double, go: Double) {
+        if m.kind == .spin { return (SIMD3(m.x!, h.groundH(m.x!, m.z!), m.z!), s.th, s.th) }
+        let at = SIMD3(s.x, h.moverFoot(m, s.x, s.z), s.z), ang = (m.ang ?? 0) * .pi / 180
+        switch m.kind {
+        case .swing: return (at, s.th, s.th)
+        case .gate, .pop: return (at, ang, 0)
+        case .orbit: return (at, atan2(s.vx, s.vz), abs(m.w!) * (m.rx! + (m.rz ?? m.rx!)) / 2 * t)
+        default: break
+        }
+        let ax = m.ax!, az = m.az!, bx = m.bx!, bz = m.bz!
+        let len = hypot(bx - ax, bz - az), L = len == 0 ? 1 : len, on = hypot(s.x - ax, s.z - az)
+        let c = t / m.period! + m.phase / (2 * .pi), n = c.rounded(.down), u = (c - n) * 2, back = u >= 1, v = back ? u - 1 : u
+        let yaw = atan2(bx - ax, bz - az)
+        if !turns { return (at, yaw, on) }
+        func e(_ q: Double) -> Double { let q = max(0, min(1, q)); return q * q * (3 - 2 * q) }
+        let rest = m.rest ?? 0
+        let k = rest > 0 ? 1 - e((v - rest * 0.1) / (rest * 0.8)) : v < 0.12 ? 0.5 - 0.5 * e(v / 0.12) : v > 0.88 ? -0.5 * e((v - 0.88) / 0.12) : 0
+        return (at, yaw + (back ? 1 - k : k) * .pi, n * 2 * L + (back ? 2 * L - on : on))
+    }
+
+    /// updateMovers: under reduced motion a mover still goes about its way, and still comes up, but nothing on it stirs
+    func pose(_ h: Hole, _ t: Double, still: Bool) {
+        let s = m.state(at: t), p = place(h, s, t)
+        e.position = SIMD3<Float>(p.at)
+        e.orientation = simd_quatf(angle: Float(p.yaw), axis: [0, 1, 0])
+        for (o, a) in parts {
+            var at = SIMD3(a.b[0], a.b[1], a.b[2]), turn = SIMD3(a.b[3], a.b[4], a.b[5])
+            if let r = a.rise {
+                let w = Float(r[1] + (1 - r[1]) * s.up)
+                at.y -= r[0] * (1 - s.up)
+                o.scale = [w, 1, w]
+                o.isEnabled = s.up > 0
+            } else { o.scale = SIMD3(Float(a.b[6]), Float(a.b[7]), Float(a.b[8])) }
+            if !still {
+                if let r = a.roll { turn.x = p.go / r[0]; at.y += r[1] * abs(sin(turn.x / 2)) }
+                if let ch = a.ch {
+                    let q = a.by == 1 ? p.go : t
+                    if let c = ch["px"] { at.x = c.at(q) }
+                    if let c = ch["py"] { at.y = c.at(q) }
+                    if let c = ch["pz"] { at.z = c.at(q) }
+                    if let c = ch["rx"] { turn.x = c.at(q) }
+                    if let c = ch["ry"] { turn.y = c.at(q) }
+                    if let c = ch["rz"] { turn.z = c.at(q) }
+                }
+            }
+            o.position = SIMD3<Float>(at)
+            o.orientation = simd_quatf(angle: Float(turn.x), axis: [1, 0, 0]) * simd_quatf(angle: Float(turn.y), axis: [0, 1, 0]) * simd_quatf(angle: Float(turn.z), axis: [0, 0, 1])
+        }
     }
 }
 

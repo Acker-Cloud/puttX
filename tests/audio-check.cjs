@@ -15,7 +15,7 @@ const { check, done, open, fresh } = require('./lib.cjs');
   check('first touch creates the audio context', ctx === 'running' || ctx === 'suspended', String(ctx));
 
   const all = await page.evaluate(() => { const bad = []; for (const k of Object.keys(SFX)) { try { sfx(k, 0.5); } catch (e) { bad.push(k + ': ' + e.message); } } try { setRoll(2); setRoll(0); } catch (e) { bad.push('roll: ' + e.message); } return { bad, n: Object.keys(SFX).length }; });
-  check('every SFX plays without throwing (20 sounds + roll)', all.bad.length === 0 && all.n === 20, JSON.stringify(all));
+  check('every SFX plays without throwing (21 sounds + roll)', all.bad.length === 0 && all.n === 21, JSON.stringify(all));
 
   const q = await page.evaluate(() => { setSound(false); return { g: master.gain.value, saved: JSON.parse(localStorage.getItem('puttx.v2')).sound }; });
   check('quiet mode zeroes the master gain and saves', q.g === 0 && q.saved === false, JSON.stringify(q));
@@ -45,10 +45,10 @@ const { check, done, open, fresh } = require('./lib.cjs');
   /* a hole brings its own ambience (water, wind or neither); a photograph for the menus brings none */
   const amble = await page.evaluate(() => {
     const kind = h => { const w = worldOf(holeWorld(h)); return [h.zones.some(z => z.surf === 'water'), [2, 4, 10].includes(w)].join(); };
-    const shots = {}; for (const c in SHOT_AT) shots[kind(holeAt(SHOT_AT[c][0]))] = shots[kind(holeAt(SHOT_AT[c][0]))] || c;
+    const shots = {}; for (const c in HERO_AT) shots[kind(holeAt(HERO_AT[c][0]))] = shots[kind(holeAt(HERO_AT[c][0]))] || c;
     const kinds = Object.keys(shots), bad = [], beds = [];
     for (const k of kinds) {
-      startHole(SHOT_AT[shots[k]][0]); loopPaused = true;
+      startHole(HERO_AT[shots[k]][0]); loopPaused = true;
       const bed = amb.bed; beds.push(!!bed);
       if (amb.key !== k || !!bed !== k.includes('true')) bad.push('hole ' + k + ' got ' + amb.key);
       for (const o of kinds) { shootStill(shots[o]); if (amb.key !== k || amb.bed !== bed) { bad.push(k + ' shot ' + o + ' got ' + amb.key); amb.key = k; amb.bed = bed; } }

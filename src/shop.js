@@ -22,77 +22,6 @@ function coinsFor(score, par, first) {
 }
 
 /* ---- the stock ---- */
-/* f = [contact, tempo, line] forgiveness levels 0..4; each level is 10% more forgiving, so the best
-   putter is exactly 40% kinder than the starter in any knob and never more */
-const PUTTERS = [
-  { id: 'p1', price: 0, f: [0, 0, 0], look: { head: '#c9ced6', metal: 0.85, shaft: '#d9dde3', grip: '#4a3826', shape: 'blade' } },
-  { id: 'p2', price: 40, f: [1, 1, 0], look: { head: '#ffd66e', metal: 0.2, shaft: '#d9dde3', grip: '#ef7d6d', shape: 'blade' } },
-  { id: 'p3', price: 80, f: [1, 0, 2], look: { head: '#d08452', metal: 0.55, shaft: '#eadccb', grip: '#3c2a1c', shape: 'blade' } },
-  { id: 'p4', price: 130, f: [2, 1, 1], look: { head: '#74c465', metal: 0.2, shaft: '#d9dde3', grip: '#fff8ec', shape: 'mallet' } },
-  { id: 'p5', price: 190, f: [2, 2, 2], look: { head: '#6fc0df', metal: 0.3, shaft: '#eef2f6', grip: '#3f83a2', shape: 'mallet' } },
-  { id: 'p6', price: 260, f: [3, 2, 2], look: { head: '#454b59', metal: 0.5, shaft: '#2a2e36', grip: '#ef7d6d', shape: 'blade' } },
-  { id: 'p7', price: 340, f: [2, 3, 3], look: { head: '#ef7d6d', metal: 0.3, shaft: '#fff8ec', grip: '#4a3826', shape: 'mallet' } },
-  { id: 'p8', price: 440, f: [3, 3, 3], look: { head: '#f0c24a', metal: 0.6, shaft: '#f3e3b5', grip: '#2b2b33', shape: 'blade' } },
-  { id: 'p9', price: 580, f: [4, 3, 4], look: { head: '#323a4a', metal: 0.4, shaft: '#15171c', grip: '#ffd66e', shape: 'mallet' } },
-  { id: 'p10', price: 800, f: [4, 4, 4], look: { head: '#ffd66e', metal: 0.65, shaft: '#f0c24a', grip: '#fffdf7', shape: 'mallet' } },
-  /* the crazy line: each has its own head model (PUTTER_HEADS below, keyed by look.style). Same
-     forgiveness rule, and within this line too, dearer is never less forgiving. */
-  { id: 'p11', price: 300, f: [2, 1, 2], look: { head: '#ef5d4d', metal: 0.2, shaft: '#ffd66e', grip: '#3f83a2', style: 'brick' } },
-  { id: 'p12', price: 340, f: [1, 3, 1], look: { head: '#c98a4e', metal: 0.1, shaft: '#8a5a32', grip: '#4a3826', style: 'wood' } },
-  { id: 'p13', price: 380, f: [2, 2, 1], look: { head: '#fffdf7', metal: 0.1, shaft: '#fffdf7', grip: '#e8414b', style: 'candy' } },
-  { id: 'p14', price: 420, f: [1, 1, 3], look: { head: '#5fb35a', metal: 0.1, shaft: '#c9a476', grip: '#ff8fbf', style: 'cactus' } },
-  { id: 'p15', price: 480, f: [3, 1, 2], look: { head: '#ffd84a', metal: 0.1, shaft: '#6fc0df', grip: '#ff9a3d', style: 'duck' } },
-  { id: 'p16', price: 520, f: [2, 3, 2], look: { head: '#ffd84a', metal: 0.1, shaft: '#8fd06f', grip: '#6b4a2a', style: 'banana' } },
-  { id: 'p17', price: 560, f: [3, 2, 2], look: { head: '#f6efdc', metal: 0.1, shaft: '#e6dcc6', grip: '#7d68c4', style: 'bone' } },
-  { id: 'p18', price: 620, f: [2, 2, 3], look: { head: '#bfe9ff', metal: 0.5, shaft: '#e6f6ff', grip: '#3f83a2', style: 'ice' } },
-  { id: 'p19', price: 680, f: [4, 1, 2], look: { head: '#b4bcc7', metal: 0.7, shaft: '#b88550', grip: '#ef5d4d', style: 'hammer' } },
-  { id: 'p20', price: 740, f: [2, 2, 4], look: { head: '#6f8fa8', metal: 0.3, shaft: '#d9dde3', grip: '#2e4f6b', style: 'shark' } },
-  { id: 'p21', price: 800, f: [3, 3, 2], look: { head: '#6b4fa8', metal: 0.25, shaft: '#2b2240', grip: '#74c465', style: 'claw' } },
-  { id: 'p22', price: 880, f: [2, 4, 2], look: { head: '#f4f1ea', metal: 0.4, shaft: '#d9dde3', grip: '#ef5d4d', style: 'rocket' } },
-  { id: 'p23', price: 960, f: [3, 3, 3], look: { head: '#9aa7b8', metal: 0.6, shaft: '#5d6878', grip: '#ffd66e', style: 'robot' } },
-  { id: 'p24', price: 1040, f: [4, 2, 3], look: { head: '#f3ead8', metal: 0.1, shaft: '#2e2e38', grip: '#ff8fbf', style: 'skull' } },
-  { id: 'p25', price: 1120, f: [2, 3, 4], look: { head: '#f0c24a', metal: 0.85, shaft: '#2f9c9a', grip: '#1f5f6b', style: 'trident' } },
-  { id: 'p26', price: 1200, f: [3, 4, 3], look: { head: '#ff5fd2', metal: 0.3, shaft: '#2b2b40', grip: '#59f3ff', style: 'neon' } },
-  { id: 'p27', price: 1320, f: [4, 3, 3], look: { head: '#b48cff', metal: 0.3, shaft: '#e9e2ff', grip: '#5b3fa8', style: 'crystal' } },
-  { id: 'p28', price: 1460, f: [3, 4, 4], look: { head: '#3a2a26', metal: 0.1, shaft: '#2a2020', grip: '#ff7a3d', style: 'lava' } },
-  { id: 'p29', price: 1640, f: [4, 4, 3], look: { head: '#f0c24a', metal: 0.85, shaft: '#d9dde3', grip: '#8e2b3a', style: 'sword' } },
-  { id: 'p30', price: 2000, f: [4, 4, 4], look: { head: '#f0c24a', metal: 0.9, shaft: '#c69334', grip: '#c8402e', style: 'dragon' } },
-];
-const BALLS = [
-  { id: 'b1', price: 0, base: '#fffdf7', band: '#ffd66e', mark: '#ef7d6d', pat: 'star' },
-  { id: 'b2', price: 30, base: '#ffd66e', band: '#fffdf7', mark: '#ef7d6d', pat: 'star' },
-  { id: 'b3', price: 45, base: '#e9f7e4', band: '#74c465', mark: '#4e9a45', pat: 'stripes' },
-  { id: 'b4', price: 60, base: '#fffdf7', band: '#6fc0df', mark: '#4a94b5', pat: 'dots' },
-  { id: 'b5', price: 75, base: '#fffdf7', band: '#ef7d6d', mark: '#ffd66e', pat: 'swirl' },
-  { id: 'b6', price: 90, base: '#f3ecff', band: '#b7a7e0', mark: '#7d68c4', pat: 'checker' },
-  { id: 'b7', price: 120, base: '#bfe8a6', band: '#3e8a3a', mark: '#ef5d6d', pat: 'melon' },
-  { id: 'b8', price: 150, base: '#2e2e38', band: '#fffdf7', mark: '#2e2e38', pat: 'eight', rough: 0.2 },
-  { id: 'b9', price: 200, base: '#3a2420', band: '#ff7a3d', mark: '#ffd66e', pat: 'lava', glow: 0.5 },
-  { id: 'b10', price: 260, base: '#fffdf7', band: '#ef7d6d', mark: '#6fc0df', pat: 'rainbow', rough: 0.25 },
-  { id: 'b11', price: 340, base: '#1d2340', band: '#8e7bd8', mark: '#fff3c4', pat: 'galaxy', glow: 0.35, rough: 0.2 },
-  { id: 'b12', price: 450, base: '#f0c24a', band: '#fff3c4', mark: '#c69334', pat: 'gold', metal: 0.55, rough: 0.22 },
-  /* the crazy line: looks only. `pulse` balls breathe their glow (held still under reduced motion) */
-  { id: 'b13', price: 80, base: '#fffdf7', band: '#2e2e38', mark: '#c9ced6', pat: 'soccer' },
-  { id: 'b14', price: 100, base: '#e8823a', band: '#2e2016', mark: '#f6a35e', pat: 'basket', rough: 0.6 },
-  { id: 'b15', price: 110, base: '#d7e84a', band: '#fffdf7', mark: '#b5c93a', pat: 'tennis', rough: 0.85 },
-  { id: 'b16', price: 130, base: '#fffdf7', band: '#d8443a', mark: '#e6dcc6', pat: 'baseball', rough: 0.5 },
-  { id: 'b17', price: 150, base: '#d9a066', band: '#4a2a18', mark: '#b77b45', pat: 'cookie', rough: 0.85 },
-  { id: 'b18', price: 170, base: '#ffcf5a', band: '#c8402e', mark: '#4e9a45', pat: 'pizza', rough: 0.6 },
-  { id: 'b19', price: 190, base: '#f6fbff', band: '#bfe3ff', mark: '#8fc8ef', pat: 'snow', rough: 0.9 },
-  { id: 'b20', price: 220, base: '#fffdf7', band: '#4aa3df', mark: '#1d2340', pat: 'eye', rough: 0.2 },
-  { id: 'b21', price: 240, base: '#2a4fb8', band: '#6f9fe8', mark: '#14204a', pat: 'bowling', rough: 0.12, metal: 0.1 },
-  { id: 'b22', price: 280, base: '#c9c9cf', band: '#a3a3ab', mark: '#e6e6ea', pat: 'moon', rough: 0.95 },
-  { id: 'b23', price: 320, base: '#e9c99a', band: '#c47a45', mark: '#c8402e', pat: 'planet', rough: 0.5 },
-  { id: 'b24', price: 360, base: '#2f86c8', band: '#5fb35a', mark: '#fffdf7', pat: 'earth', rough: 0.45 },
-  { id: 'b25', price: 400, base: '#e3a65c', band: '#ff9ccf', mark: '#6fc0df', pat: 'donut', rough: 0.4 },
-  { id: 'b26', price: 450, base: '#c9d2dc', band: '#fffdf7', mark: '#8fd3f0', pat: 'disco', metal: 0.85, rough: 0.15, glow: 0.3, pulse: 1 },
-  { id: 'b27', price: 520, base: '#1a1530', band: '#ff5fd2', mark: '#59f3ff', pat: 'neon', glow: 0.9, rough: 0.3, pulse: 1 },
-  { id: 'b28', price: 600, base: '#e9e2ff', band: '#9fe8ff', mark: '#ffb3e6', pat: 'holo', metal: 0.6, rough: 0.2, glow: 0.3, pulse: 1 },
-  { id: 'b29', price: 680, base: '#ffb02e', band: '#fff0a0', mark: '#e8641e', pat: 'sun', glow: 0.85, rough: 0.5, pulse: 1 },
-  { id: 'b30', price: 760, base: '#e8edf2', band: '#aab3bf', mark: '#ffd66e', pat: 'chrome', metal: 0.75, rough: 0.12 },
-  { id: 'b31', price: 850, base: '#c8ffd8', band: '#2e7d4f', mark: '#ff9ccf', pat: 'smile', glow: 0.7, rough: 0.35, pulse: 1 },
-  { id: 'b32', price: 1000, base: '#bff4ff', band: '#fffdf7', mark: '#c9b6ff', pat: 'diamond', metal: 0.5, rough: 0.05, glow: 0.25, pulse: 1 },
-];
 /* mulligan token packs: the game spends progress.mulligans when a putt is taken back */
 const PACKS = [{ id: 'm3', n: 3, price: 60 }, { id: 'm10', n: 10, price: 180 }, { id: 'm25', n: 25, price: 400 }];
 const MULL_START = 5, MULL_MAX = 9999;
@@ -112,23 +41,29 @@ const STARTER = { putter: 'p1', ball: 'b1' };
    balls the courses really hold: docs/GOLD_BALLS.md. */
 const GOLD = [
   { id: 'g1', kind: 'trail', style: 'glitter', price: 3 },
+  { id: 'g19', kind: 'trail', style: 'petals', price: 4 },
   { id: 'g2', kind: 'sink', style: 'splash', price: 5 },
-  { id: 'g3', kind: 'flag', style: 'skull', price: 8 },
-  { id: 'g4', kind: 'trail', style: 'comet', price: 10 },
-  { id: 'g5', kind: 'flag', style: 'club', price: 12 },
-  { id: 'g6', kind: 'sink', style: 'frost', price: 13 },
-  { id: 'g7', kind: 'ace', style: 'fireworks', price: 15, feat: { kind: 'ace', n: 3 } },
-  { id: 'g8', kind: 'sink', style: 'kintsugi', price: 16 },
-  { id: 'g9', kind: 'trail', style: 'aurora', price: 18 },
-  { id: 'g10', kind: 'sink', style: 'ghost', price: 20 },
-  { id: 'g11', kind: 'flag', style: 'torch', price: 22 },
-  { id: 'g12', kind: 'trail', style: 'fire', price: 25, feat: { kind: 'goals', n: 10 } },
-  { id: 'g13', kind: 'sink', style: 'treasure', price: 28, feat: { kind: 'course' } },
-  { id: 'g14', kind: 'ace', style: 'ufo', price: 30, feat: { kind: 'ace', n: 10 } },
-  { id: 'g15', kind: 'putter', style: 'royal', price: 34, f: [0, 0, 0], look: { head: '#f0c24a', metal: 0.85, shaft: '#f3e3b5', grip: '#5b2bb0', style: 'royal' } },
-  { id: 'g16', kind: 'ball', style: 'royal', price: 38, base: '#5b2bb0', band: '#f0c24a', mark: '#ff4a5e', pat: 'royal', glow: 0.3, rough: 0.2 },
-  { id: 'g17', kind: 'ace', style: 'volcano', price: 75, feat: { kind: 'world' } },
-  { id: 'g18', kind: 'ace', style: 'dragon', price: 120, feat: { kind: 'ace', n: 30 } },
+  { id: 'g3', kind: 'flag', style: 'skull', price: 6 },
+  { id: 'g4', kind: 'trail', style: 'comet', price: 8 },
+  { id: 'g20', kind: 'flag', style: 'race', price: 9 },
+  { id: 'g5', kind: 'flag', style: 'club', price: 10 },
+  { id: 'g6', kind: 'sink', style: 'frost', price: 11 },
+  { id: 'g7', kind: 'ace', style: 'fireworks', price: 12, feat: { kind: 'ace', n: 3 } },
+  { id: 'g8', kind: 'sink', style: 'kintsugi', price: 13 },
+  { id: 'g9', kind: 'trail', style: 'aurora', price: 14 },
+  { id: 'g21', kind: 'trail', style: 'bubbles', price: 15 },
+  { id: 'g10', kind: 'sink', style: 'ghost', price: 16 },
+  { id: 'g11', kind: 'flag', style: 'torch', price: 17 },
+  { id: 'g22', kind: 'flag', style: 'lantern', price: 18 },
+  { id: 'g12', kind: 'trail', style: 'fire', price: 20, feat: { kind: 'goals', n: 10 } },
+  { id: 'g13', kind: 'sink', style: 'treasure', price: 21, feat: { kind: 'course' } },
+  { id: 'g14', kind: 'ace', style: 'ufo', price: 22, feat: { kind: 'ace', n: 10 } },
+  { id: 'g23', kind: 'putter', style: 'lamp', price: 24, f: [0, 0, 0], look: { style: 'lamp', head: '#f0bd3c', metal: 0.85, shaft: 'gold', grip: '#17665f' } },
+  { id: 'g24', kind: 'ball', style: 'clockwork', price: 26, pat: 'clockwork', base: '#14161b', band: '#f0bd3c', mark: '#ff2f4a', finish: [0.26, 0.75, 1], glow: 0.9, pulse: 1 },
+  { id: 'g15', kind: 'putter', style: 'royal', price: 28, f: [0, 0, 0], look: { style: 'royal', head: '#f0c24a', metal: 0.85, shaft: 'gold', grip: '#5b2bb0' } },
+  { id: 'g16', kind: 'ball', style: 'royal', price: 30, pat: 'royal', base: '#5b2bb0', band: '#f0c24a', mark: '#ff4a5e', finish: [0.2, 0.3, 1], glow: 0.8, pulse: 1 },
+  { id: 'g17', kind: 'ace', style: 'volcano', price: 55, feat: { kind: 'world' } },
+  { id: 'g18', kind: 'ace', style: 'dragon', price: 90, feat: { kind: 'ace', n: 30 } },
 ];
 const GOLD_SLOTS = ['trail', 'sink', 'ace', 'flag'];
 for (const g of GOLD) SHOP_ITEMS[g.id] = Object.assign(g, { gold: true });
@@ -194,470 +129,27 @@ function shopRepair(p) {
 const owns = id => progress.owned.includes(id) || goldHas(progress.gold, id);
 const isEquipped = id => SHOP_ITEMS[id] && progress.equipped[SHOP_ITEMS[id].kind] === id;
 
-/* ---- textures and gear ---- */
-function shopBallTexture(b) {
-  if (b.pat === 'star') return ballTexture(b);
-  const star = (x, cx, cy, R, r) => { x.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? r : R; x.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d); } x.fill(); };
-  return canvasTex(256, 128, x => {
-    const rnd = rng32(b.id.length * 97 + b.price);
-    x.fillStyle = b.base; x.fillRect(0, 0, 256, 128);
-    x.fillStyle = b.band;
-    switch (b.pat) {
-      case 'stripes': for (const y of [18, 54, 90]) x.fillRect(0, y, 256, 20); break;
-      case 'dots': for (let r = 0; r < 5; r++) for (let c = 0; c < 8; c++) { x.beginPath(); x.arc(c * 32 + (r % 2) * 16 + 8, 12 + r * 26, 8, 0, Math.PI * 2); x.fill(); } break;
-      case 'checker': for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2) x.fillRect(c * 32, r * 32, 32, 32); break;
-      case 'swirl': x.beginPath(); x.moveTo(0, 128); for (let i = 0; i <= 64; i++) x.lineTo(i * 4, 64 + Math.sin(i / 64 * Math.PI * 6) * 16); x.lineTo(256, 128); x.fill(); break;
-      case 'melon': for (let c = 0; c < 12; c++) { x.beginPath(); for (let y = 0; y <= 128; y += 8) x.lineTo(c * 21.3 + 6 + Math.sin(y / 9 + c) * 4, y); for (let y = 128; y >= 0; y -= 8) x.lineTo(c * 21.3 + 14 + Math.sin(y / 9 + c) * 4, y); x.fill(); } break;
-      case 'eight': x.beginPath(); x.ellipse(64, 52, 26, 30, 0, 0, Math.PI * 2); x.fill(); x.fillStyle = b.mark; x.font = '800 40px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('8', 64, 54); break;
-      case 'lava': x.strokeStyle = b.band; x.lineWidth = 5; x.lineCap = 'round';
-        for (let i = 0; i < 14; i++) { x.beginPath(); let px = rnd() * 256, py = rnd() * 128; x.moveTo(px, py); for (let k = 0; k < 5; k++) { px += (rnd() - 0.5) * 50; py += (rnd() - 0.5) * 30; x.lineTo(px, py); } x.stroke(); }
-        x.fillStyle = b.mark; for (let i = 0; i < 18; i++) { x.beginPath(); x.arc(rnd() * 256, rnd() * 128, 2 + rnd() * 4, 0, Math.PI * 2); x.fill(); } break;
-      case 'rainbow': ['#ef7d6d', '#f6a35e', '#ffd66e', '#74c465', '#6fc0df', '#b7a7e0'].forEach((c, i) => { x.fillStyle = c; x.fillRect(0, 10 + i * 18, 256, 18); }); break;
-      case 'galaxy':
-        for (let i = 0; i < 7; i++) { const cx = rnd() * 256, cy = 20 + rnd() * 88, g = x.createRadialGradient(cx, cy, 0, cx, cy, 30 + rnd() * 30); g.addColorStop(0, i % 2 ? 'rgba(239,125,180,0.55)' : 'rgba(142,123,216,0.7)'); g.addColorStop(1, 'rgba(29,35,64,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 128); }
-        x.fillStyle = '#fffdf7'; for (let i = 0; i < 160; i++) x.fillRect(rnd() * 256, rnd() * 128, 1.5, 1.5);
-        x.fillStyle = b.mark; for (let i = 0; i < 6; i++) star(x, rnd() * 256, 16 + rnd() * 96, 6, 2.5); break;
-      case 'gold': { const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#fff3c4'); g.addColorStop(0.45, b.base); g.addColorStop(1, '#c69334'); x.fillStyle = g; x.fillRect(0, 0, 256, 128); x.fillStyle = b.band; x.fillRect(0, 56, 256, 14); break; }
-      default: if (BALL_PATS[b.pat]) BALL_PATS[b.pat](x, b, rnd, star);
-    }
-    if (['stripes', 'dots', 'swirl', 'checker', 'melon', 'rainbow', 'gold'].includes(b.pat)) { x.fillStyle = b.pat === 'rainbow' ? '#fffdf7' : b.mark; star(x, 64, 30, 20, 9); }
-  });
-}
-/* the crazy balls' skins: (2D context, ball, seeded random, star painter) on a 256 x 128 wrap,
-   x around the ball, y pole to pole; x = 64 at the equator faces the camera at rest */
-const poly = (x, pts) => { x.beginPath(); pts.forEach(([px, py]) => x.lineTo(px, py)); x.closePath(); x.fill(); };
-const disc = (x, cx, cy, r) => { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); };
-const wave = (x, f, w) => { x.lineWidth = w; x.beginPath(); for (let i = 0; i <= 64; i++) x.lineTo(i * 4, f(i * 4)); x.stroke(); };
-const BALL_PATS = {
-  soccer(x, b) {
-    x.fillStyle = b.band;
-    for (const [cy, off] of [[18, 0], [64, 32], [110, 0]]) for (let c = 0; c < 4; c++) {
-      const cx = c * 64 + off + 16;
-      poly(x, [0, 1, 2, 3, 4].map(k => [cx + Math.cos(k * 1.2566 - 1.5708) * 15, cy + Math.sin(k * 1.2566 - 1.5708) * 13]));
-    }
-    x.strokeStyle = b.mark; x.lineWidth = 2;
-    for (let c = 0; c < 8; c++) { x.beginPath(); x.moveTo(c * 32 + 16, 30); x.lineTo(c * 32, 52); x.moveTo(c * 32 + 16, 98); x.lineTo(c * 32, 76); x.stroke(); }
-  },
-  basket(x, b, rnd) {
-    x.fillStyle = b.mark; for (let i = 0; i < 400; i++) x.fillRect(rnd() * 256, rnd() * 128, 2, 2);
-    x.strokeStyle = b.band; x.lineCap = 'round';
-    wave(x, () => 64, 4);
-    for (const c of [64, 192]) { x.lineWidth = 4; x.beginPath(); x.moveTo(c, 0); x.lineTo(c, 128); x.stroke(); }
-    for (const c of [0, 128, 256]) { x.lineWidth = 4; x.beginPath(); for (let y = 0; y <= 128; y += 4) x.lineTo(c + Math.sin(y / 128 * Math.PI) * 30, y); x.stroke(); }
-  },
-  tennis(x, b, rnd) {
-    x.fillStyle = b.mark; for (let i = 0; i < 700; i++) x.fillRect(rnd() * 256, rnd() * 128, 1.5, 1.5);
-    x.strokeStyle = b.band; x.lineCap = 'round'; wave(x, u => 64 + Math.sin(u / 256 * Math.PI * 4) * 34, 7);
-  },
-  baseball(x, b) {
-    x.strokeStyle = b.band; x.lineCap = 'round'; x.lineWidth = 3;
-    for (const s of [-1, 1]) {
-      const f = u => 64 + s * 26 + Math.sin(u / 256 * Math.PI * 4) * 22;
-      x.strokeStyle = b.mark; wave(x, f, 2); x.strokeStyle = b.band; x.lineWidth = 3;
-      for (let u = 4; u < 256; u += 9) { const y = f(u); x.beginPath(); x.moveTo(u - 4, y - 5); x.lineTo(u, y); x.lineTo(u - 4, y + 5); x.stroke(); }
-    }
-  },
-  cookie(x, b, rnd) {
-    x.fillStyle = b.mark; for (let i = 0; i < 300; i++) x.fillRect(rnd() * 256, rnd() * 128, 3, 3);
-    x.fillStyle = b.band;
-    for (let i = 0; i < 26; i++) { const cx = rnd() * 256, cy = 8 + rnd() * 112, r = 5 + rnd() * 5; poly(x, [0, 1, 2, 3, 4, 5].map(k => [cx + Math.cos(k + rnd()) * r, cy + Math.sin(k + rnd()) * r * 0.9])); }
-  },
-  pizza(x, b, rnd) {
-    x.fillStyle = '#fff0a8'; for (let i = 0; i < 40; i++) disc(x, rnd() * 256, rnd() * 128, 3 + rnd() * 5);
-    for (let i = 0; i < 16; i++) {
-      const cx = (i % 8) * 32 + 16 + (rnd() - 0.5) * 10, cy = i < 8 ? 38 : 90;
-      x.fillStyle = b.band; disc(x, cx, cy + (rnd() - 0.5) * 10, 11); x.fillStyle = '#9e2f22'; disc(x, cx - 3, cy - 2, 2); disc(x, cx + 4, cy + 3, 2);
-    }
-    x.strokeStyle = b.mark; x.lineWidth = 3; x.lineCap = 'round';
-    for (let i = 0; i < 10; i++) { const cx = rnd() * 256, cy = rnd() * 128; x.beginPath(); x.arc(cx, cy, 6, 0, 2.2); x.stroke(); }
-  },
-  snow(x, b, rnd) {
-    x.fillStyle = b.band; for (let i = 0; i < 260; i++) x.fillRect(rnd() * 256, rnd() * 128, 2, 2);
-    x.strokeStyle = b.mark; x.lineWidth = 2; x.lineCap = 'round';
-    for (let i = 0; i < 18; i++) { const cx = rnd() * 256, cy = 10 + rnd() * 108, r = 7 + rnd() * 5; x.lineWidth = 3; x.beginPath(); for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; x.moveTo(cx - Math.cos(a) * r, cy - Math.sin(a) * r); x.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } x.stroke(); }
-  },
-  eye(x, b) {
-    const g = x.createRadialGradient(64, 64, 4, 64, 64, 26); g.addColorStop(0, '#9fe0ff'); g.addColorStop(0.7, b.band); g.addColorStop(1, '#2e6f9e');
-    x.fillStyle = g; disc(x, 64, 64, 26);
-    x.fillStyle = b.mark; disc(x, 64, 64, 12);
-    x.fillStyle = '#ffffff'; disc(x, 70, 57, 5); disc(x, 58, 70, 2.5);
-  },
-  bowling(x, b, rnd) {
-    x.strokeStyle = b.band; x.lineCap = 'round';
-    for (let i = 0; i < 9; i++) { x.globalAlpha = 0.35 + rnd() * 0.4; const y0 = rnd() * 128, a = 10 + rnd() * 20, k = 1 + Math.floor(rnd() * 3); wave(x, u => y0 + Math.sin(u / 256 * Math.PI * 2 * k + i) * a, 4 + rnd() * 8); }
-    x.globalAlpha = 1; x.fillStyle = b.mark;
-    for (const [cx, cy] of [[56, 40], [72, 40], [64, 56]]) disc(x, cx, cy, 6);
-  },
-  moon(x, b, rnd) {
-    for (let i = 0; i < 26; i++) {
-      const cx = rnd() * 256, cy = 10 + rnd() * 108, r = 3 + rnd() * 10;
-      x.fillStyle = b.mark; disc(x, cx + 1.5, cy + 1.5, r); x.fillStyle = b.band; disc(x, cx, cy, r * 0.85);
-    }
-  },
-  planet(x, b, rnd) {
-    const cols = [b.base, b.band, '#f6e3c2', '#a85c34', b.band, '#f6e3c2', b.base];
-    let y = 0;
-    cols.forEach((c, i) => { const h = 128 / cols.length; x.fillStyle = c; x.beginPath(); x.moveTo(0, y); for (let u = 0; u <= 256; u += 8) x.lineTo(u, y + Math.sin(u / 20 + i) * 2); for (let u = 256; u >= 0; u -= 8) x.lineTo(u, y + h + Math.sin(u / 17 + i * 2) * 3); x.fill(); y += h; });
-    x.fillStyle = b.mark; x.beginPath(); x.ellipse(90, 78, 16, 8, 0, 0, Math.PI * 2); x.fill();
-    x.fillStyle = '#ff8a6a'; x.beginPath(); x.ellipse(90, 78, 9, 4, 0, 0, Math.PI * 2); x.fill();
-  },
-  earth(x, b, rnd) {
-    x.fillStyle = b.band;
-    for (const [cx, cy, n] of [[40, 50, 9], [70, 84, 7], [150, 40, 10], [170, 78, 6], [220, 60, 8]]) for (let i = 0; i < n; i++) disc(x, cx + (rnd() - 0.5) * 34, cy + (rnd() - 0.5) * 24, 6 + rnd() * 8);
-    x.fillStyle = b.mark; x.fillRect(0, 0, 256, 9); x.fillRect(0, 120, 256, 8);
-    x.globalAlpha = 0.75; x.strokeStyle = b.mark; x.lineCap = 'round';
-    for (let i = 0; i < 7; i++) { const y0 = 16 + rnd() * 96, u0 = rnd() * 256; x.lineWidth = 3 + rnd() * 3; x.beginPath(); for (let u = 0; u < 50; u += 5) x.lineTo(u0 + u, y0 + Math.sin(u / 9) * 3); x.stroke(); }
-    x.globalAlpha = 1;
-  },
-  donut(x, b, rnd) {
-    x.fillStyle = b.band; x.beginPath(); x.moveTo(0, 0); x.lineTo(256, 0);
-    for (let u = 256; u >= 0; u -= 8) x.lineTo(u, 72 + Math.sin(u / 11) * 5 + (u % 32 === 0 ? 7 : 0)); x.fill();
-    const sp = ['#6fc0df', '#ffd66e', '#74c465', '#fffdf7', '#ef7d6d', '#b7a7e0'];
-    for (let i = 0; i < 90; i++) { x.save(); x.translate(rnd() * 256, 6 + rnd() * 58); x.rotate(rnd() * Math.PI); x.fillStyle = sp[i % sp.length]; x.fillRect(-4, -1.5, 8, 3); x.restore(); }
-  },
-  disco(x, b, rnd, star) {
-    const cs = [b.base, b.band, b.mark, '#9aa7b8', '#ffffff', '#d8c9ff'];
-    for (let r = 0; r < 8; r++) for (let c = 0; c < 16; c++) { x.fillStyle = cs[Math.floor(rnd() * cs.length)]; x.fillRect(c * 16 + 1, r * 16 + 1, 14, 14); }
-    x.fillStyle = '#ffffff'; for (let i = 0; i < 10; i++) star(x, rnd() * 256, rnd() * 128, 5, 1.5);
-  },
-  neon(x, b, rnd, star) {
-    x.lineCap = 'round';
-    x.strokeStyle = b.band; wave(x, u => 40 + Math.sin(u / 256 * Math.PI * 6) * 10, 5);
-    x.strokeStyle = b.mark; wave(x, u => 88 + Math.sin(u / 256 * Math.PI * 6 + 2) * 10, 5);
-    x.fillStyle = '#ffd66e'; star(x, 64, 64, 12, 5); star(x, 192, 64, 12, 5);
-  },
-  holo(x, b) {
-    for (let i = -128; i < 384; i += 4) { x.fillStyle = `hsl(${(i * 2.2) % 360}, 90%, 78%)`; x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 4, 0); x.lineTo(i + 4 - 64, 128); x.lineTo(i - 64, 128); x.fill(); }
-    x.fillStyle = 'rgba(255,255,255,0.55)'; for (let u = 0; u < 256; u += 32) { x.beginPath(); x.moveTo(u, 0); x.lineTo(u + 8, 0); x.lineTo(u - 56, 128); x.lineTo(u - 64, 128); x.fill(); }
-  },
-  sun(x, b, rnd) {
-    x.fillStyle = b.mark; for (let i = 0; i < 300; i++) disc(x, rnd() * 256, rnd() * 128, 1 + rnd() * 2.5);
-    for (let i = 0; i < 9; i++) { const cx = rnd() * 256, cy = 10 + rnd() * 108, g = x.createRadialGradient(cx, cy, 0, cx, cy, 14 + rnd() * 14); g.addColorStop(0, b.band); g.addColorStop(1, 'rgba(255,240,160,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 128); }
-  },
-  chrome(x, b) {
-    const g = x.createLinearGradient(0, 0, 0, 128);
-    g.addColorStop(0, '#ffffff'); g.addColorStop(0.42, b.base); g.addColorStop(0.5, b.band); g.addColorStop(0.58, '#d9dde3'); g.addColorStop(1, '#ffffff');
-    x.fillStyle = g; x.fillRect(0, 0, 256, 128);
-  },
-  smile(x, b) {
-    x.fillStyle = b.band; x.beginPath(); x.ellipse(54, 52, 4.5, 7, 0, 0, Math.PI * 2); x.ellipse(74, 52, 4.5, 7, 0, 0, Math.PI * 2); x.fill();
-    x.strokeStyle = b.band; x.lineWidth = 4.5; x.lineCap = 'round'; x.beginPath(); x.arc(64, 64, 15, 0.35, Math.PI - 0.35); x.stroke();
-    x.fillStyle = b.mark; disc(x, 44, 70, 5); disc(x, 84, 70, 5);
-  },
-  diamond(x, b, rnd, star) {
-    const cs = [b.base, b.band, b.mark, '#8fe0f5', '#ffffff'];
-    for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) for (const up of [0, 1]) {
-      const x0 = c * 32 - (r % 2) * 16, y0 = r * 32;
-      x.fillStyle = cs[Math.floor(rnd() * cs.length)];
-      poly(x, up ? [[x0, y0], [x0 + 32, y0], [x0 + 16, y0 + 32]] : [[x0 + 16, y0 + 32], [x0 + 48, y0 + 32], [x0 + 32, y0]]);
-    }
-    x.fillStyle = '#ffffff'; for (let i = 0; i < 8; i++) star(x, rnd() * 256, rnd() * 128, 5, 1.5);
-  },
-};
-/* a soft studio light probe, so metal heads read as metal instead of going black (the courses
-   have no environment); set per material on the gear only, never on the course scene */
-let gearEnv = null;
-function shopEnv() {
-  if (gearEnv || !renderer) return gearEnv;
-  const t = canvasTex(256, 128, x => {
-    const g = x.createLinearGradient(0, 0, 0, 128);
-    g.addColorStop(0, '#f4fbff'); g.addColorStop(0.3, '#9fd2ea'); g.addColorStop(0.5, '#fff1d6'); g.addColorStop(0.56, '#8a7360'); g.addColorStop(1, '#3c2a1c');
-    x.fillStyle = g; x.fillRect(0, 0, 256, 128);
-    x.fillStyle = '#ffffff'; x.fillRect(40, 18, 46, 26); x.fillRect(170, 24, 30, 18);
-  });
-  t.mapping = THREE.EquirectangularReflectionMapping;
-  const pm = new THREE.PMREMGenerator(renderer);
-  gearEnv = pm.fromEquirectangular(t).texture;
-  pm.dispose(); t.dispose();
-  return gearEnv;
-}
-function shine(group) {
-  const env = shopEnv();
-  group.traverse(o => { if (o.isMesh && o.material && o.material.metalness > 0) { o.material.envMap = env; o.material.envMapIntensity = 0.2 + 0.6 * o.material.metalness; o.material.needsUpdate = true; } });
-}
-/* ---- the crazy putter heads ----
-   Each builder returns the parts of one head in the putter's own frame, the frame buildPutter
-   uses: the face is the plane z = 0 looking down +z at the ball, the head sits on y = 0 and
-   fills x in [-HEAD_W / 2, HEAD_W / 2], z in [-HEAD_D, 0], so nothing ever reaches past the face
-   toward the ball or further than the plain head reaches toward a wall. The shaft meets the top
-   of the heel at (HEAD_W * 0.36, HEAD_H, -HEAD_D / 2); a short neck fills any gap under it. */
-const ZC = -0.026, AX = Math.PI / 2;
-/* one mesh: geometry, material, position, rotation [x, y, z], scale */
-function hp(geo, m, pos, rot, scl) {
-  const o = new THREE.Mesh(geo, m);
-  if (pos) o.position.fromArray(pos);
-  if (rot) o.rotation.set(rot[0], rot[1], rot[2]);
-  if (scl) o.scale.fromArray(scl);
-  o.castShadow = true;
-  return o;
-}
-const hmat = (c, o) => mat(c, Object.assign({ roughness: 0.45 }, o));
-const glowMat = (c, k, o) => mat(c, Object.assign({ roughness: 0.35, emissive: new THREE.Color(c), emissiveIntensity: k }, o));
-const along = (r0, r1, len, seg) => new THREE.CylinderGeometry(r0, r1, len, seg || 20);  /* rotate z by AX to lie along x */
-const ball = (r, w, h) => new THREE.SphereGeometry(r, w || 20, h || 14);
-/* a few small textures for the heads */
-const headTex = {
-  wood: () => canvasTex(128, 64, x => { const r = rng32(5); x.fillStyle = '#c98a4e'; x.fillRect(0, 0, 128, 64); for (let i = 0; i < 22; i++) { x.strokeStyle = r() < 0.5 ? 'rgba(110,64,28,0.45)' : 'rgba(255,220,170,0.35)'; x.lineWidth = 1 + r() * 2.5; x.beginPath(); const y0 = r() * 64; for (let u = 0; u <= 128; u += 8) x.lineTo(u, y0 + Math.sin(u / 14 + i) * 2.5); x.stroke(); } }),
-  candy: () => canvasTex(128, 64, x => { x.fillStyle = '#fffdf7'; x.fillRect(0, 0, 128, 64); x.fillStyle = '#e8414b'; for (let i = -64; i < 160; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 14, 0); x.lineTo(i + 46, 64); x.lineTo(i + 32, 64); x.fill(); } x.fillStyle = '#74c465'; for (let i = -64; i < 160; i += 32) { x.beginPath(); x.moveTo(i + 18, 0); x.lineTo(i + 22, 0); x.lineTo(i + 54, 64); x.lineTo(i + 50, 64); x.fill(); } }),
-  lava: () => canvasTex(128, 64, x => { const r = rng32(9); x.fillStyle = '#2a1e1c'; x.fillRect(0, 0, 128, 64); for (let i = 0; i < 200; i++) { x.fillStyle = r() < 0.5 ? '#3d2c28' : '#1b1312'; x.fillRect(r() * 128, r() * 64, 3, 3); }
-    x.lineCap = 'round'; for (let i = 0; i < 12; i++) { let px = r() * 128, py = r() * 64; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 5; k++) { px += (r() - 0.5) * 30; py += (r() - 0.5) * 18; x.lineTo(px, py); } x.strokeStyle = '#ff5a1f'; x.lineWidth = 6; x.stroke(); x.strokeStyle = '#ffd66e'; x.lineWidth = 2.5; x.stroke(); } }),
-};
-const PUTTER_HEADS = {
-  brick(L) {
-    const m = hmat(L.head, { roughness: 0.3 }), out = [hp(new THREE.BoxGeometry(HEAD_W, 0.034, HEAD_D * 0.96), m, [0, 0.017, ZC])];
-    for (let i = 0; i < 4; i++) for (const dz of [-0.012, 0.012]) out.push(hp(along(0.0095, 0.0095, 0.008, 18), m, [-0.0638 + i * 0.0425, 0.038, ZC + dz]));
-    return out;
-  },
-  wood(L) {
-    const t = headTex.wood(), m = hmat('#ffffff', { map: t, roughness: 0.7 }), dark = hmat('#7a4a26', { roughness: 0.7 });
-    return [hp(along(0.024, 0.024, 0.15, 24), m, [0, 0.0245, ZC], [0, 0, AX]),
-      hp(along(0.025, 0.025, 0.012, 24), dark, [-0.058, 0.0252, ZC], [0, 0, AX]), hp(along(0.025, 0.025, 0.012, 24), dark, [0.058, 0.0252, ZC], [0, 0, AX]),
-      hp(along(0.021, 0.021, 0.01, 24), hmat('#e9b872', { roughness: 0.8 }), [-0.08, 0.024, ZC], [0, 0, AX]), hp(along(0.021, 0.021, 0.01, 24), hmat('#e9b872', { roughness: 0.8 }), [0.08, 0.024, ZC], [0, 0, AX])];
-  },
-  candy() {
-    const m = hmat('#ffffff', { map: headTex.candy(), roughness: 0.18 });
-    return [hp(along(0.022, 0.022, 0.126, 24), m, [0, 0.022, ZC], [0, 0, AX]), hp(ball(0.022), m, [-0.063, 0.022, ZC]), hp(ball(0.022), m, [0.063, 0.022, ZC])];
-  },
-  cactus(L) {
-    const g = hmat(L.head, { roughness: 0.6 }), sp = hmat('#fffdf7', { roughness: 0.4 }), out = [];
-    out.push(hp(new THREE.CapsuleGeometry(0.022, 0.12, 6, 16), g, [0, 0.023, ZC], [0, 0, AX], [1, 1, 1.1]));
-    out.push(hp(new THREE.CapsuleGeometry(0.009, 0.014, 4, 10), g, [-0.045, 0.05, ZC]), hp(new THREE.CapsuleGeometry(0.008, 0.01, 4, 10), g, [0.02, 0.046, ZC]));
-    for (let i = 0; i < 7; i++) for (const s of [-1, 1]) {
-      const x0 = -0.066 + i * 0.022, a = s * 0.9;
-      out.push(hp(new THREE.ConeGeometry(0.0022, 0.009, 6), sp, [x0 + s * 0.004, 0.023 + Math.cos(a) * 0.024, ZC + Math.sin(a) * 0.024], [a, 0, 0]));
-    }
-    const petal = hmat('#ff8fbf', { roughness: 0.5 });
-    for (let k = 0; k < 5; k++) out.push(hp(ball(0.0055, 10, 8), petal, [-0.045 + Math.cos(k * 1.2566) * 0.006, 0.066, ZC + Math.sin(k * 1.2566) * 0.006]));
-    out.push(hp(ball(0.004, 10, 8), hmat('#ffd66e'), [-0.045, 0.069, ZC]));
-    return out;
-  },
-  duck(L) {
-    const y = hmat(L.head, { roughness: 0.25 }), o = hmat('#ff9a3d', { roughness: 0.35 }), k = hmat('#2e2e38', { roughness: 0.2 });
-    return [hp(ball(1, 28, 18), y, [0.006, 0.025, ZC], null, [0.074, 0.025, 0.025]),
-      hp(new THREE.ConeGeometry(0.012, 0.024, 14), y, [0.074, 0.04, ZC], [0, 0, -0.7]),
-      hp(ball(1, 16, 10), hmat('#f0c23a', { roughness: 0.3 }), [0.02, 0.046, ZC], null, [0.03, 0.007, 0.016]),
-      hp(ball(0.019, 22, 16), y, [-0.05, 0.058, ZC]),
-      hp(ball(1, 14, 10), o, [-0.07, 0.054, ZC], null, [0.013, 0.005, 0.011]),
-      hp(ball(0.0035, 10, 8), k, [-0.062, 0.066, ZC - 0.012]), hp(ball(0.0035, 10, 8), k, [-0.062, 0.066, ZC + 0.012])];
-  },
-  banana(L) {
-    const pts = [[-0.064, 0.034], [-0.034, 0.02], [0, 0.016], [0.034, 0.02], [0.064, 0.034]].map(([px, py]) => new THREE.Vector3(px, py, ZC));
-    const brown = hmat('#6b4a2a', { roughness: 0.7 });
-    return [hp(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, 0.016, 14, false), hmat(L.head, { roughness: 0.4 })),
-      hp(ball(0.016, 16, 12), hmat(L.head, { roughness: 0.4 }), [-0.064, 0.034, ZC]), hp(ball(0.016, 16, 12), hmat(L.head, { roughness: 0.4 }), [0.064, 0.034, ZC]),
-      hp(new THREE.CylinderGeometry(0.005, 0.007, 0.014, 10), brown, [-0.078, 0.04, ZC], [0, 0, 0.9]), hp(ball(0.006, 10, 8), brown, [0.079, 0.036, ZC])];
-  },
-  bone(L) {
-    const m = hmat(L.head, { roughness: 0.5 }), out = [hp(along(0.012, 0.012, 0.13, 18), m, [0, 0.022, ZC], [0, 0, AX])];
-    for (const sx of [-1, 1]) for (const dz of [-0.0095, 0.0095]) out.push(hp(ball(0.016), m, [sx * 0.068, 0.022, ZC + dz]));
-    return out;
-  },
-  ice(L) {
-    const m = hmat(L.head, { roughness: 0.05, metalness: 0.15, transparent: true, opacity: 0.55, depthWrite: false }), core = hmat('#ffffff', { roughness: 0.3, transparent: true, opacity: 0.55 });
-    const box = new THREE.BoxGeometry(HEAD_W * 0.98, 0.044, HEAD_D * 0.98), edges = new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({ color: '#ffffff' }));
-    edges.position.set(0, 0.022, ZC);
-    const out = [hp(box, m, [0, 0.022, ZC]), edges, hp(new THREE.BoxGeometry(0.1, 0.02, 0.024), core, [0, 0.022, ZC], [0.2, 0.3, 0.1])];
-    const r = rng32(3);
-    for (let i = 0; i < 6; i++) out.push(hp(ball(0.003 + r() * 0.003, 8, 6), core, [(r() - 0.5) * 0.14, 0.01 + r() * 0.025, ZC + (r() - 0.5) * 0.03]));
-    out[0].renderOrder = 1;
-    return out;
-  },
-  hammer(L) {
-    const m = hmat(L.head, { roughness: 0.25, metalness: 0.85 }), dark = hmat('#5d6672', { roughness: 0.3, metalness: 0.7 });
-    return [hp(along(0.017, 0.017, 0.11, 20), m, [-0.012, 0.022, ZC], [0, 0, AX]),
-      hp(along(0.022, 0.02, 0.018, 24), m, [-0.076, 0.022, ZC], [0, 0, AX]),
-      hp(along(0.0185, 0.0185, 0.006, 20), dark, [-0.062, 0.022, ZC], [0, 0, AX]),
-      hp(new THREE.BoxGeometry(0.042, 0.012, 0.009), m, [0.062, 0.016, ZC - 0.01], [0, 0.12, -0.45]),
-      hp(new THREE.BoxGeometry(0.042, 0.012, 0.009), m, [0.062, 0.016, ZC + 0.01], [0, -0.12, -0.45]),
-      hp(new THREE.BoxGeometry(0.03, 0.03, 0.03), hmat(L.shaft, { roughness: 0.7 }), [0.04, 0.026, ZC])];
-  },
-  shark(L) {
-    const g = hmat(L.head, { roughness: 0.35, metalness: 0.3 }), w = hmat('#fffdf7', { roughness: 0.5 }), k = hmat('#1d2340', { roughness: 0.2 });
-    const fin = new THREE.Shape(); fin.moveTo(-0.032, 0); fin.quadraticCurveTo(-0.01, 0.02, 0.012, 0.05); fin.quadraticCurveTo(0.012, 0.02, 0.026, 0); fin.closePath();
-    const tail = new THREE.Shape(); tail.moveTo(0, 0); tail.lineTo(-0.02, 0.022); tail.lineTo(-0.012, 0); tail.lineTo(-0.02, -0.014); tail.closePath();
-    const ex = sh => new THREE.ExtrudeGeometry(sh, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 });
-    return [hp(ball(1, 28, 18), g, [0.004, 0.021, ZC], null, [0.078, 0.021, 0.025]),
-      hp(ball(1, 22, 14), w, [0.008, 0.013, ZC], null, [0.066, 0.012, 0.021]),
-      hp(ex(fin), g, [-0.004, 0.036, ZC - 0.003]), hp(ex(tail), g, [-0.07, 0.022, ZC - 0.003]),
-      hp(ball(0.0035, 10, 8), k, [0.058, 0.028, ZC - 0.019]), hp(ball(0.0035, 10, 8), k, [0.058, 0.028, ZC + 0.019])];
-  },
-  claw(L) {
-    const m = hmat(L.head, { roughness: 0.4, metalness: 0.25 }), wt = hmat('#fffdf7', { roughness: 0.3 }), eye = glowMat('#ffd66e', 0.6), k = hmat('#1d2340');
-    const out = [hp(new THREE.CapsuleGeometry(0.022, 0.124, 6, 18), m, [0, 0.023, ZC], [0, 0, AX], [1, 1, 1.12])];
-    for (let i = 0; i < 4; i++) out.push(hp(new THREE.ConeGeometry(0.005, 0.014, 10), wt, [-0.042 + i * 0.026, 0.009, -0.007], [Math.PI, 0, 0]));
-    for (const dz of [-0.012, 0, 0.012]) out.push(hp(new THREE.ConeGeometry(0.005, 0.02, 10), wt, [-0.078, 0.012, ZC + dz], [0, 0, AX + 0.4]));
-    for (const dz of [-0.009, 0.009]) { out.push(hp(ball(0.0065, 14, 10), eye, [-0.035, 0.043, ZC + dz]), hp(new THREE.BoxGeometry(0.002, 0.003, 0.007), k, [-0.035, 0.0495, ZC + dz])); }
-    return out;
-  },
-  rocket(L) {
-    const w = hmat(L.head, { roughness: 0.3, metalness: 0.3 }), red = hmat('#ef5d4d', { roughness: 0.35 }), out = [];
-    out.push(hp(along(0.019, 0.019, 0.1, 22), w, [0.004, 0.022, ZC], [0, 0, AX]));
-    out.push(hp(new THREE.ConeGeometry(0.019, 0.034, 22), red, [-0.063, 0.022, ZC], [0, 0, AX]));
-    out.push(hp(along(0.0195, 0.0195, 0.008, 22), red, [0.03, 0.022, ZC], [0, 0, AX]));
-    out.push(hp(ball(0.007, 14, 10), glowMat('#6fc0df', 0.4, { metalness: 0.3, roughness: 0.1 }), [-0.02, 0.039, ZC]));
-    for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3; out.push(hp(new THREE.BoxGeometry(0.024, 0.011, 0.003), red, [0.064, 0.022 + Math.cos(a) * 0.024, ZC + Math.sin(a) * 0.022], [a, 0, 0])); }
-    const flame = glowMat('#ff8a2a', 1.4, { roughness: 0.6 }); flame.userData.pulse = 1.4;
-    out.push(hp(new THREE.ConeGeometry(0.012, 0.018, 16), flame, [0.078, 0.022, ZC], [0, 0, -AX]));
-    return out;
-  },
-  robot(L) {
-    const m = hmat(L.head, { roughness: 0.3, metalness: 0.6 }), d = hmat('#2e3440', { roughness: 0.3 }), eye = glowMat('#59f3ff', 1.2), bolt = hmat('#ffd66e', { metalness: 0.6, roughness: 0.3 });
-    eye.userData.pulse = 1.2;
-    const out = [hp(new THREE.BoxGeometry(0.15, 0.036, 0.048), m, [0, 0.018, ZC]), hp(new THREE.BoxGeometry(0.07, 0.004, 0.032), d, [-0.028, 0.038, ZC])];
-    for (const dz of [-0.008, 0.008]) out.push(hp(new THREE.BoxGeometry(0.01, 0.004, 0.006), eye, [-0.04, 0.0405, ZC + dz]));
-    for (let i = 0; i < 3; i++) out.push(hp(new THREE.BoxGeometry(0.003, 0.003, 0.012), eye, [-0.018 + i * 0.006, 0.0405, ZC]));
-    for (const sx of [-1, 1]) out.push(hp(along(0.012, 0.012, 0.01, 18), d, [sx * 0.08, 0.02, ZC], [0, 0, AX]));
-    for (const [bx, bz] of [[-0.068, -0.02], [-0.068, 0.02], [0.03, -0.02], [0.03, 0.02]]) out.push(hp(ball(0.0035, 10, 8), bolt, [bx, 0.037, ZC + bz]));
-    out.push(hp(new THREE.CylinderGeometry(0.0018, 0.0018, 0.024, 8), d, [-0.07, 0.048, ZC]));
-    const tip = glowMat('#ef5d4d', 1); tip.userData.pulse = 1;
-    out.push(hp(ball(0.0055, 12, 8), tip, [-0.07, 0.062, ZC]));
-    return out;
-  },
-  skull(L) {
-    const m = hmat(L.head, { roughness: 0.55 }), k = hmat('#2e2e38', { roughness: 0.6 }), wt = hmat('#ffffff', { roughness: 0.2 }), pink = hmat('#ff9ccf', { roughness: 0.6 });
-    const out = [hp(ball(1, 28, 18), m, [0, 0.03, ZC], null, [0.075, 0.03, 0.025]), hp(new THREE.BoxGeometry(0.07, 0.016, 0.03), m, [-0.01, 0.009, ZC + 0.006])];
-    for (const ex of [-0.032, 0.012]) { out.push(hp(ball(1, 18, 12), k, [ex, 0.054, ZC], null, [0.013, 0.006, 0.011]), hp(ball(0.003, 8, 6), wt, [ex - 0.004, 0.0595, ZC - 0.004])); }
-    out.push(hp(new THREE.ConeGeometry(0.005, 0.004, 3), k, [-0.01, 0.059, ZC + 0.008]));
-    for (let i = 0; i < 5; i++) out.push(hp(new THREE.BoxGeometry(0.008, 0.009, 0.003), wt, [-0.03 + i * 0.01, 0.012, -0.0016]));
-    for (const ex of [-0.05, 0.03]) out.push(hp(ball(1, 12, 8), pink, [ex, 0.05, ZC + 0.012], null, [0.007, 0.003, 0.006]));
-    return out;
-  },
-  trident(L) {
-    const g = hmat(L.head, { roughness: 0.2, metalness: 0.85 }), gem = glowMat('#2fd4c8', 0.7, { roughness: 0.1 }), out = [];
-    gem.userData.pulse = 0.7;
-    out.push(hp(new THREE.BoxGeometry(0.16, 0.02, 0.016), g, [0, 0.014, -0.009]));
-    for (const sx of [-1, 1]) out.push(hp(ball(0.011, 16, 12), g, [sx * 0.076, 0.016, -0.011]));
-    for (const [px, len] of [[-0.062, 0.018], [0, 0.022], [0.062, 0.018]]) {
-      out.push(hp(new THREE.CylinderGeometry(0.0055, 0.0055, len, 12), g, [px, 0.014, -0.017 - len / 2], [AX, 0, 0]));
-      out.push(hp(new THREE.ConeGeometry(0.009, 0.014, 4), g, [px, 0.014, -0.017 - len - 0.006], [-AX, 0, 0]));
-    }
-    out.push(hp(new THREE.OctahedronGeometry(0.01), gem, [0, 0.03, -0.012]));
-    return out;
-  },
-  neon(L) {
-    const base = hmat('#2b2b40', { roughness: 0.5 }), pink = glowMat(L.head, 2, { roughness: 0.3, toneMapped: false }), cyan = glowMat('#59f3ff', 2, { roughness: 0.3, toneMapped: false });
-    pink.userData.pulse = 2; cyan.userData.pulse = 2;
-    const v = pts => pts.map(([px, pz]) => new THREE.Vector3(px, 0.024, pz));
-    const loop = new THREE.CatmullRomCurve3(v([[-0.074, -0.007], [0, -0.006], [0.074, -0.007], [0.075, -0.026], [0.074, -0.045], [0, -0.046], [-0.074, -0.045], [-0.075, -0.026]]), true, 'catmullrom', 0.15);
-    const zig = new THREE.CatmullRomCurve3(v([[-0.058, -0.03], [-0.03, -0.016], [-0.005, -0.036], [0.022, -0.016], [0.05, -0.034]]), false, 'catmullrom', 0.05);
-    const out = [hp(new THREE.BoxGeometry(HEAD_W, 0.014, HEAD_D), base, [0, 0.007, ZC]), hp(new THREE.TubeGeometry(loop, 80, 0.0045, 10, true), pink), hp(new THREE.TubeGeometry(zig, 48, 0.0042, 10, false), cyan)];
-    for (const [px, pz] of [[-0.06, -0.007], [0.06, -0.007], [-0.06, -0.045], [0.06, -0.045]]) out.push(hp(new THREE.CylinderGeometry(0.002, 0.002, 0.012, 6), base, [px, 0.018, pz]));
-    return out;
-  },
-  crystal(L) {
-    const m = mat(L.head, { roughness: 0.08, metalness: 0.3, transparent: true, opacity: 0.82, flatShading: true, emissive: new THREE.Color('#7a4dff'), emissiveIntensity: 0.45 });
-    m.userData.pulse = 0.45;
-    const core = glowMat('#ffffff', 1.2); core.userData.pulse = 1.2;
-    const out = [hp(along(0.021, 0.021, 0.094, 6), m, [0, 0.022, ZC], [0, 0, AX]),
-      hp(new THREE.ConeGeometry(0.021, 0.036, 6), m, [-0.065, 0.022, ZC], [0, 0, AX]), hp(new THREE.ConeGeometry(0.021, 0.036, 6), m, [0.065, 0.022, ZC], [0, 0, -AX]),
-      hp(ball(0.008, 12, 8), core, [0, 0.022, ZC])];
-    for (const [px, tilt] of [[-0.03, 0.35], [-0.012, -0.2], [0.018, 0.25]]) out.push(hp(new THREE.ConeGeometry(0.006, 0.026, 6), m, [px, 0.046, ZC], [0, 0, tilt]));
-    out[0].renderOrder = 1;
-    return out;
-  },
-  lava() {
-    const t = headTex.lava(), m = mat('#ffffff', { map: t, emissiveMap: t, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 1.5, roughness: 0.9, flatShading: true });
-    m.userData.pulse = 1.5;
-    const geo = new THREE.IcosahedronGeometry(1, 2), pos = geo.attributes.position, r = rng32(17), seen = new Map();
-    for (let i = 0; i < pos.count; i++) {
-      const key = [pos.getX(i), pos.getY(i), pos.getZ(i)].map(v => v.toFixed(3)).join();
-      if (!seen.has(key)) seen.set(key, 0.86 + r() * 0.2);
-      const k = seen.get(key); pos.setXYZ(i, pos.getX(i) * k, pos.getY(i) * k, pos.getZ(i) * k);
-    }
-    geo.computeVertexNormals();
-    return [hp(geo, m, [0, 0.025, ZC], null, [0.078, 0.024, 0.0235])];
-  },
-  sword(L) {
-    const g = hmat(L.head, { roughness: 0.2, metalness: 0.85 }), steel = hmat('#d9dde3', { roughness: 0.15, metalness: 0.9 }), gem = glowMat('#e8414b', 0.8, { roughness: 0.1 });
-    gem.userData.pulse = 0.8;
-    const out = [hp(new THREE.BoxGeometry(0.13, 0.016, 0.018), g, [0, 0.02, ZC + 0.012])];
-    for (const sx of [-1, 1]) out.push(hp(new THREE.TorusGeometry(0.009, 0.0045, 10, 20), g, [sx * 0.07, 0.024, ZC + 0.012], [0, 0, 0]));
-    out.push(hp(new THREE.OctahedronGeometry(0.02, 0), g, [0, 0.022, ZC + 0.006], null, [1, 0.6, 0.75]));
-    out.push(hp(ball(0.0075, 14, 10), gem, [0, 0.034, ZC + 0.006]));
-    const blade = new THREE.Shape(); blade.moveTo(-0.012, 0); blade.lineTo(0.012, 0); blade.lineTo(0.012, 0.016); blade.lineTo(0, 0.024); blade.lineTo(-0.012, 0.016); blade.closePath();
-    out.push(hp(new THREE.ExtrudeGeometry(blade, { depth: 0.005, bevelEnabled: false }), steel, [0, 0.0175, ZC + 0.003], [AX, 0, 0]));
-    return out;
-  },
-  dragon(L) {
-    const g = hmat(L.head, { roughness: 0.22, metalness: 0.9 }), red = hmat('#c8402e', { roughness: 0.4 }), eye = glowMat('#ff3b2f', 1.3), wt = hmat('#fffdf7', { roughness: 0.3 }), k = hmat('#4a3826');
-    eye.userData.pulse = 1.3;
-    const out = [hp(ball(1, 28, 18), g, [0.016, 0.027, ZC], null, [0.062, 0.027, 0.025]), hp(ball(1, 22, 14), g, [-0.05, 0.02, ZC], null, [0.034, 0.018, 0.019])];
-    for (const dz of [-0.007, 0.007]) out.push(hp(ball(0.0025, 8, 6), k, [-0.081, 0.027, ZC + dz]));
-    for (const dz of [-0.012, 0.012]) {
-      out.push(hp(ball(0.0058, 12, 8), eye, [-0.022, 0.045, ZC + dz]));
-      out.push(hp(new THREE.ConeGeometry(0.0058, 0.032, 12), g, [0.03, 0.056, ZC + dz], [dz * 12, 0, -1.05]));
-      out.push(hp(new THREE.ConeGeometry(0.003, 0.008, 8), wt, [-0.07, 0.006, ZC + dz * 1.1], [Math.PI, 0, 0]));
-    }
-    for (let i = 0; i < 3; i++) out.push(hp(new THREE.ConeGeometry(0.005, 0.014, 4), red, [0.045 + i * 0.013, 0.052 - i * 0.004, ZC], [0, 0, -0.4]));
-    return out;
-  },
-};
-/* the gold market's putter: a jewelled crown for a head, inside the same footprint */
-PUTTER_HEADS.royal = L => {
-  const g = hmat(L.head, { roughness: 0.2, metalness: 0.85, side: THREE.DoubleSide }), velvet = hmat('#6a2fd0', { roughness: 0.85 }), pearl = hmat('#fffdf7', { roughness: 0.15 }), out = [];
-  const oval = (r0, r1, y, h, m) => hp(new THREE.CylinderGeometry(r0, r1, h, 40, 1, true), m, [0, y, ZC], null, [1, 1, 0.29]);
-  out.push(oval(0.082, 0.082, 0.011, 0.022, g), hp(new THREE.CylinderGeometry(0.081, 0.081, 0.002, 40), g, [0, 0.0015, ZC], null, [1, 1, 0.29]));
-  out.push(hp(new THREE.TorusGeometry(0.0815, 0.0032, 8, 44), g, [0, 0.0045, ZC], [AX, 0, 0], [1, 0.29, 1]), hp(new THREE.TorusGeometry(0.0815, 0.0028, 8, 44), g, [0, 0.0215, ZC], [AX, 0, 0], [1, 0.29, 1]));
-  out.push(hp(ball(1, 24, 12), velvet, [0, 0.02, ZC], null, [0.076, 0.02, 0.021]));
-  for (let i = 0; i < 10; i++) {
-    const a = i / 10 * Math.PI * 2 + 0.314, x = Math.cos(a) * 0.079, z = ZC + Math.sin(a) * 0.0215;
-    out.push(hp(new THREE.ConeGeometry(0.0085, 0.024, 4), g, [x, 0.034, z], [0, Math.PI / 4, 0]), hp(ball(0.0042, 10, 8), pearl, [x, 0.0475, z]));
-  }
-  ['#ff3b52', '#38d67a', '#4aa8ff', '#ff3b52', '#38d67a'].forEach((c, i) => {
-    const m = glowMat(c, 0.7, { roughness: 0.08 }), x = (i - 2) * 0.028, z = Math.sqrt(1 - (x / 0.082) ** 2) * 0.0238; m.userData.pulse = 0.7;
-    for (const s of [-1, 1]) out.push(hp(new THREE.OctahedronGeometry(0.0062), m, [x, 0.013, ZC + s * z], null, [1, 1, 0.22]));
-  });
-  return out;
-};
-/* the gold market's ball: royal purple under a gold band, lattice and rubies */
-BALL_PATS.royal = (x, b, rnd, star) => {
-  x.strokeStyle = b.band; x.lineWidth = 3; x.globalAlpha = 0.8;
-  for (let i = -128; i < 384; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 128, 128); x.moveTo(i, 128); x.lineTo(i + 128, 0); x.stroke(); }
-  x.globalAlpha = 1; x.fillStyle = b.band; x.fillRect(0, 46, 256, 36);
-  x.fillStyle = '#fff3c4'; x.fillRect(0, 48, 256, 3); x.fillStyle = '#c69334'; x.fillRect(0, 77, 256, 4);
-  for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? b.mark : '#fffdf7'; if (i % 2) poly(x, [[i * 32, 53], [i * 32 + 10, 64], [i * 32, 75], [i * 32 - 10, 64]]); else star(x, i * 32, 64, 10, 4.5); }
-};
-/* swaps a putter's plain head for its style's model; the plain head and sight line are disposed */
-function dressPutter(g, look) {
-  if (!g || !look || !PUTTER_HEADS[look.style]) return g;
-  const was = g.getObjectByName('head');
-  if (was && was.userData.style === look.style) return g;
-  for (const o of g.children.slice()) {
-    if (!o.isMesh) continue;
-    g.remove(o); o.geometry.dispose(); for (const m of [].concat(o.material)) m.dispose();
-  }
-  const head = new THREE.Group(); head.name = 'head'; head.userData.style = look.style;
-  head.add(...PUTTER_HEADS[look.style](look));
-  /* the neck: from inside the head up to where the shaft starts */
-  head.add(hp(new THREE.CylinderGeometry(0.0072, 0.0085, 0.03, 12), hmat(look.shaft, { metalness: look.metal, roughness: 0.3 }), [HEAD_W * 0.36, HEAD_H - 0.013, -HEAD_D / 2]));
-  g.add(head);
-  return g;
-}
+/* ---- the gear in play ---- */
 /* the glow of `pulse` materials breathes; returns whether anything in `obj` pulses */
 function pulseGroup(obj, t) {
   let any = false;
   if (obj) obj.traverse(o => { const m = o.material; if (o.isMesh && m && m.userData.pulse) { any = true; m.emissiveIntensity = m.userData.pulse * (0.72 + 0.28 * Math.sin(t * 2.6 + o.id)); } });
   return any;
 }
-/* dresses a ball material from a ball item (map, roughness, metalness, glow); disposes the old map */
-function dressBall(m, b) {
-  const old = m.map, t = shopBallTexture(b);
-  m.map = t; m.roughness = b.rough !== undefined ? b.rough : 0.32; m.metalness = b.metal || 0;
-  m.envMap = shopEnv(); m.envMapIntensity = b.metal ? 1 : 0.35;
-  m.emissiveMap = b.glow ? t : null; m.emissive.set(b.glow ? '#ffffff' : '#000000'); m.emissiveIntensity = b.glow || 0;
-  m.userData.pulse = b.pulse ? b.glow || 0 : 0;
-  m.needsUpdate = true;
-  if (old && old !== t) old.dispose();
+/* what shines on the gear: the studio's sky and windows, set per material and never on the course (it has no
+   environment of its own, and bare metal would go black) */
+function shine(group) {
+  const env = castStudio().s.environment;
+  group.traverse(o => { if (o.isMesh && o.material.isMeshStandardMaterial) { o.material.envMap = env; o.material.envMapIntensity = 0.35 + 0.55 * o.material.metalness; } });
+  return group;
 }
 /* puts the equipped gear on: putter look and feel, ball skin, and the swing pad's little ball and head */
 function applyGear() {
   const p = SHOP_ITEMS[progress.equipped.putter], b = SHOP_ITEMS[progress.equipped.ball];
-  delete GEAR.putter.style; delete GEAR.putter.shape;
-  Object.assign(GEAR.putter, { shape: 'blade' }, p.look);
+  GEAR.putter = p.look;
   for (const k of Object.keys(FEEL)) delete FEEL[k];
   Object.assign(FEEL, feelOf(p.id));
-  Object.assign(GEAR.ball, { base: b.base, band: b.band, mark: b.mark, pat: b.pat });
-  if (renderer && scene) { setPutter(GEAR.putter); dressPutter(putter, GEAR.putter); shine(putter); }
+  if (renderer && scene) setPutter(GEAR.putter);
   if (ballMesh) dressBall(ballMesh.material, b);
   padBall.style.background = b.base; padBall.style.borderColor = b.band;
   padHead.style.background = p.look.head;
@@ -696,131 +188,62 @@ const STAT_ICONS = ['spot', 'metro', 'line'];   /* contact, tempo, line */
 /* ---- the studio: shop pictures, drawn by the game's renderer ----
    The view canvas sits under the opaque shop scene, so its bottom-left corner is scratch space:
    render the item there, copy the pixels into a 2D canvas in the same task, put things back. */
-let studio = null;
-function shadowBlobTex() {
-  return canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(74,53,35,0.45)'); g.addColorStop(1, 'rgba(74,53,35,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
-}
-function shopStudio() {
-  if (studio) return studio;
-  const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, 0.01, 20);
-  s.add(new THREE.HemisphereLight(0xfff4e0, 0x8a7360, 1.3));
-  const key = new THREE.DirectionalLight(0xffe2b8, 2.2); key.position.set(1.2, 2, 2); s.add(key);
-  const rim = new THREE.DirectionalLight(0xcfeeff, 0.6); rim.position.set(-2, 1, -1.5); s.add(rim);
-  const blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shadowBlobTex(), transparent: true, depthWrite: false, toneMapped: false }));
-  blob.rotation.x = -Math.PI / 2; s.add(blob);
-  const ballGeo = new THREE.SphereGeometry(BALL_R, 40, 28);
-  const tee = new THREE.Group(), wood = mat('#e9b872', { roughness: 0.6 });
-  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.009, 0.014, 20), wood); cup.position.y = -0.007;
-  const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.002, 0.07, 12), wood); peg.position.y = -0.049;
-  tee.add(cup, peg);
-  studio = { scene: s, cam, blob, ballGeo, tee, wood, item: null, itemId: null, ballId: null, v: new THREE.Vector4(), sc: new THREE.Vector4() };
-  return studio;
-}
-/* builds (or reuses) the model for an item. Putters stand at address with a ball; balls sit on a tee. */
-function studioModel(id, big) {
-  const st = shopStudio(), it = SHOP_ITEMS[id], key = id + (big ? '+' + progress.equipped.ball : '');
-  if (st.itemId === key) return st.item;
-  if (st.item) {
-    st.scene.remove(st.item);
-    st.item.traverse(o => {
-      if (!o.geometry || o.material === st.wood) return;
-      if (o.geometry !== st.ballGeo) o.geometry.dispose();
-      for (const m of [].concat(o.material)) { if (m.map) m.map.dispose(); m.dispose(); }
-    });
-  }
-  const g = new THREE.Group();
-  if (it.kind === 'putter') {
-    /* the face looks down +z, the shaft rises toward the player at +x; the big picture sets your
-       own ball up in front of the face */
-    const p = dressPutter(buildPutter(it.look), it.look); p.visible = true;
-    shine(p);
-    g.add(p);
-    if (big) {
-      const ball = new THREE.Mesh(st.ballGeo, new THREE.MeshStandardMaterial({ roughness: 0.32 }));
-      dressBall(ball.material, SHOP_ITEMS[progress.equipped.ball]);
-      ball.position.set(-HEAD_W * 0.42, BALL_R, BALL_R + 0.055); ball.rotation.y = -0.6;
-      g.add(ball);
-    }
-  } else {
-    const ball = new THREE.Mesh(st.ballGeo, new THREE.MeshStandardMaterial({ roughness: 0.32 }));
-    dressBall(ball.material, it);
-    ball.position.y = BALL_R + 0.002;
-    g.add(ball, st.tee);
-  }
-  g.userData.kind = it.kind;
-  st.scene.add(g);
-  st.item = g; st.itemId = key;
-  return g;
-}
-/* frames the model and draws it into a 2D canvas of w x h stage px */
+const studio = { item: null, id: null, fine: null, v: new THREE.Vector4(), sc: new THREE.Vector4() };
+/* the shelf's large picture, drawn as often as it turns: the model stays made between looks. A ball starts with a
+   small skin, and the fine one is painted a few rows a frame (studioFine) and put on when it is ready */
 function studioShot(canvas, id, w, h, spin, big, bg) {
   if (!renderer) return;
-  const st = shopStudio(), g = studioModel(id, big), cam = st.cam;
-  const k = SHOTS[g.userData.kind + (big ? 'Big' : '')];
-  cam.fov = k.fov; cam.aspect = w / h; cam.updateProjectionMatrix();
-  if (k.pos) {
-    g.rotation.y = k.yaw + spin;
-    st.blob.scale.set(k.blob[0], k.blob[1], 1); st.blob.position.set(k.blob[2], 0.0005, k.blob[3]);
-    cam.position.fromArray(k.pos); cam.lookAt(k.look[0], k.look[1], k.look[2]);
-  } else {
-    const fitKey = w + 'x' + h;
-    if (!g.userData[fitKey]) {
-      g.rotation.y = k.yaw; g.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(k.on ? g.getObjectByName(k.on) : g), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
-      const half = Math.min(k.fov / 2, Math.atan(Math.tan(k.fov / 2 * Math.PI / 180) * cam.aspect) * 180 / Math.PI) * Math.PI / 180;
-      const dist = sz.length() / 2 / Math.sin(half) * k.fit, dir = new THREE.Vector3().fromArray(k.dir).normalize();
-      const hb = new THREE.Box3().setFromObject(g.getObjectByName('head')), hc = hb.getCenter(new THREE.Vector3()), hs = hb.getSize(new THREE.Vector3());
-      g.userData[fitKey] = { pos: c.clone().addScaledVector(dir, dist), look: c.clone().add(new THREE.Vector3(0, sz.length() * k.drop, 0)), c: hc, sz: hs };
-    }
-    const f = g.userData[fitKey];
-    g.rotation.y = k.yaw + spin;
-    st.blob.scale.set(Math.max(f.sz.x, 0.1) * k.blob[0], Math.max(f.sz.z, 0.08) * k.blob[1], 1); st.blob.position.set(f.c.x, 0.0005, f.c.z);
-    cam.position.copy(f.pos); cam.lookAt(f.look);
-  }
-  st.scene.background = bg.isTexture ? bg : new THREE.Color(bg);
-  studioDraw(canvas, st.scene, cam, w, h);
+  const it = SHOP_ITEMS[id], mate = big && it.kind === 'putter' ? SHOP_ITEMS[progress.equipped.ball] : null, key = id + (mate ? '+' + mate.id : '');
+  if (studio.id !== key) { if (studio.item) gearFree(studio.item); studio.item = gearModel(it, reducedMotion() ? 1024 : 512); studio.id = key; studio.fine = it.kind === 'ball' ? ballPaint(it, 1024) : null; }
+  const t = gearStage(it, w, h, { big: mate, spin, model: studio.item }), e = t.cam.projectionMatrix.copy(t.P).elements; e[8] += t.ox; e[9] += t.oy; t.cam.projectionMatrixInverse.copy(t.cam.projectionMatrix).invert();
+  t.st.s.background = bg.isTexture ? bg : new THREE.Color(bg); studioDraw(canvas, t.st.s, t.cam, w, h); t.st.s.background = null; t.off();
+}
+function studioFine() {
+  if (!studio.fine) return;
+  const t = performance.now(); let r; do r = studio.fine.next(); while (!r.done && performance.now() - t < 5);
+  if (r.done) { studio.fine = null; dressBall(studio.item.getObjectByName('ball').material, SHOP_ITEMS[studio.id], 1024); }
 }
 function studioDraw(canvas, scn, cam, w, h) {
-  const st = shopStudio(), pr = renderer.getPixelRatio();
+  const st = studio, pr = renderer.getPixelRatio();
   renderer.getViewport(st.v); renderer.getScissor(st.sc);
   const scissor = renderer.getScissorTest();
   renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.setScissorTest(true);
   renderer.render(scn, cam);
-  const cw = Math.round(w * pr), ch = Math.round(h * pr);
+  const cw = Math.floor(w * pr), ch = Math.floor(h * pr);   /* as the renderer rounds its viewport */
   if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
   const x = canvas.getContext('2d');
   x.clearRect(0, 0, cw, ch);
   x.drawImage(view, 0, view.height - ch, cw, ch, 0, 0, cw, ch);
   renderer.setViewport(st.v); renderer.setScissor(st.sc); renderer.setScissorTest(scissor);
 }
-/* camera for each picture. Balls: position, look-at and shadow blob [sx, sz, x, z]. Putters frame
-   themselves (their size is the game's business): look along `dir` at the head (or the whole
-   club), far enough to fit it, `drop` lowers the subject in the frame. */
-const SHOTS = {
-  putter: { dir: [0.22, 0.5, 0.84], fov: 30, yaw: 0.55, on: 'head', fit: 0.92, drop: 0.25, blob: [1.4, 1.6] },
-  putterBig: { dir: [0.34, 0.42, 0.84], fov: 30, yaw: 0.45, on: 'head', fit: 1.4, drop: 0.1, blob: [1.6, 3.2] },
-  ball: { pos: [0, 0.115, 0.44], look: [0, 0.025, 0], fov: 30, yaw: -0.35, blob: [0.16, 0.16, 0, 0] },
-  ballBig: { pos: [0, 0.12, 0.36], look: [0, 0.03, 0], fov: 30, yaw: -0.35, blob: [0.16, 0.16, 0, 0] },
-};
-const THUMB_W = { putter: 144, ball: 118, gold: 182 }, THUMB_H = 160, VIEW_W = 352, VIEW_H = 238;
-/* pictures of coin gear stand on ivory; the market's sit in dark velvet, where a trail or a spark shows */
-const IVORY = '#F5F0E1', WELL = '#133628';
-let velvetTex = null;
-const velvet = () => velvetTex = velvetTex || canvasTex(128, 128, x => { const g = x.createRadialGradient(64, 38, 0, 64, 38, 110); g.addColorStop(0, '#1E4C38'); g.addColorStop(1, '#0A2018'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
-const thumbCache = {};
+const THUMB_W = 174, THUMB_H = 154, VIEW_W = 416, VIEW_H = 280, WELL = '#1B1D22';
+let duskTex = null;
+const dusk = () => duskTex = duskTex || canvasTex(128, 128, x => { const g = x.createRadialGradient(64, 38, 0, 64, 38, 110); g.addColorStop(0, '#2C3037'); g.addColorStop(1, '#101215'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+/* ---- the cards' pictures ----
+   A club or a ball is a cut-out, clear but for the item and its shadow; the market's stand in the dusk, where a trail
+   or a spark shows. One is drawn a frame, so a page of cards opens at once and fills in. */
+const thumbCache = {}, thumbWait = new Map(); let thumbRaf = 0;
+const thumbSize = () => { const k = renderer ? renderer.getPixelRatio() : 1; return [Math.floor(THUMB_W * k), Math.floor(THUMB_H * k)]; };
+function thumbShot(id) {
+  if (!thumbCache[id]) { const [w, h] = thumbSize(); thumbCache[id] = SHOP_ITEMS[id].gold ? goldThumb(id, w, h) : gearArt(id, w, h, { n: 5 }); }
+  return thumbCache[id];
+}
 function thumbFor(id) {
-  const it = SHOP_ITEMS[id];
-  if (!thumbCache[id]) { const c = document.createElement('canvas'); if (it.gold) goldThumb(c, id); else studioShot(c, id, THUMB_W[it.kind], THUMB_H, 0, false, IVORY); thumbCache[id] = c; }
-  const c = document.createElement('canvas'), src = thumbCache[id];
-  c.className = 'thumb'; c.width = src.width; c.height = src.height;
-  if (src.width) c.getContext('2d').drawImage(src, 0, 0);
+  const c = document.createElement('canvas'); c.className = 'thumb'; [c.width, c.height] = thumbSize();
+  if (thumbCache[id]) c.getContext('2d').drawImage(thumbCache[id], 0, 0);
+  else if (renderer) { c.classList.add('wait'); thumbWait.set(c, id); if (!thumbRaf) thumbRaf = requestAnimationFrame(thumbTick); }
   return c;
+}
+function thumbTick() {
+  thumbRaf = 0;
+  for (const [c, id] of thumbWait) { thumbWait.delete(c); if (!c.isConnected) continue; c.getContext('2d').drawImage(thumbShot(id), 0, 0); c.classList.remove('wait'); break; }
+  if (thumbWait.size) thumbRaf = requestAnimationFrame(thumbTick);
 }
 
 /* ---- the shop scene ----
    Four tabs: putters, balls, mulligan packs, the gold market. All but the packs show a page of cards
    at a time (wordless arrows, dots, or a swipe across the grid); packs fit on one page. */
-const PER_PAGE = { putter: 10, ball: 12, mull: 3, gold: 8 };
+const PER_PAGE = { putter: 8, ball: 8, mull: 3, gold: 8 };
 const shopList = kind => kind === 'putter' ? PUTTERS : kind === 'ball' ? BALLS : kind === 'gold' ? GOLD : PACKS;
 const shopUi = { tab: 'putter', sel: { putter: null, ball: null, mull: 'm10', gold: 'g1' }, page: { putter: 0, ball: 0, mull: 0, gold: 0 }, spin: 0, raf: 0, last: 0, swipe: null, swiped: 0 };
 const shopPages = (kind = shopUi.tab) => Math.ceil(shopList(kind).length / PER_PAGE[kind]);
@@ -885,7 +308,7 @@ function shopNudge(kind) {
   for (const el of els) { el.classList.remove('shake', 'pop'); void el.offsetWidth; el.classList.add(kind === 'poor' ? 'shake' : 'pop'); }
 }
 /* a stack of tokens for a pack card: more tokens for a bigger pack */
-const packArt = (pk, s) => `<span class="stack">${tok(s).repeat(pk.n >= 25 ? 5 : pk.n >= 10 ? 3 : 1)}</span><span class="plus">+${pk.n}</span>`;
+const packArt = pk => `<span class="stack">${tok().repeat(pk.n >= 25 ? 5 : pk.n >= 10 ? 3 : 1)}</span><span class="plus">+${pk.n}</span>`;
 function renderShop() {
   shopRepair(progress);
   const kind = shopUi.tab, list = shopList(kind), per = PER_PAGE[kind], pages = shopPages(kind);
@@ -904,7 +327,7 @@ function renderShop() {
       const poor = progress.coins < it.price;
       b.className = 'card pack' + (it.id === sel ? ' sel' : '') + (poor ? ' poor' : '');
       b.setAttribute('aria-label', it.n + ' mulligans, costs ' + it.price);
-      b.innerHTML = `<span class="art">${packArt(it, 84)}</span><span class="tag">${coin(36)}<span class="n">${it.price}</span></span>`;
+      b.innerHTML = `<span class="art">${packArt(it)}</span><span class="tag">${coin()}<span class="n">${num(it.price)}</span></span>`;
       shopGrid.append(b);
       return;
     }
@@ -915,7 +338,7 @@ function renderShop() {
     b.append(thumbFor(it.id));
     const tag = document.createElement('span');
     tag.className = 'tag';
-    tag.innerHTML = own ? I('check', 30) : coin(kind === 'ball' ? 24 : 28) + `<span class="n">${it.price}</span>`;
+    tag.innerHTML = own ? I('check') : coin() + `<span class="n">${num(it.price)}</span>`;
     b.append(tag);
     shopGrid.append(b);
   });
@@ -927,11 +350,11 @@ function renderShop() {
   shopBack.innerHTML = I(shopUi.from === 'title' ? 'home' : 'back');
   if (kind === 'mull') {
     const pk = PACKS.find(p => p.id === sel) || PACKS[1], poor = progress.coins < pk.price, now = progress.mulligans;
-    shopMullArt.innerHTML = packArt(pk, 84);
-    shopStats.innerHTML = `<div class="tokens" aria-label="mulligans ${now}, then ${Math.min(MULL_MAX, now + pk.n)}">${tok(40)}<span class="n">${now}</span>${I('fwd', 30)}${tok(40)}<span class="n up">${Math.min(MULL_MAX, now + pk.n)}</span></div>`;
-    shopAction.className = 'btn ' + (poor ? 'paper locked' : 'go');
+    shopMullArt.innerHTML = packArt(pk);
+    shopStats.innerHTML = `<div class="tokens" aria-label="mulligans ${now}, then ${Math.min(MULL_MAX, now + pk.n)}"><span class="ct">${tok()}<span class="n">${num(now)}</span></span>${I('fwd')}<span class="ct">${tok()}<span class="n up">${num(Math.min(MULL_MAX, now + pk.n))}</span></span></div>`;
+    shopAction.className = 'btn ' + (poor ? 'locked' : 'go');
     shopAction.setAttribute('aria-label', 'buy for ' + pk.price);
-    shopAction.innerHTML = coin(44) + `<span class="n">${pk.price}</span>` + (poor ? I('lock') : '');
+    shopAction.innerHTML = coin() + `<span class="n">${num(pk.price)}</span>` + (poor ? I('lock') : '');
     renderWallet();
     return;
   }
@@ -941,16 +364,16 @@ function renderShop() {
   if (kind === 'putter') {
     shopStats.innerHTML = STAT_ICONS.map((icon, k) => {
       const lv = it.f[k] + 1, was = eqIt.f[k] + 1;
-      return `<div class="stat" aria-label="forgiveness ${lv} of 5">${I(icon, 32)}<span class="pips">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= Math.min(lv, was) ? 'on' : n <= lv ? 'on up' : n <= was ? 'down' : ''}"></i>`).join('')}</span></div>`;
+      return `<div class="stat" aria-label="forgiveness ${lv} of 5">${I(icon)}<span class="tk">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= Math.min(lv, was) ? 'on' : n <= lv ? 'on up' : n <= was ? 'down' : ''}"></i>`).join('')}</span></div>`;
     }).join('');
   } else {
     const sw = it.pat === 'rainbow' || it.pat === 'holo' ? ['#ef7d6d', '#ffd66e', '#74c465', '#6fc0df'] : [it.base, it.band, it.mark];
     shopStats.innerHTML = `<div class="swatches" aria-label="colours">${sw.map(c => `<i style="background:${c}"></i>`).join('')}</div>`;
   }
   const own = owns(sel), eq = isEquipped(sel), poor = !own && progress.coins < it.price;
-  shopAction.className = 'btn ' + (eq ? 'eq' : own ? 'paper' : poor ? 'paper locked' : 'go');
+  shopAction.className = 'btn ' + (eq ? 'eq' : own ? '' : poor ? 'locked' : 'go');
   shopAction.setAttribute('aria-label', eq ? 'equipped' : own ? 'equip' : 'buy for ' + it.price);
-  shopAction.innerHTML = eq || own ? I('check') : coin(44) + `<span class="n">${it.price}</span>` + (poor ? I('lock') : '');
+  shopAction.innerHTML = eq || own ? I('check') : coin() + `<span class="n">${num(it.price)}</span>` + (poor ? I('lock') : '');
   shopWake();
 }
 /* the wallet, the first picture, and the loop that keeps it alive */
@@ -972,7 +395,7 @@ function shopLoop(now) {
   const dt = shopUi.last ? Math.min(0.1, (now - shopUi.last) / 1000) : 0;
   shopUi.last = now;
   shopUi.spin = Math.sin(now / 1000 * 0.7) * (shopUi.tab === 'ball' ? 1.6 : 0.35) + (shopUi.tab === 'ball' ? now / 1000 * 0.4 : 0);
-  if (studio) pulseGroup(studio.item, now / 1000);
+  studioFine(); if (studio.item) pulseGroup(studio.item, now / 1000);
   if (shopUi.tab === 'gold') goldPreviewStep(dt);
   if (dt) drawShopView();
   shopUi.raf = requestAnimationFrame(shopLoop);
@@ -991,7 +414,21 @@ function shopSwipeUp(e) {
    glowing and plain), a ribbon for the trails, and a list of running shows (a cup-sink or an ace, a few
    meshes posed by time). Decoration only: they read the ball and the hole and never write to them.
    Under reduced motion each has a calm version: a still ribbon, or one still picture that shows and goes. */
-const GOLD_CELLS = ['glow', 'star', 'spark', 'flame', 'flake', 'coin', 'smoke', 'drop'];
+/* small tools for the meshes and pictures below */
+const poly = (x, pts) => { x.beginPath(); pts.forEach(([px, py]) => x.lineTo(px, py)); x.closePath(); x.fill(); };
+const disc = (x, cx, cy, r) => { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); };
+const AX = Math.PI / 2;
+function hp(geo, m, pos, rot, scl) {
+  const o = new THREE.Mesh(geo, m);
+  if (pos) o.position.fromArray(pos);
+  if (rot) o.rotation.set(rot[0], rot[1], rot[2]);
+  if (scl) o.scale.fromArray(scl);
+  o.castShadow = true;
+  return o;
+}
+const glowMat = (c, k, o) => mat(c, Object.assign({ roughness: 0.35, emissive: new THREE.Color(c), emissiveIntensity: k }, o));
+const ball = (r, w, h) => new THREE.SphereGeometry(r, w || 20, h || 14);
+const GOLD_CELLS = ['glow', 'star', 'spark', 'flame', 'flake', 'coin', 'smoke', 'drop', 'petal', 'bubble'];
 let goldAtlasTex = null;
 function goldAtlas() {
   if (goldAtlasTex) return goldAtlasTex;
@@ -1007,6 +444,8 @@ function goldAtlas() {
       coin: () => { x.fillStyle = '#c4c4c4'; x.beginPath(); x.arc(0, 1, 24, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(0, -1, 22, 0, 7); x.fill(); x.fillStyle = '#b5b5b5'; points(5, 14, 6); },
       smoke: () => { for (const [a, b, r] of [[-8, 4, 15], [8, 5, 14], [0, -7, 16]]) { x.save(); x.translate(a, b); soft(r, [[0, 0.6], [0.6, 0.35], [1, 0]]); x.restore(); } },
       drop: () => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, -24); x.quadraticCurveTo(15, 0, 11, 11); x.arc(0, 10, 11.5, 0.1, Math.PI - 0.1); x.quadraticCurveTo(-15, 0, 0, -24); x.fill(); x.fillStyle = 'rgba(150,190,220,.6)'; x.beginPath(); x.ellipse(3, 12, 5, 6, 0, 0, 7); x.fill(); },
+      petal: () => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, 23); x.bezierCurveTo(-24, 8, -20, -20, -5, -22); x.quadraticCurveTo(0, -15, 5, -22); x.bezierCurveTo(20, -20, 24, 8, 0, 23); x.fill(); x.strokeStyle = 'rgba(214,92,140,.5)'; x.lineWidth = 2; for (const s of [-1, 0, 1]) { x.beginPath(); x.moveTo(0, 18); x.quadraticCurveTo(s * 8, 2, s * 9, -11); x.stroke(); } },
+      bubble: () => { const s = x.createRadialGradient(0, 0, 8, 0, 0, 24); s.addColorStop(0, 'rgba(255,255,255,.04)'); s.addColorStop(0.72, 'rgba(255,255,255,.16)'); s.addColorStop(0.92, 'rgba(255,255,255,.85)'); s.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = s; x.beginPath(); x.arc(0, 0, 24, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.ellipse(-9, -10, 6, 3.6, -0.8, 0, 7); x.fill(); x.beginPath(); x.arc(10, 11, 2.4, 0, 7); x.fill(); },
     };
     GOLD_CELLS.forEach((k, i) => { x.save(); x.translate(i % 4 * 64 + 32, Math.floor(i / 4) * 64 + 32); draw[k](); x.restore(); });
   });
@@ -1083,6 +522,19 @@ const GOLD_TRAILS = {
       goldBit(r, 0, { cell: r.rnd() < 0.7 ? 'spark' : 'star', x: x + Math.cos(a) * d, y: y + 0.01 + r.rnd() * 0.04, z: z + Math.sin(a) * d, vy: 0.03 + r.rnd() * 0.09, rot: a, spin: (r.rnd() - 0.5) * 5, life: 0.6 + r.rnd() * 0.7, s0: 0.034 + r.rnd() * 0.034, s1: 0.006, c0: pickOf(r, ['#fff3b0', '#ffd34a', '#ffffff', '#ffc2e0']), c1: '#ff9d1e' });
       goldBit(r, 0, { cell: 'glow', x, y: y + 0.02, z, life: 0.35, s0: 0.075, s1: 0.02, a: 0.3, c0: '#ffb52e' });
     } },
+  /* blossom off a branch: petals thrown up, turning over as they fall */
+  petals: { gap: 0.015, w: 0.03, life: 1.1, bands: [['#ff8fc0', 0], ['#ffc2dc', 0.55], ['#fff4fa', 0.9], ['#ffc2dc', 0.55], ['#ff8fc0', 0]],
+    emit(r, x, y, z) {
+      const a = r.rnd() * TAU, d = r.rnd() * 0.03, s = 0.034 + r.rnd() * 0.02, w = (r.rnd() - 0.5) * 7;
+      goldBit(r, 1, { cell: 'petal', x: x + Math.cos(a) * d, y: y + 0.02 + d, z: z + Math.sin(a) * d, vx: Math.cos(a) * 0.08, vz: Math.sin(a) * 0.08, vy: 0.13 + d * 4, g: 0.2, drag: 0.8, rot: a, spin: w, life: 1 + d * 14, s0: s, s1: s * 0.75, c0: pickOf(r, ['#ffffff', '#ffc8de', '#ff9cc4']), c1: '#ff86b4' });
+    } },
+  /* soap: bubbles that wobble up and pop */
+  bubbles: { gap: 0.021, w: 0.044, life: 1.3, bands: [['#7fe0ff', 0], ['#bff2ff', 0.5], ['#ffffff', 0.8], ['#ffd0f2', 0.5], ['#ffd0f2', 0]],
+    emit(r, x, y, z) {
+      const a = r.rnd() * TAU, d = r.rnd() * 0.034, s = 0.018 + r.rnd() * 0.036, c = pickOf(r, ['#ffffff', '#c4f2ff', '#ffd6f4', '#d8ffe8']);
+      goldBit(r, 1, { cell: 'bubble', x: x + Math.cos(a) * d, y: y + 0.014, z: z + Math.sin(a) * d, vx: Math.cos(a) * 0.045, vz: Math.sin(a) * 0.045, vy: 0.08 + d * 3, g: -0.06, drag: 0.4, life: 0.8 + s * 16, s0: s, s1: s * 1.3, a: 0.95, fade: 0.08, c0: c });
+      if (r.rnd() < 0.2) goldBit(r, 0, { cell: 'spark', x, y: y + 0.03, z, rot: a, life: 0.5, s0: 0.045, s1: 0.01, c0: '#e8fbff' });
+    } },
   /* a cold white head and a long blue tail thinning to violet */
   comet: { gap: 0.012, w: 0.046, life: 1.7, bands: [['#2b3cff', 0], ['#3f8dff', 0.55], ['#f2fbff', 1], ['#3f8dff', 0.55], ['#2b3cff', 0]],
     emit(r, x, y, z, vx, vz) {
@@ -1150,7 +602,8 @@ function goldRibStep(rb, dt) {
    dur seconds long; hero = the moment the calm version holds; still = the calm version's sprites ---- */
 /* a ring of light (or water, or frost) opening flat on the green */
 function goldWave(g, c, r0, r1, t0, len, plain) {
-  const m = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 56), glowFlat(c, 0, plain ? { blending: THREE.NormalBlending } : null)); m.rotation.x = -Math.PI / 2; m.position.y = 0.008; m.renderOrder = 4; g.add(m);
+  /* a bright front, and two fainter ripples behind it */
+  const m = new THREE.Mesh(new THREE.CircleGeometry(1, 56), glowFlat(c, 0, Object.assign({ map: canvasTex(256, 256, x => { const q = x.createRadialGradient(128, 128, 0, 128, 128, 127); for (const [k, a] of [[0, 0], [0.42, 0], [0.55, 0.22], [0.6, 0.06], [0.7, 0.05], [0.78, 0.42], [0.82, 0.12], [0.9, 0.3], [0.955, 1], [0.985, 0.55], [1, 0]]) q.addColorStop(k, `rgba(255,255,255,${a})`); x.fillStyle = q; x.fillRect(0, 0, 256, 256); }) }, plain ? { blending: THREE.NormalBlending } : null))); m.rotation.x = -Math.PI / 2; m.position.y = 0.008; m.renderOrder = 4; g.add(m);
   return t => { const k = (t - t0) / len; m.visible = k > 0 && k < 1; m.scale.setScalar(r0 + (r1 - r0) * Math.sqrt(clamp(k, 0, 1)) + 1e-4); m.material.opacity = 0.9 * (1 - clamp(k, 0, 1)); };
 }
 const stillRing = (r, at, plain, o, n = 12, R = 0.15) => ringOf(n, a => goldBit(r, plain, Object.assign({ x: at.x + Math.cos(a) * R, y: at.y + 0.03, z: at.z + Math.sin(a) * R, life: 1.6, s0: 0.06 }, o)));
@@ -1160,13 +613,15 @@ const GOLD_SINKS = {
       const w = [goldWave(g, '#dff8ff', 0.09, 0.26, 0, 0.55, 1), goldWave(g, '#7fd4ff', 0.09, 0.34, 0.12, 0.7, 1), goldWave(g, '#dff8ff', 0.08, 0.22, 0.34, 0.6, 1)];
       const pool = new THREE.Mesh(new THREE.CircleGeometry(CUP_R * 0.97, 40), new THREE.MeshBasicMaterial({ color: '#2f9fe0', transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false })); pool.rotation.x = -Math.PI / 2; g.add(pool);
       /* the crown: a thrown-up sheet of water with a scalloped lip */
-      const geo = new THREE.CylinderGeometry(1, 0.62, 1, 48, 4, true).translate(0, 0.5, 0), p = geo.attributes.position;
-      for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.7) p.setY(i, p.getY(i) + 0.22 * Math.cos(Math.atan2(p.getZ(i), p.getX(i)) * 9));
-      const crown = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#9be2ff', transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); g.add(crown);
+      const geo = new THREE.CylinderGeometry(1, 0.62, 1, 96, 6, true).translate(0, 0.5, 0), p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)), k = Math.abs(Math.cos(a * 4.5)), u = Math.max(0, y - 0.3) / 0.7; p.setXYZ(i, p.getX(i) * (1 + 0.16 * u * u), y + u * (0.34 * k ** 1.6 - 0.12), p.getZ(i) * (1 + 0.16 * u * u)); }
+      const crown = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, map: canvasTex(512, 128, x => {
+        const q = x.createLinearGradient(0, 0, 0, 128), R = rng32(9); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.1, 'rgba(214,244,255,.92)'); q.addColorStop(0.45, 'rgba(96,190,244,.62)'); q.addColorStop(1, 'rgba(34,130,214,.4)'); x.fillStyle = q; x.fillRect(0, 0, 512, 128);
+        for (let i = 0; i < 90; i++) { const u = R() * 512, w = 1 + R() * 4, h = 30 + R() * 96; x.fillStyle = `rgba(255,255,255,${0.08 + R() * 0.3})`; x.beginPath(); x.ellipse(u, 6 + h / 2, w, h / 2, 0, 0, TAU); x.fill(); } }) })); g.add(crown);
       let done = 0;
       return t => {
         w.forEach(f => f(t)); const u = t / 0.62;
-        crown.visible = u < 1; crown.scale.set(0.075 + 0.075 * ease(u * 1.3), Math.max(0.001, 0.17 * Math.sin(Math.min(1, u) * Math.PI)), 0.075 + 0.075 * ease(u * 1.3)); crown.material.opacity = 0.6 * (1 - ease(u));
+        crown.visible = u < 1; crown.scale.set(0.075 + 0.075 * ease(u * 1.3), Math.max(0.001, 0.17 * Math.sin(Math.min(1, u) * Math.PI)), 0.075 + 0.075 * ease(u * 1.3)); crown.material.opacity = 0.92 * (1 - ease(u * 1.1 - 0.1));
         pool.position.y = -0.09 + 0.075 * Math.sin(Math.min(1, t / 0.9) * Math.PI); pool.visible = t < 0.9;
         const burst = t >= 0 && done < 1 ? 1 : t > 0.2 && done < 2 ? 2 : 0;
         if (!burst) return;
@@ -1399,6 +854,12 @@ const GOLD_SOUNDS = {
   treasure: () => { for (let i = 0; i < 12; i++) ping(1400 + (i * 379 % 1100), 0.18, 0.055, i * 0.06); [784, 988, 1175, 1568].forEach((f, i) => ping(f, 0.4, 0.07, 0.1 + i * 0.09)); },
   skull: () => { tone(98, 0.5, { type: 'sawtooth', vol: 0.09 }); tone(147, 0.5, { type: 'sawtooth', vol: 0.07, delay: 0.16 }); tone(117, 0.6, { type: 'sawtooth', vol: 0.08, delay: 0.32 }); },
   torch: () => { noise(0.7, { vol: 0.22, freq: 420, q: 0.6, type: 'lowpass' }); noise(0.05, { vol: 0.2, freq: 2400, q: 2 }); },
+  petals: () => [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.5, { type: 'triangle', vol: 0.05, slide: -40, delay: i * 0.09 })),
+  bubbles: () => { for (let i = 0; i < 7; i++) tone(520 + (i * 337 % 700), 0.09, { vol: 0.08, slide: 420, delay: i * 0.075 }); },
+  race: () => { [440, 440, 440].forEach((f, i) => tone(f, 0.12, { type: 'square', vol: 0.05, delay: i * 0.24 })); tone(880, 0.5, { type: 'square', vol: 0.06, delay: 0.72 }); },
+  lantern: () => { ping(659, 1.1, 0.08); ping(880, 1.2, 0.07, 0.2); ping(988, 1.4, 0.06, 0.4); },
+  lamp: () => { [659, 698, 831, 880, 988, 1319].forEach((f, i) => ping(f, 0.5, 0.06, i * 0.07)); noise(0.9, { vol: 0.06, freq: 3200, q: 1.2, delay: 0.2 }); },
+  clockwork: () => { for (let i = 0; i < 8; i++) noise(0.03, { vol: i % 2 ? 0.12 : 0.2, freq: i % 2 ? 2600 : 3600, q: 4, delay: i * 0.11 }); ping(1760, 0.8, 0.06, 0.9); },
   royal: () => [[523, 0], [523, 0.13], [523, 0.22], [784, 0.32]].forEach(([f, d]) => { tone(f, d > 0.3 ? 0.5 : 0.1, { type: 'sawtooth', vol: 0.07, delay: d }); tone(f * 1.5, d > 0.3 ? 0.5 : 0.1, { type: 'triangle', vol: 0.07, delay: d }); }),
   fireworks: () => { for (let i = 0; i < 6; i++) { tone(700 + i * 60, 0.32, { vol: 0.035, slide: 900, delay: i * 0.3 }); noise(0.35, { vol: i === 5 ? 0.38 : 0.22, freq: 380, q: 0.6, type: 'lowpass', delay: 0.42 + i * 0.3 }); noise(0.4, { vol: 0.05, freq: 5200, q: 1, delay: 0.5 + i * 0.3 }); } },
   ufo: () => { for (let i = 0; i < 14; i++) tone(i % 2 ? 520 : 720, 0.13, { vol: 0.07, slide: i % 2 ? 180 : -180, delay: i * 0.12 }); tone(240, 1.3, { vol: 0.08, slide: 800, delay: 0.7 }); tone(900, 0.5, { vol: 0.09, slide: 2200, delay: 2.3 }); },
@@ -1432,65 +893,115 @@ function goldRigClear(r) {
   r.rib.pts.length = 0; r.rib.mesh.visible = false;
 }
 
-/* ---- flags: a worn flag swaps the whole stick and dresses the rim; the hole's number stays on the cloth ---- */
-function goldCloth(w, h, draw, n) {
-  const geo = new THREE.PlaneGeometry(w, h, 14, 6).translate(w / 2, -h / 2, 0), out = [];
+/* ---- flags: a worn flag swaps the whole stick and dresses the rim; the hole's number stays on the cloth ----
+   The cloth is painted in 256 x 176; num is where its number goes: font, colour, middle and widest (the app draws
+   its numbers from the same) */
+const GOLD_NUM = {
+  skull: { size: 78, weight: 900, color: '#ffcf5a', x: 190, y: 88, w: 82 }, club: { size: 80, weight: 700, serif: true, color: '#fff4d8', x: 125, y: 90, w: 84 }, torch: { size: 112, weight: 900, color: '#fffdf7', x: 88, y: 92, w: 120 },
+  race: { size: 84, weight: 900, color: '#17181c', x: 118, y: 91, w: 82 }, lantern: { size: 104, weight: 900, color: '#b3183f', x: 172, y: 92, w: 112 },
+};
+function goldCloth(w, h, draw, n, style, y = 0.71) {
+  const geo = new THREE.PlaneGeometry(w, h, 18, 8).translate(w / 2, -h / 2, 0), out = [], N = GOLD_NUM[style];
   for (const flip of [0, 1]) {
-    const t = canvasTex(256, 176, x => draw(x, n)); t.anisotropy = 4; t.wrapS = THREE.RepeatWrapping; t.repeat.set(flip ? -1 : 1, 1); t.offset.set(flip ? 1 : 0, 0);
+    const t = canvasTex(512, 352, x => {
+      x.scale(2, 2); draw(x);
+      /* the weave, and the soft folds of cloth that hangs */
+      x.globalCompositeOperation = 'source-atop'; x.lineWidth = 0.7;
+      for (const c of ['rgba(255,255,255,.055)', 'rgba(0,0,0,.075)']) { x.strokeStyle = c; for (let i = c[5] === '2' ? 0 : 1.2; i < 256; i += 2.4) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 176); x.stroke(); if (i < 176) { x.beginPath(); x.moveTo(0, i); x.lineTo(256, i); x.stroke(); } } }
+      const f = x.createLinearGradient(0, 0, 256, 30); for (let i = 0; i <= 8; i++) f.addColorStop(i / 8, i % 2 ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.14)'); x.fillStyle = f; x.fillRect(0, 0, 256, 176);
+      x.globalCompositeOperation = 'source-over';
+      if (n) { x.fillStyle = N.color; x.font = `${N.weight} ${N.size}px ${N.serif ? 'Georgia, serif' : 'system-ui, sans-serif'}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, N.x, N.y, N.w); }
+    });
+    t.anisotropy = 4; t.wrapS = THREE.RepeatWrapping; t.repeat.set(flip ? -1 : 1, 1); t.offset.set(flip ? 1 : 0, 0);
     /* the back face is mirrored by the camera already: drawn mirrored again, so the number reads right */
-    const f = new THREE.Mesh(geo, waveMat(mat('#ffffff', { map: t, alphaTest: 0.5, side: flip ? THREE.BackSide : THREE.FrontSide, roughness: 0.8 }))); f.position.set(0.008, 0.71, 0); f.castShadow = !flip; f.name = 'gold-cloth'; out.push(f);
+    const f = new THREE.Mesh(geo, waveMat(mat('#ffffff', { map: t, alphaTest: 0.5, side: flip ? THREE.BackSide : THREE.FrontSide, roughness: 0.8 }))); f.position.set(0.008, y, 0); f.castShadow = !flip; f.name = 'gold-cloth'; out.push(f);
   }
   return out;
 }
+/* a pole from the bottom of the cup to `top`, and rings on it: [height, radius of the pole, thickness] */
+const goldPole = (m, r0, r1, top, seg = 20) => hp(new THREE.CylinderGeometry(r1, r0, top + CUP_SINK - 0.004, seg), m, [0, (top - CUP_SINK + 0.004) / 2, 0]);
+const goldRings = (fg, m, list) => { for (const [y, R, r] of list) fg.add(hp(new THREE.TorusGeometry(R, r, 10, 24), m, [0, y, 0], [AX, 0, 0])); };
+/* a band lying on the green round the cup, from r0 to r1, painted on a 512 square whose half is r1 */
+function goldRim(cup, r0, r1, draw, o) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 72), mat('#ffffff', Object.assign({ roughness: 0.8, map: canvasTex(512, 512, x => { x.translate(256, 256); draw(x, 256 / r1); }) }, o))); m.rotation.x = -AX; m.position.y = 0.0035; m.receiveShadow = true; cup.add(m); return m;
+}
 const GOLD_FLAGS = {
+  /* a wreck's mast, a ragged black cloth, doubloons spilled round a rope */
   skull(fg, cup, n) {
-    const wood = mat('#6b4526', { roughness: 0.8 }), gold = mat('#f0c24a', { metalness: 0.85, roughness: 0.25 });
-    fg.add(hp(new THREE.CylinderGeometry(0.0085, 0.0095, 0.84, 12), wood, [0, 0.31, 0]), hp(ball(0.017), gold, [0, 0.742, 0]), hp(new THREE.TorusGeometry(0.0115, 0.0035, 8, 16), gold, [0, 0.52, 0], [AX, 0, 0]));
-    fg.add(...goldCloth(0.31, 0.21, (x, num) => {
-      const R = rng32(4); x.fillStyle = '#17161c'; x.beginPath(); x.moveTo(0, 0); x.lineTo(244, 0);
-      for (let y = 0; y <= 176; y += 11) x.lineTo(256 - R() * 30, y);
-      for (let u = 240; u >= 0; u -= 16) x.lineTo(u, 176 - R() * 14);
-      x.closePath(); x.fill();
-      x.strokeStyle = x.fillStyle = '#fffdf7'; x.lineWidth = 13; x.lineCap = 'round';
-      for (const s of [-1, 1]) { x.beginPath(); x.moveTo(84 - s * 54, 104); x.lineTo(84 + s * 54, 150); x.stroke(); for (const [a, b] of [[-54 * s, 104], [54 * s, 150]]) { disc(x, 84 + a, b - 7, 8.5); disc(x, 84 + a, b + 7, 8.5); } }
-      x.beginPath(); x.ellipse(84, 62, 42, 39, 0, 0, TAU); x.fill(); x.beginPath(); x.roundRect(60, 86, 48, 32, 8); x.fill();
-      x.fillStyle = '#17161c'; disc(x, 68, 66, 11.5); disc(x, 100, 66, 11.5); poly(x, [[84, 78], [77, 91], [91, 91]]); for (const u of [72, 84, 96]) x.fillRect(u - 1.5, 101, 3, 17);
-      x.fillStyle = '#ffd66e'; x.font = '900 76px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(num, 187, 88, 84);
-    }, n));
-    /* a rope round the rim, and a few doubloons */
-    const rope = mat('#ffffff', { map: canvasTex(64, 16, x => { x.fillStyle = '#d9b26e'; x.fillRect(0, 0, 64, 16); x.strokeStyle = '#8a6030'; x.lineWidth = 4; for (let i = -16; i < 80; i += 16) { x.beginPath(); x.moveTo(i, 16); x.lineTo(i + 16, 0); x.stroke(); } }), roughness: 0.9 }); rope.map.wrapS = THREE.RepeatWrapping; rope.map.repeat.set(12, 1);
-    cup.add(hp(new THREE.TorusGeometry(CUP_R + 0.012, 0.006, 8, 72), rope, [0, 0.003, 0], [AX, 0, 0]));
-    ringOf(5, (a, i) => cup.add(hp(new THREE.CylinderGeometry(0.012, 0.012, 0.003, 18), gold, [Math.cos(a + 0.5) * (0.142 + i % 2 * 0.014), 0.004, Math.sin(a + 0.5) * (0.142 + i % 2 * 0.014)])));
+    const wood = texturedOf(GEAR_TEX.wood(), '#8a5a34', 0.75), g = metalOf('#f0bd3c', 0.2), rope = mat('#ffffff', { map: canvasTex(64, 16, x => { x.fillStyle = '#d9b26e'; x.fillRect(0, 0, 64, 16); x.strokeStyle = '#8a6030'; x.lineWidth = 4; for (let i = -16; i < 80; i += 16) { x.beginPath(); x.moveTo(i, 16); x.lineTo(i + 16, 0); x.stroke(); } }), roughness: 0.9 }); rope.map.wrapS = THREE.RepeatWrapping; rope.map.repeat.set(12, 1);
+    fg.add(goldPole(wood, 0.0105, 0.0085, 0.735, 14)); goldRings(fg, rope, [[0.7, 0.0095, 0.0028], [0.694, 0.0095, 0.0028], [0.688, 0.0095, 0.0028], [0.512, 0.0098, 0.0028], [0.506, 0.0098, 0.0028]]); goldRings(fg, g, [[0.733, 0.009, 0.0028]]);
+    /* a little gold skull for a finial */
+    fg.add(hp(ball(0.0165, 24, 18), g, [0, 0.755, 0], null, [1, 0.95, 1.05]), hp(new THREE.BoxGeometry(0.0165, 0.01, 0.016), g, [0, 0.7415, 0.003])); for (const s of [-1, 1]) fg.add(hp(ball(0.0046, 12, 10), blackish(), [s * 0.0066, 0.7545, 0.0142]));
+    fg.add(...goldCloth(0.32, 0.22, x => {
+      const R = rng32(4); x.fillStyle = '#191a20'; x.beginPath(); x.moveTo(0, 0); x.lineTo(238, 0); for (let y = 0; y <= 176; y += 9) x.lineTo(256 - R() * (y % 27 ? 16 : 40), y); for (let u = 238; u >= 0; u -= 13) x.lineTo(u, 176 - R() * (u % 39 ? 9 : 24)); x.closePath(); x.fill();
+      x.globalCompositeOperation = 'destination-out'; for (const [a, b, r] of [[226, 40, 5], [214, 132, 7], [36, 158, 5], [150, 14, 3.5]]) disc(x, a, b, r); x.globalCompositeOperation = 'source-atop'; for (let i = 0; i < 26; i++) { x.fillStyle = `rgba(150,150,165,${0.03 + R() * 0.05})`; disc(x, R() * 256, R() * 176, 8 + R() * 26); } x.globalCompositeOperation = 'source-over';
+      const bone = '#f2ead6', bend = '#c9bda0'; x.lineCap = 'round'; for (const [c, w, o] of [[bend, 15, 1.5], [bone, 12, 0]]) { x.strokeStyle = x.fillStyle = c; x.lineWidth = w; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(86 - s * 56, 104 + o); x.lineTo(86 + s * 56, 150 + o); x.stroke(); for (const [a, b] of [[-56 * s, 104], [56 * s, 150]]) { disc(x, 86 + a, b - 7 + o, w * 0.66); disc(x, 86 + a, b + 7 + o, w * 0.66); } } }
+      x.fillStyle = bend; x.beginPath(); x.ellipse(86, 67, 45, 42, 0, 0, TAU); x.fill(); x.fillStyle = bone; x.beginPath(); x.ellipse(85, 64, 43, 40, 0, 0, TAU); x.fill(); x.beginPath(); x.roundRect(61, 86, 50, 34, 9); x.fill();
+      /* the bandana, and its knot */
+      x.fillStyle = '#c4212f'; x.beginPath(); x.moveTo(42, 56); x.bezierCurveTo(44, 8, 128, 8, 130, 56); x.quadraticCurveTo(86, 38, 42, 56); x.fill(); x.beginPath(); x.moveTo(128, 50); x.quadraticCurveTo(150, 44, 156, 58); x.quadraticCurveTo(144, 60, 131, 58); x.quadraticCurveTo(146, 68, 146, 82); x.quadraticCurveTo(134, 74, 127, 60); x.fill(); x.fillStyle = '#fff4e6'; for (const [a, b] of [[64, 34], [84, 26], [106, 34], [74, 44], [98, 43]]) disc(x, a, b, 3);
+      x.fillStyle = '#191a20'; x.beginPath(); x.ellipse(69, 71, 13, 14, 0.15, 0, TAU); x.fill(); x.beginPath(); x.ellipse(103, 71, 13, 14, -0.15, 0, TAU); x.fill(); poly(x, [[86, 82], [79, 96], [93, 96]]); for (const u of [73, 86, 99]) x.fillRect(u - 1.4, 103, 2.8, 17); x.fillStyle = '#ff5a3c'; disc(x, 69, 72, 4); disc(x, 103, 72, 4);
+    }, n, 'skull'));
+    cup.add(hp(new THREE.TorusGeometry(CUP_R + 0.012, 0.0062, 10, 72), rope, [0, 0.003, 0], [AX, 0, 0]));
+    const coin = new THREE.CylinderGeometry(0.0125, 0.0125, 0.003, 20); for (const [a, r, y, t] of [[0.5, 0.142, 0.003, 0], [0.66, 0.152, 0.005, 0.2], [0.58, 0.136, 0.0062, -0.16], [2.6, 0.146, 0.003, 0], [2.74, 0.138, 0.0058, 0.2], [4.2, 0.15, 0.003, 0], [5.3, 0.14, 0.003, 0], [5.44, 0.152, 0.0056, -0.18]]) cup.add(hp(coin.clone(), g, [Math.cos(a) * r, y, Math.sin(a) * r], [t, 0, t]));
+    cup.add(hp(new THREE.OctahedronGeometry(0.0085), paintOf('#e0142f', 0.04), [Math.cos(2.45) * 0.15, 0.0062, Math.sin(2.45) * 0.15], [0.5, 0.4, 0.3]));
   },
-  /* the members' pin: brass stick, deep green silk, an ivory number in a laurel */
+  /* the members' pin: brass stick, deep green silk with a gold fringe, an ivory number in a laurel */
   club(fg, cup, n) {
-    const brass = mat('#c9a24b', { metalness: 0.9, roughness: 0.26 }), dark = mat('#8a6a2a', { metalness: 0.9, roughness: 0.35 });
-    fg.add(hp(new THREE.CylinderGeometry(0.0065, 0.0075, 0.84, 16), brass, [0, 0.31, 0]), hp(ball(0.0135), brass, [0, 0.752, 0]), hp(new THREE.CylinderGeometry(0.011, 0.011, 0.008, 20), dark, [0, 0.734, 0]));
-    for (const y of [0.09, 0.105, 0.485]) fg.add(hp(new THREE.TorusGeometry(0.0085, 0.002, 8, 20), dark, [0, y, 0], [AX, 0, 0]));
-    fg.add(...goldCloth(0.3, 0.2, (x, num) => {
-      x.fillStyle = '#c9a24b'; x.fillRect(0, 0, 256, 176); x.fillStyle = '#123f2c'; x.fillRect(0, 7, 249, 162);
-      x.strokeStyle = 'rgba(201,162,75,.75)'; x.lineWidth = 2.5; x.strokeRect(12, 18, 226, 140);
-      x.fillStyle = '#d9b765';
-      for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const a = Math.PI / 2 - s * (0.35 + i * 0.27), px = 125 + Math.cos(a) * 60, py = 86 + Math.sin(a) * 56; for (const o of [-0.55, 0.55]) { x.save(); x.translate(px, py); x.rotate(a - s * Math.PI / 2 + o); x.beginPath(); x.ellipse(8, 0, 9.5, 3.6, 0, 0, TAU); x.fill(); x.restore(); } }
-      x.fillStyle = '#f6efdd'; x.font = '700 78px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(num, 125, 90, 84);
-    }, n));
-    /* a brass collar round the cup, engraved with ticks */
-    const collar = new THREE.Mesh(new THREE.RingGeometry(CUP_R + 0.001, CUP_R + 0.022, 64), brass); collar.rotation.x = -Math.PI / 2; collar.position.y = 0.0035; collar.receiveShadow = true; cup.add(collar);
-    const ticks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.009, 0.0008, 0.0016), dark, 36), o = new THREE.Object3D(); ringOf(36, (a, i) => { o.position.set(Math.cos(a) * (CUP_R + 0.0115), 0.004, Math.sin(a) * (CUP_R + 0.0115)); o.rotation.set(0, -a, 0); o.updateMatrix(); ticks.setMatrixAt(i, o.matrix); }); cup.add(ticks);
+    const brass = metalOf('#d9ab45', 0.2), dark = metalOf('#8a6a2a', 0.35), iv = paintOf('#fbf4e2', 0.15);
+    fg.add(goldPole(brass, 0.0078, 0.0066, 0.735)); goldRings(fg, dark, [[0.09, 0.0082, 0.0022], [0.106, 0.0082, 0.0022], [0.498, 0.0076, 0.002], [0.722, 0.0076, 0.0022]]);
+    fg.add(hp(new THREE.LatheGeometry([[0.0001, 0], [0.0135, 0], [0.0145, 0.004], [0.007, 0.008], [0.006, 0.014], [0.0001, 0.016]].map(q => new THREE.Vector2(...q)), 28), brass, [0, 0.731, 0]), hp(ball(0.0145, 28, 20), iv, [0, 0.7585, 0])); goldRings(fg, brass, [[0.7585, 0.0147, 0.0014]]);
+    fg.add(...goldCloth(0.31, 0.21, x => {
+      x.fillStyle = '#d9ab45'; x.fillRect(0, 0, 256, 176); x.strokeStyle = '#a87c26'; x.lineWidth = 1.6; for (let y = 1; y < 176; y += 3.4) { x.beginPath(); x.moveTo(236, y); x.lineTo(256, y); x.stroke(); } x.globalCompositeOperation = 'destination-out'; for (let y = 0; y < 176; y += 6.8) x.fillRect(250, y, 6, 1.6); x.globalCompositeOperation = 'source-over';
+      const s0 = x.createLinearGradient(0, 0, 238, 176); s0.addColorStop(0, '#1c6a48'); s0.addColorStop(0.5, '#0f4a32'); s0.addColorStop(1, '#0a3524'); x.fillStyle = s0; x.fillRect(0, 6, 238, 164); x.strokeStyle = '#e8c56a'; x.lineWidth = 2.6; x.strokeRect(11, 16, 216, 144); x.lineWidth = 1; x.strokeRect(16, 21, 206, 134);
+      for (const s of [-1, 1]) { x.strokeStyle = '#c79a3c'; x.lineWidth = 2.4; x.beginPath(); x.arc(125, 88, 57, Math.PI / 2 - s * 0.2, Math.PI / 2 - s * 2.6, s > 0); x.stroke(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 - s * (0.3 + i * 0.25), px = 125 + Math.cos(a) * 57, py = 88 + Math.sin(a) * 57; for (const o of [-0.6, 0.6]) { x.save(); x.translate(px, py); x.rotate(a - s * Math.PI / 2 + o); x.fillStyle = o < 0 ? '#f4d588' : '#d9ab45'; x.beginPath(); x.ellipse(9, 0, 10, 3.8, 0, 0, TAU); x.fill(); x.restore(); } } }
+      x.fillStyle = '#f4d588'; x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 4.6 : 11; x.lineTo(125 + Math.cos(a) * q, 34 + Math.sin(a) * q); } x.fill();
+    }, n, 'club'));
+    goldRim(cup, CUP_R + 0.001, CUP_R + 0.024, (x, k) => { const a = CUP_R * k, b = (CUP_R + 0.024) * k; x.fillStyle = '#e8bd58'; x.fillRect(-256, -256, 512, 512); x.strokeStyle = '#7a5a1c'; x.lineWidth = 2.4; for (const r of [a + 7, b - 6]) { x.beginPath(); x.arc(0, 0, r, 0, TAU); x.stroke(); } ringOf(72, (t, i) => { const r0 = a + (i % 6 ? 16 : 11); x.lineWidth = i % 6 ? 2 : 4; x.beginPath(); x.moveTo(Math.cos(t) * r0, Math.sin(t) * r0); x.lineTo(Math.cos(t) * (b - 10), Math.sin(t) * (b - 10)); x.stroke(); }); }, { metalness: 0.85, roughness: 0.3 });
   },
+  /* chequered: a carbon mast with a trophy on it, a kerb round the cup, tyres to stop you */
+  race(fg, cup, n) {
+    const c = new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: gearRepeatOf(GEAR_TEX.carbon(), 2, 30), roughness: 0.3, clearcoat: 1 }), red = paintOf('#e0232e', 0.2), g = metalOf('#f0bd3c', 0.16), w = paintOf('#f8f7f2', 0.4), rub = paintOf('#1c1d21', 0.75);
+    fg.add(goldPole(c, 0.0088, 0.0074, 0.72)); for (const [y, h] of [[0.12, 0.05], [0.715, 0.012]]) fg.add(hp(new THREE.CylinderGeometry(0.0096, 0.0096, h, 22), red, [0, y, 0])); goldRings(fg, w, [[0.147, 0.0094, 0.0014], [0.093, 0.0094, 0.0014]]);
+    fg.add(hp(new THREE.LatheGeometry([[0.0001, 0], [0.0125, 0], [0.0125, 0.004], [0.004, 0.007], [0.0036, 0.013], [0.0125, 0.02], [0.0165, 0.036], [0.0145, 0.036], [0.0105, 0.022], [0.0001, 0.02]].map(q => new THREE.Vector2(...q)), 30), g, [0, 0.721, 0])); for (const s of [-1, 1]) fg.add(hp(new THREE.TorusGeometry(0.0068, 0.0017, 8, 20), g, [s * 0.0165, 0.746, 0], null, [0.8, 1.1, 1]));
+    fg.add(...goldCloth(0.32, 0.22, x => {
+      x.fillStyle = '#fbfaf5'; x.fillRect(0, 0, 256, 176); x.fillStyle = '#17181c'; for (let j = 0; j < 8; j++) for (let i = 0; i < 12; i++) if ((i + j) % 2) x.fillRect(i * 21.34, j * 22, 21.34, 22); x.fillStyle = '#e0232e'; disc(x, 118, 88, 62); x.fillStyle = '#fbfaf5'; disc(x, 118, 88, 53); x.fillStyle = '#e0232e'; x.fillRect(0, 0, 7, 176);
+    }, n, 'race'));
+    goldRim(cup, CUP_R + 0.001, CUP_R + 0.03, (x, k) => { ringOf(20, (a, i) => { x.fillStyle = i % 2 ? '#e0232e' : '#fbfaf5'; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 256, a, a + TAU / 20 + 0.01); x.fill(); }); x.strokeStyle = 'rgba(30,20,20,.35)'; x.lineWidth = 3; x.beginPath(); x.arc(0, 0, (CUP_R + 0.003) * k, 0, TAU); x.stroke(); }, { roughness: 0.55 });
+    for (const [a, r, k] of [[2.5, 0.158, 3], [2.72, 0.166, 2], [2.28, 0.166, 1]]) for (let i = 0; i < k; i++) { const at = [Math.cos(a) * r, 0.0058 + i * 0.0112, -Math.sin(a) * r]; cup.add(hp(new THREE.TorusGeometry(0.0112, 0.0056, 12, 26), i === 1 ? red : rub, at, [AX, 0, 0])); }
+  },
+  /* wrought iron with a fire in it, a burning banner, a ring of embers */
   torch(fg, cup, n) {
-    const iron = mat('#33343c', { metalness: 0.7, roughness: 0.4 });
-    fg.add(hp(new THREE.CylinderGeometry(0.008, 0.01, 0.82, 12), iron, [0, 0.3, 0]), hp(new THREE.CylinderGeometry(0.036, 0.013, 0.05, 10, 1, true), Object.assign(iron.clone(), { side: THREE.DoubleSide }), [0, 0.73, 0]), hp(new THREE.TorusGeometry(0.036, 0.004, 8, 20), iron, [0, 0.755, 0], [AX, 0, 0]));
-    ringOf(5, a => fg.add(hp(new THREE.ConeGeometry(0.005, 0.03, 6), iron, [Math.cos(a) * 0.037, 0.769, Math.sin(a) * 0.037])));
-    for (const [c, s, a] of [['#ff5a1a', 1, 0.75], ['#ffb02e', 0.7, 0.85], ['#fff3b0', 0.4, 0.95]]) { const f = new THREE.Mesh(new THREE.LatheGeometry([[0.001, 0.13], [0.012, 0.095], [0.027, 0.055], [0.033, 0.03], [0.025, 0.008], [0.001, 0]].map(([p, q]) => new THREE.Vector2(p * s, q * s)), 16), glowFlat(c, a, { blending: THREE.NormalBlending, side: THREE.FrontSide })); f.position.y = 0.745; f.name = 'gold-flame'; f.renderOrder = 3; fg.add(f); }
-    const cloth = goldCloth(0.29, 0.19, (x, num) => {
-      const g = x.createLinearGradient(0, 0, 0, 176); g.addColorStop(0, '#ffb02e'); g.addColorStop(0.55, '#ef4a1a'); g.addColorStop(1, '#8e1608'); x.fillStyle = g;
-      x.beginPath(); x.moveTo(0, 0); x.lineTo(200, 0); x.quadraticCurveTo(222, 20, 256, 22); x.quadraticCurveTo(206, 44, 214, 66); x.quadraticCurveTo(222, 84, 250, 90); x.quadraticCurveTo(200, 104, 210, 128); x.quadraticCurveTo(214, 146, 238, 158); x.quadraticCurveTo(190, 156, 176, 176); x.lineTo(0, 176); x.fill();
-      x.strokeStyle = '#ffe27a'; x.lineWidth = 7; x.strokeRect(9, 9, 150, 158); x.fillStyle = '#fffdf7'; x.font = '900 118px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(num, 86, 94, 126);
-    }, n); for (const f of cloth) f.position.y = 0.66; fg.add(...cloth);
-    const lava = new THREE.Mesh(new THREE.RingGeometry(CUP_R + 0.001, CUP_R + 0.05, 56), new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, x => { const R = rng32(8); x.translate(128, 128); const g = x.createRadialGradient(0, 0, 80, 0, 0, 128); g.addColorStop(0, 'rgba(255,214,90,1)'); g.addColorStop(0.3, 'rgba(255,110,20,.95)'); g.addColorStop(1, 'rgba(190,20,0,0)'); x.fillStyle = g; x.fillRect(-128, -128, 256, 256); x.strokeStyle = 'rgba(60,14,4,.75)'; x.lineWidth = 3; for (let i = 0; i < 34; i++) { const a = R() * TAU; x.beginPath(); x.moveTo(Math.cos(a) * 88, Math.sin(a) * 88); x.lineTo(Math.cos(a + 0.12) * 108, Math.sin(a + 0.12) * 108); x.lineTo(Math.cos(a - 0.05) * 122, Math.sin(a - 0.05) * 122); x.stroke(); } }), transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3 }));
-    lava.rotation.x = -Math.PI / 2; lava.position.y = 0.004; lava.renderOrder = 2; cup.add(lava);
-    fg.userData.flame = 0.79;
+    const iron = metalOf('#4a4c57', 0.38), hot = glowMat('#ff7a1a', 0.9);
+    fg.add(goldPole(iron, 0.0098, 0.0082, 0.715, 8)); goldRings(fg, iron, [[0.1, 0.0098, 0.0028], [0.116, 0.0098, 0.0028], [0.47, 0.0092, 0.0026]]);
+    fg.add(hp(new THREE.LatheGeometry([[0.009, 0], [0.013, 0.006], [0.021, 0.018], [0.037, 0.044], [0.034, 0.044], [0.018, 0.02], [0.0001, 0.014]].map(q => new THREE.Vector2(...q)), 24), iron, [0, 0.702, 0]), hp(ball(1, 20, 12), hot, [0, 0.742, 0], null, [0.031, 0.007, 0.031])); goldRings(fg, iron, [[0.745, 0.0365, 0.0036]]);
+    ringOf(6, a => fg.add(hp(new THREE.ConeGeometry(0.0052, 0.032, 6), iron, [Math.cos(a) * 0.037, 0.761, Math.sin(a) * 0.037], [Math.sin(a) * 0.25, 0, -Math.cos(a) * 0.25])));
+    for (const [c, s, a] of [['#ff5a1a', 1, 0.75], ['#ffb02e', 0.7, 0.85], ['#fff3b0', 0.4, 0.95]]) { const f = new THREE.Mesh(new THREE.LatheGeometry([[0.001, 0.13], [0.012, 0.095], [0.027, 0.055], [0.033, 0.03], [0.025, 0.008], [0.001, 0]].map(([q, v]) => new THREE.Vector2(q * s, v * s)), 20), glowFlat(c, a, { blending: THREE.NormalBlending, side: THREE.FrontSide })); f.position.y = 0.738; f.name = 'gold-flame'; f.renderOrder = 3; fg.add(f); }
+    fg.add(...goldCloth(0.3, 0.2, x => {
+      const s = x.createLinearGradient(0, 0, 256, 60); s.addColorStop(0, '#8e1412'); s.addColorStop(0.45, '#d8321a'); s.addColorStop(0.75, '#ff7a1e'); s.addColorStop(1, '#ffd24a'); x.fillStyle = s; x.beginPath(); x.moveTo(0, 0); x.lineTo(184, 0); x.bezierCurveTo(206, 22, 226, 4, 256, 14); x.bezierCurveTo(222, 24, 214, 42, 206, 54); x.bezierCurveTo(222, 64, 232, 58, 250, 66); x.bezierCurveTo(222, 78, 208, 92, 206, 106); x.bezierCurveTo(218, 116, 230, 112, 244, 122); x.bezierCurveTo(212, 128, 200, 146, 196, 176); x.lineTo(0, 176); x.fill();
+      x.globalCompositeOperation = 'source-atop'; for (const [c, o] of [['rgba(255,190,60,.55)', 0], ['rgba(255,240,170,.5)', 22]]) { x.fillStyle = c; x.beginPath(); x.moveTo(256, 0); for (let y = 0; y <= 176; y += 22) x.quadraticCurveTo(196 + o + (y / 22 % 2 ? 0 : 26), y + 6, 176 + o + (y / 22 % 2 ? 26 : 0), y + 22); x.lineTo(256, 176); x.fill(); } x.globalCompositeOperation = 'source-over';
+      x.strokeStyle = '#ffd36a'; x.lineWidth = 3; x.strokeRect(10, 10, 156, 156); x.lineWidth = 1.2; x.strokeRect(16, 16, 144, 144); x.fillStyle = '#ffd36a'; for (const [a, b] of [[10, 10], [166, 10], [10, 166], [166, 166]]) { x.save(); x.translate(a, b); x.rotate(Math.PI / 4); x.fillRect(-5, -5, 10, 10); x.restore(); }
+    }, n, 'torch', 0.66));
+    const rim = goldRim(cup, CUP_R + 0.001, CUP_R + 0.056, (x, k) => {
+      const R = rng32(8), a = CUP_R * k, g = x.createRadialGradient(0, 0, a, 0, 0, 255); for (const [s, c] of [[0, '255,238,150,1'], [0.18, '255,176,44,1'], [0.45, '255,98,18,.95'], [0.75, '196,40,8,.6'], [1, '120,16,4,0']]) g.addColorStop(s, `rgba(${c})`); x.fillStyle = g; x.fillRect(-256, -256, 512, 512);
+      for (let i = 0; i < 46; i++) { const t = (i + R() * 0.6) / 46 * TAU, r = a + 14 + (i % 3) * 22 + R() * 10, s = 7 + R() * 5; x.save(); x.translate(Math.cos(t) * r, Math.sin(t) * r); x.rotate(R() * 6); x.beginPath(); for (let j = 0; j < 6; j++) x.lineTo(Math.cos(j * 1.047) * s * (0.8 + R() * 0.35), Math.sin(j * 1.047) * s * (0.7 + R() * 0.3)); x.closePath(); x.fillStyle = '#2a1510'; x.fill(); x.strokeStyle = 'rgba(255,190,80,.75)'; x.lineWidth = 1.6; x.stroke(); x.restore(); }
+    }, { transparent: true, depthWrite: false });
+    rim.material = new THREE.MeshBasicMaterial({ map: rim.material.map, transparent: true, depthWrite: false, toneMapped: false }); rim.renderOrder = 2; rim.receiveShadow = false;
+    fg.userData.flame = 0.785;
+  },
+  /* a festival at dusk: bamboo, a paper lantern alight on its hook, blossom silk, petals on the green */
+  lantern(fg, cup, n) {
+    const bam = paintOf('#b7c46a', 0.4), node = paintOf('#8d9a44', 0.5), cord = paintOf('#7a1f2a', 0.6), g = metalOf('#f0bd3c', 0.22), paper = new THREE.MeshPhysicalMaterial({ color: '#ff5a3c', roughness: 0.6, emissive: new THREE.Color('#ff6a2a'), emissiveIntensity: 0.95 });
+    fg.add(goldPole(bam, 0.0092, 0.0074, 0.75, 16)); for (const y of [0.02, 0.17, 0.32, 0.47, 0.62]) goldRings(fg, node, [[y, 0.0084, 0.0022]]); fg.add(hp(new THREE.ConeGeometry(0.0085, 0.02, 16), g, [0, 0.76, 0]));
+    /* the hook reaches out behind the cloth, the lantern hangs off it */
+    fg.add(hp(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0.722, 0], [-0.03, 0.744, 0], [-0.062, 0.744, 0], [-0.074, 0.728, 0]].map(q => new THREE.Vector3(...q))), 24, 0.0032, 10), node), hp(new THREE.CylinderGeometry(0.0009, 0.0009, 0.03, 8), cord, [-0.074, 0.714, 0]));
+    const L = Array.from({ length: 41 }, (_, i) => { const u = i / 40, y = (u - 0.5) * 0.092; return new THREE.Vector2(0.018 + 0.026 * Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2)) + 0.0011 * Math.cos(u * 40 * Math.PI / 2.5), y); }); fg.add(hp(new THREE.LatheGeometry(L, 36), paper, [-0.074, 0.65, 0]));
+    for (const s of [-1, 1]) fg.add(hp(new THREE.CylinderGeometry(0.0195, 0.0195, 0.007, 28), g, [-0.074, 0.65 + s * 0.0475, 0])); fg.add(hp(new THREE.CylinderGeometry(0.0012, 0.0012, 0.02, 8), cord, [-0.074, 0.59, 0]), hp(ball(0.0045, 14, 10), g, [-0.074, 0.58, 0]), hp(new THREE.CylinderGeometry(0.0022, 0.0058, 0.032, 14), cord, [-0.074, 0.562, 0]));
+    fg.add(...goldCloth(0.3, 0.21, x => {
+      const s = x.createLinearGradient(0, 0, 256, 176), R = rng32(6); s.addColorStop(0, '#fff6f0'); s.addColorStop(1, '#ffd3df'); x.fillStyle = s; x.beginPath(); x.moveTo(0, 0); x.lineTo(256, 0); x.lineTo(236, 88); x.lineTo(256, 176); x.lineTo(0, 176); x.fill(); x.fillStyle = '#b3183f'; x.fillRect(0, 0, 9, 176); x.fillRect(0, 0, 256, 5); x.fillRect(0, 171, 256, 5);
+      x.strokeStyle = '#6a3b2c'; x.lineCap = 'round'; for (const [w, q] of [[6, [[8, 160], [40, 130], [62, 92], [92, 66]]], [4, [[62, 92], [58, 58], [78, 30]]], [3.4, [[92, 66], [106, 42], [98, 22]]], [3, [[40, 130], [76, 126], [94, 138]]]]) { x.lineWidth = w; x.beginPath(); q.forEach((v, i) => i ? x.lineTo(...v) : x.moveTo(...v)); x.stroke(); }
+      for (const [a, b, r] of [[92, 66, 14], [78, 30, 13], [58, 60, 11], [100, 22, 10], [94, 138, 12], [64, 124, 9], [34, 138, 10], [40, 96, 8], [116, 48, 8]]) { const o = R() * TAU; for (let i = 0; i < 5; i++) { const t = o + i * TAU / 5; x.fillStyle = i % 2 ? '#ff9cba' : '#ffb6cc'; x.beginPath(); x.ellipse(a + Math.cos(t) * r * 0.6, b + Math.sin(t) * r * 0.6, r * 0.58, r * 0.46, t, 0, TAU); x.fill(); } x.fillStyle = '#d8345f'; disc(x, a, b, r * 0.24); x.fillStyle = '#ffe27a'; for (let i = 0; i < 5; i++) disc(x, a + Math.cos(o + i * 1.257 + 0.6) * r * 0.36, b + Math.sin(o + i * 1.257 + 0.6) * r * 0.36, 1.1); }
+    }, n, 'lantern'));
+    goldRim(cup, CUP_R + 0.001, CUP_R + 0.062, (x, k) => { const R = rng32(15), a = CUP_R * k; for (let i = 0; i < 84; i++) { const t = R() * TAU, r = a + 12 + R() ** 1.7 * (232 - a), s = 11 + R() * 7; x.save(); x.translate(Math.cos(t) * r, Math.sin(t) * r); x.rotate(R() * 6); x.fillStyle = ['#ffb3cd', '#ff7fa8', '#ff98bb', '#ffd2e0'][i % 4]; x.beginPath(); x.moveTo(0, s); x.bezierCurveTo(-s, s * 0.3, -s * 0.8, -s, 0, -s * 0.7); x.bezierCurveTo(s * 0.8, -s, s, s * 0.3, 0, s); x.fill(); x.restore(); } }, { alphaTest: 0.5, roughness: 0.9 });
   },
 };
 /* called as each hole's cup is built (and by the shop's stage): takes the plain stick off, puts the worn one on */
@@ -1565,7 +1076,7 @@ function goldTick(dt) {
   if (trail && b) goldTrail(r, trail.style, (ph === 'roll' || ph === 'drift' || ph === 'replay') && !b.tube && Math.hypot(b.vx, b.vz) > 0.08, b.x, b.y, b.z, b.vx, b.vz, calm);
   if (!calm) goldFlameTick(r, flagGroup, dt);
   /* the crown rides the royal ball while it can be seen (a party's plain balls wear none) */
-  if (goldWorn('ball').gold && !party.on) {
+  if (goldWorn('ball').style === 'royal' && !party.on) {
     if (!goldCrown) { goldCrown = goldCrownMesh(); scene.add(goldCrown); }
     if (ballMesh.visible && ph !== 'title') goldCrownPose(goldCrown, ballMesh.position.x, ballMesh.position.y - BALL_R, ballMesh.position.z, calm ? 0 : goldClock); else goldCrown.visible = false;
   } else if (goldCrown) goldCrown.visible = false;
@@ -1591,44 +1102,52 @@ function goldTakeOff(id) {
 }
 const KIND_ICONS = { trail: 'trail', ace: 'burst', sink: 'sink', flag: 'flag', ball: 'ballg', putter: 'putter' };
 /* a feat in one glyph: holes in one, all three goals, a course's gold balls, a world's */
-const featIcon = (feat, f) => feat.kind === 'ace' ? I('target', 26) : feat.kind === 'goals' ? I('trophy', 26) : gold(26) + (feat.kind === 'course' ? I('flag', 26) : I('w' + worldOf(f.c), 26));
+const featIcon = (feat, f) => feat.kind === 'ace' ? I('target') : feat.kind === 'goals' ? I('trophy') : gold() + (feat.kind === 'course' ? I('flag') : I('w' + worldOf(f.c)));
 function goldCard(b, it, i, sel) {
   const own = owns(it.id), eq = isEquipped(it.id), f = !own && it.feat ? goldFeat(progress, it.feat) : null, shut = f && f.n < f.of, poor = !own && (shut || goldLeft(progress) < it.price);
   b.className = 'card' + (own ? ' owned' : '') + (eq ? ' equipped' : '') + (it.id === sel ? ' sel' : '') + (poor ? ' poor' : '') + (shut ? ' shut' : '');
   b.setAttribute('aria-label', 'gold ' + it.kind + ' ' + (i + 1) + (eq ? ', equipped' : own ? ', owned' : ', costs ' + it.price + ' gold balls') + (f ? ', done ' + f.n + ' of ' + f.of : ''));
   if (shut) b.insertAdjacentHTML('beforeend', '<span class="dark"></span>');
   b.append(thumbFor(it.id));
-  b.insertAdjacentHTML('beforeend', `<span class="kind">${I(KIND_ICONS[it.kind], 26)}</span>` + (shut ? `<span class="shutter">${I('lock', 32)}</span>` : '')
-    + `<span class="tag">${own ? I('check', 30) : shut ? featIcon(it.feat, f) + `<span>${outOf(f.n, f.of)}</span>` : gold(28) + `<span class="n">${it.price}</span>`}</span>` + (shut ? `<i class="done" style="width:${f.n / f.of * 100}%"></i>` : ''));
+  b.insertAdjacentHTML('beforeend', `<span class="kind">${I(KIND_ICONS[it.kind])}</span>` + (shut ? `<span class="shutter">${I('lock')}</span>` : '')
+    + `<span class="tag">${own ? I('check') : shut ? featIcon(it.feat, f) + `<span>${outOf(f.n, f.of)}</span>` : gold() + `<span class="n">${it.price}</span>`}</span>` + (shut ? `<i class="done" style="width:${f.n / f.of * 100}%"></i>` : ''));
 }
 function goldPanel(it) {
   const own = owns(it.id), eq = isEquipped(it.id), f = !own && it.feat ? goldFeat(progress, it.feat) : null, poor = goldLeft(progress) < it.price || f && f.n < f.of;
   /* which slot it fills, and, while a feat guards it, how far along that is */
   shopStage.classList.toggle('guarded', !!f);
-  shopStats.innerHTML = `<div class="kinds" aria-label="${it.kind}">${Object.entries(KIND_ICONS).map(([k, icon]) => `<span class="${k === it.kind ? 'on' : ''}">${I(icon, 28)}</span>`).join('')}</div>`
+  shopStats.innerHTML = `<div class="kinds" aria-label="${it.kind}">${Object.entries(KIND_ICONS).map(([k, icon]) => `<span class="${k === it.kind ? 'on' : ''}">${I(icon)}</span>`).join('')}</div>`
     + (f ? `<div class="meter" aria-label="done ${f.n} of ${f.of}">${featIcon(it.feat, f)}<span class="gauge"><i style="width:${Math.min(100, f.n / f.of * 100)}%"></i></span><span>${outOf(f.n, f.of)}</span></div>` : '');
-  shopAction.className = 'btn ' + (eq ? 'eq' : own ? 'paper' : poor ? 'paper locked' : 'go');
+  shopAction.className = 'btn ' + (eq ? 'eq' : own ? '' : poor ? 'locked' : 'go');
   shopAction.setAttribute('aria-label', eq ? 'take off' : own ? 'equip' : 'buy for ' + it.price + ' gold balls');
-  shopAction.innerHTML = own ? I('check') : gold(44) + `<span class="n">${it.price}</span>` + (poor ? I('lock') : '');
+  shopAction.innerHTML = own ? I('check') : gold() + `<span class="n">${it.price}</span>` + (poor ? I('lock') : '');
 }
 
 /* ---- the shop: the little stage every effect plays on, before it is bought ---- */
 let goldStage = null;
-const GOLD_CAMS = { trail: [[0, 0.52, 0.76], [0, 0, 0.03]], ball: [[0, 0.17, 0.3], [0, 0.03, 0]], sink: [[0, 0.44, 0.62], [0, 0.045, 0]], ace: [[0, 0.68, 1.16], [0, 0.25, 0]], flag: [[0.16, 0.6, 1.16], [0.13, 0.42, 0]] };
+function shadowBlobTex() {
+  return canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(74,53,35,0.45)'); g.addColorStop(1, 'rgba(74,53,35,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
+}
+const GOLD_CAMS = { trail: [[0, 0.52, 0.76], [0, 0, 0.03]], ball: [[0, 0.135, 0.25], [0, 0.036, 0]], sink: [[0, 0.44, 0.62], [0, 0.045, 0]], ace: [[0, 0.68, 1.16], [0, 0.25, 0]], flag: [[0.1, 0.62, 1.5], [0.085, 0.42, 0]] };
 function goldStageGet() {
   if (goldStage) return goldStage;
   const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 0.01, 20);
   s.add(new THREE.HemisphereLight(0xfff4e0, 0x55606e, 1.5)); const key = new THREE.DirectionalLight(0xffe2b8, 2.4); key.position.set(1.2, 2, 1.6); s.add(key);
-  const turf = new THREE.Mesh(new THREE.RingGeometry(CUP_R, 0.95, 72, 1), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTex(256, 256, x => { const r = rng32(3); x.fillStyle = '#2f7d3a'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 256; i += 32) { x.fillStyle = i % 64 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)'; x.fillRect(i, 0, 32, 256); } for (let i = 0; i < 5000; i++) { x.fillStyle = r() < 0.5 ? 'rgba(255,255,200,.07)' : 'rgba(0,20,0,.12)'; x.fillRect(r() * 256, r() * 256, 1.5, 1.5); } }) }));
-  turf.rotation.x = -Math.PI / 2;
-  const lid = new THREE.Mesh(new THREE.CircleGeometry(CUP_R, 40), turf.material); lid.rotation.x = -Math.PI / 2;
+  /* a green at dusk: mown in two tones, going dark toward its edge */
+  const turf = new THREE.Mesh(new THREE.RingGeometry(CUP_R, 0.95, 72, 1), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTex(1024, 1024, x => {
+    const r = rng32(3), W = 1024; for (let i = 0; i < 12; i++) { x.fillStyle = i % 2 ? '#2b6140' : '#245537'; x.fillRect(i * W / 12, 0, W / 12 + 1, W); }
+    for (let i = 0; i < 26000; i++) { const g = r(); x.strokeStyle = g < 0.5 ? `rgba(10,38,18,${0.1 + g * 0.3})` : `rgba(120,196,110,${(g - 0.45) * 0.34})`; x.lineWidth = 1; const a = r() * W, b = r() * W; x.beginPath(); x.moveTo(a, b); x.lineTo(a + (r() - 0.5) * 2.4, b - 3 - r() * 4); x.stroke(); }
+    const d = x.createRadialGradient(W / 2, W / 2, W * 0.16, W / 2, W / 2, W / 2); d.addColorStop(0, 'rgba(14,16,20,0)'); d.addColorStop(0.55, 'rgba(14,16,20,.5)'); d.addColorStop(1, 'rgba(14,16,20,1)'); x.fillStyle = d; x.fillRect(0, 0, W, W);
+  }) }));
+  turf.rotation.x = -Math.PI / 2; turf.material.map.anisotropy = 4;
+  const lid = new THREE.Mesh(new THREE.CircleGeometry(0.95, 72), turf.material); lid.rotation.x = -Math.PI / 2;
   const cup = new THREE.Group(), white = mat('#f4f1ea', { side: THREE.BackSide }); cup.add(new THREE.Mesh(new THREE.CylinderGeometry(CUP_R, CUP_R, CUP_SINK, 48, 1, true).translate(0, -CUP_SINK / 2, 0), white));
   const floor = new THREE.Mesh(new THREE.CircleGeometry(CUP_R, 40), mat('#2b2620')); floor.rotation.x = -Math.PI / 2; floor.position.y = -CUP_SINK; cup.add(floor);
   const rim = new THREE.Mesh(new THREE.RingGeometry(CUP_R, CUP_R + 0.005, 56), mat('#ffffff')); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.002; cup.add(rim);
-  const b = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 24), new THREE.MeshStandardMaterial({ roughness: 0.32 })), shade = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: shadowBlobTex(), transparent: true, depthWrite: false })), crown = goldCrownMesh();
+  const b = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 24), new THREE.MeshPhysicalMaterial({ roughness: 0.32 })), shade = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: shadowBlobTex(), transparent: true, depthWrite: false })), crown = goldCrownMesh();
   shade.rotation.x = -Math.PI / 2; shade.position.y = 0.003;
   s.add(turf, lid, cup, b, shade, crown);
-  goldStage = { scene: s, cam, rig: goldRig(s, cam), cup, lid, ball: b, shade, crown, flag: null, dress: null, id: null, skin: null, t: 0, shot: 0 };
+  goldStage = { scene: s, cam, rig: goldRig(s, cam), cup, turf, lid, ball: b, shade, crown, flag: null, dress: null, id: null, skin: null, t: 0, shot: 0 };
   return goldStage;
 }
 function goldStageSet(id) {
@@ -1638,7 +1157,7 @@ function goldStageSet(id) {
   for (const g of [st.flag, st.dress]) if (g) { st.scene.remove(g); disposeGroup(g); }
   st.flag = st.dress = null;
   if (it.kind === 'flag') { st.flag = new THREE.Group(); st.dress = new THREE.Group(); goldDressFlag(st.flag, st.dress, '9', it.style); st.scene.add(st.flag, st.dress); }
-  st.cup.visible = it.kind !== 'trail' && it.kind !== 'ball'; st.lid.visible = !st.cup.visible; st.crown.visible = false;
+  st.cup.visible = it.kind !== 'trail' && it.kind !== 'ball'; st.lid.visible = !(st.turf.visible = st.cup.visible); st.crown.visible = false;
   st.cam.position.fromArray(cam[0]); st.cam.lookAt(...cam[1]);
 }
 /* one step of the item's little play: the ball circles, or rolls in and drops, over and over */
@@ -1649,7 +1168,7 @@ function goldStageStep(dt, calm) {
   if (it.kind === 'trail' || it.kind === 'ball') {
     const k = it.kind === 'ball' ? 0.24 : 1, w = 2.1, u = calm ? 1.1 : t * w, X = v => Math.sin(v) * 0.4 * k, Z = v => Math.sin(v * 2) * 0.22 * k;
     place(X(u), 0, Z(u));
-    if (it.kind === 'ball') goldCrownPose(st.crown, X(u), 0, Z(u), calm ? 0 : t);
+    if (it.kind === 'ball') { if (it.style === 'royal') goldCrownPose(st.crown, X(u), 0, Z(u), calm ? 0 : t); }
     else if (calm) { if (!st.shot) { st.shot = 1; for (let v = u - 1.15; v <= u; v += 0.02) goldTrail(r, it.style, true, X(v), 0, Z(v), 0, 0, true); goldRibStep(r.rib, 1e-3); } return; }
     else goldTrail(r, it.style, true, X(u), 0, Z(u), Math.cos(u) * 0.4 * w, Math.cos(u * 2) * 0.44 * w, false);
   } else if (it.kind === 'flag') { b.visible = st.shade.visible = false; if (!calm) { FX_TIME.value += dt; goldFlameTick(r, st.flag, dt); } }
@@ -1669,19 +1188,20 @@ function goldStageDraw(canvas, w, h, bg) {
 }
 /* a card's picture: the effect stopped at its best moment. The putter has the club studio's own */
 const GOLD_SNAP = { trail: 1.5, ball: 0.04, flag: 0.6, splash: 1, kintsugi: 1.6, frost: 1.35, ghost: 1.6, treasure: 1.15, fireworks: 2.8, ufo: 2, volcano: 2.1, dragon: 2.55 };
-function goldThumb(canvas, id) {
+function goldThumb(id, w, h) {
   const it = SHOP_ITEMS[id];
-  if (it.kind === 'putter') { studioShot(canvas, id, THUMB_W.gold, THUMB_H, 0, false, velvet()); return; }
-  goldStageSet(id);
+  const canvas = document.createElement('canvas');
+  if (it.kind === 'putter' || it.kind === 'ball') { canvas.width = w; canvas.height = h; const x = canvas.getContext('2d'); x.drawImage(dusk().image, 0, 0, w, h); x.drawImage(gearArt(it, w, h, { n: 5 }), 0, 0); return canvas; }
+  goldStageSet(id); const st = goldStageGet(); if (it.kind === 'flag') { st.cam.position.set(0.115, 0.6, 0.86); st.cam.lookAt(0.115, 0.6, 0); }
   for (let i = Math.round((GOLD_SNAP[it.style] || GOLD_SNAP[it.kind]) * 50); i > 0; i--) goldStageStep(0.02, false);
-  goldStageDraw(canvas, THUMB_W.gold, THUMB_H, velvet());
-  goldStageGet().id = null;
+  const k = renderer.getPixelRatio(); goldStageDraw(canvas, (w + 0.01) / k, (h + 0.01) / k, dusk()); st.id = null;
+  return canvas;
 }
 /* the panel's picture: set up when the choice changes, moved on by the shop's loop, still under reduced motion */
 function goldPreview(id) {
   const st = goldStageGet();
   if (st.id !== id) { goldStageSet(id); goldStageStep(0, reducedMotion()); }
-  goldStageDraw(shopView, VIEW_W, shopStage.classList.contains('guarded') ? 262 : 316, velvet());
+  goldStageDraw(shopView, VIEW_W, shopStage.classList.contains('guarded') ? 264 : 328, dusk());
 }
 function goldPreviewStep(dt) { if (goldStage && goldStage.id === shopUi.sel.gold) goldStageStep(dt, reducedMotion()); }
 
@@ -1709,9 +1229,6 @@ function initShop() {
   shopGrid.addEventListener('pointerdown', shopSwipeDown);
   shopGrid.addEventListener('pointerup', shopSwipeUp);
   shopGrid.addEventListener('pointercancel', () => { shopUi.swipe = null; });
-  /* every later setPutter (the shop's own, or a left-hander swap) gets its style's head back */
-  const plainSetPutter = setPutter;
-  setPutter = gear => { plainSetPutter(gear); dressPutter(putter, gear); shine(putter); startGlow(); };
   shopAction.addEventListener('click', shopAct);
   applyGear();
   renderWallet();
@@ -1727,7 +1244,7 @@ function onHoleFinished(key, score, par) {
 }
 function renderWallet() {
   shopRepair(progress);
-  for (const el of [mapCoinsN, shopCoinsN, goldCoinsN]) el.innerHTML = String(progress.coins).replace(/\B(?=(\d{3})+$)/g, '<i class="th"></i>');   /* thousands part by a gap; the text stays the plain number */
+  for (const el of [mapCoinsN, shopCoinsN, goldCoinsN]) el.innerHTML = String(progress.coins).replace(/\B(?=(\d{3})+$)/g, '<i class="th"></i>');   /* the stylesheet draws the comma; the text stays the plain number */
   shopMullN.textContent = progress.mulligans;
   goldLeftN.textContent = goldLeft(progress); goldFoundN.textContent = goldFound(progress);
 }

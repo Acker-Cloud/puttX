@@ -21,12 +21,13 @@
     0,
     0
    ],
+   "line": "tour",
    "look": {
+    "style": "heelblade",
     "head": "#c9ced6",
-    "metal": 0.85,
-    "shaft": "#d9dde3",
-    "grip": "#4a3826",
-    "shape": "blade"
+    "metal": 0.8,
+    "shaft": "steel",
+    "grip": "#26282d"
    }
   },
   {
@@ -37,12 +38,13 @@
     1,
     0
    ],
+   "line": "tour",
    "look": {
-    "head": "#ffd66e",
-    "metal": 0.2,
-    "shaft": "#d9dde3",
-    "grip": "#ef7d6d",
-    "shape": "blade"
+    "style": "flange",
+    "head": "#d9a63c",
+    "metal": 0.8,
+    "shaft": "steel",
+    "grip": "#ef6a55"
    }
   },
   {
@@ -53,12 +55,13 @@
     0,
     2
    ],
+   "line": "tour",
    "look": {
-    "head": "#d08452",
-    "metal": 0.55,
-    "shaft": "#eadccb",
-    "grip": "#3c2a1c",
-    "shape": "blade"
+    "style": "walnut",
+    "head": "#c9713d",
+    "metal": 0.8,
+    "shaft": "steel",
+    "grip": "#4a2c1a"
    }
   },
   {
@@ -69,12 +72,30 @@
     1,
     1
    ],
+   "line": "tour",
    "look": {
-    "head": "#74c465",
-    "metal": 0.2,
-    "shaft": "#d9dde3",
-    "grip": "#fff8ec",
-    "shape": "mallet"
+    "style": "halfmoon",
+    "head": "#4fae4a",
+    "metal": 0.8,
+    "shaft": "steel",
+    "grip": "#f4f1ea"
+   }
+  },
+  {
+   "id": "p31",
+   "price": 160,
+   "f": [
+    1,
+    2,
+    2
+   ],
+   "line": "tour",
+   "look": {
+    "style": "hickory",
+    "head": "#b98a3a",
+    "metal": 0.8,
+    "shaft": "hickory",
+    "grip": "#5a3420"
    }
   },
   {
@@ -85,12 +106,13 @@
     2,
     2
    ],
+   "line": "tour",
    "look": {
-    "head": "#6fc0df",
-    "metal": 0.3,
-    "shaft": "#eef2f6",
-    "grip": "#3f83a2",
-    "shape": "mallet"
+    "style": "fang",
+    "head": "#3a8fd0",
+    "metal": 0.8,
+    "shaft": "steel",
+    "grip": "#1c3d5c"
    }
   },
   {
@@ -101,12 +123,13 @@
     2,
     2
    ],
+   "line": "tour",
    "look": {
-    "head": "#454b59",
-    "metal": 0.5,
-    "shaft": "#2a2e36",
-    "grip": "#ef7d6d",
-    "shape": "blade"
+    "style": "stealth",
+    "head": "#4a4f5a",
+    "metal": 0.8,
+    "shaft": "black",
+    "grip": "#ef6a55"
    }
   },
   {
@@ -117,12 +140,30 @@
     3,
     3
    ],
+   "line": "tour",
    "look": {
-    "head": "#ef7d6d",
-    "metal": 0.3,
-    "shaft": "#fff8ec",
-    "grip": "#4a3826",
-    "shape": "mallet"
+    "style": "spider",
+    "head": "#ef6048",
+    "metal": 0.8,
+    "shaft": "steel",
+    "grip": "#2a2a30"
+   }
+  },
+  {
+   "id": "p32",
+   "price": 390,
+   "f": [
+    3,
+    3,
+    2
+   ],
+   "line": "tour",
+   "look": {
+    "style": "twoball",
+    "head": "#59616f",
+    "metal": 0.8,
+    "shaft": "black",
+    "grip": "#f4f1ea"
    }
   },
   {
@@ -133,12 +174,30 @@
     3,
     3
    ],
+   "line": "tour",
    "look": {
-    "head": "#f0c24a",
-    "metal": 0.6,
-    "shaft": "#f3e3b5",
-    "grip": "#2b2b33",
-    "shape": "blade"
+    "style": "bullseye",
+    "head": "#e0a92f",
+    "metal": 0.8,
+    "shaft": "steel",
+    "grip": "#2b2b33"
+   }
+  },
+  {
+   "id": "p33",
+   "price": 510,
+   "f": [
+    3,
+    4,
+    3
+   ],
+   "line": "tour",
+   "look": {
+    "style": "carbon",
+    "head": "#2b2e35",
+    "metal": 0.8,
+    "shaft": "carbon",
+    "grip": "#e8414b"
    }
   },
   {
@@ -149,12 +208,47 @@
     3,
     4
    ],
+   "line": "tour",
    "look": {
-    "head": "#323a4a",
-    "metal": 0.4,
-    "shaft": "#15171c",
-    "grip": "#ffd66e",
-    "shape": "mallet"
+    "style": "wing",
+    "head": "#1f2a44",
+    "metal": 0.8,
+    "shaft": "black",
+    "grip": "#e0b04a"
+   }
+  },
+  {
+   "id": "p34",
+   "price": 660,
+   "f": [
+    4,
+    4,
+    3
+   ],
+   "line": "tour",
+   "look": {
+    "style": "damascus",
+    "head": "#aeb6c0",
+    "metal": 0.8,
+    "shaft": "steel",
+    "grip": "#7a2f2a"
+   }
+  },
+  {
+   "id": "p35",
+   "price": 730,
+   "f": [
+    3,
+    4,
+    4
+   ],
+   "line": "tour",
+   "look": {
+    "style": "skeleton",
+    "head": "#9aa4b2",
+    "metal": 0.8,
+    "shaft": "carbon",
+    "grip": "#38c6b8"
    }
   },
   {
@@ -165,12 +259,64 @@
     4,
     4
    ],
+   "line": "tour",
    "look": {
-    "head": "#ffd66e",
-    "metal": 0.65,
-    "shaft": "#f0c24a",
-    "grip": "#fffdf7",
-    "shape": "mallet"
+    "style": "goldtour",
+    "head": "#f0c24a",
+    "metal": 0.8,
+    "shaft": "gold",
+    "grip": "#f7f1e2"
+   }
+  },
+  {
+   "id": "p36",
+   "price": 900,
+   "f": [
+    4,
+    4,
+    4
+   ],
+   "line": "tour",
+   "look": {
+    "style": "pearl",
+    "head": "#e9a58d",
+    "metal": 0.8,
+    "shaft": "rose",
+    "grip": "#f6e9e4"
+   }
+  },
+  {
+   "id": "p37",
+   "price": 250,
+   "f": [
+    2,
+    1,
+    1
+   ],
+   "line": "wild",
+   "look": {
+    "style": "skateboard",
+    "head": "#ff5a3c",
+    "metal": 0.8,
+    "shaft": "black",
+    "grip": "#28c0c4"
+   }
+  },
+  {
+   "id": "p38",
+   "price": 280,
+   "f": [
+    1,
+    2,
+    2
+   ],
+   "line": "wild",
+   "look": {
+    "style": "hotdog",
+    "head": "#d9843b",
+    "metal": 0.8,
+    "shaft": "steel",
+    "grip": "#e8382f"
    }
   },
   {
@@ -181,12 +327,13 @@
     1,
     2
    ],
+   "line": "wild",
    "look": {
-    "head": "#ef5d4d",
-    "metal": 0.2,
-    "shaft": "#ffd66e",
-    "grip": "#3f83a2",
-    "style": "brick"
+    "style": "brick",
+    "head": "#e23b2e",
+    "metal": 0.8,
+    "shaft": "yellow",
+    "grip": "#2f7fd0"
    }
   },
   {
@@ -197,12 +344,13 @@
     3,
     1
    ],
+   "line": "wild",
    "look": {
-    "head": "#c98a4e",
-    "metal": 0.1,
-    "shaft": "#8a5a32",
-    "grip": "#4a3826",
-    "style": "wood"
+    "style": "log",
+    "head": "#8a5a34",
+    "metal": 0.8,
+    "shaft": "branch",
+    "grip": "#4f7d3a"
    }
   },
   {
@@ -213,12 +361,13 @@
     2,
     1
    ],
+   "line": "wild",
    "look": {
-    "head": "#fffdf7",
-    "metal": 0.1,
-    "shaft": "#fffdf7",
-    "grip": "#e8414b",
-    "style": "candy"
+    "style": "candy",
+    "head": "#e8303c",
+    "metal": 0.8,
+    "shaft": "candy",
+    "grip": "#e8303c"
    }
   },
   {
@@ -229,12 +378,30 @@
     1,
     3
    ],
+   "line": "wild",
    "look": {
-    "head": "#5fb35a",
-    "metal": 0.1,
-    "shaft": "#c9a476",
-    "grip": "#ff8fbf",
-    "style": "cactus"
+    "style": "cactus",
+    "head": "#4f9f4a",
+    "metal": 0.8,
+    "shaft": "branch",
+    "grip": "#ff7fb0"
+   }
+  },
+  {
+   "id": "p39",
+   "price": 450,
+   "f": [
+    2,
+    2,
+    2
+   ],
+   "line": "wild",
+   "look": {
+    "style": "sneaker",
+    "head": "#ff3f55",
+    "metal": 0.8,
+    "shaft": "steel",
+    "grip": "#f6f6f2"
    }
   },
   {
@@ -245,12 +412,30 @@
     1,
     2
    ],
+   "line": "wild",
    "look": {
-    "head": "#ffd84a",
-    "metal": 0.1,
-    "shaft": "#6fc0df",
-    "grip": "#ff9a3d",
-    "style": "duck"
+    "style": "duck",
+    "head": "#ffd02e",
+    "metal": 0.8,
+    "shaft": "blue",
+    "grip": "#ff8f2b"
+   }
+  },
+  {
+   "id": "p40",
+   "price": 500,
+   "f": [
+    2,
+    2,
+    2
+   ],
+   "line": "wild",
+   "look": {
+    "style": "dachshund",
+    "head": "#a65a2a",
+    "metal": 0.8,
+    "shaft": "steel",
+    "grip": "#d8382f"
    }
   },
   {
@@ -261,12 +446,13 @@
     3,
     2
    ],
+   "line": "wild",
    "look": {
-    "head": "#ffd84a",
-    "metal": 0.1,
-    "shaft": "#8fd06f",
-    "grip": "#6b4a2a",
-    "style": "banana"
+    "style": "banana",
+    "head": "#ffd42f",
+    "metal": 0.8,
+    "shaft": "bamboo",
+    "grip": "#7a5a2a"
    }
   },
   {
@@ -277,12 +463,30 @@
     2,
     2
    ],
+   "line": "wild",
    "look": {
-    "head": "#f6efdc",
-    "metal": 0.1,
-    "shaft": "#e6dcc6",
-    "grip": "#7d68c4",
-    "style": "bone"
+    "style": "bone",
+    "head": "#f1e8d2",
+    "metal": 0.8,
+    "shaft": "bone",
+    "grip": "#6f57c0"
+   }
+  },
+  {
+   "id": "p41",
+   "price": 590,
+   "f": [
+    2,
+    3,
+    2
+   ],
+   "line": "wild",
+   "look": {
+    "style": "piano",
+    "head": "#17181c",
+    "metal": 0.8,
+    "shaft": "black",
+    "grip": "#f4f1ea"
    }
   },
   {
@@ -293,12 +497,30 @@
     2,
     3
    ],
+   "line": "wild",
    "look": {
-    "head": "#bfe9ff",
-    "metal": 0.5,
-    "shaft": "#e6f6ff",
-    "grip": "#3f83a2",
-    "style": "ice"
+    "style": "ice",
+    "head": "#a9e2ff",
+    "metal": 0.8,
+    "shaft": "ice",
+    "grip": "#3f8fc4"
+   }
+  },
+  {
+   "id": "p42",
+   "price": 650,
+   "f": [
+    2,
+    2,
+    3
+   ],
+   "line": "wild",
+   "look": {
+    "style": "racer",
+    "head": "#e3262e",
+    "metal": 0.8,
+    "shaft": "carbon",
+    "grip": "#ffd23e"
    }
   },
   {
@@ -309,12 +531,30 @@
     1,
     2
    ],
+   "line": "wild",
    "look": {
+    "style": "hammer",
     "head": "#b4bcc7",
-    "metal": 0.7,
-    "shaft": "#b88550",
-    "grip": "#ef5d4d",
-    "style": "hammer"
+    "metal": 0.8,
+    "shaft": "hickory",
+    "grip": "#d8382f"
+   }
+  },
+  {
+   "id": "p43",
+   "price": 710,
+   "f": [
+    3,
+    2,
+    3
+   ],
+   "line": "wild",
+   "look": {
+    "style": "croc",
+    "head": "#5f8f3a",
+    "metal": 0.8,
+    "shaft": "branch",
+    "grip": "#d9c27a"
    }
   },
   {
@@ -325,12 +565,30 @@
     2,
     4
    ],
+   "line": "wild",
    "look": {
-    "head": "#6f8fa8",
-    "metal": 0.3,
-    "shaft": "#d9dde3",
-    "grip": "#2e4f6b",
-    "style": "shark"
+    "style": "shark",
+    "head": "#5d86a3",
+    "metal": 0.8,
+    "shaft": "steel",
+    "grip": "#23465f"
+   }
+  },
+  {
+   "id": "p44",
+   "price": 770,
+   "f": [
+    3,
+    3,
+    2
+   ],
+   "line": "wild",
+   "look": {
+    "style": "guitar",
+    "head": "#e2571e",
+    "metal": 0.8,
+    "shaft": "black",
+    "grip": "#f4ead2"
    }
   },
   {
@@ -341,12 +599,30 @@
     3,
     2
    ],
+   "line": "wild",
    "look": {
-    "head": "#6b4fa8",
-    "metal": 0.25,
-    "shaft": "#2b2240",
-    "grip": "#74c465",
-    "style": "claw"
+    "style": "monster",
+    "head": "#7a4fd0",
+    "metal": 0.8,
+    "shaft": "black",
+    "grip": "#7fe04a"
+   }
+  },
+  {
+   "id": "p45",
+   "price": 840,
+   "f": [
+    3,
+    2,
+    3
+   ],
+   "line": "wild",
+   "look": {
+    "style": "train",
+    "head": "#1f7a4a",
+    "metal": 0.8,
+    "shaft": "steel",
+    "grip": "#c9352b"
    }
   },
   {
@@ -357,12 +633,30 @@
     4,
     2
    ],
+   "line": "wild",
    "look": {
+    "style": "rocket",
     "head": "#f4f1ea",
-    "metal": 0.4,
-    "shaft": "#d9dde3",
-    "grip": "#ef5d4d",
-    "style": "rocket"
+    "metal": 0.8,
+    "shaft": "steel",
+    "grip": "#ef4a3c"
+   }
+  },
+  {
+   "id": "p46",
+   "price": 920,
+   "f": [
+    3,
+    3,
+    3
+   ],
+   "line": "wild",
+   "look": {
+    "style": "submarine",
+    "head": "#ffc21f",
+    "metal": 0.8,
+    "shaft": "blue",
+    "grip": "#1f5f8f"
    }
   },
   {
@@ -373,12 +667,30 @@
     3,
     3
    ],
+   "line": "wild",
    "look": {
-    "head": "#9aa7b8",
-    "metal": 0.6,
-    "shaft": "#5d6878",
-    "grip": "#ffd66e",
-    "style": "robot"
+    "style": "robot",
+    "head": "#8fa3b8",
+    "metal": 0.8,
+    "shaft": "steel",
+    "grip": "#ffc83d"
+   }
+  },
+  {
+   "id": "p47",
+   "price": 1000,
+   "f": [
+    3,
+    3,
+    3
+   ],
+   "line": "wild",
+   "look": {
+    "style": "chest",
+    "head": "#8a4f26",
+    "metal": 0.8,
+    "shaft": "gold",
+    "grip": "#c22f35"
    }
   },
   {
@@ -389,12 +701,30 @@
     2,
     3
    ],
+   "line": "wild",
    "look": {
-    "head": "#f3ead8",
-    "metal": 0.1,
-    "shaft": "#2e2e38",
-    "grip": "#ff8fbf",
-    "style": "skull"
+    "style": "skull",
+    "head": "#f0e7d2",
+    "metal": 0.8,
+    "shaft": "bone",
+    "grip": "#2a2a30"
+   }
+  },
+  {
+   "id": "p48",
+   "price": 1080,
+   "f": [
+    3,
+    3,
+    3
+   ],
+   "line": "wild",
+   "look": {
+    "style": "galleon",
+    "head": "#7c4a26",
+    "metal": 0.8,
+    "shaft": "branch",
+    "grip": "#1d1d22"
    }
   },
   {
@@ -405,12 +735,30 @@
     3,
     4
    ],
+   "line": "wild",
    "look": {
-    "head": "#f0c24a",
-    "metal": 0.85,
-    "shaft": "#2f9c9a",
-    "grip": "#1f5f6b",
-    "style": "trident"
+    "style": "trident",
+    "head": "#e6b23a",
+    "metal": 0.8,
+    "shaft": "teal",
+    "grip": "#17665f"
+   }
+  },
+  {
+   "id": "p49",
+   "price": 1160,
+   "f": [
+    3,
+    3,
+    4
+   ],
+   "line": "wild",
+   "look": {
+    "style": "saucer",
+    "head": "#b8c2d0",
+    "metal": 0.8,
+    "shaft": "ice",
+    "grip": "#8cf04a"
    }
   },
   {
@@ -421,12 +769,13 @@
     4,
     3
    ],
+   "line": "wild",
    "look": {
-    "head": "#ff5fd2",
-    "metal": 0.3,
-    "shaft": "#2b2b40",
-    "grip": "#59f3ff",
-    "style": "neon"
+    "style": "neon",
+    "head": "#ff3fc8",
+    "metal": 0.8,
+    "shaft": "black",
+    "grip": "#3ff0ff"
    }
   },
   {
@@ -437,12 +786,13 @@
     3,
     3
    ],
+   "line": "wild",
    "look": {
-    "head": "#b48cff",
-    "metal": 0.3,
-    "shaft": "#e9e2ff",
-    "grip": "#5b3fa8",
-    "style": "crystal"
+    "style": "crystal",
+    "head": "#a56bff",
+    "metal": 0.8,
+    "shaft": "ice",
+    "grip": "#5b2fa8"
    }
   },
   {
@@ -453,12 +803,30 @@
     4,
     4
    ],
+   "line": "wild",
    "look": {
-    "head": "#3a2a26",
-    "metal": 0.1,
-    "shaft": "#2a2020",
-    "grip": "#ff7a3d",
-    "style": "lava"
+    "style": "lava",
+    "head": "#2a1c19",
+    "metal": 0.8,
+    "shaft": "black",
+    "grip": "#ff6a22"
+   }
+  },
+  {
+   "id": "p50",
+   "price": 1550,
+   "f": [
+    4,
+    3,
+    4
+   ],
+   "line": "wild",
+   "look": {
+    "style": "castle",
+    "head": "#a9a49a",
+    "metal": 0.8,
+    "shaft": "steel",
+    "grip": "#3a62c4"
    }
   },
   {
@@ -469,12 +837,13 @@
     4,
     3
    ],
+   "line": "wild",
    "look": {
-    "head": "#f0c24a",
-    "metal": 0.85,
-    "shaft": "#d9dde3",
-    "grip": "#8e2b3a",
-    "style": "sword"
+    "style": "sword",
+    "head": "#cfd6df",
+    "metal": 0.8,
+    "shaft": "gold",
+    "grip": "#8a1f2e"
    }
   },
   {
@@ -485,12 +854,13 @@
     4,
     4
    ],
+   "line": "wild",
    "look": {
-    "head": "#f0c24a",
-    "metal": 0.9,
-    "shaft": "#c69334",
-    "grip": "#c8402e",
-    "style": "dragon"
+    "style": "dragon",
+    "head": "#1fa06a",
+    "metal": 0.8,
+    "shaft": "gold",
+    "grip": "#c2261f"
    }
   }
  ],
@@ -498,300 +868,803 @@
   {
    "id": "b1",
    "price": 0,
-   "base": "#fffdf7",
-   "band": "#ffd66e",
-   "mark": "#ef7d6d",
-   "pat": "star"
+   "pat": "tour",
+   "base": "#fbfaf4",
+   "band": "#ffc83d",
+   "mark": "#ef5a44",
+   "finish": [
+    0.42,
+    0,
+    1
+   ]
   },
   {
    "id": "b2",
    "price": 30,
-   "base": "#ffd66e",
-   "band": "#fffdf7",
-   "mark": "#ef7d6d",
-   "pat": "star"
+   "pat": "range",
+   "base": "#ffd21f",
+   "band": "#e23b2e",
+   "mark": "#ffffff",
+   "finish": [
+    0.42,
+    0,
+    1
+   ]
   },
   {
    "id": "b3",
    "price": 45,
-   "base": "#e9f7e4",
-   "band": "#74c465",
-   "mark": "#4e9a45",
-   "pat": "stripes"
+   "pat": "stripes",
+   "base": "#fbfaf4",
+   "band": "#3da64a",
+   "mark": "#1d6b30",
+   "finish": [
+    0.42,
+    0,
+    1
+   ]
   },
   {
    "id": "b4",
    "price": 60,
-   "base": "#fffdf7",
-   "band": "#6fc0df",
-   "mark": "#4a94b5",
-   "pat": "dots"
+   "pat": "dots",
+   "base": "#fbfaf4",
+   "band": "#2f9fe0",
+   "mark": "#ff5a7a",
+   "finish": [
+    0.42,
+    0,
+    1
+   ]
   },
   {
    "id": "b5",
    "price": 75,
-   "base": "#fffdf7",
-   "band": "#ef7d6d",
-   "mark": "#ffd66e",
-   "pat": "swirl"
+   "pat": "swirl",
+   "base": "#fbfaf4",
+   "band": "#ff4a4a",
+   "mark": "#ffc21f",
+   "finish": [
+    0.22,
+    0,
+    1
+   ]
   },
   {
-   "id": "b6",
-   "price": 90,
-   "base": "#f3ecff",
-   "band": "#b7a7e0",
-   "mark": "#7d68c4",
-   "pat": "checker"
-  },
-  {
-   "id": "b7",
-   "price": 120,
-   "base": "#bfe8a6",
-   "band": "#3e8a3a",
-   "mark": "#ef5d6d",
-   "pat": "melon"
-  },
-  {
-   "id": "b8",
-   "price": 150,
-   "base": "#2e2e38",
-   "band": "#fffdf7",
-   "mark": "#2e2e38",
-   "pat": "eight",
-   "rough": 0.2
-  },
-  {
-   "id": "b9",
-   "price": 200,
-   "base": "#3a2420",
-   "band": "#ff7a3d",
-   "mark": "#ffd66e",
-   "pat": "lava",
-   "glow": 0.5
-  },
-  {
-   "id": "b10",
-   "price": 260,
-   "base": "#fffdf7",
-   "band": "#ef7d6d",
-   "mark": "#6fc0df",
-   "pat": "rainbow",
-   "rough": 0.25
-  },
-  {
-   "id": "b11",
-   "price": 340,
-   "base": "#1d2340",
-   "band": "#8e7bd8",
-   "mark": "#fff3c4",
-   "pat": "galaxy",
-   "glow": 0.35,
-   "rough": 0.2
-  },
-  {
-   "id": "b12",
-   "price": 450,
-   "base": "#f0c24a",
-   "band": "#fff3c4",
-   "mark": "#c69334",
-   "pat": "gold",
-   "metal": 0.55,
-   "rough": 0.22
+   "id": "b33",
+   "price": 80,
+   "pat": "split",
+   "base": "#ff4f8b",
+   "band": "#ffffff",
+   "mark": "#ff4f8b",
+   "finish": [
+    0.42,
+    0,
+    1
+   ]
   },
   {
    "id": "b13",
    "price": 80,
-   "base": "#fffdf7",
-   "band": "#2e2e38",
+   "pat": "soccer",
+   "base": "#f8f8f4",
+   "band": "#1a1b20",
    "mark": "#c9ced6",
-   "pat": "soccer"
+   "finish": [
+    0.22,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "b6",
+   "price": 90,
+   "pat": "checker",
+   "base": "#fbfaf4",
+   "band": "#17181c",
+   "mark": "#ffc83d",
+   "finish": [
+    0.42,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "b34",
+   "price": 95,
+   "pat": "argyle",
+   "base": "#1f3f7a",
+   "band": "#e8c14a",
+   "mark": "#f4f1ea",
+   "finish": [
+    0.42,
+    0,
+    1
+   ]
   },
   {
    "id": "b14",
    "price": 100,
-   "base": "#e8823a",
-   "band": "#2e2016",
-   "mark": "#f6a35e",
    "pat": "basket",
-   "rough": 0.6
+   "base": "#e0702a",
+   "band": "#1c1512",
+   "mark": "#f08a45",
+   "finish": [
+    0.88,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "b35",
+   "price": 105,
+   "pat": "camo",
+   "base": "#7d8a4a",
+   "band": "#3f4a2a",
+   "mark": "#c4b27a",
+   "finish": [
+    0.88,
+    0,
+    0
+   ]
   },
   {
    "id": "b15",
    "price": 110,
-   "base": "#d7e84a",
-   "band": "#fffdf7",
-   "mark": "#b5c93a",
    "pat": "tennis",
-   "rough": 0.85
+   "base": "#d4ee3a",
+   "band": "#fbfbf2",
+   "mark": "#a9c71f",
+   "finish": [
+    0.88,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "b7",
+   "price": 120,
+   "pat": "melon",
+   "base": "#5fbf4a",
+   "band": "#1f6b2a",
+   "mark": "#ff4f5f",
+   "finish": [
+    0.22,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "b40",
+   "price": 125,
+   "pat": "orange",
+   "base": "#ff8f1f",
+   "band": "#ffb45a",
+   "mark": "#3f8f2f",
+   "finish": [
+    0.45,
+    0,
+    0.6
+   ]
   },
   {
    "id": "b16",
    "price": 130,
-   "base": "#fffdf7",
-   "band": "#d8443a",
-   "mark": "#e6dcc6",
    "pat": "baseball",
-   "rough": 0.5
+   "base": "#faf6ea",
+   "band": "#d4222a",
+   "mark": "#e2dac4",
+   "finish": [
+    0.6,
+    0,
+    0.3
+   ]
+  },
+  {
+   "id": "b37",
+   "price": 135,
+   "pat": "beach",
+   "base": "#ffffff",
+   "band": "#ff4a3c",
+   "mark": "#2f9fe0",
+   "finish": [
+    0.22,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "b36",
+   "price": 140,
+   "pat": "splat",
+   "base": "#fbfaf4",
+   "band": "#ff3f6a",
+   "mark": "#22b8e0",
+   "finish": [
+    0.42,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "b38",
+   "price": 145,
+   "pat": "volley",
+   "base": "#ffd83a",
+   "band": "#2a5fc4",
+   "mark": "#ffffff",
+   "finish": [
+    0.6,
+    0,
+    0.3
+   ]
+  },
+  {
+   "id": "b8",
+   "price": 150,
+   "pat": "eight",
+   "base": "#101114",
+   "band": "#ffffff",
+   "mark": "#101114",
+   "finish": [
+    0.06,
+    0,
+    1
+   ]
   },
   {
    "id": "b17",
    "price": 150,
-   "base": "#d9a066",
-   "band": "#4a2a18",
-   "mark": "#b77b45",
    "pat": "cookie",
-   "rough": 0.85
+   "base": "#c98a4a",
+   "band": "#3a2014",
+   "mark": "#a86a32",
+   "finish": [
+    0.88,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "b41",
+   "price": 160,
+   "pat": "strawberry",
+   "base": "#e8263a",
+   "band": "#ffd97a",
+   "mark": "#3f9a3a",
+   "finish": [
+    0.22,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "b39",
+   "price": 165,
+   "pat": "marble",
+   "base": "#2f9aa4",
+   "band": "#ff7a1f",
+   "mark": "#ff3f6a",
+   "finish": [
+    0.04,
+    0,
+    1
+   ]
   },
   {
    "id": "b18",
    "price": 170,
-   "base": "#ffcf5a",
-   "band": "#c8402e",
-   "mark": "#4e9a45",
    "pat": "pizza",
-   "rough": 0.6
+   "base": "#f4b93a",
+   "band": "#c22a1f",
+   "mark": "#3f8f34",
+   "finish": [
+    0.6,
+    0,
+    0.3
+   ]
+  },
+  {
+   "id": "b42",
+   "price": 175,
+   "pat": "sushi",
+   "base": "#f8f4ea",
+   "band": "#16241c",
+   "mark": "#ff7a4a",
+   "finish": [
+    0.6,
+    0,
+    0.3
+   ]
   },
   {
    "id": "b19",
    "price": 190,
-   "base": "#f6fbff",
-   "band": "#bfe3ff",
-   "mark": "#8fc8ef",
    "pat": "snow",
-   "rough": 0.9
+   "base": "#f8fcff",
+   "band": "#cfe6fa",
+   "mark": "#4f9fe8",
+   "finish": [
+    0.88,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "b45",
+   "price": 195,
+   "pat": "wool",
+   "base": "#e8574a",
+   "band": "#f28a7a",
+   "mark": "#b8362c",
+   "finish": [
+    0.88,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "b9",
+   "price": 200,
+   "pat": "lava",
+   "base": "#231614",
+   "band": "#ff6a1f",
+   "mark": "#ffd24a",
+   "finish": [
+    0.8,
+    0,
+    0
+   ],
+   "glow": 1.5,
+   "pulse": 1
+  },
+  {
+   "id": "b46",
+   "price": 205,
+   "pat": "timber",
+   "base": "#c08a50",
+   "band": "#7a4a22",
+   "mark": "#e0b47a",
+   "finish": [
+    0.6,
+    0,
+    0.3
+   ]
+  },
+  {
+   "id": "b43",
+   "price": 210,
+   "pat": "burger",
+   "base": "#d98a3a",
+   "band": "#6b3a1f",
+   "mark": "#5fae3a",
+   "finish": [
+    0.6,
+    0,
+    0.3
+   ]
   },
   {
    "id": "b20",
    "price": 220,
-   "base": "#fffdf7",
-   "band": "#4aa3df",
-   "mark": "#1d2340",
    "pat": "eye",
-   "rough": 0.2
+   "base": "#fbf8f4",
+   "band": "#2f8fd8",
+   "mark": "#0c0d12",
+   "finish": [
+    0.05,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "b44",
+   "price": 230,
+   "pat": "jawbreaker",
+   "base": "#ffffff",
+   "band": "#ff5fa8",
+   "mark": "#3fc4f0",
+   "finish": [
+    0.22,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "b49",
+   "price": 235,
+   "pat": "tiger",
+   "base": "#ff9a2b",
+   "band": "#1c1410",
+   "mark": "#fff6e8",
+   "finish": [
+    0.6,
+    0,
+    0.3
+   ]
   },
   {
    "id": "b21",
    "price": 240,
-   "base": "#2a4fb8",
-   "band": "#6f9fe8",
-   "mark": "#14204a",
    "pat": "bowling",
-   "rough": 0.12,
-   "metal": 0.1
+   "base": "#22348f",
+   "band": "#7a9cff",
+   "mark": "#0b1130",
+   "finish": [
+    0.05,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "b50",
+   "price": 245,
+   "pat": "panda",
+   "base": "#fbfaf6",
+   "band": "#17181c",
+   "mark": "#ff9ab0",
+   "finish": [
+    0.6,
+    0,
+    0.3
+   ]
+  },
+  {
+   "id": "b51",
+   "price": 255,
+   "pat": "frog",
+   "base": "#5fc83f",
+   "band": "#eaf5c0",
+   "mark": "#12180f",
+   "finish": [
+    0.22,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "b10",
+   "price": 260,
+   "pat": "rainbow",
+   "base": "#ffffff",
+   "band": "#ff5a4a",
+   "mark": "#3fb8f0",
+   "finish": [
+    0.22,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "b52",
+   "price": 270,
+   "pat": "penguin",
+   "base": "#1f2a3f",
+   "band": "#ffffff",
+   "mark": "#ffa51f",
+   "finish": [
+    0.22,
+    0,
+    1
+   ]
   },
   {
    "id": "b22",
    "price": 280,
-   "base": "#c9c9cf",
-   "band": "#a3a3ab",
-   "mark": "#e6e6ea",
    "pat": "moon",
-   "rough": 0.95
+   "base": "#c4c4c8",
+   "band": "#8c8c94",
+   "mark": "#ececf0",
+   "finish": [
+    0.88,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "b53",
+   "price": 300,
+   "pat": "pumpkin",
+   "base": "#f0761f",
+   "band": "#b84a10",
+   "mark": "#ffd23e",
+   "finish": [
+    0.6,
+    0,
+    0.3
+   ],
+   "glow": 1.4
   },
   {
    "id": "b23",
    "price": 320,
-   "base": "#e9c99a",
-   "band": "#c47a45",
-   "mark": "#c8402e",
    "pat": "planet",
-   "rough": 0.5
+   "base": "#e4bd88",
+   "band": "#b86a3a",
+   "mark": "#c23f22",
+   "finish": [
+    0.6,
+    0,
+    0.3
+   ]
+  },
+  {
+   "id": "b54",
+   "price": 330,
+   "pat": "zombie",
+   "base": "#9ac46a",
+   "band": "#4a6b34",
+   "mark": "#ff4a4a",
+   "finish": [
+    0.6,
+    0,
+    0.3
+   ]
+  },
+  {
+   "id": "b11",
+   "price": 340,
+   "pat": "galaxy",
+   "base": "#12143a",
+   "band": "#8a5fe8",
+   "mark": "#fff3c4",
+   "finish": [
+    0.1,
+    0,
+    1
+   ],
+   "glow": 0.9
   },
   {
    "id": "b24",
    "price": 360,
-   "base": "#2f86c8",
-   "band": "#5fb35a",
-   "mark": "#fffdf7",
    "pat": "earth",
-   "rough": 0.45
+   "base": "#1f6fc4",
+   "band": "#4a9a3f",
+   "mark": "#ffffff",
+   "finish": [
+    0.35,
+    0,
+    0.6
+   ]
+  },
+  {
+   "id": "b55",
+   "price": 370,
+   "pat": "alien",
+   "base": "#8cf04a",
+   "band": "#17131f",
+   "mark": "#c8ff9a",
+   "finish": [
+    0.22,
+    0,
+    1
+   ],
+   "glow": 0.18
+  },
+  {
+   "id": "b47",
+   "price": 380,
+   "pat": "mars",
+   "base": "#c4552a",
+   "band": "#7a2f1a",
+   "mark": "#f0d8c0",
+   "finish": [
+    0.88,
+    0,
+    0
+   ]
   },
   {
    "id": "b25",
    "price": 400,
-   "base": "#e3a65c",
-   "band": "#ff9ccf",
-   "mark": "#6fc0df",
    "pat": "donut",
-   "rough": 0.4
+   "base": "#d99a50",
+   "band": "#ff7fbf",
+   "mark": "#ffffff",
+   "finish": [
+    0.18,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "b56",
+   "price": 410,
+   "pat": "patchwork",
+   "base": "#ffeccb",
+   "band": "#d63a30",
+   "mark": "#1f86c4",
+   "finish": [
+    0.88,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "b48",
+   "price": 430,
+   "pat": "geode",
+   "base": "#5a4a52",
+   "band": "#a05fff",
+   "mark": "#e8c8ff",
+   "finish": [
+    0.3,
+    0,
+    0.8
+   ],
+   "glow": 0.5
+  },
+  {
+   "id": "b12",
+   "price": 450,
+   "pat": "gold",
+   "base": "#f0b92f",
+   "band": "#fff0b8",
+   "mark": "#b87f1c",
+   "finish": [
+    0.24,
+    1,
+    0
+   ]
   },
   {
    "id": "b26",
    "price": 450,
-   "base": "#c9d2dc",
-   "band": "#fffdf7",
-   "mark": "#8fd3f0",
    "pat": "disco",
-   "metal": 0.85,
-   "rough": 0.15,
-   "glow": 0.3,
-   "pulse": 1
+   "base": "#d4dbe4",
+   "band": "#ffffff",
+   "mark": "#ff8fe0",
+   "finish": [
+    0.08,
+    1,
+    0
+   ]
   },
   {
    "id": "b27",
    "price": 520,
-   "base": "#1a1530",
-   "band": "#ff5fd2",
-   "mark": "#59f3ff",
    "pat": "neon",
-   "glow": 0.9,
-   "rough": 0.3,
+   "base": "#0e0c1f",
+   "band": "#ff3fc8",
+   "mark": "#3ff0ff",
+   "finish": [
+    0.22,
+    0,
+    1
+   ],
+   "glow": 1.8,
+   "pulse": 1
+  },
+  {
+   "id": "b57",
+   "price": 560,
+   "pat": "circuit",
+   "base": "#0c3a2a",
+   "band": "#ffcf4a",
+   "mark": "#4affb0",
+   "finish": [
+    0.42,
+    0,
+    1
+   ],
+   "glow": 1.2,
    "pulse": 1
   },
   {
    "id": "b28",
    "price": 600,
-   "base": "#e9e2ff",
-   "band": "#9fe8ff",
-   "mark": "#ffb3e6",
    "pat": "holo",
-   "metal": 0.6,
-   "rough": 0.2,
-   "glow": 0.3,
+   "base": "#e4dcff",
+   "band": "#8fe8ff",
+   "mark": "#ffa8e8",
+   "finish": [
+    0.14,
+    0.75,
+    1
+   ],
+   "glow": 0.15,
    "pulse": 1
+  },
+  {
+   "id": "b58",
+   "price": 640,
+   "pat": "kintsugi",
+   "base": "#17324a",
+   "band": "#f0c24a",
+   "mark": "#0d2030",
+   "finish": [
+    0.22,
+    0,
+    1
+   ]
   },
   {
    "id": "b29",
    "price": 680,
-   "base": "#ffb02e",
-   "band": "#fff0a0",
-   "mark": "#e8641e",
    "pat": "sun",
-   "glow": 0.85,
-   "rough": 0.5,
+   "base": "#ffa01f",
+   "band": "#fff0a0",
+   "mark": "#e84a0f",
+   "finish": [
+    0.88,
+    0,
+    0
+   ],
+   "glow": 1.3,
    "pulse": 1
   },
   {
    "id": "b30",
    "price": 760,
+   "pat": "chrome",
    "base": "#e8edf2",
    "band": "#aab3bf",
-   "mark": "#ffd66e",
-   "pat": "chrome",
-   "metal": 0.75,
-   "rough": 0.12
+   "mark": "#ffc83d",
+   "finish": [
+    0.04,
+    1,
+    0
+   ]
   },
   {
    "id": "b31",
    "price": 850,
-   "base": "#c8ffd8",
-   "band": "#2e7d4f",
-   "mark": "#ff9ccf",
    "pat": "smile",
-   "glow": 0.7,
-   "rough": 0.35,
+   "base": "#ffd21f",
+   "band": "#17130f",
+   "mark": "#ff7a5a",
+   "finish": [
+    0.22,
+    0,
+    1
+   ],
+   "glow": 0.12,
+   "pulse": 1
+  },
+  {
+   "id": "b59",
+   "price": 900,
+   "pat": "dragonegg",
+   "base": "#1c5f52",
+   "band": "#3fe0a8",
+   "mark": "#0c2a26",
+   "finish": [
+    0.25,
+    0.35,
+    1
+   ],
+   "glow": 0.25,
    "pulse": 1
   },
   {
    "id": "b32",
    "price": 1000,
-   "base": "#bff4ff",
-   "band": "#fffdf7",
-   "mark": "#c9b6ff",
    "pat": "diamond",
-   "metal": 0.5,
-   "rough": 0.05,
-   "glow": 0.25,
+   "base": "#dff6ff",
+   "band": "#ffffff",
+   "mark": "#b8a8ff",
+   "finish": [
+    0.03,
+    0.12,
+    1
+   ],
+   "glow": 0.34,
+   "pulse": 1
+  },
+  {
+   "id": "b60",
+   "price": 1400,
+   "pat": "phoenix",
+   "base": "#8a1410",
+   "band": "#ff8a1f",
+   "mark": "#ffe27a",
+   "finish": [
+    0.3,
+    0.2,
+    1
+   ],
+   "glow": 1.1,
    "pulse": 1
   }
  ],
@@ -820,6 +1693,12 @@
    "price": 3
   },
   {
+   "id": "g19",
+   "kind": "trail",
+   "style": "petals",
+   "price": 4
+  },
+  {
    "id": "g2",
    "kind": "sink",
    "style": "splash",
@@ -829,31 +1708,37 @@
    "id": "g3",
    "kind": "flag",
    "style": "skull",
-   "price": 8
+   "price": 6
   },
   {
    "id": "g4",
    "kind": "trail",
    "style": "comet",
-   "price": 10
+   "price": 8
+  },
+  {
+   "id": "g20",
+   "kind": "flag",
+   "style": "race",
+   "price": 9
   },
   {
    "id": "g5",
    "kind": "flag",
    "style": "club",
-   "price": 12
+   "price": 10
   },
   {
    "id": "g6",
    "kind": "sink",
    "style": "frost",
-   "price": 13
+   "price": 11
   },
   {
    "id": "g7",
    "kind": "ace",
    "style": "fireworks",
-   "price": 15,
+   "price": 12,
    "feat": {
     "kind": "ace",
     "n": 3
@@ -863,31 +1748,43 @@
    "id": "g8",
    "kind": "sink",
    "style": "kintsugi",
-   "price": 16
+   "price": 13
   },
   {
    "id": "g9",
    "kind": "trail",
    "style": "aurora",
-   "price": 18
+   "price": 14
+  },
+  {
+   "id": "g21",
+   "kind": "trail",
+   "style": "bubbles",
+   "price": 15
   },
   {
    "id": "g10",
    "kind": "sink",
    "style": "ghost",
-   "price": 20
+   "price": 16
   },
   {
    "id": "g11",
    "kind": "flag",
    "style": "torch",
-   "price": 22
+   "price": 17
+  },
+  {
+   "id": "g22",
+   "kind": "flag",
+   "style": "lantern",
+   "price": 18
   },
   {
    "id": "g12",
    "kind": "trail",
    "style": "fire",
-   "price": 25,
+   "price": 20,
    "feat": {
     "kind": "goals",
     "n": 10
@@ -897,7 +1794,7 @@
    "id": "g13",
    "kind": "sink",
    "style": "treasure",
-   "price": 28,
+   "price": 21,
    "feat": {
     "kind": "course"
    }
@@ -906,29 +1803,41 @@
    "id": "g14",
    "kind": "ace",
    "style": "ufo",
-   "price": 30,
+   "price": 22,
    "feat": {
     "kind": "ace",
     "n": 10
    }
   },
   {
+   "id": "g23",
+   "kind": "putter",
+   "style": "lamp",
+   "price": 24
+  },
+  {
+   "id": "g24",
+   "kind": "ball",
+   "style": "clockwork",
+   "price": 26
+  },
+  {
    "id": "g15",
    "kind": "putter",
    "style": "royal",
-   "price": 34
+   "price": 28
   },
   {
    "id": "g16",
    "kind": "ball",
    "style": "royal",
-   "price": 38
+   "price": 30
   },
   {
    "id": "g17",
    "kind": "ace",
    "style": "volcano",
-   "price": 75,
+   "price": 55,
    "feat": {
     "kind": "world"
    }
@@ -937,7 +1846,7 @@
    "id": "g18",
    "kind": "ace",
    "style": "dragon",
-   "price": 120,
+   "price": 90,
    "feat": {
     "kind": "ace",
     "n": 30

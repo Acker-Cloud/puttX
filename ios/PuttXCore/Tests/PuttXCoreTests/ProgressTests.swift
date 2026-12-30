@@ -38,12 +38,12 @@ import Testing
         #expect(try JSONDecoder().decode(PlayerProgress.self, from: JSONEncoder().encode(p)).players == 4)
     }
 
-    /// Ghosts are putt inputs: ones from before the holes were rebuilt (phys 3) go, bests and stars stay.
+    /// Ghosts are putt inputs: ones from before the obstacles were rebuilt (phys 5) go, bests and stars stay.
     @Test func ghostsFromBeforeTheRebuildGo() throws {
         func load(_ phys: Int) throws -> PlayerProgress {
             try JSONDecoder().decode(PlayerProgress.self, from: Data(#"{"v":2,"phys":\#(phys),"holes":{"1-1":{"best":2,"stars":2}},"worlds":[1],"ghosts":{"1-1":[[0,0.5,0],[0,0.5,0]]}}"#.utf8))
         }
-        let old = try load(3), now = try load(PlayerProgress.physVersion)
+        let old = try load(5), now = try load(PlayerProgress.physVersion)
         #expect(old.ghosts.isEmpty && old.holes["1-1"]?.best == 2 && old.holes["1-1"]?.stars == 2)
         #expect(now.ghosts.count == 1)
     }

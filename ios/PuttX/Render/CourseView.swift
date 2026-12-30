@@ -11,6 +11,8 @@ enum CourseRenderer: String { case exported, hand }
 struct CourseView: UIViewRepresentable {
     let play: HolePlay
     var renderer: CourseRenderer = .exported
+    /// a picture stands in front of it: nothing need be drawn
+    var covered = false
 
     func makeCoordinator() -> Coordinator { Coordinator(play: play) }
 
@@ -24,7 +26,7 @@ struct CourseView: UIViewRepresentable {
         context.coordinator.attach(v, renderer: renderer)
         return v
     }
-    func updateUIView(_ v: ARView, context: Context) {}
+    func updateUIView(_ v: ARView, context: Context) { if covered { context.coordinator.cover() } }
     static func dismantleUIView(_ v: ARView, coordinator: Coordinator) { coordinator.detach() }
 
     @MainActor
@@ -44,6 +46,14 @@ struct CourseView: UIViewRepresentable {
         private var frameDt = 1.0 / 60
 
         init(play: HolePlay) { self.play = play }
+
+        /// once the picture has faded in, the course goes: a still needs no frames
+        private var covering = false
+        func cover() {
+            guard !covering else { return }
+            covering = true
+            Task { [weak self] in try? await Task.sleep(for: .seconds(0.8)); self?.anchor.isEnabled = false; self?.view?.environment.background = .color(.black) }
+        }
 
         func attach(_ v: ARView, renderer: CourseRenderer) {
             camera.camera.fieldOfViewInDegrees = 40
@@ -108,28 +118,16 @@ struct CourseView: UIViewRepresentable {
             let right = camera.transform.matrix.columns.0
             fx?.update(play, dt: dt, ball: props.ball, cameraRight: SIMD3(right.x, right.y, right.z), cameraAt: camera.position, skirt: play.look.skirt)
             // the movers, posed as updateMovers poses them
-            for (e, m) in rig.movers {
-                let s = m.state(at: t)
-                switch m.kind {
-                case .spin:
-                    e.position = SIMD3(Float(m.x!), Float(h.groundH(m.x!, m.z!)), Float(m.z!))
-                    e.orientation = simd_quatf(angle: Float(s.th), axis: [0, 1, 0])
-                case .gate:
-                    e.position = SIMD3(Float(s.x), Float(h.moverFoot(m, s.x, s.z)), Float(s.z))
-                    e.orientation = simd_quatf(angle: Float((m.ang ?? 0) * .pi / 180), axis: [0, 1, 0])
-                case .slide:
-                    e.position = SIMD3(Float(s.x), Float(h.moverFoot(m, s.x, s.z) + (m.r ?? 0)), Float(s.z))
-                    e.orientation = simd_quatf(angle: Float(t * 0.8), axis: [0, 1, 0])
-                }
-            }
+            for m in rig.movers { m.pose(h, t, still: play.reduceMotion) }
             // the scenery's own life: bats, ships, snow, embers, beacons
             if !play.reduceMotion && !rig.anim.isEmpty { rig.anim.update(t) }
-            // conveyors flow
+            // conveyors flow the way their arrows point: RealityKit turns a picture upside down against the web's, so
+            // its offset grows where src/game.js's shrinks
             frameDt = max(1.0 / 240, min(0.1, dt))
             for (e, _, speed) in rig.flows where !play.reduceMotion {
                 guard var mat = e.model?.materials.first as? PhysicallyBasedMaterial else { continue }
                 var tr = mat.textureCoordinateTransform
-                tr.offset.y -= Float(dt * 0.4 * min(3, speed))
+                tr.offset.y += Float(dt * 0.4 * min(3, speed))
                 mat.textureCoordinateTransform = tr
                 e.model?.materials = [mat]
             }
@@ -228,13 +226,17 @@ struct CourseView: UIViewRepresentable {
             let d = play.drawBall
             let bx = b.tube?.def.b.x ?? d.x, bz = b.tube?.def.b.z ?? d.z
             let by = b.tube.map { h.groundH($0.def.b.x, $0.def.b.z) } ?? d.y
-            let back = aiming ? 0.62 + 0.2 * ahead : 1.25, high = aiming ? 0.6 + 0.27 * ahead : 1.0
+            var back = aiming ? 0.62 + 0.2 * ahead : 1.25, high = aiming ? 0.6 + 0.27 * ahead : 1.0
+            // something stands between: up and over it, as far from the ball as before
+            if b.tube == nil { (back, high) = h.clearOf(back: back, high: high, x: bx, y: by, z: bz, ux: ux, uz: uz) }
             var pos = SIMD3(bx - ux * back, by + high, bz - uz * back)
             pos.y = max(pos.y, h.groundH(pos.x, pos.z) + 0.45)
             let f = { (v: SIMD3<Double>) in SIMD3<Float>(Float(v.x), Float(v.y), Float(v.z)) }
             if !aiming { return (f(pos), f(SIMD3(bx, by, bz))) }
             let ty = h.groundH(bx + ux * ahead, bz + uz * ahead) + (ahead == cd ? 0.4 : 0)
-            let aBall = atan2(pos.y - by, back), aFar = atan2(pos.y - ty, back + ahead), pitch = aBall * 0.62 + aFar * 0.38
+            let aBall = atan2(pos.y - by, back), aFar = atan2(pos.y - ty, back + ahead)
+            // looking steeply down, the ball never slips off the bottom of the frame
+            let pitch = max(aBall * 0.62 + aFar * 0.38, aBall - atan(0.72 * tan(Double(camera.camera.fieldOfViewInDegrees) * .pi / 360)))
             let look = pos + SIMD3(ux * cos(pitch), -sin(pitch), uz * cos(pitch)) * 3
             return (f(pos), f(look))
         }

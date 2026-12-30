@@ -38,11 +38,11 @@ registerWorld(1, { holes: [
     bumps: [{ x: 0, z: 5.5, r: 0.4, h: 0.1 }],
     zones: [{ surf: 'sand', poly: rect(-1.4, 6.9, -0.5, 7.6) }] },
   /* 6: pipe run (3 parts). Scaffold deck, then a drop or the pipe, then a girder and a crane on the yard */
-  { par: 3, sol: [[26,0.88,1]], tee: [0, 0.5], cup: [-0.6, 8], shape: rect(-1.2, 0, 1.2, 9),
+  { par: 3, sol: [[26,0.88,1],[28,0.96,0]], tee: [0, 0.5], cup: [-0.6, 8], shape: rect(-1.2, 0, 1.2, 9),
     tiers: [{ poly: rect(-1.2, 0, 1.2, 3.6), h: 0.4 }],
     tubes: [{ a: [0.8, 3], b: [-0.85, 5.75], dir: 90 }],
     inner: [[[-1.2, 5.2], [0.3, 5.2]]],
-    movers: [{ kind: 'spin', x: 0.15, z: 7, len: 0.6, w: 1.5, phase: 1, look: 'crane' }],
+    movers: [{ kind: 'swing', x: 0.15, z: 7, len: 0.6, ang: 200, amp: 70, period: 3.2, phase: 1, look: 'digger' }],
     zones: [{ surf: 'sand', poly: rect(-1.2, 8.5, 1.2, 9) }] },
   /* 7: the haul road (long green). A broad lower apron, a gentle bank up to the top tier, a dirt ridge
      that leans the lag right and a swale short of the cup */
@@ -100,11 +100,11 @@ registerWorld(1, { holes: [
     inner: [[[0.55, 7.65], [0.55, 8.4]], ring(rect(-0.9, 3.1, 0.9, 4.4))],
     zones: [{ surf: 'sand', poly: rect(-2, 3.3, -1.1, 4.2) }, { push: [-1.3, 0], poly: rect(-1.7, 6.9, 1.7, 7.5) }, { surf: 'sand', poly: rect(-1.7, 7.5, -0.9, 8.4) }] },
   /* 15: boom gate climb (3 parts). Ramp to the deck, beat the barrier, then the chute or the pipe to the green */
-  { crazy: true, par: 3, sol: [[2,0.96,1]], tee: [0, 0.5], cup: [0.6, 8.7], shape: rect(-1.4, 0, 1.4, 9.6),
+  { crazy: true, par: 3, sol: [[2,0.96,1],[358,0.88,0]], tee: [0, 0.5], cup: [0.6, 8.7], shape: rect(-1.4, 0, 1.4, 9.6),
     tiers: [{ poly: rect(-1.4, 3.6, 1.4, 6.4), h: 0.35 }],
     ramps: [{ x0: -0.35, z0: 2.4, x1: 0.35, z1: 3.6, axis: 'z', h0: 0, h1: 0.35 }],
     inner: [[[-1.4, 3.6], [-0.35, 3.6]], [[0.35, 3.6], [1.4, 3.6]], [[-1.4, 4.6], [-0.3, 4.6]], [[0.3, 4.6], [1.4, 4.6]], [[-1.4, 6.4], [-0.45, 6.4]], [[0.35, 6.4], [1.4, 6.4]]],
-    movers: [{ kind: 'gate', ax: -0.62, az: 4.6, bx: 0, bz: 4.6, len: 0.31, ang: 90, period: 2.8, look: 'boom' }],
+    movers: [{ kind: 'gate', ax: -0.62, az: 4.6, bx: 0, bz: 4.6, len: 0.31, ang: 90, period: 3.8, rest: 0.35, look: 'boom' }],
     tubes: [{ a: [1, 5.6], b: [1, 7.4], dir: 0 }],
     bumps: [{ x: -0.2, z: 7.8, r: 0.45, h: 0.18 }],
     zones: [{ surf: 'sand', poly: rect(-1.4, 8.9, -0.3, 9.6) }] },
@@ -120,7 +120,7 @@ registerWorld(1, { holes: [
     tiers: [{ poly: rect(-1.8, -0.1, 1.8, 8.7), h: 0.3 }, { poly: rect(-1.8, 1.6, 1.1, 5.5), h: 0.15 }, { poly: rect(-1.8, 2.5, 0.6, 4.6), h: 0 }],
     ramps: [{ x0: -1.8, z0: 4.6, x1: -0.95, z1: 6.4, axis: 'z', h0: 0, h1: 0.3 }],
     inner: [[[-0.95, 6.4], [1.1, 6.4], [1.1, 7.1]]],
-    movers: [{ kind: 'spin', x: -0.6, z: 3.7, len: 0.5, w: 1.3, phase: 0, look: 'crane' }],
+    movers: [{ kind: 'orbit', x: -0.6, z: 3.7, rx: 0.38, rz: 0.38, r: 0.15, w: 1.6, phase: 0, look: 'mixer' }],
     zones: [{ surf: 'sand', poly: rect(0, 4, 0.6, 4.6) }, { surf: 'fast', poly: rect(-1.7, 1.6, 1.1, 5.5) }, { surf: 'fast', poly: rect(-1.7, 5.5, -0.95, 6.4) }],
     bumps: [{ x: 0, z: 7.6, r: 0.45, h: 0.12 }] },
   /* 18: topping out (4 parts, open). The belt ramp, the boom gate on the deck, the chute or the pipe, the crane green */
@@ -132,8 +132,7 @@ registerWorld(1, { holes: [
     tiers: [{ poly: rect(-1.2, 4.4, 3.4, 6), h: 0.4 }],
     ramps: [{ x0: -0.45, z0: 3.05, x1: 0.45, z1: 4.4, axis: 'z', h0: 0, h1: 0.4 }],
     zones: [{ push: [0, 1.6], poly: rect(-0.45, 3.05, 0.45, 4.4) }],
-    movers: [{ kind: 'gate', ax: 1.3, az: 4.85, bx: 1.3, bz: 5.55, len: 0.45, ang: 0, period: 3, look: 'boom' },
-             { kind: 'spin', x: 1.7, z: 8, len: 0.55, w: -1.3, phase: 0, look: 'crane' }],
+    movers: [{ kind: 'gate', ax: 1.3, az: 4.85, bx: 1.3, bz: 5.55, len: 0.45, ang: 0, period: 3, look: 'girder' }, { kind: 'swing', x: 1.7, z: 8, len: 0.55, ang: 270, amp: 60, period: 3, phase: 0, look: 'barrier' }],
     tubes: [{ a: [2.8, 5.2], b: [3.05, 6.9], dir: -20 }],
     bumps: [{ x: 0.4, z: 9.4, r: 0.5, h: -0.1 }, { x: 0.6, z: 7.4, r: 0.45, h: 0.2 }] },
 ] });

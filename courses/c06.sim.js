@@ -6,7 +6,6 @@ const V6_CRATER = (x, z, k = 1) => [{ x, z, r: 1.1 * k, h: 0.32 }, { x, z, r: 0.
 const V6_LAVA = poly => ({ surf: 'water', poly });
 const V6_MUD = poly => ({ surf: 'mud', poly });
 const V6_COL = (x, z, r = 0.12) => ({ x, z, r, top: 0.3, look: 'basalt' });
-const V6_ROCK = (ax, az, bx, bz, period, phase = 0, r = 0.18) => ({ kind: 'slide', ax, az, bx, bz, r, period, phase, look: 'boulder' });
 registerWorld(6, { holes: [
   /* 1: the bank shot: off the big basalt board and round the wall, or thread the lava needle straight at the flag */
   { par: 2, sol: [[22,0.8,0]], tee: [0.2, 0.5], cup: [-0.9, 5.4], aim0: 20,
@@ -102,12 +101,12 @@ registerWorld(6, { holes: [
     bumps: [...V6_CRATER(-0.4, 6.5, 0.85), ...V6_CRATER(-1.5, 2, 0.7)], tubes: [{ a: [-1.5, 2], b: [0.6, 5.1], dir: 340 }], posts: [V6_COL(0.1, 5.8)],
     zones: [V6_LAVA(rect(-2, 3.7, 0.5, 4.45)), V6_LAVA(rect(1.1, 3.7, 2, 4.45)), V6_LAVA(rect(-2, 4.45, -1.25, 9)), V6_LAVA(rect(1.25, 4.45, 2, 9)), V6_LAVA(rect(-1.25, 7.55, 1.25, 9))] },
   /* 18: the summit: boulder run, two ledges up the cone and the summit crater, or the tube (crazy, 4 parts) */
-  { par: 5, crazy: true, sol: [[2,0.8,0.5],[88,0.8,0]], tee: [0, 0.5], cup: [0.3, 9.3], aim0: 0,
+  { par: 5, crazy: true, sol: [[2,0.8,0],[88,0.8,0]], tee: [0, 0.5], cup: [0.3, 9.3], aim0: 0,
     shape: [[-0.8, 0], [0.8, 0], [0.8, 4], [0.8, 5], [3, 5], [3, 5.1], [3, 6.5], [3, 6.6], [3, 7.6], [3, 10.6], [-0.8, 10.6], [-0.8, 7.6], [-0.8, 6.6], [-0.8, 6.5], [-0.8, 5.1], [-0.8, 5], [-0.8, 4]],
     inner: [[[-0.8, 6.6], [1.6, 6.6]], [[1.6, 5], [1.6, 6.05]]],
     ramps: [{ x0: -0.8, z0: 4, x1: 0.8, z1: 5, axis: 'z', h0: 0, h1: 0.3 }, { x0: 1.6, z0: 6.6, x1: 3, z1: 7.6, axis: 'z', h0: 0.3, h1: 0.6 }],
     tiers: [{ poly: rect(-1, 5, 3.2, 6.6), h: 0.3 }, { poly: rect(-1, 6.6, 3.2, 10.8), h: 0.6 }],
     bumps: [...V6_CRATER(0.3, 9.3, 0.9), ...V6_CRATER(0, 5.8, 0.7)], tubes: [{ a: [0, 5.8], b: [2.2, 9.9], dir: 200 }],
-    movers: [V6_ROCK(-0.4, 2.5, 0.4, 2.5, 2.2)],
+    movers: [{ kind: 'slide', ax: -0.4, az: 2.5, bx: 0.4, bz: 2.5, r: 0.18, period: 2.9, phase: 0, rest: 0.3, look: 'lavaball' }],
     zones: [V6_LAVA(rect(-0.8, 6.15, 0.3, 6.6)), V6_LAVA(rect(2.3, 5, 3, 5.6)), V6_LAVA(rect(-0.8, 7.6, 0.4, 8.1)), V6_LAVA(rect(-0.8, 10.2, 3, 10.6))] },
 ] });

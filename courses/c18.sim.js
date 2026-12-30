@@ -4,9 +4,6 @@
    Wrapped in a block so its helpers stay out of the other courses' way. */
 {
   const ALIEN = (x, z, e = 1.25) => ({ x, z, r: 0.14, e, top: 0.3, look: 'alien' });
-  const ROCK = (ax, az, bx, bz, period, phase = 0, r = 0.18) => ({ kind: 'slide', ax, az, bx, bz, r, period, phase, look: 'asteroid' });
-  const LOCK = (ax, az, bx, bz, len, ang, period, phase = 0) => ({ kind: 'gate', ax, az, bx, bz, len, ang, period, phase, look: 'airlock' });
-  const SAT = (x, z, len, w, phase = 0, blades = 1) => ({ kind: 'spin', x, z, len, w, phase, blades, look: 'satellite' });
   /* a raised deck: the tier reaches past the floor so walls on its edge stand on one height */
   const DECK = (x0, z0, x1, z1, h, pad = 0.12) => ({ poly: rect(x0 - pad, z0 - pad, x1 + pad, z1 + pad), h });
   /* walls round a rectangle, leaving the named sides open: s (z0), e (x1), n (z1), w (x0) */
@@ -53,14 +50,14 @@
       tubes: [{ a: [0.55, 2.15], b: [2.55, 4.2], dir: 270 }] },
     /* 4. the lazy river: the irrigation channel carries everything round the island planter. Leap the lip
        onto the island and past the sprinkler, or ride the current round and turn in at the back door */
-    { par: 3, sol: [[0,0.6,0],[37,0.3,0]], tee: [0.2, 0.5], cup: [0.35, 5.9], aim0: 0,
+    { par: 3, sol: [[0,0.6,0],[32.75,0.53,0]], tee: [0.2, 0.5], cup: [0.35, 5.9], aim0: 0,
       floors: [[[-0.6, 0], [1.0, 0], [1.0, 1.6], [2.0, 2.6], [2.0, 6.8], [1.2, 7.6], [-1.2, 7.6], [-2.0, 6.8], [-2.0, 2.6], [-0.6, 1.6]]],
       walls: [ring([[-0.6, 0], [1.0, 0], [1.0, 1.6], [2.0, 2.6], [2.0, 6.8], [1.2, 7.6], [-1.2, 7.6], [-2.0, 6.8], [-2.0, 2.6], [-0.6, 1.6]]),
         [[-0.3, 6.5], [-0.6, 6.5], [-0.9, 6.2], [-0.9, 3.7], [0.9, 3.7], [0.9, 6.2], [0.6, 6.5], [0.3, 6.5]]],
       ramps: [{ x0: -0.25, z0: 2.2, x1: 0.25, z1: 3.0, axis: 'z', h0: 0, h1: 0.24 }],
       zones: [{ push: [0, 0.9], poly: rect(0.9, 3.0, 2.0, 6.4) }, { push: [-0.9, 0], poly: rect(-1.0, 6.5, 1.4, 7.6) }, { push: [0, -0.9], poly: rect(-2.0, 3.6, -0.9, 6.5) }],
       posts: [ALIEN(-0.45, 5.75)],
-      movers: [{ kind: 'spin', x: 0, z: 4.75, len: 0.35, w: 2.4, phase: 0.3, look: 'satellite' }] },
+      movers: [{ kind: 'swing', x: 0, z: 4.75, len: 0.35, ang: 180, amp: 70, period: 2.6, phase: 0.3, look: 'robotarm' }] },
     /* 5. the long garden: a long green bending left past a broad ridge, falling away to a hollow by the cup */
     { par: 2, sol: [[354,0.92,0]], tee: [0, 0.5], cup: [-4, 10], aim0: -10,
       shape: [[-1.4, 0], [1.4, 0], [1.8, 4], [1.2, 8], [-0.6, 10.8], [-3, 11.6], [-5, 10.8], [-5.2, 9], [-3.4, 8.2], [-1.6, 6.4], [-1.8, 3]],
@@ -74,7 +71,7 @@
       bumps: [{ x: -2.4, z: 6.5, r: 0.4, h: -0.18 }],
       posts: [ALIEN(-2.2, 7.7)],
       tubes: [{ a: [0.65, 4.2], b: [-3.15, 5.85], dir: 20, keep: 0.5, add: 0.2 }],
-      movers: [LOCK(0, 5.1, 2.05, 5.1, 1, 90, 3.4)] },
+      movers: [{ kind: 'gate', ax: 0, az: 5.1, bx: 2.05, bz: 5.1, len: 1, ang: 90, period: 3.4, phase: 0, look: 'airlock' }] },
     /* 7. the black hole run: up the chute and off the ramp, land in the gravity well, teleport onto
        the booster rail, then the black hole spins it round and round down into the cup */
     { par: 3, auto: true, crazy: true, sol: [[0,0.77,0]], tee: [0, 0.5], cup: [3.4, 6.4],
@@ -102,14 +99,14 @@
       bumps: [{ x: 3.3, z: 3.5, r: 0.8, h: -0.15 }],
       posts: [ALIEN(1.4, 3.5), ALIEN(2.9, 2.3)] },
     /* 10. tube relay: tee deck, tube, asteroid deck, jump, then past the satellite on the cup deck */
-    { par: 3, sol: [[347.75,0.98,1.5]], tee: [0, 0.5], cup: [1.6, 6.4],
+    { par: 3, sol: [[347.75,0.98,1.5],[10,0.84,0]], tee: [0, 0.5], cup: [1.6, 6.4],
       floors: [rect(-0.8, 0, 0.8, 2.4), rect(2, 0, 3.6, 4), rect(1, 4.8, 3.8, 7)],
       walls: [...box(-0.8, 0, 0.8, 2.4), ...box(2, 0, 3.6, 4, 'n'), ...box(1, 4.8, 3.8, 7, 's')],
       ramps: [{ x0: 2, z0: 3.2, x1: 3.6, z1: 4, axis: 'z', h0: 0, h1: 0.2 }],
       bumps: [{ x: 1.9, z: 5.6, r: 0.4, h: -0.18 }],
       posts: [ALIEN(-0.1, 1.75), ALIEN(-0.45, 1.3, 1.1), ALIEN(1.3, 6.75)],
       tubes: [{ a: [-0.45, 2.0], b: [2.8, 0.5], dir: 0 }],
-      movers: [ROCK(2.4, 2.2, 3.2, 2.2, 2.2, 0, 0.16), SAT(3.05, 6.05, 0.5, 1.1)] },
+      movers: [{ kind: 'pop', x: 2.8, z: 2.2, r: 0.16, period: 3, phase: 0, look: 'martian' }, { kind: 'orbit', x: 3.05, z: 6.05, rx: 0.35, rz: 0.35, r: 0.15, w: 1.7, phase: 0, look: 'ufo' }] },
     /* 11. tilted greenhouse: the whole module leans, the planter sand waits by the bend, aliens kick */
     { par: 3, sol: [[10,0.92,0],[0,0.64,0]], tee: [0, 0.5], cup: [3, 5.05],
       shape: [[-0.8, 0], [0.8, 0], [0.8, 4], [3.6, 4], [3.6, 6], [-0.8, 6]],
@@ -158,8 +155,12 @@
       inner: [[[-1.8, 2.2], [0.9, 2.2]], [[-0.9, 4.4], [1.8, 4.4]], [[-1.8, 6.6], [0.9, 6.6]]],
       posts: [ALIEN(0.2, 5.6), ALIEN(-0.5, 3.3), ALIEN(0.3, 7.8)],
       tubes: [{ a: [-1.35, 1.6], b: [-1.3, 5.2], dir: 90, keep: 0.6, add: 0.2 }],
-      movers: [LOCK(1.2, 2.2, 0.45, 2.2, 0.34, 90, 2.8), LOCK(-1.2, 4.4, -0.45, 4.4, 0.34, 90, 3.3, 2), LOCK(1.2, 6.6, 0.45, 6.6, 0.34, 90, 2.6, 1),
-        ROCK(-1.35, 0.55, -1.35, 1.05, 2, 0, 0.15)] },
+      movers: [
+      { kind: 'gate', ax: 1.2, az: 2.2, bx: 0.45, bz: 2.2, len: 0.34, ang: 90, period: 2.8, phase: 0, look: 'airlock' },
+      { kind: 'gate', ax: -1.2, az: 4.4, bx: -0.45, bz: 4.4, len: 0.34, ang: 90, period: 4.3, phase: 2, rest: 0.3, look: 'laser' },
+      { kind: 'gate', ax: 1.2, az: 6.6, bx: 0.45, bz: 6.6, len: 0.34, ang: 90, period: 2.6, phase: 1, look: 'airlock' },
+      { kind: 'slide', ax: -1.35, az: 0.55, bx: -1.35, bz: 1.05, r: 0.15, period: 2.7, phase: 0, rest: 0.35, look: 'rover' },
+    ] },
     /* 18. the reservoir: leap the water off the ramp onto the island, turn, and leap again to the far shore
        where the cup is; or take the two footbridges and spend the strokes. Lips hold what lands */
     { par: 5, crazy: true, sol: [[0,0.8,0],[270,0.7,0],[333,0.3,0]], tee: [0, 0.5], cup: [-4.5, 8.3], aim0: 0,

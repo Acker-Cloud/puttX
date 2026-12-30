@@ -1,7 +1,6 @@
 /* world 4, snow peak: ice sheets, ski-slope banks and moguls, avalanche bowls, snowmen, rolling
    snowballs, a ski-lift gate, frozen ponds round open water and drops between terraces. */
 const C4_MAN = (x, z, r = 0.16) => ({ x, z, r, top: 0.4, look: 'snowman' });
-const C4_BALL = (ax, az, bx, bz, period, phase = 0, r = 0.17) => ({ kind: 'slide', ax, az, bx, bz, r, period, phase, look: 'snowball' });
 /* an open-water hole in the ice: a rough n-gon (deterministic, no randomness) */
 const C4_POOL = (cx, cz, rx, rz = rx, n = 10) => Array.from({ length: n }, (_, i) => {
   const a = i * 2 * Math.PI / n, k = 1 + 0.08 * dcos(3 * a);
@@ -44,7 +43,7 @@ registerWorld(4, { holes: [
     zones: [{ surf: 'ice', poly: rect(-0.6, 3, 3, 4.6) }], bumps: [{ x: 1.2, z: 3.8, r: 0.3, h: 0.1 }, { x: 2.4, z: 1.1, r: 0.55, h: 0.08 }] },
   /* 8. ski lift: a lift bar sweeps across the gap, then a climb to the summit deck */
   { par: 3, sol: [[358.5,0.97,1]], tee: [0, 0.5], cup: [0.35, 6.1], shape: rect(-1, 0, 1, 7), inner: [[[-1, 2.8], [-0.3, 2.8]], [[0.3, 2.8], [1, 2.8]]],
-    movers: [{ kind: 'gate', ax: -0.44, az: 3.1, bx: 0.44, bz: 3.1, len: 0.35, ang: 90, period: 3.2, phase: 0, look: 'lift' }],
+    movers: [{ kind: 'gate', ax: -0.44, az: 3.1, bx: 0.44, bz: 3.1, len: 0.35, ang: 90, period: 3.2, phase: 0, look: 'gondola' }],
     ramps: [{ x0: -1, z0: 3.8, x1: 1, z1: 4.8, axis: 'z', h0: 0, h1: 0.25 }], tiers: [{ poly: rect(-1, 4.8, 1, 7), h: 0.25 }], posts: [C4_MAN(-0.3, 5.6)] },
   /* 9. avalanche bowl: off the tee deck into an icy bowl, up a narrow ramp to the cup shelf */
   { par: 4, crazy: true, sol: [[2,0.76,0]], tee: [0, 0.5], cup: [-0.6, 7.4], shape: rect(-1.3, 0, 1.3, 8.2),
@@ -91,7 +90,7 @@ registerWorld(4, { holes: [
   /* 17. ski lift: ride the narrow lift ramp, beat the bar at the top, drop to the lake */
   { par: 5, crazy: true, sol: [[3,0.93,0.5]], tee: [0, 0.5], cup: [0.6, 8.9], shape: rect(-1.4, 0, 1.4, 10),
     ramps: [{ x0: -0.45, z0: 2.4, x1: 0.45, z1: 4.4, axis: 'z', h0: 0, h1: 0.4 }], tiers: [{ poly: rect(-1.4, 4.4, 1.4, 6.4), h: 0.4 }],
-    movers: [{ kind: 'gate', ax: -0.8, az: 4.8, bx: 0.8, bz: 4.8, len: 0.35, ang: 90, period: 3.4, phase: 0, look: 'lift' }],
+    movers: [{ kind: 'slide', ax: -0.8, az: 4.8, bx: 0.8, bz: 4.8, r: 0.17, period: 4.2, phase: 0, rest: 0.35, look: 'groomer' }],
     zones: [{ surf: 'water', poly: C4_POOL(-0.5, 8.2, 0.45, 0.4) }, { surf: 'ice', poly: rect(-1.4, 6.4, 1.4, 7.6) }],
     posts: [C4_MAN(0.1, 9.3)], bumps: [{ x: 0.6, z: 8.9, r: 0.55, h: 0.08 }] },
   /* 18. the peak: tee off the summit, down the ice chute, across the mogul terrace, drop to the
@@ -102,5 +101,5 @@ registerWorld(4, { holes: [
     ramps: [{ x0: -1.2, z0: 2.4, x1: 1.3, z1: 5.2, axis: 'z', h0: 0.9, h1: 0.55 }],
     zones: [{ surf: 'ice', poly: rect(-0.7, 2.4, 0.7, 5.2) }, { surf: 'ice', poly: rect(1.9, 2.6, 3.3, 5.2) }, { surf: 'water', poly: C4_POOL(2.6, 0.9, 0.35, 0.3) }],
     bumps: [{ x: 0.2, z: 6.1, r: 0.3, h: 0.1 }, { x: 4.3, z: 1.2, r: 0.55, h: 0.1 }], posts: [C4_MAN(2.3, 3.6), C4_MAN(2.9, 4.4)],
-    movers: [C4_BALL(1.2, 5.56, 1.2, 6.44, 2.4)] },
+    movers: [{ kind: 'slide', ax: 1.2, az: 5.56, bx: 1.2, bz: 6.44, r: 0.17, period: 2.4, phase: 0, look: 'snowball' }] },
 ] });

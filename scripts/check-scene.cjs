@@ -96,21 +96,27 @@ async function rebuild(key) {
   const movers = [];
   for (const [i, parts] of hole.movers.entries()) {
     const m = new THREE.Group(); for (const n of parts) m.add(await mk(n));
-    for (const w of (hole.weeds || []).filter(w => w.i === i)) { const inner = new THREE.Group(); inner.matrixAutoUpdate = false; inner.matrix.fromArray(w.x); for (const n of w.parts) inner.add(await mk(n)); m.add(inner); }
     movers.push(m); g.add(m);
+  }
+  /* what rolls, turns, flaps or comes up on a mover */
+  const parts = [];
+  for (const r of hole.rigs || []) {
+    const p = new THREE.Group(), o = new THREE.Group(); p.matrixAutoUpdate = false; p.matrix.fromArray(r.px); (r.up >= 0 ? parts[r.up].o : movers[r.i]).add(p);
+    o.position.fromArray(r.b); o.rotation.set(r.b[3], r.b[4], r.b[5]); o.scale.fromArray(r.b, 6); for (const n of r.parts) o.add(await mk(n));
+    p.add(o); parts.push({ o, r });
   }
   /* the animated objects, at their t = 0 pose */
   const rigs = [];
   for (const a of hole.anims || []) {
     const p = new THREE.Group(); p.matrixAutoUpdate = false; p.matrix.fromArray(a.px);
-    (a.mover != null ? movers[a.mover] : a.up >= 0 ? rigs[a.up] : g).add(p);
+    (a.up >= 0 ? rigs[a.up] : g).add(p);
     const o = new THREE.Group(), c = k => a.ch[k] ? a.ch[k][0] + a.ch[k].slice(2).reduce((s, v, i, l) => i % 3 ? s : s + v * Math.sin(l[i + 2]), 0) : null;
     o.position.set(c('px') ?? a.b[0], c('py') ?? a.b[1], c('pz') ?? a.b[2]); o.rotation.set(c('rx') ?? a.b[3], c('ry') ?? a.b[4], c('rz') ?? a.b[5]); o.scale.set(a.b[6], a.b[7], a.b[8]);
     if (a.vis) o.visible = Math.sin(a.vis[1]) > a.vis[2];
     for (const n of a.parts) o.add(await mk(n));
     p.add(o); rigs.push(o);
   }
-  return { g, movers, counts: { static: hole.static.length, movers: hole.movers.length } };
+  return { g, movers, parts, turns: hole.turns || [], counts: { static: hole.static.length, movers: hole.movers.length } };
 }
 
 srv.listen(0, '127.0.0.1', async () => {
@@ -131,17 +137,25 @@ srv.listen(0, '127.0.0.1', async () => {
       startHole(key); play.intro = null; snapCamera();
       /* the scenery's own animation, at t = 0 (what export-scene wrote) */
       const lk = lookOf(holeWorld(play.hole)); if (lk.tick) lk.tick(holeGroup, 0, 0);
-      const t = play.time, flows = flowTex.map(f => f.t.offset.clone());
+      const t = 1.3, flows = flowTex.map(f => f.t.offset.clone());
       let pose = () => {};
       const frame = () => { play.time = t; flowTex.forEach((f, i) => f.t.offset.copy(flows[i])); updateMovers(t); pose(); renderFrame(0); const c = renderer.domElement, x = document.createElement('canvas'); x.width = c.width; x.height = c.height; x.getContext('2d').drawImage(c, 0, 0); return x; };
       const a = frame();
       /* swap: hide what was exported, show what the files rebuild */
-      const { g, movers, counts } = await window.__rebuild(key);
+      const { g, movers, parts, turns, counts } = await window.__rebuild(key);
       const exported = new Set(), keep = [];
       for (const c of holeGroup.children) if (!['floor', 'collar', 'skirt'].includes(c.name) && !('zoneColor' in c.userData) && !(c.renderOrder === -1 && c.geometry && c.geometry.type === 'PlaneGeometry')) exported.add(c);
       for (const c of exported) { keep.push([c, c.visible]); c.visible = false; }
-      /* the rebuilt movers stand where the game's stand, at the same instant */
-      pose = () => moverMeshes.forEach((m, i) => { movers[i].position.copy(m.position); movers[i].rotation.copy(m.rotation); });
+      /* the rebuilt movers are posed from the files' own formulas, 1.3 s in: rolled, turned, part way up */
+      pose = () => {
+        const S = play.hole.movers.map((m, i) => { const s = moverState(m, t), p = moverPose(play.hole, m, s, t, turns.includes(i)); movers[i].position.set(p.x, p.y, p.z); movers[i].rotation.y = p.yaw; return { s, p }; });
+        for (const { o, r } of parts) {
+          const { s, p } = S[r.i];
+          if (r.rise) { const w = r.rise[1] + (1 - r.rise[1]) * s.up; o.position.y = r.b[1] - r.rise[0] * (1 - s.up); o.scale.set(w, 1, w); o.visible = s.up > 0; }
+          if (r.roll) { const a = p.go / r.roll[0]; o.rotation.x = a; o.position.y = r.b[1] + r.roll[1] * Math.abs(Math.sin(a / 2)); }
+          for (const c of Object.keys(r.ch || {})) o[RIG_OF[c][0]][RIG_OF[c][1]] = chanAt(r.ch[c], r.by ? p.go : t);
+        }
+      };
       holeGroup.add(g);
       const b = frame();
       holeGroup.remove(g); for (const [c, v] of keep) c.visible = v;

@@ -77,7 +77,9 @@ struct SceneHole: Decodable {
     /// what moves between putts (SceneAnim.swift)
     let anims: [SceneAnim]?
     let matAnims: [SceneMatAnim]?
-    let weeds: [SceneWeed]?
+    /// what moves on the movers, and which of them turn round at each end
+    let rigs: [SceneRig]?
+    let turns: [Int]?
     /// lights the hole adds (the night's lamp over the cup)
     let lights: [SceneLight]?
 }
@@ -87,7 +89,9 @@ struct SceneGear: Decodable {
     /// n: the named node it hangs under (gold items); cloth: a flag's front (1) or back (2), its number still to paint
     struct Part: Decodable { let g: String; let m: SceneNode.MatRef; let x: [Float]; let head: Bool; let n: Int?, cloth: Int?, inst: [[Float]]? }
     struct Node: Decodable { let n: String, up: String? }
-    let id: String, kind: String
+    /// how a flag's cloth wears the hole's number
+    struct Number: Decodable { let size: CGFloat, weight: Int, serif: Bool?, color: String, x: CGFloat, y: CGFloat, w: CGFloat }
+    let id: String, kind: String, num: Number?
     let parts: [Part]?
     let mat: Int?
     let mats: [SceneMat]

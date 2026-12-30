@@ -1,6 +1,6 @@
 # PuttX for iOS
 
-A full native port: Swift, SwiftUI for the Clubhouse UI (`docs/design/ui-overhaul/final-spec.md`), RealityKit for the course, iPad and iPhone.
+A full native port: Swift, SwiftUI for the glass and broadcast UI (`docs/design/glass/spec.md`), RealityKit for the course, iPad and iPhone.
 Free, no in-app purchases, no ads, no analytics. Core Haptics, Game Center, iCloud saves, game controllers.
 
 ## The one rule: JS stays the source of truth for holes
@@ -34,7 +34,7 @@ screenshots every scene on an
 iPad and an iPhone simulator; CI uploads them as the `shots` artifact.
 
 What else export-ios writes for the app: `ios/PuttX/Resources/looks.json` (each course's palette, as
-`lookOf` resolves it), the UI glyphs and the wordmark as vector SVGs in `ios/PuttX/Assets.xcassets/Art`,
+`lookOf` resolves it), the UI glyphs as vector SVGs in `ios/PuttX/Assets.xcassets/Art`,
 and `play.json` (720 pad gestures scored by the web's `computeStroke`, and `toFixed` cases) for the
 stroke tests.
 
@@ -45,18 +45,47 @@ Also from the web, so the app never re-authors what the web already draws:
   Anything a course look's `tick` moves becomes a rig with a formula per channel, checked against the
   real tick for 3 s before it is written; the flagstick is a named rig the game poses. Then
   `node scripts/pack-scene.cjs`. `scripts/check-scene.cjs` holds a rebuilt frame to the web's pixels.
-- `scripts/export-gear.cjs` builds every pro shop putter and ball with `src/shop.js`'s builders, plus
-  each card's studio picture.
+- `scripts/export-gear.cjs` builds every pro shop item with `src/gear.js`'s builders and the gold market's meshes with `src/shop.js`'s, and photographs it for its card
+  (`ios/PuttX/Resources/Gear/shop-<id>.webp`): a coin putter or ball cut out, so the card shows through, and a gold item
+  in the market's dusk. `--only p1,g3` does those alone, and `--out <dir>` writes elsewhere.
 - `scripts/export-stills.cjs` photographs a hole of every course with the web's renderer: `still-<course>` for the
   windows on the worlds and courses and the blurred rooms behind them, `home-<course>` for the picture behind home
-  (`ios/PuttX/Assets.xcassets/Stills`). Rerun it when a course's last hole changes (or 2-2-8, world 2's window).
+  (`ios/PuttX/Assets.xcassets/Stills`). Rerun it when a course's look or the hole it shows changes.
 - `export-ios` also writes `shop.json` (stock and coin table) and golden values for the extras (lost-ball
   spots, daily keys) and the shop (coins per finish, every putter's feel), held bit-exact by `swift test`.
+- `scripts/export-cast.cjs` photographs each world's character and its numbers 1 to 18 (`ios/PuttX/Resources/Cast`, with
+  their sizes in `cast.json`).
 
-The UI is the Clubhouse (docs/design/ui-overhaul/final-spec.md). `ClubLayout` in PuttXCore holds every screen's
-boxes, computed from the stage and its safe area and tested at iPhone and iPad sizes; `UI/Theme.swift` (`Club`) has
-the tokens, `UI/ClubKit.swift` the parts; `Ic` draws the web's glyph sprite, exported by `export-ios.cjs` to
-`Art/g-*`. Score text, score marks and tie ranks are in `Clubhouse.swift`, also in PuttXCore.
+The UI is glass and broadcast (`docs/design/glass/spec.md`, with ten pictures, and `geometry.md`): the course fills the
+screen, one bar of glass stands at its foot with a coloured end, and every number is a heavy slanted figure.
+`ClubLayout` in PuttXCore works out every screen's boxes in points on a grid of 8, from the stage and its safe area;
+its tests hold geometry.md's rules on nine iPhones and iPads. `UI/Theme.swift` (`Club`) has the tokens, the glass and the
+buttons, `UI/ClubKit.swift` the parts (`GlassBar`, `Plate`, `Lab`, `Against`, `ScoreCell`, `ScoreTable`, `Ticks`, `Still`,
+`RoomBackground`); `Ic` draws the web's glyph sprite, exported by `export-ios.cjs` to `Art/g-*`.
+
+- Scores are written the way golf writes them, and only in `PuttXCore/Scoreboard.swift` and `ScoreText`: E for even, a true
+  minus or a plus, the marks round a score (circles under par, squares over), a card's OUT, IN and TOT, a leaderboard's
+  places (a T for a tie) and THRU, and `Round.shot`, the shot being played. Spoken labels say it in words. The only
+  words on screen are the wordmark and golf's labels, which `Lab` draws: HOLE PAR SHOT OUT IN TOT THRU.
+- Figures are Barlow Condensed ExtraBold Italic (`Resources/Fonts`, OFL), cut down to digits, signs and the letters of
+  PUTTX and those labels: any other letter falls back to the system's face, so nothing else may be set in it. `Fig` draws
+  one in a box that is only its ink, so it centres and lines up by eye; `Ic` does the same for a glyph. The app logs
+  `FIGURES BarlowCondensed-ExtraBoldItalic` at launch once the font has loaded.
+- The one colour is named by what it says, in `Club` only: `accent` (the main action, chosen) and `earned` (stars,
+  progress), each with the ink read on it. `under` is the leaderboard's red, for under par and nothing else. A world's own
+  tint (`Club.tints`, the web's `WORLD_TINT`) is for the wordmark's X and the ring round what is selected.
+- The cast (`UI/Cast.swift`): numbers made of the world's stuff and its character, on home, the worlds, a world and a
+  finished hole. How they move is `CastMotion` in PuttXCore, the same curves as `src/cast.js`; `CastStage` plays it on
+  layers, and holds the last pose under Reduce Motion. Pictures are decoded off the main thread, a hole's while it is played.
+- Glass blurs what is behind it only over the live course and home's picture. Menus stand on a room, a course's
+  picture blurred once and kept, so their plates are plain ink. Under Reduce Transparency every plate is 88% ink.
+- A shop picture is a file in the bundle (`Resources/Gear`), drawn by `ShopImage` in `Scenes/Shop.swift`. `ShopArt` decodes
+  it off the main thread at about the size it is shown and keeps it; the pages either side of the open one are readied too.
+- The shop's cards are one strip, two rows deep, turned four columns at a time (`ShopStrip` in PuttXCore). A last page
+  that is not full keeps only the columns it needs and the strip stops at the grid's edge, so any number of items fills
+  the view. The putter on the stage is framed as `gearStage` in `src/gear.js` frames it.
+- One row, one height: 64 pt for a button and 80 for the bar on a phone, 88 and 104 on an iPad, 24 from the top and the
+  foot, and 8 or 16 between. A new control takes its box from `ClubLayout` and joins the tests' lists, never a loose offset.
 
 The bundle id is a placeholder (`com.puttx.app` in `ios/project.yml`); set yours and a team before
 running on a device.
@@ -68,7 +97,7 @@ running on a device.
 | 1 Core | sim, putts, border relief, rounds, progress, catalog, parity tests, CI | done |
 | 2 Shell | XcodeGen project, SwiftUI scenes, one stage scaled for iPad and iPhone, 64 pt targets, no words, CI screenshots | done |
 | 3 Play | the DS-style swing with `FEEL`, aim, cameras, a 240 Hz live loop, drift, hit-stop, slow motion, the drop | done |
-| 4 Course | RealityKit: exported scenery with its animation (riders on movers too), native turf and terrain, sky, fog, the flagstick, neon night (`--neon`, holes/<key>.n.json) | done |
+| 4 Course | RealityKit: exported scenery with its animation, movers with the parts that roll, turn and come up on them (`rigs`), native turf and terrain, sky, fog, the flagstick, neon night (`--neon`, holes/<key>.n.json) | done |
 | 5 Sound | the WebAudio synth on AVAudioEngine, neon night's beat; Core Haptics (strike, windup, roll rumble, cup) | done |
 | 6 Platform | Game Center, iCloud key-value saves (lossless merge), GameController | done; needs App Store Connect ids |
 | 7 Extras | mulligans, lost balls, goals, daily hole, ghosts, ace replay, FX, tracer, pro shop, pass and play, practice and the guide, slope read, birdie tracker | done; shot codes to come |
@@ -84,7 +113,7 @@ Notes:
   in PuttXCore, checked against the web's numbers in `goldfx.json`. The app only draws them: `Render/Gold*.swift`
   (sprites, ribbon, shows, flags, crown), `Audio/GoldSounds.swift`, and the shop's tab, whose logic
   (`Model/GoldMarket.swift`) is apart from its looks (`Scenes/GoldMarketView.swift`, `Scenes/GoldPreview.swift`).
-  After changing an effect on the web run `node scripts/export-gear.cjs --gold && node scripts/pack-scene.cjs`, which
+  After changing an effect on the web run `node scripts/export-gear.cjs --only g1,g2 && node scripts/pack-scene.cjs` (the ids that changed), which
   rewrites the meshes, the cards and `goldfx.json`, and match it in `GoldFX.swift`.
 - Renderer is RealityKit, not SceneKit (deprecated in 2025).
 - Minimum iOS 18.

@@ -4,9 +4,6 @@
    Wrapped in a block so its helpers stay out of the other courses' way. */
 {
   const ALIEN = (x, z, e = 1.25) => ({ x, z, r: 0.14, e, top: 0.3, look: 'alien' });
-  const ROCK = (ax, az, bx, bz, period, phase = 0, r = 0.18) => ({ kind: 'slide', ax, az, bx, bz, r, period, phase, look: 'asteroid' });
-  const LOCK = (ax, az, bx, bz, len, ang, period, phase = 0) => ({ kind: 'gate', ax, az, bx, bz, len, ang, period, phase, look: 'airlock' });
-  const SAT = (x, z, len, w, phase = 0, blades = 1) => ({ kind: 'spin', x, z, len, w, phase, blades, look: 'satellite' });
   /* a raised deck: the tier reaches past the floor so walls on its edge stand on one height */
   const DECK = (x0, z0, x1, z1, h, pad = 0.12) => ({ poly: rect(x0 - pad, z0 - pad, x1 + pad, z1 + pad), h });
   /* walls round a rectangle, leaving the named sides open: s (z0), e (x1), n (z1), w (x0) */
@@ -95,9 +92,9 @@
       bumps: [{ x: 1.6, z: 5.6, r: 0.45, h: -0.12 }],
       posts: [ALIEN(0.7, 5.0), ALIEN(-0.4, 1.4)],
       tubes: [{ a: [0.4, 1.8], b: [2, 0.4], dir: 45 }, { a: [3.55, 2.55], b: [-0.5, 4.3], dir: 0, keep: 0.5 }],
-      movers: [SAT(2.8, 1.6, 0.55, 1.2)] },
+      movers: [{ kind: 'spin', x: 2.8, z: 1.6, len: 0.55, blades: 1, w: 1.2, phase: 0, look: 'satellite' }] },
     /* 9. jump, teleport up, drop: tee deck, landing deck, the high reactor deck, then off its edge to the green */
-    { par: 4, sol: [[330,0.96,2],[34,0.72,0]], tee: [0, 0.5], cup: [3.2, 7.4],
+    { par: 4, sol: [[330,0.96,2],[34,0.72,26.25]], tee: [0, 0.5], cup: [3.2, 7.4],
       floors: [rect(-0.6, 0, 0.6, 3), rect(-1.2, 3.8, 1.2, 5.8), rect(2.2, 3, 4, 6), rect(1.6, 6, 4.4, 8)],
       walls: [...box(-0.6, 0, 0.6, 3, 'n'), ...box(-1.2, 3.8, 1.2, 5.8, 's'), ...box(2.2, 3, 4, 6, 'n'), [[2.1, 6], [1.6, 6], [1.6, 8], [4.4, 8], [4.4, 6], [4.1, 6]]],
       tiers: [DECK(-1.2, 3.8, 1.2, 5.8, 0.1), { poly: rect(2.08, 2.88, 4.12, 6), h: 0.4 }],
@@ -105,7 +102,7 @@
       bumps: [{ x: 3.4, z: 4.2, r: 0.4, h: -0.12 }, { x: 2.3, z: 6.8, r: 0.4, h: -0.15 }],
       posts: [ALIEN(3.6, 7.1), ALIEN(-0.7, 5.3)],
       tubes: [{ a: [0.75, 5.35], b: [3.1, 3.45], dir: 0, keep: 0.5, add: 0.2 }],
-      movers: [ROCK(2.6, 4.9, 3.6, 4.9, 2.4)] },
+      movers: [{ kind: 'orbit', x: 3.1, z: 4.9, rx: 0.5, rz: 0.5, r: 0.17, w: 1.6, phase: 0, look: 'ufo' }] },
     /* 10. the fuel rod drop: tip the ball off the top deck and it rattles down through the deflector vanes
        into one of three bays; the middle bay points at the cup */
     { par: 2, crazy: true, sol: [[8,0.68,0]], tee: [0.25, 0.5], cup: [0, 7.1], aim0: 0,
@@ -148,7 +145,7 @@
       posts: [ALIEN(-0.4, 4.3, 1.4), ALIEN(-1.15, 3.7, 1.4), ALIEN(0.35, 3.7, 1.4), ALIEN(-0.4, 3.0, 1.4), ALIEN(-3.9, 4.9)],
       tubes: [{ a: [-0.4, 0.6], b: [-3.9, 0.5], dir: 0, keep: 0, add: 0.9 }] },
     /* 15. the tube ladder: slip the airlock to the first tube, dodge the satellite to the second, launch to the green */
-    { par: 4, crazy: true, sol: [[340,0.84,0.5],[102,0.92,0]], tee: [0, 0.4], cup: [4.5, 5.6],
+    { par: 4, crazy: true, sol: [[342,0.97,0.5],[102,0.91,0]], tee: [0, 0.4], cup: [4.5, 5.6],
       floors: [rect(-0.4, 0, 0.4, 3), rect(1.4, 0, 3, 2.6), rect(3.6, 0, 5.4, 3.4), rect(3.2, 4.2, 5.8, 6.6)],
       walls: [ring(rect(-0.4, 0, 0.4, 3)), ring(rect(1.4, 0, 3, 2.6)), ...box(3.6, 0, 5.4, 3.4, 'n'), ...box(3.2, 4.2, 5.8, 6.6, 's')],
       tiers: [DECK(3.6, 0, 5.4, 3.4, 0.3), DECK(3.2, 4.2, 5.8, 6.6, 0.1, 0)],
@@ -156,7 +153,7 @@
       bumps: [{ x: 4.5, z: 5.6, r: 0.45, h: -0.12 }],
       posts: [ALIEN(3.9, 5.9), ALIEN(5.1, 5.3)],
       tubes: [{ a: [0, 2.6], b: [2.2, 0.45], dir: 0 }, { a: [2.2, 2.2], b: [4.5, 0.45], dir: 0, keep: 0.6 }],
-      movers: [LOCK(0.17, 1.8, 0.84, 1.8, 0.4, 90, 2.8), SAT(2.2, 1.35, 0.4, 1.4)] },
+      movers: [{ kind: 'gate', ax: 0.17, az: 1.8, bx: 0.84, bz: 1.8, len: 0.4, ang: 90, period: 2.8, phase: 0, look: 'airlock' }, { kind: 'swing', x: 2.2, z: 1.35, len: 0.4, ang: 180, amp: 65, period: 2.8, phase: 0, look: 'robotarm' }] },
     /* 16. airlock gauntlet: jump past the door at the lip, cross the asteroid bridge, then the tube or the long drop */
     { par: 4, sol: [[194,0.92,0.5],[24,0.76,0]], tee: [0, 0.5], cup: [2.6, 8.6],
       floors: [rect(-0.6, 0, 0.6, 3), rect(-1.4, 3.6, 1.4, 5.2), rect(-0.4, 5.2, 0.4, 7.6), rect(-1.2, 7.6, 3.4, 9.6)],
@@ -166,7 +163,10 @@
       bumps: [{ x: 1.6, z: 8.5, r: 0.45, h: -0.14 }],
       posts: [ALIEN(-0.7, 9.0), ALIEN(2.1, 9.15)],
       tubes: [{ a: [1.0, 4.8], b: [-0.75, 8.1], dir: 90, keep: 0.5, add: 0.2 }],
-      movers: [LOCK(-1.9, 3.9, 1.9, 3.9, 0.5, 90, 3.4), ROCK(-0.75, 6.4, 0.75, 6.4, 2.6, 0, 0.14)] },
+      movers: [
+      { kind: 'gate', ax: -1.9, az: 3.9, bx: 1.9, bz: 3.9, len: 0.5, ang: 90, period: 4.4, phase: 0, rest: 0.3, look: 'laser' },
+      { kind: 'slide', ax: -0.75, az: 6.4, bx: 0.75, bz: 6.4, r: 0.14, period: 2.6, phase: 0, look: 'asteroid' },
+    ] },
     /* 17. the terraced green: three broad terraces climbing to the back, joined by full-width ramps, humps and hollows on each */
     { par: 2, sol: [[28.75,1,0]], tee: [0, 0.5], cup: [-1, 11.6],
       shape: [[-1.6, 0], [1.6, 0], [2.2, 1], [2.2, 12.6], [1.2, 13.6], [-1.2, 13.6], [-2.2, 12.6], [-2.2, 1]],

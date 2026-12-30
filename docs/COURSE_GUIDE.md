@@ -34,7 +34,10 @@ registerWorld(N, { g: 1, feltMu: 0.075, holes: [
     posts: [{ x, z, r, e?, top?, look? }],                                        // e > 1 is a bumper that adds speed
     movers: [{ kind: 'spin', x, z, len, w, phase, blades?: 2, look? },           // arm(s) through a hub; blades 2 = windmill cross
              { kind: 'slide', ax, az, bx, bz, r, period, phase?, look? },        // disc easing A <-> B
-             { kind: 'gate', ax, az, bx, bz, len, ang, period, phase?, look? }], // wall bar of half-length len, heading ang, easing A <-> B
+             { kind: 'gate', ax, az, bx, bz, len, ang, period, phase?, look? },  // wall bar of half-length len, heading ang, easing A <-> B
+             { kind: 'orbit', x, z, rx, rz?, r, w, phase?, look? },              // disc going round (x, z), rx across and rz along; w in rad/s, its sign the way round
+             { kind: 'swing', x, z, len, ang, amp, period, phase?, look? },      // arm hinged at (x, z), swinging amp degrees either side of ang
+             { kind: 'pop', x, z, r, period, phase?, look? }],                   // disc that comes up at (x, z), stands a while and goes down again
     tubes: [{ a: [x, z], b: [x, z], dir: 90, keep?: 0.7, add?: 0.3 }],         // mouth a swallows the ball, b spits it out heading dir
   },
 ] });
@@ -78,9 +81,14 @@ registerWorld(N, { g: 1, feltMu: 0.075, holes: [
   - A gate at the foot of a deck (a door in the deck's edge) stands on the floor below, so it rises to the deck by itself (`rise`, worked out by `makeHole`):
     it shows from the deck and shuts the doorway to a hopping ball. Nothing to author.
   - A gate or a disc whose travel runs past the edge of its floor (into a slot in the wall, out over a gap) keeps its floor's height out there (`foot`, also worked out by `makeHole`).
+  - A slide or a gate can wait at each end: `rest` (0 to 0.7) is the share of each way it stands still first, then it dashes.
+  - A pop is up for `up` of its period (0.45 unless given) and takes 0.32 s each way. It lifts a ball off its top and shoves one off its rim; while it is
+    down there is nothing there to hit. Leave it up for at least 0.9 s, long enough to read.
+  - A swing's hinge may stand on a wall, but then no part of the swing may close on that wall: the wedge between them would hold a ball.
+  - No mover's path crosses another's.
   - **The sweep rule:** a ball that stops anywhere a mover ever covers is placed clear of it, at the nearest fair spot outside the sweep
     (up to 1 m away, never across a wall, a cliff or water), so a mover never knocks a resting ball. Keep sweeps narrow enough to step out of:
-    spinner arms of 0.9 m at most.
+    spinner and swing arms of 0.9 m at most, and on an orbit `rx + r` no more than that.
 - **`aim0`** is the opening aim at the tee in degrees. Set it whenever the cup is not the way to go from the tee: blind doglegs, tubes, bank shots.
 - **`par`** is 2 to 5. The stroke cap is double par: the ball auto-sinks and the hole scores double par, so there are no fail states.
 - **`sol`** is a list of `[angle, power, t0]` from `scripts/solve.cjs`. `holes-check` replays it, so it must sink within par.
@@ -105,7 +113,6 @@ WORLD_LOOK[N] = {
   jingle: [hz, ...],
   prop(r) { return group },          // scenery outside the course; r() is a seeded random. Placed >= 0.5 m from any floor or wall
   post(p, look) { return group },    // custom mesh for posts with your `look` tag (default: a wall-coloured cylinder)
-  mover(m, look) { return group },   // custom mesh for movers; spin: arms along local z, one per blade at i*PI/blades
   decor(group, h) {},                 // anything extra; keep it off the course and out of the camera's way
   tick(group, dt, t) {},              // per frame; honour reducedMotion() for decoration
 };
@@ -170,8 +177,41 @@ Lessons from re-proving every auto hole under the real cup (no magnet pulls a sl
   - The cup sits on flat ground with clear approach space.
   - Movers never sweep the tee, the cup or a post, sit on flat ground, and keep a full ball of room (0.16 m) from every wall and post.
   - No gate slides lengthwise into a wall slot where a ball can be caught between the bar's end and the wall.
-  - A custom mover mesh matches what the sim collides with at ball height: bars of half-length `len` and half-width 0.05 along local z, or a disc of radius `r`. Decoration goes above 0.25 m.
+  - A mover's model matches what the sim collides with at ball height (see Mover models).
   - `holes-check` enforces most of this; the screenshots catch the rest.
+
+## Mover models
+
+A mover's `look` names a model in `MOVER_LOOKS` (`src/game.js`); each world's models sit at the end of its first
+course's look file (`courses/c01.look.js` to `c10.look.js`, and `c99.look.js`), and any course of that world may use them.
+
+| World | What moves there |
+|---|---|
+| 1 construction | crane, digger, barrier, girder, boom, wreck, roller, mixer, dumper, pile |
+| 2 desert | weed, sandstone, armadillo, minecart, scorpion, rattler, corral, devil, whim |
+| 3 jungle | turtle, stonehead, frog, idol, totem, door, bamboo, python, croc |
+| 4 snow | snowball, gondola, iceblock, groomer, penguin, sled, seal, slalom, yeti, flake |
+| 5 pirates | cannon, barrel, bridge, crate, crab, shark, kraken, mimic, sailboom, wheel, capstan |
+| 6 volcano | lavaball, basalt, obsidian, geyser, salamander, dragontail, golem |
+| 7 castle | ghost, pumpkin, skull, spider, knight, rook, cat, cauldron, zombie, portcullis, crypt, bookcase, windmill, broom, clockhand, halberd |
+| 8 space | airlock, laser, satellite, robotarm, ufo, asteroid, martian, rover |
+| 9 candy | wagon, engine, lollipop, donut, cane, press, gumball, jelly, gummy |
+| 10 sky | sails, bee, tulip, wicket, goldgate, swan, balloon, hedge, cloud |
+| bonus nine | neonsign, flipper, popper, fan, dodgem, mallet |
+
+- **Where it stands:** on y = 0, its middle (or its hinge) at the origin, facing +z.
+- **What the ball meets** is what is drawn at ball height: a bar of half-length `len` and half-width 0.05 along local z (a swing's from the hinge to +z, a
+  spin's one per blade at `i * PI / blades`), or a disc of radius `r`. Anything wider goes above 0.25 m or lies flat.
+- **Build it with `moverKit()`**, the shop's model kit plus struts, wires, lumps, rocks and skins. Materials that look the same are merged, so a model
+  costs one draw for each material, and `moverPart` one more for each part that moves by itself.
+- **Round things roll:** `moverRoll(g, part, radius, hop?)` turns the part by the metres it has gone. Wheels: `moverAxle`.
+- **Things with a front face the way they go:** set `g.userData.turn = true` on a slide and it turns round at each end; an orbit always looks ahead.
+- **Things that come up:** `moverRise(g, part, height)`. This is the game, so it also runs under reduced motion; everything else on a model holds still.
+- **Legs, wings, bubbles:** `part.userData.ch = { rx: [c, rate, a, f, p, ...] }` is `c + rate * t + sum a * sin(f * t + p)` on one axis (`px py pz rx ry rz`);
+  with `part.userData.by = 1` the `t` is metres gone, so a walk keeps pace with the ground. The app replays the same numbers.
+- **Rocks** are closed: `rockMesh(r, seed, material, squash?)`. Never push a mesh's corners about one at a time: each triangle has corners of its own and
+  the rock tears open along every edge (`render-check` looks for torn meshes).
+- No more than about eight movers in the game wear one look, and a third of all movers do something other than slide to and fro.
 
 ## Workflow (your course only)
 

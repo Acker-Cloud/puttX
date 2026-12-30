@@ -4,9 +4,6 @@
 registerWorld(25, (() => {
   const BARREL = (x, z, r = 0.14) => ({ x, z, r, top: 0.26, look: 'barrel' });
   const ANCHOR = (x, z) => ({ x, z, r: 0.1, top: 0.3, look: 'anchor' });
-  const CANNON = (ax, az, bx, bz, period, phase = 0) => ({ kind: 'slide', ax, az, bx, bz, r: 0.15, period, phase, look: 'cannon' });
-  const BRIDGE = (ax, az, bx, bz, len, ang, period, phase = 0) => ({ kind: 'gate', ax, az, bx, bz, len, ang, period, phase, look: 'bridge' });
-  const CAPSTAN = (x, z, len, w, phase = 0) => ({ kind: 'spin', x, z, len, w, phase, blades: 1, look: 'capstan' });
   const sand = poly => ({ surf: 'sand', poly });
   const lagoon = poly => ({ surf: 'water', poly });
   /* points on a circle, from angle a0 to a1 in degrees (0 is +z, 90 is +x), for round whirlpool walls */
@@ -20,14 +17,17 @@ registerWorld(25, (() => {
     /* 2 twin drawbridges over the moat, then the plank to the deck */
     { par: 3, sol: [[31.5,0.93,0]], tee: [0, 0.5], cup: [-0.7, 7.2], shape: rect(-1.4, 0, 1.4, 8),
       zones: [lagoon(rect(-0.7, 2.8, 0.7, 3.8))],
-      movers: [BRIDGE(-0.98, 2.55, -0.5, 2.55, 0.2, 90, 3.0), BRIDGE(0.98, 2.55, 0.5, 2.55, 0.2, 90, 3.4, 1.4)],
+      movers: [
+      { kind: 'slide', ax: -1, az: 2.55, bx: -0.5, bz: 2.55, r: 0.15, period: 3.8, phase: 0, rest: 0.4, look: 'mimic' },
+      { kind: 'slide', ax: 1, az: 2.55, bx: 0.5, bz: 2.55, r: 0.15, period: 4.2, phase: 1.4, rest: 0.4, look: 'mimic' },
+    ],
       ramps: [{ x0: -0.4, z0: 4.8, x1: 0.4, z1: 5.8, axis: 'z', h0: 0, h1: 0.25 }], tiers: [{ poly: rect(-1.5, 5.8, 1.5, 8.1), h: 0.25 }],
       inner: [[[-1.4, 5.8], [-0.4, 5.8]], [[0.4, 5.8], [1.4, 5.8]]], bumps: [{ x: 0, z: 1.8, r: 0.45, h: 0.15 }, { x: 0.4, z: 7.0, r: 0.4, h: 0.12 }] },
     /* 3 cave lift: the cave or the plank up to the deck, then off its edge to the green */
     { par: 3, sol: [[27.5,0.77,0],[5,0.95,0]], tee: [0, 0.5], cup: [-0.8, 7.6], shape: rect(-1.6, 0, 1.6, 8.4),
       ramps: [{ x0: -1.6, z0: 2.0, x1: -1.0, z1: 3.2, axis: 'z', h0: 0, h1: 0.35 }], tiers: [{ poly: rect(-1.7, 3.2, 1.7, 5.6), h: 0.35 }],
       inner: [[[-1.0, 3.2], [1.6, 3.2]], [[-1.6, 5.6], [-0.2, 5.6]]],
-      tubes: [{ a: [1.0, 2.2], b: [1.0, 4.0], dir: 330 }], movers: [CANNON(-1.0, 4.6, 0.4, 4.6, 2.6)],
+      tubes: [{ a: [1.0, 2.2], b: [1.0, 4.0], dir: 330 }], movers: [{ kind: 'slide', ax: -1, az: 4.6, bx: 0.4, bz: 4.6, r: 0.15, period: 2.6, phase: 0, look: 'barrel' }],
       zones: [lagoon(rect(0.4, 7.0, 1.6, 8.4))], bumps: [{ x: 0.2, z: 6.6, r: 0.45, h: 0.14 }], posts: [BARREL(-0.3, 1.8)] },
     /* 4 the spiral keep: four legs round the outside, up a plank on each, to the courtyard on top; or storm the breach, straight up the steep ramp on the far side */
     { par: 3, sol: [[350,0.96,0],[174,0.64,0]], tee: [0, 0.5], cup: [3.1, 1.6], aim0: 0,
@@ -49,10 +49,10 @@ registerWorld(25, (() => {
       drains: [{ x: -1.85, z: 2.0, r: 1.1, depth: 0.35, flat: 0.13 }, { x: -4.5, z: 4.5, r: 1.3, depth: 0.35 }],
       tubes: [{ a: [-1.85, 2.0], b: [-4.5, 3.1], dir: 40, keep: 0, add: 1.4 }] },
     /* 6 gun deck: through the drawbridge off the deck, past the cannon on the green */
-    { par: 3, sol: [[210,0.84,0],[30,0.76,0.5]], tee: [0, 0.5], cup: [0.6, 7.4], shape: rect(-1.4, 0, 1.4, 8),
+    { par: 3, sol: [[210,0.84,0],[32.25,0.76,0.5]], tee: [0, 0.5], cup: [0.6, 7.4], shape: rect(-1.4, 0, 1.4, 8),
       tiers: [{ poly: rect(-1.5, -0.1, 1.5, 3.4), h: 0.35 }],
       inner: [[[-1.4, 3.4], [-0.5, 3.4]], [[0.5, 3.4], [1.4, 3.4]]],
-      movers: [BRIDGE(-0.25, 3.15, 0.25, 3.15, 0.25, 90, 2.8), CANNON(-0.9, 5.2, 0.9, 5.2, 2.6)],
+      movers: [{ kind: 'gate', ax: -0.25, az: 3.15, bx: 0.25, bz: 3.15, len: 0.25, ang: 90, period: 2.8, phase: 0, look: 'bridge' }, { kind: 'orbit', x: 0, z: 5.2, rx: 0.8, rz: 0.5, r: 0.15, w: 1.6, phase: 0, look: 'shark' }],
       zones: [lagoon(rect(-1.4, 6.4, -0.3, 7.2)), sand(rect(0.5, 3.8, 1.4, 4.4))], posts: [BARREL(-0.7, 1.6), BARREL(0.7, 1.6)], bumps: [{ x: 0.0, z: 6.6, r: 0.4, h: 0.12 }] },
     /* 7 the anchor: down the shank, glance off the crown and ride the fluke round to the cup on its tip; the wrong fluke has a cave back to the stock */
     { par: 3, sol: [[2,1,0],[106,1,0]], tee: [0, 0.6], cup: [2.05, 4.75], aim0: 0,
@@ -66,7 +66,7 @@ registerWorld(25, (() => {
       ramps: [{ x0: 0.9, z0: 1.8, x1: 1.6, z1: 3, axis: 'z', h0: 0, h1: 0.2 }, { x0: -1.6, z0: 4.4, x1: -0.9, z1: 5.6, axis: 'z', h0: 0.2, h1: 0.4 }],
       tiers: [{ poly: rect(-1.7, 3, 1.7, 8.2), h: 0.2 }, { poly: rect(-1.7, 5.6, 1.7, 8.2), h: 0.4 }],
       inner: [[[-1.6, 3], [0.9, 3]], [[-0.9, 5.6], [1.6, 5.6]], [[-1.6, 8.2], [0.4, 8.2]], [[1.2, 8.2], [1.6, 8.2]]],
-      movers: [BRIDGE(0.6, 7.95, 1.0, 7.95, 0.2, 90, 2.6)],
+      movers: [{ kind: 'gate', ax: 0.6, az: 7.95, bx: 1, bz: 7.95, len: 0.2, ang: 90, period: 2.6, phase: 0, look: 'crate' }],
       tubes: [{ a: [-1.2, 7.4], b: [0.9, 9.3], dir: 270, keep: 0.5 }],
       posts: [BARREL(-0.2, 4.2), BARREL(0.3, 6.6)], zones: [lagoon(rect(-0.2, 9.8, 0.6, 10.2)), sand(rect(-1.6, 1.4, -0.8, 2.2))], bumps: [{ x: 0.0, z: 9.0, r: 0.35, h: 0.1 }] },
     /* 9 the three-tier green: 12 m, up a step and up another, the top shelf falling away toward the moat */
@@ -79,16 +79,16 @@ registerWorld(25, (() => {
     { par: 4, crazy: true, sol: [[32,0.84,2],[2,0.52,0],[18,0.52,0]], tee: [0, 0.5], cup: [0.9, 8.8], aim0: 30, shape: rect(-1.8, 0, 1.8, 9.6),
       inner: [[[-1.8, 2.4], [1.1, 2.4]], [[-1.1, 4.8], [1.8, 4.8]], [[-1.8, 7.2], [1.1, 7.2]]],
       tubes: [{ a: [-1.2, 1.7], b: [-1.2, 3.2], dir: 90 }, { a: [1.2, 4.1], b: [1.2, 5.6], dir: 270 }, { a: [-1.2, 6.5], b: [-1.2, 8.0], dir: 90 }],
-      movers: [CANNON(1.45, 2.0, 1.45, 3.0, 2.4), CANNON(-1.45, 4.4, -1.45, 5.3, 2.8, 1)],
+      movers: [{ kind: 'slide', ax: 1.45, az: 2, bx: 1.45, bz: 3, r: 0.15, period: 2.4, phase: 0, look: 'cannon' }, { kind: 'slide', ax: -1.45, az: 4.4, bx: -1.45, bz: 5.3, r: 0.15, period: 2.8, phase: 1, look: 'barrel' }],
       bumps: [{ x: 0.2, z: 1.4, r: 0.5, h: 0.18 }, { x: 0, z: 3.6, r: 0.5, h: 0.2 }, { x: 0.2, z: 6.0, r: 0.5, h: 0.2 }],
       zones: [lagoon(rect(1.1, 6.6, 1.8, 7.8)), sand(rect(-1.8, 8.6, -0.8, 9.6))], posts: [BARREL(0.0, 8.6)] },
     /* 11 zig-zag rigging: three gangplanks up three decks to the crow's nest */
-    { par: 4, sol: [[36,0.76,0.5],[312,0.72,0]], tee: [0, 0.5], cup: [0.8, 9.8], aim0: 25, shape: rect(-1.6, 0, 1.6, 10.6),
+    { par: 4, sol: [[39.5,0.71,2.15],[312,0.73,0]], tee: [0, 0.5], cup: [0.8, 9.8], aim0: 25, shape: rect(-1.6, 0, 1.6, 10.6),
       ramps: [{ x0: 0.9, z0: 1.6, x1: 1.6, z1: 2.8, axis: 'z', h0: 0, h1: 0.14 }, { x0: -1.6, z0: 4.2, x1: -0.9, z1: 5.4, axis: 'z', h0: 0.14, h1: 0.28 },
         { x0: 0.9, z0: 6.8, x1: 1.6, z1: 8.0, axis: 'z', h0: 0.28, h1: 0.42 }],
       tiers: [{ poly: rect(-1.7, 2.8, 1.7, 10.7), h: 0.14 }, { poly: rect(-1.7, 5.4, 1.7, 10.7), h: 0.28 }, { poly: rect(-1.7, 8.0, 1.7, 10.7), h: 0.42 }],
       inner: [[[-1.6, 2.8], [0.9, 2.8]], [[-0.9, 5.4], [1.6, 5.4]], [[-1.6, 8.0], [0.9, 8.0]]],
-      movers: [CANNON(-0.9, 3.9, 0.6, 3.9, 2.4), CANNON(0.9, 6.4, -0.6, 6.4, 2.8, 1)],
+      movers: [{ kind: 'slide', ax: -0.9, az: 3.9, bx: 0.6, bz: 3.9, r: 0.15, period: 3.2, phase: 0, rest: 0.35, look: 'crab' }, { kind: 'pop', x: 0.15, z: 6.4, r: 0.16, period: 2.8, phase: 1, look: 'kraken' }],
       posts: [BARREL(-0.4, 9.4), ANCHOR(1.2, 1.0)], zones: [sand(rect(-1.6, 9.8, -0.6, 10.6))], bumps: [{ x: 0.2, z: 9.2, r: 0.35, h: 0.08 }] },
     /* 12 the riptide: two tide races run across the green in opposite directions, so read the drift, then carry the bank or wash up on a beach */
     { par: 2, sol: [[4,0.92,0]], tee: [0, 0.5], cup: [0.9, 9.5], aim0: 0,
@@ -99,12 +99,12 @@ registerWorld(25, (() => {
       tiers: [{ poly: rect(-1.9, 7.8, 1.9, 10.5), h: 0.2 }],
       bumps: [{ x: 0.1, z: 9.0, r: 0.6, h: 0.08 }], posts: [BARREL(1.1, 3.8), ANCHOR(-1.1, 3.8)] },
     /* 13 the capstan: time it past the turning capstan bar into the wheelhouse door and the tunnel drops it by the cup; or take the stairs, two decks down */
-    { par: 3, crazy: true, sol: [[0,1,0],[0,0.2,0]], tee: [-0.3, 0.5], cup: [0.9, 9.1], aim0: 0,
+    { par: 3, crazy: true, sol: [[0,1,1],[0,0.2,0]], tee: [-0.3, 0.5], cup: [0.9, 9.1], aim0: 0,
       shape: [[-1.5, 0], [1.5, 0], [1.5, 4.4], [1.5, 6.8], [1.5, 9.8], [-1.5, 9.8], [-1.5, 6.8], [-1.5, 4.4]],
       tiers: [{ poly: rect(-1.6, -0.1, 1.6, 4.4), h: 0.4 }, { poly: rect(-1.6, 4.4, 1.6, 6.8), h: 0.2 }],
       ramps: [{ x0: 0.9, z0: 4.4, x1: 1.5, z1: 5.6, axis: 'z', h0: 0.4, h1: 0.2 }, { x0: -1.5, z0: 6.8, x1: -0.9, z1: 8.0, axis: 'z', h0: 0.2, h1: 0 }],
       inner: [[[-1.5, 4.4], [-0.65, 4.4], [-0.65, 3.7]], [[0.05, 3.7], [0.05, 4.4], [0.9, 4.4]], [[-0.65, 4.4], [0.05, 4.4]], [[-0.9, 6.8], [1.5, 6.8]]],
-      movers: [CAPSTAN(0.05, 3.0, 0.5, 1.3)],
+      movers: [{ kind: 'swing', x: 0.05, z: 3, len: 0.5, ang: 180, amp: 65, period: 3, phase: 0, look: 'sailboom' }],
       tubes: [{ a: [-0.3, 4.05], b: [0.4, 7.4], dir: 0, keep: 0, add: 0.8 }],
       zones: [sand(rect(-0.5, 5.2, 0.4, 6.0))], posts: [BARREL(-1.1, 5.0), BARREL(0.2, 8.9)],
       bumps: [{ x: -0.2, z: 8.8, r: 0.5, h: 0.08 }] },
@@ -122,11 +122,16 @@ registerWorld(25, (() => {
       tubes: [{ a: [0.6, 1.8], b: [0.2, 8.4], dir: 90 }],
       zones: [sand(rect(-1.6, 5.2, -0.9, 5.8))], bumps: [{ x: -0.6, z: 5.0, r: 0.4, h: 0.12 }, { x: 1.2, z: 8.6, r: 0.35, h: 0.1 }], posts: [BARREL(-0.4, 1.2)] },
     /* 16 cannon fort: three cannons on the ramparts, a cave out of the powder room, the gate to the green */
-    { par: 4, sol: [[322,1,0.5],[6,0.48,0]], tee: [0, 0.5], cup: [0.7, 9.0], shape: rect(-1.6, 0, 1.6, 9.8),
+    { par: 4, sol: [[322,1,1.25],[6,0.48,0]], tee: [0, 0.5], cup: [0.7, 9.0], shape: rect(-1.6, 0, 1.6, 9.8),
       tiers: [{ poly: rect(-1.7, -0.1, 1.7, 4.6), h: 0.35 }, { poly: rect(-1.7, 4.6, 1.7, 7.2), h: 0.15 }],
       ramps: [{ x0: -1.2, z0: 7.2, x1: -0.5, z1: 8.2, axis: 'z', h0: 0.15, h1: 0 }],
       inner: [[[-1.6, 4.6], [-0.4, 4.6]], [[0.4, 4.6], [1.6, 4.6]], [[-1.6, 7.2], [-1.2, 7.2]], [[-0.5, 7.2], [1.6, 7.2]]],
-      movers: [CANNON(-1.0, 1.8, 1.0, 1.8, 2.4), CANNON(1.0, 3.2, -1.0, 3.2, 2.8, 1), CANNON(-1.0, 5.9, 1.0, 5.9, 2.2, 2), BRIDGE(-0.25, 4.35, 0.25, 4.35, 0.15, 90, 2.6)],
+      movers: [
+      { kind: 'slide', ax: -1, az: 1.8, bx: 1, bz: 1.8, r: 0.15, period: 2.4, phase: 0, look: 'cannon' },
+      { kind: 'slide', ax: 1, az: 3.2, bx: -1, bz: 3.2, r: 0.15, period: 3.6, phase: 1, rest: 0.3, look: 'crab' },
+      { kind: 'pop', x: 0, z: 5.9, r: 0.16, period: 3, phase: 2, look: 'kraken' },
+      { kind: 'slide', ax: -0.5, az: 4.34, bx: 0.5, bz: 4.34, r: 0.15, period: 3.6, phase: 0, rest: 0.4, look: 'mimic' },
+    ],
       tubes: [{ a: [1.25, 6.6], b: [1.1, 8.0], dir: 0 }],
       zones: [lagoon(rect(-1.6, 8.6, -0.2, 9.4)), sand(rect(0.0, 8.0, 0.6, 8.6))], posts: [ANCHOR(1.3, 9.4)] },
     /* 17 the plank coaster: along the gun deck, round the corner, bump down the stairs, plunge into the whirlpool,

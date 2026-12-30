@@ -65,10 +65,10 @@ on a course with a hole that has none. That was so before this change and is lef
 - They are drawn on the green, so a player who goes for one mostly gives up a putt or two. Going for all of them
   gives up to 18 a course; allowing for misses, 8 to 12 a course is a guess, not a measurement.
 
-| Player | First item (3) | Items to 20 (120 in all) | Dragon alone (120) | Everything (492) |
+| Player | First item (3) | Items to 20 (181 in all) | Dragon alone (90) | Everything (477) |
 |---|---|---|---|---|
 | ignores them, 1.7 a course | 2 courses | not within one pass of the game | not within one pass | never |
-| hunts them, 10 a course | 1 course | 12 courses | 12 courses | most holes of every course |
+| hunts them, 10 a course | 1 course | 19 courses | 9 courses | most holes of every course |
 
 ## The market
 
@@ -76,36 +76,44 @@ What is left to spend is **found minus spent**. `progress.lost` is never touched
 down. `progress.gold` holds a receipt for each item bought (item id -> gold balls paid), and the receipt is both
 the ownership and the spending, so the two cannot disagree.
 
-The whole market costs 492 of 554 (89%): everything can be owned with 62 gold balls to spare.
+The whole market is 24 items and costs 477 of 554 (86%): everything can be owned with 77 gold balls to spare. The first
+18 items all cost the same or less than they did when the market opened; a receipt above today's price is brought down to
+it by the repair, which hands the difference back.
 
 | Id | Kind | In play | Price | Also needs |
 |---|---|---|---|---|
 | g1 | trail | gold glitter | 3 |  |
+| g19 | trail | cherry petals that flutter down | 4 |  |
 | g2 | sink | water crown and splash | 5 |  |
-| g3 | flag | pirate flag, rope and doubloons round the cup | 8 |  |
-| g4 | trail | ice blue comet tail | 10 |  |
-| g5 | flag | members' pin: brass stick, green silk, laurel, brass collar | 12 |  |
-| g6 | sink | ice crystals and rime | 13 |  |
-| g7 | ace | six fireworks | 15 | a hole in one on 3 different holes |
-| g8 | sink | the green cracks and heals in gold | 16 |  |
-| g9 | trail | wide aurora ribbon | 18 |  |
-| g10 | sink | a ghost rises out of the cup | 20 |  |
-| g11 | flag | burning torch, flame cloth, lava rim | 22 |  |
-| g12 | trail | flames, embers and smoke | 25 | all three goals on 10 holes |
-| g13 | sink | coins and gems burst out and land | 28 | every gold ball on one course |
-| g14 | ace | a saucer beams the ball up | 30 | a hole in one on 10 different holes |
-| g15 | putter | crown putter, gold dust in the stroke | 34 |  |
-| g16 | ball | purple and gold ball with a floating crown | 38 |  |
-| g17 | ace | a volcano grows over the cup and erupts | 75 | every gold ball in one world (3 courses) |
-| g18 | ace | a gold dragon coils out of the cup and breathes fire | 120 | a hole in one on 30 different holes |
+| g3 | flag | pirate flag, rope and doubloons round the cup | 6 |  |
+| g4 | trail | ice blue comet tail | 8 |  |
+| g20 | flag | chequered race flag | 9 |  |
+| g5 | flag | members' pin: brass stick, green silk, laurel, brass collar | 10 |  |
+| g6 | sink | ice crystals and rime | 11 |  |
+| g7 | ace | six fireworks | 12 | a hole in one on 3 different holes |
+| g8 | sink | the green cracks and heals in gold | 13 |  |
+| g9 | trail | wide aurora ribbon | 14 |  |
+| g21 | trail | soap bubbles that rise and pop | 15 |  |
+| g10 | sink | a ghost rises out of the cup | 16 |  |
+| g11 | flag | burning torch, flame cloth, lava rim | 17 |  |
+| g22 | flag | cherry blossom flag and a glowing paper lantern on a bamboo pole | 18 |  |
+| g12 | trail | flames, embers and smoke | 20 | all three goals on 10 holes |
+| g13 | sink | coins and gems burst out and land | 21 | every gold ball on one course |
+| g14 | ace | a saucer beams the ball up | 22 | a hole in one on 10 different holes |
+| g23 | putter | wishing lamp with a small genie, gold dust in the stroke | 24 |  |
+| g24 | ball | black clockwork ball with gold gears | 26 |  |
+| g15 | putter | crown putter, gold dust in the stroke | 28 |  |
+| g16 | ball | purple and gold ball with a floating crown | 30 |  |
+| g17 | ace | a volcano grows over the cup and erupts | 55 | every gold ball in one world (3 courses) |
+| g18 | ace | a gold dragon coils out of the cup and breathes fire | 90 | a hole in one on 30 different holes |
 
 - Feats come from fields the save already has: `holes[k].best === 1`, `obj[k] === 7`, and `lost[k]` or goal bit 4.
   A hole with no gold ball counts as swept once it has been finished, so a sweep is always possible.
-- The stock and its sums are in src/shop.js:113, the effects from src/shop.js:1006.
-- Looks only: no item touches the sim, the aim, the power, par or a hole, and the crown putter has the starter's feel.
+- The stock and its sums are in src/shop.js:42, the effects from src/shop.js:485; the clubs and balls themselves are in src/gear.js.
+- Looks only: no item touches the sim, the aim, the power, par or a hole, and both gold putters have the starter's feel.
   The one thing that changes is pacing: the cup is held in view until a worn celebration ends, at most about 2.5 seconds longer than a plain ace. A tap
   skips it straight to the done card.
-- Repair (src/shop.js:177): a paid amount outside 1 to the list price is set back in range, and something worn but not owned comes off.
+- Repair (src/shop.js:107): a paid amount outside 1 to the list price is set back in range, and something worn but not owned comes off.
   A receipt for an item this build does not know (a newer build's purchase) is kept and still counts as spent, so an older
   build can never erase or refund it. Effects slots (`trail`, `sink`, `ace`, `flag`) are absent from `equipped` when empty.
 - Reduced motion: a trail is a still ribbon that fades, a sink or an ace is one still picture, flags do not wave or burn.
@@ -117,7 +125,7 @@ against golden values from the web code. Two devices merge as the union of recei
 lost or paid for twice. Two devices that spent the same gold balls both keep their items, and the debt shows as 0 left
 until more are found. What is worn stays each device's own.
 
-The shop's fourth tab sells the 18 items, with the same previews, feat locks and gold-ball wallet as the web, and they
-play on the course. The web's code is the reference: `scripts/export-gear.cjs --gold` writes the meshes, the cards and the numbers
+The shop's fourth tab sells the 24 items, with the same previews, feat locks and gold-ball wallet as the web, and they
+play on the course. The web's code is the reference: `scripts/export-gear.cjs` writes the meshes, the cards and the numbers
 that `GoldFX.swift` in `PuttXCore` is tested against, and the app draws what it says (docs/IOS.md lists the files).
-In a party every player gets the profile's trail, celebrations, flag and putter, but rolls a plain ball with no crown.
+In a party every player gets the profile's trail, celebrations, flag and putter, but rolls a plain ball.

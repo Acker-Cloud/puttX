@@ -1,8 +1,6 @@
 /* world 9, course 19: the candy factory's night shift. More intricate than course 9: split lanes,
    belts that hand the ball from deck to deck, candy-cane pipes, candy presses over drops. */
 const C19_GUM = (x, z, r = 0.13, e = 1.12) => ({ x, z, r, e, look: 'gumdrop' });
-const C19_POP = (x, z, len, w, phase = 0, blades = 1) => ({ kind: 'spin', x, z, len, w, phase, blades, look: 'lollipop' });
-const C19_PRESS = (ax, az, bx, bz, len, ang, period, phase = 0) => ({ kind: 'gate', ax, az, bx, bz, len, ang, period, phase, look: 'press' });
 const C19_BELT = (poly, ax, az, surf) => (surf ? { surf, push: [ax, az], poly } : { push: [ax, az], poly });
 const C19_PIPE = (a, b, dir, keep, add) => ({ a, b, dir, keep, add, color: '#ef7d6d' });
 const C19_MUD = (x0, z0, x1, z1) => ({ surf: 'mud', poly: rect(x0, z0, x1, z1) });
@@ -34,7 +32,7 @@ registerWorld(19, { holes: [
   /* 5: the chocolate river: two thin wafer bridges, a lollipop over the cup */
   { par: 4, sol: [[347.75,0.93,0]], tee: [0, 0.5], cup: [0, 6.9], shape: rect(-1.8, 0, 1.8, 8),
     zones: [C19_BELT(rect(-1.8, 1.6, 1.8, 2.6), -1.0, 0), { surf: 'water', poly: rect(-1.8, 3.2, -1.0, 4.2) }, { surf: 'water', poly: rect(-0.6, 3.2, 1.0, 4.2) }, { surf: 'water', poly: rect(1.4, 3.2, 1.8, 4.2) }],
-    movers: [C19_POP(0, 5.6, 0.5, 1.5, 0, 2)],
+    movers: [{ kind: 'spin', x: 0, z: 5.6, len: 0.5, blades: 2, w: 1.5, phase: 0, look: 'lollipop' }],
     posts: [C19_GUM(-1.1, 5.4), C19_GUM(1.2, 5.6)] },
   /* 6: the hard-candy horseshoe: ride the three back boards round the U, then die it by the cup before the chocolate vat at the end of the lane */
   { par: 2, sol: [[0,0.84,0]], tee: [-0.9, 0.5], cup: [0.35, 2.8], aim0: 0,
@@ -90,19 +88,19 @@ registerWorld(19, { holes: [
     ramps: [{ x0: -2.4, z0: 6, x1: 2.4, z1: 7.6, axis: 'z', h0: 0.2, h1: 0.05 }],
     bumps: [{ x: -0.6, z: 10.0, r: 1.6, h: 0.1 }, { x: 1.2, z: 3.0, r: 1.4, h: -0.08 }] },
   /* 13: over the chocolate on a wafer or a hard-candy bridge, up the half ramp, past the lollipop */
-  { par: 3, sol: [[340,0.96,0],[2,0.6,0]], tee: [0, 0.5], cup: [0.6, 8.2], shape: rect(-1.4, 0, 1.4, 9),
+  { par: 3, sol: [[340,0.96,0],[2,0.6,0],[6,0.88,0]], tee: [0, 0.5], cup: [0.6, 8.2], shape: rect(-1.4, 0, 1.4, 9),
     zones: [{ surf: 'fast', poly: rect(0.6, 2.6, 1.0, 3.6) }, { surf: 'water', poly: rect(-0.5, 2.6, 0.6, 3.6) }, { surf: 'water', poly: rect(1.0, 2.6, 1.4, 3.6) },
       { surf: 'water', poly: rect(-1.4, 2.6, -1.2, 3.6) }],
     ramps: [{ x0: -1.4, z0: 4.6, x1: 0, z1: 5.6, axis: 'z', h0: 0, h1: 0.25 }],
     tiers: [{ poly: rect(-1.4, 5.6, 1.4, 9), h: 0.25 }],
-    movers: [C19_POP(0.1, 7.0, 0.45, 1.6, 0, 1)] },
+    movers: [{ kind: 'swing', x: 0.1, z: 7, len: 0.5, ang: 180, amp: 65, period: 2.8, phase: 0, look: 'cane' }] },
   /* 14: a belt up the half ramp, two presses on the deck, then the drop or the pipe to the green */
-  { par: 4, crazy: true, sol: [[322,0.84,0],[24,0.8,0.5]], tee: [0, 0.5], cup: [0, 9.0], shape: rect(-1.2, 0, 1.2, 10),
+  { par: 4, crazy: true, sol: [[322,0.84,0],[21.5,0.79,0.5]], tee: [0, 0.5], cup: [0, 9.0], shape: rect(-1.2, 0, 1.2, 10),
     inner: [[[-1.2, 6], [0.2, 6]]],
     ramps: [{ x0: -1.2, z0: 1, x1: -0.2, z1: 3, axis: 'z', h0: 0, h1: 0.3 }],
     tiers: [{ poly: rect(-1.2, 3, 1.2, 6), h: 0.3 }],
     zones: [C19_BELT(rect(-1.2, 1, -0.2, 3), 0, 1.6), C19_MUD(-0.6, 8.3, 0.6, 8.45)],
-    movers: [C19_PRESS(-0.8, 4.0, 0.8, 4.0, 0.45, 90, 3), C19_PRESS(0.8, 5.0, -0.8, 5.0, 0.45, 90, 2.6)],
+    movers: [{ kind: 'gate', ax: -0.8, az: 4, bx: 0.8, bz: 4, len: 0.45, ang: 90, period: 3, phase: 0, look: 'press' }, { kind: 'slide', ax: 0.65, az: 5, bx: -0.65, bz: 5, r: 0.17, period: 2.6, phase: 0, look: 'gumball' }],
     posts: [C19_GUM(0.8, 7.2), C19_GUM(-0.7, 7.6)],
     tubes: [C19_PIPE([-0.7, 5.6], [-0.7, 6.6], 0)] },
   /* 15: long green: the fan green, a broad crown in the middle and a swale on the far left */
@@ -125,14 +123,14 @@ registerWorld(19, { holes: [
     zones: [C19_BELT(rect(-1.2, 3, 1.2, 6), 0.7, 0), C19_MUD(-0.2, 7.6, 1.2, 7.75)],
     posts: [C19_GUM(-0.3, 4.4), C19_GUM(-0.6, 8.0)] },
   /* 18: the production line: a belt up the ramp, a press across the deck, the pipe to the taffy green */
-  { par: 5, crazy: true, sol: [[332,0.76,0],[56,0.8,0],[0,0.36,0]], tee: [0, 0.5], cup: [0.4, 9.8], aim0: 0,
+  { par: 5, crazy: true, sol: [[332,0.76,0],[56,0.8,0],[3.75,0.53,0]], tee: [0, 0.5], cup: [0.4, 9.8], aim0: 0,
     floors: [[[-0.6, 0], [0.6, 0], [0.6, 4], [3.4, 4], [3.4, 7], [-0.6, 7]], rect(-0.6, 8, 3.4, 10.6)],
     walls: [ring([[-0.6, 0], [0.6, 0], [0.6, 4], [3.4, 4], [3.4, 7], [-0.6, 7]]), ring(rect(-0.6, 8, 3.4, 10.6))],
     ramps: [{ x0: -0.6, z0: 1.5, x1: 0.6, z1: 4, axis: 'z', h0: 0, h1: 0.45 }],
     tiers: [{ poly: rect(-0.6, 4, 3.4, 7), h: 0.45 }],
     zones: [C19_BELT(rect(-0.6, 1.5, 0.6, 4), 0, 2.2), C19_BELT(rect(1.6, 8, 3.4, 9.2), -1.0, 0),
       C19_MUD(-0.1, 9.1, 0.9, 9.25), C19_MUD(-0.6, 9.1, -0.1, 10.6), C19_MUD(0.9, 9.1, 1.05, 10.6)],
-    movers: [C19_PRESS(1.5, 4.95, 1.5, 6.05, 0.5, 0, 3)],
+    movers: [{ kind: 'gate', ax: 1.5, az: 4.95, bx: 1.5, bz: 6.05, len: 0.5, ang: 0, period: 3.9, phase: 0, rest: 0.3, look: 'press' }],
     posts: [C19_GUM(2.5, 5.0), C19_GUM(2.6, 6.3), C19_GUM(0.7, 6.2)],
     tubes: [C19_PIPE([3.0, 6.5], [3.0, 8.5], 270)] },
 ] });

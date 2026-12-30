@@ -2,8 +2,6 @@
    down the mountain, ice caves (tubes) that cut through the snowbanks, ski-lift bars guarding the
    decks, rolling snowballs and a bobsled run that rides itself home. */
 const C14_MAN = (x, z, r = 0.16) => ({ x, z, r, top: 0.4, look: 'snowman' });
-const C14_BALL = (ax, az, bx, bz, period, phase = 0, r = 0.17) => ({ kind: 'slide', ax, az, bx, bz, r, period, phase, look: 'snowball' });
-const C14_LIFT = (ax, az, bx, bz, len, ang, period, phase = 0) => ({ kind: 'gate', ax, az, bx, bz, len, ang, period, phase, look: 'lift' });
 /* an open-water hole in the ice: a rough n-gon (deterministic, no randomness) */
 const C14_POOL = (cx, cz, rx, rz = rx, n = 10) => Array.from({ length: n }, (_, i) => {
   const a = i * 2 * Math.PI / n, k = 1 + 0.08 * dcos(3 * a);
@@ -36,7 +34,7 @@ registerWorld(14, { holes: [
     inner: [[[-1.3, 3.6], [-0.3, 3.6]], [[0.3, 3.6], [1.1, 3.6], [1.1, 5.6]]],
     ramps: [{ x0: -0.3, z0: 3.6, x1: 0.3, z1: 4.6, axis: 'z', h0: 0, h1: 0.25 }, { x0: 1.1, z0: 4.4, x1: 1.9, z1: 5.6, axis: 'z', h0: 0, h1: 0.25 }],
     tiers: [{ poly: rect(-1.3, 4.6, 1.1, 5.6), h: 0.25 }, { poly: rect(-1.3, 3.6, -0.3, 4.6), h: 0.25 }, { poly: rect(0.3, 3.6, 1.1, 4.6), h: 0.25 }, { poly: rect(-1.3, 5.6, 1.9, 7.4), h: 0.25 }],
-    movers: [{ kind: 'spin', x: 0.42, z: 2.6, len: 0.5, w: 2, phase: 0.4, blades: 2, look: 'flake' }], posts: [C14_MAN(-0.4, 6.05, 0.14)], zones: [{ surf: 'ice', poly: rect(1.1, 2.4, 1.9, 4.4) }] },
+    movers: [{ kind: 'spin', x: 0.42, z: 2.6, len: 0.5, blades: 2, w: 2, phase: 0.4, look: 'flake' }], posts: [C14_MAN(-0.4, 6.05, 0.14)], zones: [{ surf: 'ice', poly: rect(1.1, 2.4, 1.9, 4.4) }] },
   /* 5. three terraces: drop through the gap in each snow fence, terrace by terrace, to the cup */
   { par: 3, sol: [[345.5,0.9,0]], tee: [0.6, 0.5], cup: [-0.5, 6.3], shape: rect(-1.2, 0, 1.2, 7.2),
     inner: [[[-1.2, 2.2], [-0.2, 2.2]], [[0.45, 2.2], [1.2, 2.2]], [[-0.4, 4.6], [1.2, 4.6]]],
@@ -58,11 +56,11 @@ registerWorld(14, { holes: [
     zones: [{ surf: 'water', poly: C14_POOL(0, 3.3, 0.6, 0.45) }, { surf: 'ice', poly: rect(-1.4, 2, 1.4, 4.6) }],
     tubes: [{ a: [-0.8, 5.0], b: [-0.8, 6.2], dir: 60 }], posts: [C14_MAN(-0.1, 6.9)] },
   /* 8. avalanche bowl: through the icy bowl, then the narrow ramp past the snowball or the wide one round the side */
-  { par: 3, sol: [[3.03,0.81,0]], tee: [0, 0.5], cup: [-0.6, 7.4], shape: rect(-1.4, 0, 1.4, 8.2),
+  { par: 3, sol: [[3.03,0.93,0]], tee: [0, 0.5], cup: [-0.6, 7.4], shape: rect(-1.4, 0, 1.4, 8.2),
     tiers: [{ poly: rect(-1.4, 0, 1.4, 1.8), h: 0.3 }, { poly: rect(-1.4, 6.2, 1.4, 8.2), h: 0.2 }],
     ramps: [{ x0: -0.3, z0: 5.4, x1: 0.3, z1: 6.2, axis: 'z', h0: 0, h1: 0.2 }, { x0: 0.75, z0: 5.4, x1: 1.4, z1: 6.2, axis: 'z', h0: 0, h1: 0.2 }],
     bumps: [{ x: 0, z: 3.9, r: 1.0, h: -0.3 }], zones: [{ surf: 'fast', poly: C14_POOL(0, 3.9, 1.1, 1.1, 12) }],
-    movers: [C14_BALL(-0.7, 6.7, 0.7, 6.7, 2.6)], posts: [C14_MAN(0.6, 7.5)] },
+    movers: [{ kind: 'slide', ax: -0.7, az: 6.7, bx: 0.7, bz: 6.7, r: 0.17, period: 3.5, phase: 0, rest: 0.35, look: 'penguin' }], posts: [C14_MAN(0.6, 7.5)] },
   /* 9. high road, low road: the high road climbs the narrow ridge to the deck, where the ice cave drops you by the cup;
      the low road is the long icy lane round the fence */
   { par: 3, sol: [[0,0.7,0],[107,0.45,0],[44,0.28,0]], tee: [-1.2, 0.5], cup: [0.4, 7.4], aim0: 0,
@@ -96,18 +94,18 @@ registerWorld(14, { holes: [
     tiers: [{ poly: rect(-1.4, 0, 1.4, 1.8), h: 0.42 }, { poly: rect(-1.4, 1.8, 1.4, 4.0), h: 0.28 }, { poly: rect(-1.4, 4.0, 1.4, 6.2), h: 0.14 }],
     zones: [{ surf: 'water', poly: C14_POOL(0.2, 3.0, 0.4, 0.35) }, { surf: 'ice', poly: rect(-1.4, 1.8, 1.4, 4.0) }],
     bumps: [{ x: -0.6, z: 5.0, r: 0.3, h: 0.1 }, { x: 0.5, z: 5.3, r: 0.32, h: 0.12 }, { x: 0.5, z: 8.2, r: 0.5, h: 0.08 }],
-    movers: [C14_BALL(-0.8, 7.2, 0.8, 7.2, 2.8)] },
+    movers: [{ kind: 'orbit', x: 0, z: 7.2, rx: 0.8, rz: 0.6, r: 0.16, w: 1.5, phase: 0, look: 'sled' }] },
   /* 14. cave chain: three walled chambers up the slope; squeeze through the gap at the end of each snow fence or take
      the caves, and a lift bar guards the middle chamber */
   { par: 4, sol: [[212,0.76,0],[0,0.04,0]], tee: [0.5, 0.5], cup: [-0.6, 7.6], aim0: 330, shape: rect(-1.4, 0, 1.4, 8.4), inner: [[[-1.4, 2.4], [0.8, 2.4]], [[-0.8, 5.2], [1.4, 5.2]]],
     tubes: [{ a: [-0.9, 1.8], b: [-0.9, 2.9], dir: 0 }, { a: [0.9, 4.6], b: [0.9, 5.7], dir: 330 }],
-    movers: [C14_LIFT(-0.8, 3.8, 0.8, 3.8, 0.3, 90, 3.0)],
+    movers: [{ kind: 'gate', ax: -0.8, az: 3.8, bx: 0.8, bz: 3.8, len: 0.3, ang: 90, period: 3, phase: 0, look: 'iceblock' }],
     zones: [{ surf: 'water', poly: C14_POOL(0.3, 6.8, 0.35) }, { surf: 'ice', poly: rect(-1.4, 5.2, 1.4, 8.4) }], posts: [C14_MAN(-0.2, 1.2), C14_MAN(-1.0, 6.9)] },
   /* 15. half-pipe: off the summit into the banked half-pipe, through the snowmen and the snowball, drop to the lake */
   { par: 4, crazy: true, sol: [[24,0.58,0]], tee: [0, 0.5], cup: [0.4, 7.9], shape: rect(-1.2, 0, 1.2, 8.8),
     tiers: [{ poly: rect(-1.2, 0, 1.2, 1.4), h: 0.42 }, { poly: rect(-1.2, 1.4, 1.2, 6.0), h: 0.2 }],
     ramps: [{ x0: 0.6, z0: 1.4, x1: 1.2, z1: 6.0, axis: 'x', h0: 0.2, h1: 0.42 }, { x0: -1.2, z0: 1.4, x1: -0.6, z1: 6.0, axis: 'x', h0: 0.42, h1: 0.2 }],
-    posts: [C14_MAN(-0.3, 2.8), C14_MAN(0.3, 3.8), C14_MAN(-0.2, 4.8), C14_MAN(0.85, 8.3)], movers: [C14_BALL(-0.4, 5.5, 0.4, 5.5, 2.6)],
+    posts: [C14_MAN(-0.3, 2.8), C14_MAN(0.3, 3.8), C14_MAN(-0.2, 4.8), C14_MAN(0.85, 8.3)], movers: [{ kind: 'pop', x: 0, z: 5.5, r: 0.17, period: 3, phase: 0, look: 'seal' }],
     zones: [{ surf: 'water', poly: C14_POOL(-0.5, 7.4, 0.35, 0.3) }, { surf: 'ice', poly: rect(-1.2, 6.0, 1.2, 7.0) }] },
   /* 16. the glacier green: three long tiers stepping down the mountain on gentle banks, each tilted
      its own way, and a swale on the last one in front of the cup */
@@ -119,7 +117,11 @@ registerWorld(14, { holes: [
   { par: 5, crazy: true, sol: [[350,1,0],[3.5,0.41,0]], tee: [0, 0.5], cup: [-0.5, 9.6], shape: rect(-1.4, 0, 1.4, 10.4),
     ramps: [{ x0: -0.45, z0: 1.6, x1: 0.45, z1: 3.0, axis: 'z', h0: 0, h1: 0.2 }, { x0: -1.4, z0: 5.2, x1: -0.5, z1: 6.4, axis: 'z', h0: 0.2, h1: 0.42 }],
     tiers: [{ poly: rect(-1.4, 3.0, 1.4, 6.4), h: 0.2 }, { poly: rect(-1.4, 6.4, 1.4, 8.0), h: 0.42 }],
-    movers: [C14_LIFT(-0.8, 3.5, 0.8, 3.5, 0.35, 90, 3.0), C14_LIFT(-0.8, 6.9, 0.8, 6.9, 0.35, 90, 2.6, 1.5), C14_BALL(0.0, 8.7, 1.0, 8.7, 2.4)],
+    movers: [
+      { kind: 'gate', ax: -0.8, az: 3.5, bx: 0.8, bz: 3.5, len: 0.35, ang: 90, period: 3, phase: 0, look: 'gondola' },
+      { kind: 'gate', ax: -0.8, az: 6.9, bx: 0.8, bz: 6.9, len: 0.35, ang: 90, period: 2.6, phase: 1.5, look: 'iceblock' },
+      { kind: 'slide', ax: 0, az: 8.7, bx: 1, bz: 8.7, r: 0.17, period: 2.4, phase: 0, look: 'snowball' },
+    ],
     zones: [{ surf: 'ice', poly: rect(-1.4, 6.4, 1.4, 8.0) }, { surf: 'water', poly: C14_POOL(0.6, 9.7, 0.35, 0.3) }], posts: [C14_MAN(0.6, 4.6)] },
   /* 18. the summit run: tee off the summit, down the ice chute, over the mogul terrace, then drop to the lake or take
      the cave down to it; the cup sits by the water past a rolling snowball */
@@ -129,5 +131,5 @@ registerWorld(14, { holes: [
     ramps: [{ x0: -1.6, z0: 1.4, x1: 1.6, z1: 4.4, axis: 'z', h0: 0.42, h1: 0.22 }],
     zones: [{ surf: 'ice', poly: rect(-1.6, 1.4, 1.6, 4.4) }, { surf: 'water', poly: C14_POOL(-0.6, 10.0, 0.4, 0.35) }],
     bumps: [{ x: 0.5, z: 5.3, r: 0.32, h: 0.12 }, { x: -0.4, z: 6.0, r: 0.3, h: 0.1 }, { x: 0.9, z: 6.4, r: 0.28, h: 0.1 }],
-    tubes: [{ a: [-1.1, 6.4], b: [-1.0, 8.4], dir: 45 }], movers: [C14_BALL(0.0, 9.0, 1.2, 9.0, 2.6)], posts: [C14_MAN(1.2, 10.4)] },
+    tubes: [{ a: [-1.1, 6.4], b: [-1.0, 8.4], dir: 45 }], movers: [{ kind: 'slide', ax: 0, az: 9, bx: 1.2, bz: 9, r: 0.17, period: 3.5, phase: 0, rest: 0.35, look: 'penguin' }], posts: [C14_MAN(1.2, 10.4)] },
 ] });

@@ -41,7 +41,7 @@ const { check, done, open, URL } = require('./lib.cjs');
   const cont = await page.evaluate(() => {
     showProfiles();
     const gos = profileRow.querySelectorAll('.cont'), f = playable()[0];
-    const label = gos[1] && gos[1].querySelector('.hn').textContent;
+    const label = gos[1] && gos[1].querySelector('.go .lab span').textContent;
     gos[0].click();
     return { n: gos.length, label, key: play.key, slot, scene: currentScene, want: f + '-2' };
   });
@@ -59,18 +59,18 @@ const { check, done, open, URL } = require('./lib.cjs');
      and fields the game never writes are dropped */
   const tamper = await page.evaluate(() => {
     const k = 'puttx.tamper', h = WORLDS[playable()[0]].holes[0];
-    localStorage.setItem(k, JSON.stringify({ v: 2, phys: 3, holes: { [h.key]: { best: 1e21, stars: 3 } }, worlds: [playable()[0]], tally: { birdie: 1e21 }, junk: 'x'.repeat(1000) }));
+    localStorage.setItem(k, JSON.stringify({ v: 2, phys: 5, holes: { [h.key]: { best: 1e21, stars: 3 } }, worlds: [playable()[0]], tally: { birdie: 1e21 }, junk: 'x'.repeat(1000) }));
     const p = loadProgress(k); repairExtras(p); localStorage.removeItem(k);
     return { best: p.holes[h.key].best, cap: capOf(h), birdie: p.tally.birdie, junk: 'junk' in p };
   });
   check('a tampered save is clamped to what play can make, and stray fields go', tamper.best === tamper.cap && tamper.birdie <= 99999 && !tamper.junk, JSON.stringify(tamper));
-  /* ghosts are putt inputs: ones recorded before the holes were rebuilt (phys 3) go, bests and stars stay; this version's are kept */
+  /* ghosts are putt inputs: ones recorded before the obstacles were rebuilt (phys 5) go, bests and stars stay; this version's are kept */
   const ghosts = await page.evaluate(() => {
     const k = 'puttx.ghosts', h = WORLDS[playable()[0]].holes[0], load = phys => {
       localStorage.setItem(k, JSON.stringify({ v: 2, phys, holes: { [h.key]: { best: 2, stars: 2 } }, worlds: [playable()[0]], ghosts: { [h.key]: [[0, 0.5, 0], [0, 0.5, 0]] } }));
       const p = loadProgress(k); repairExtras(p); return { n: Object.keys(p.ghosts).length, best: p.holes[h.key].best, stars: p.holes[h.key].stars };
     };
-    const out = { old: load(3), now: load(PHYS_VERSION) }; localStorage.removeItem(k); return out;
+    const out = { old: load(5), now: load(PHYS_VERSION) }; localStorage.removeItem(k); return out;
   });
   check('a ghost from before the holes were rebuilt goes, its best and stars stay, and a current ghost is kept', ghosts.old.n === 0 && ghosts.old.best === 2 && ghosts.old.stars === 2 && ghosts.now.n === 1, JSON.stringify(ghosts));
   /* how many play: kept with the save, per profile, and anything but 1 to 4 is one player */

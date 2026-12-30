@@ -20,8 +20,9 @@ struct Party: Equatable {
     init(n: Int, course: Int) { self.n = n; self.course = course; order = Array(0..<n) }
     var player: Int { order[turn] }
     func total(_ p: Int) -> Int { scores.values.reduce(0) { $0 + ($1[p] ?? 0) } }
-    /// where a player stands: tied players share a rank and the next one is skipped
-    func rank(_ p: Int) -> Int { Standings.ranks((0..<n).map(total))[p] }
+    /// a player's card over these holes: nil where the hole is still to come
+    func card(_ p: Int, _ holes: [Hole]) -> [Int?] { holes.map { scores[$0.key]?[p] } }
+    func leaderboard(_ holes: [Hole]) -> [Leaderboard.Row] { Leaderboard.rows(pars: holes.map(\.par), cards: (0..<n).map { card($0, holes) }) }
     /// a winner alone; nil when first place is shared
     var winner: Int? { Standings.aloneBest((0..<n).map(total)) }
     /// alone with a hole's best score: a tie is nobody's

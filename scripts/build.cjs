@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 /* build: assembles the single shipped index.html from its sources.
-     src/shell.html        CSS and scene markup, with @@THREE@@ and @@GAME@@ placeholders
+     src/shell.html        CSS and scene markup, with @@FIGURES@@, @@THREE@@ and @@GAME@@ placeholders
+     src/fonts/barlow-figures.woff2   Barlow Condensed ExtraBold Italic (OFL), its digits, signs and a scoreboard's letters only,
+                           set to sit in the middle of the line, inlined as base64
      node_modules/three    three.js r170, inlined as window.THREE inside an IIFE
      src/game.js           the game script, with anchors:
                              @@COURSES_SIM@@   <- every courses/cNN.sim.js  (inside the sim region)
                              @@COURSES_LOOK@@  <- every courses/cNN.look.js (render section)
-                             @@SHOP@@          <- src/shop.js (the pro shop, before boot)
+                             @@CAST@@          <- src/cast.js (the 3D numbers and the characters)
+                             @@SHOP@@          <- src/gear.js (its goods), then src/shop.js (the pro shop, before boot)
    Usage: node scripts/build.cjs [--out path] [--only 3,7]
    --only keeps just those course numbers (preview builds while other courses are mid-edit).
    The library half (gameSource, simSource) is shared with tests/sim.cjs and tests/lint.cjs. */
@@ -29,12 +32,13 @@ function parseOnly(s) { return s ? String(s).split(',').map(Number).filter(Boole
 function gameSource(only = parseOnly(process.env.PUTTX_ONLY)) {
   const g = fs.readFileSync(path.join(ROOT, 'src', 'game.js'), 'utf8');
   if (!g.includes('/* @@COURSES_SIM@@ */') || !g.includes('/* @@COURSES_LOOK@@ */')) throw new Error('build: course anchors missing from src/game.js');
-  const shop = fs.readFileSync(path.join(ROOT, 'src', 'shop.js'), 'utf8').trim();
+  const shop = fs.readFileSync(path.join(ROOT, 'src', 'shop.js'), 'utf8').trim(), gear = fs.readFileSync(path.join(ROOT, 'src', 'gear.js'), 'utf8').trim(), cast = fs.readFileSync(path.join(ROOT, 'src', 'cast.js'), 'utf8').trim();
   const sims = courseFiles('sim', only), looks = courseFiles('look', only);
   /* the build fingerprint: changes exactly when anything the game runs changes */
-  const id = require('crypto').createHash('sha1').update(g + shop + sims.concat(looks).map(c => c.src).join('')).digest('hex').slice(0, 12);
+  const id = require('crypto').createHash('sha1').update(g + gear + shop + cast + sims.concat(looks).map(c => c.src).join('')).digest('hex').slice(0, 12);
   return g.replace("'@@BUILD_ID@@'", () => `'${id}'`).replace('/* @@COURSES_SIM@@ */', () => join(sims)).replace('/* @@COURSES_LOOK@@ */', () => join(looks))
-    .replace('/* @@SHOP@@ */', () => '/* ---- src/shop.js ---- */\n' + shop + '\n/* ---- end of src/shop.js ---- */');
+    .replace('/* @@CAST@@ */', () => '/* ---- src/cast.js ---- */\n' + cast + '\n/* ---- end of src/cast.js ---- */')
+    .replace('/* @@SHOP@@ */', () => '/* ---- src/gear.js ---- */\n' + gear + '\n/* ---- src/shop.js ---- */\n' + shop + '\n/* ---- end of src/shop.js ---- */');
 }
 function simSource(only) {
   const g = gameSource(only), a = g.indexOf('// #region sim'), b = g.indexOf('// #endregion sim');
@@ -58,7 +62,8 @@ function threeSource() {
 function build(only) {
   const shell = fs.readFileSync(path.join(ROOT, 'src', 'shell.html'), 'utf8'), game = gameSource(only);
   if (/<\/script/i.test(game)) throw new Error('build: the game source contains a closing script tag');
-  return shell.replace('/* @@THREE@@ */', () => threeSource()).replace('/* @@GAME@@ */', () => game.trim());
+  const figures = fs.readFileSync(path.join(ROOT, 'src', 'fonts', 'barlow-figures.woff2')).toString('base64');
+  return shell.replace('@@FIGURES@@', figures).replace('/* @@THREE@@ */', () => threeSource()).replace('/* @@GAME@@ */', () => game.trim());
 }
 module.exports = { gameSource, simSource, build, parseOnly, ROOT };
 

@@ -3,28 +3,6 @@
 import SwiftUI
 import PuttXCore
 
-/// a golf ball as the web draws it on a profile card: a band, a mark, a shine
-struct BallIcon: View {
-    var base = Color(hex: "#fffdf7"), band = Color(hex: "#ffd66e"), mark = Color(hex: "#ef7d6d")
-    var body: some View {
-        GeometryReader { g in
-            let d = min(g.size.width, g.size.height), r = d * 26 / 64
-            ZStack {
-                Circle().fill(Color.black.opacity(0.18)).frame(width: 2 * r * 27 / 26).offset(y: d * 2 / 64)
-                ZStack {
-                    Circle().fill(base)
-                    Rectangle().fill(band).frame(height: d * 10 / 64).offset(y: d * 0 / 64)
-                    Circle().fill(mark).frame(width: d * 8 / 64).offset(x: d * 12 / 64, y: -d * 12 / 64)
-                }
-                .frame(width: 2 * r, height: 2 * r).clipShape(Circle())
-                Circle().strokeBorder(Color.black.opacity(0.35), lineWidth: d * 3 / 64).frame(width: 2 * r)
-                Ellipse().fill(.white.opacity(0.6)).frame(width: d * 14 / 64, height: d * 8 / 64).rotationEffect(.degrees(-30)).offset(x: -d * 9 / 64, y: -d * 12 / 64)
-            }
-            .frame(width: g.size.width, height: g.size.height)
-        }
-    }
-}
-
 /// comes in with a fade and a 12 px rise (260 ms, no bounce); at once under reduced motion
 struct PopIn: ViewModifier {
     var delay: Double = 0
@@ -35,7 +13,7 @@ struct PopIn: ViewModifier {
         content
             .opacity(shown || reduceMotion ? 1 : 0)
             .offset(y: shown || reduceMotion ? 0 : st.s(12))
-            .onAppear { withAnimation(Club.ease(Club.card)?.delay(delay)) { shown = true } }
+            .onAppear { withAnimation(Club.ease(Club.arrive)?.delay(delay)) { shown = true } }
     }
 }
 extension View { func popIn(_ delay: Double = 0) -> some View { modifier(PopIn(delay: delay)) } }
@@ -50,3 +28,37 @@ private struct Breathing: ViewModifier {
     }
 }
 extension View { func breathing(_ to: CGFloat, _ seconds: Double) -> some View { modifier(Breathing(to: to, seconds: seconds)) } }
+
+/// comes up into place as it fades in; at once under reduced motion
+struct RiseIn: ViewModifier {
+    @Environment(\.stage) private var st
+    @Environment(\.accessibilityReduceMotion) private var still
+    var by: CGFloat = 24
+    var t = Club.arrive
+    var delay = 0.0
+    @State private var shown = false
+    func body(content: Content) -> some View {
+        content.opacity(shown || still ? 1 : 0).offset(y: shown || still ? 0 : st.s(by)).onAppear { withAnimation(Club.ease(t)?.delay(delay)) { shown = true } }
+    }
+}
+/// a star or a tick stamped on: from .8 to full, no bounce
+struct StampIn: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var still
+    let on: Bool, delay: Double
+    @State private var shown = false
+    func body(content: Content) -> some View {
+        let up = shown || still || !on
+        content.opacity(up ? 1 : 0).scaleEffect(up ? 1 : 0.8).onAppear { withAnimation(Club.ease(Club.arrive)?.delay(delay)) { shown = true } }
+    }
+}
+
+/// a little shake (short of coins); still under reduced motion
+struct Shake: GeometryEffect {
+    var n: Int
+    var animatableData: CGFloat
+    init(n: Int) { self.n = n; animatableData = CGFloat(n) }
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        guard !UIAccessibility.isReduceMotionEnabled else { return ProjectionTransform(.identity) }
+        return ProjectionTransform(CGAffineTransform(translationX: 8 * sin(animatableData * .pi * 6), y: 0))
+    }
+}

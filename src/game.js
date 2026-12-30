@@ -13,8 +13,9 @@ function fit() {
 function showScene(id) {
   if (updateReady && id !== 'hole' && id !== 'card' && !party.on) { location.reload(); return; }   /* an update waiting: take it between holes, never mid-putt, never over a scorecard or a party */
   if (currentScene === 'hole' && id !== 'hole') leaveHole();
+  if (id !== 'title') homeLeave();
+  castClear();
   currentScene = id;
-  setRoom(['world', 'map', 'card'].includes(id) ? roomOf(mapWorld) : 0);   /* a world's own scenes wear its dye; everywhere else is club green */
   for (const s of document.querySelectorAll('.scene')) s.classList.toggle('active', s.id === id);
   paintRoom();
 }
@@ -182,6 +183,16 @@ function makeHole(def) {
    gap) keeps the height of the floor it stands on: the ground where its path is on the floor, nearest
    the middle of the path. Undefined when it never stands on a floor at all. */
 function pathFoot(h, m) {
+  if (m.kind === 'orbit') {
+    for (let i = 0; i < 20; i++) { const a = i * Math.PI / 10, x = m.x + m.rx * dsin(a), z = m.z + (m.rz || m.rx) * dcos(a); if (onFloor(h, x, z)) return groundH(h, x, z); }
+    return undefined;
+  }
+  if (m.kind === 'swing' || m.kind === 'pop') {
+    /* a pop stands on its spot; a swing on its hinge, and one hinged in a wall on the floor its arm hangs over */
+    const a = (m.ang || 0) * Math.PI / 180, len = m.len || 0;
+    for (let i = 0; i <= 10; i++) { const x = m.x + dsin(a) * len * i / 10, z = m.z + dcos(a) * len * i / 10; if (onFloor(h, x, z)) return groundH(h, x, z); }
+    return undefined;
+  }
   for (let d = 0; d <= 10; d++) for (const i of d ? [10 - d, 10 + d] : [10]) {
     const x = m.ax + (m.bx - m.ax) * i / 20, z = m.az + (m.bz - m.az) * i / 20;
     if (onFloor(h, x, z)) return groundH(h, x, z);
@@ -354,7 +365,27 @@ function hitCircle(b, cx, cz, cr, e, svx = 0, svz = 0) {
 }
 /* movers: a spinning arm (`blades` lines through the hub: 1 = a two-ended arm, 2 = a windmill
    cross), a disc easing between two points (`slide`), or a wall bar easing between two points
-   keeping its heading `ang` degrees (`gate`) */
+   keeping its heading `ang` degrees (`gate`). With a `rest` a slide or a gate waits at each end for
+   that share of its way there, then dashes across. An `orbit` is a disc that runs round (x, z) at rx,
+   or round an oval of half widths rx and rz, at w radians a second. A `swing` is an arm hinged at
+   (x, z) that goes to and fro `amp` degrees either side of `ang` (`both`: it reaches out of the hinge
+   both ways). A `pop` comes up out of the ground at (x, z) and goes down again: for `up` of its period
+   it stands there, and its radius grows from nothing, so it eases a ball off its spot */
+const POP_T = 0.32;
+function dashAt(u, k, rest) {
+  const c = u / (2 * Math.PI), f = (c - Math.floor(c)) * 2, back = f >= 1, q = ((back ? f - 1 : f) - rest) / (1 - rest);
+  if (q <= 0) return [back ? 1 : 0, 0];
+  const e = 0.5 - 0.5 * dcos(Math.PI * q), de = 0.5 * dsin(Math.PI * q) * k / (1 - rest);
+  return back ? [1 - e, -de] : [e, de];
+}
+function popAt(m, t) {
+  const c = t / m.period + (m.phase || 0) / (2 * Math.PI), f = (c - Math.floor(c)) * m.period, d = m.period * (1 - (m.up || 0.45));
+  if (f <= d) return [0, 0];
+  const q = f < d + POP_T ? (f - d) / POP_T : f > m.period - POP_T ? (m.period - f) / POP_T : 1;
+  if (q >= 1) return [1, 0];
+  const v = 0.5 * dsin(Math.PI * q) * Math.PI / POP_T;
+  return [0.5 - 0.5 * dcos(Math.PI * q), f < d + POP_T ? v : -v];
+}
 function moverState(m, t) {
   if (m.kind === 'spin') {
     const th = m.phase + m.w * t, n = m.blades || 1, bars = [];
@@ -364,7 +395,22 @@ function moverState(m, t) {
     }
     return { th, bars, ax: bars[0][0], az: bars[0][1], bx: bars[0][2], bz: bars[0][3] };
   }
-  const k = 2 * Math.PI / m.period, u = k * t + (m.phase || 0), s = 0.5 - 0.5 * dcos(u), ds = 0.5 * dsin(u) * k;
+  if (m.kind === 'orbit') {
+    const th = (m.phase || 0) + m.w * t, rz = m.rz || m.rx, sn = dsin(th), cs = dcos(th);
+    return { th, x: m.x + m.rx * sn, z: m.z + rz * cs, vx: m.rx * cs * m.w, vz: -rz * sn * m.w };
+  }
+  if (m.kind === 'pop') {
+    const [up, du] = popAt(m, t), R = m.r + BALL_R;
+    /* vy: how fast its top rose over the last step */
+    return { x: m.x, z: m.z, vx: 0, vz: 0, up, r: R * up - BALL_R, vr: R * du, vy: 2 * m.r * (up - popAt(m, t - SIM_DT)[0]) / SIM_DT };
+  }
+  const k = 2 * Math.PI / m.period, u = k * t + (m.phase || 0);
+  if (m.kind === 'swing') {
+    const amp = m.amp * Math.PI / 180, th = (m.ang || 0) * Math.PI / 180 + amp * dsin(u), dx = dsin(th) * m.len, dz = dcos(th) * m.len;
+    return { th, w: amp * dcos(u) * k, x: m.x, z: m.z, vx: 0, vz: 0, bars: [m.both ? [m.x - dx, m.z - dz, m.x + dx, m.z + dz] : [m.x, m.z, m.x + dx, m.z + dz]] };
+  }
+  let s = 0.5 - 0.5 * dcos(u), ds = 0.5 * dsin(u) * k;
+  if (m.rest) [s, ds] = dashAt(u, k, m.rest);
   const st = { x: m.ax + (m.bx - m.ax) * s, z: m.az + (m.bz - m.az) * s, vx: (m.bx - m.ax) * ds, vz: (m.bz - m.az) * ds };
   if (m.kind === 'gate') {
     const a = (m.ang || 0) * Math.PI / 180, dx = dsin(a) * m.len, dz = dcos(a) * m.len;
@@ -376,15 +422,15 @@ function moverState(m, t) {
    at `base` and its top at `top`. 1: the ball is clear of it, over its top or already below its
    foot (off a deck, down a bowl). 2: it came down through the top this step (its height a step ago
    is y - vy dt, near enough even where the cup splits the step). 0: they meet side on. */
-function airPass(b, base, top) {
+function airPass(b, base, top, up = 0) {   /* up: how fast the top itself is rising (a pop) */
   if (b.y > top || b.y + 2 * BALL_R < base) return 1;
-  return b.vy <= 0 && b.y - b.vy * SIM_DT >= top - 1e-6 ? 2 : 0;
+  return b.vy <= up && b.y - (b.vy - up) * SIM_DT >= top - 1e-6 ? 2 : 0;
 }
 /* the ball came down on top of the thing: it bounces off the top and keeps its way, or is shouldered
    off the side it is nearer if it has none, instead of being snapped out sideways through the thing.
    (nx, nz), of length d, runs from the thing's middle to the ball. Returns how hard it landed. */
-function landOnTop(b, top, nx, nz, d) {
-  const v = -b.vy;
+function landOnTop(b, top, nx, nz, d, up = 0) {
+  const v = up ? up - b.vy : -b.vy;
   b.y = top; b.vy = v * TOP_E;
   if (hyp(b.vx, b.vz) < TOP_SHOVE) {
     if (d < 1e-9) { nx = 1; nz = 0; d = 1; }   /* dead on the middle line: any way off will do */
@@ -398,7 +444,7 @@ function moverTouch(h, b, t, pad = 0) {
     const s = moverState(m, t);
     if (s.bars) {
       for (const [ax, az, bx, bz] of s.bars) { const p = closestOnSeg(ax, az, bx, bz, b.x, b.z); if (hyp(b.x - p[0], b.z - p[1]) < BALL_R + WALL_HALF + pad) return true; }
-    } else if (hyp(b.x - s.x, b.z - s.z) < m.r + BALL_R + pad) return true;
+    } else if (hyp(b.x - s.x, b.z - s.z) < (m.kind === 'pop' ? s.r : m.r) + BALL_R + pad) return true;
   }
   return false;
 }
@@ -406,6 +452,23 @@ function moverTouch(h, b, t, pad = 0) {
 function sweepGap(m, x, z) {
   if (m.kind === 'spin') return hyp(x - m.x, z - m.z) - m.len - WALL_HALF;
   if (m.kind === 'slide') { const p = closestOnSeg(m.ax, m.az, m.bx, m.bz, x, z); return hyp(x - p[0], z - p[1]) - m.r; }
+  if (m.kind === 'pop') return hyp(x - m.x, z - m.z) - m.r;
+  if (m.kind === 'orbit') {
+    const rz = m.rz || m.rx, dx = x - m.x, dz = z - m.z;
+    if (rz === m.rx) return Math.abs(hyp(dx, dz) - m.rx) - m.r;
+    /* an oval: the nearest of 48 chords, less what a chord can miss of its arc */
+    let d = Infinity, ax = 0, az = rz;
+    for (let i = 1; i <= 48; i++) { const a = i * Math.PI / 24, bx = m.rx * dsin(a), bz = rz * dcos(a), p = closestOnSeg(ax, az, bx, bz, dx, dz); d = Math.min(d, hyp(dx - p[0], dz - p[1])); ax = bx; az = bz; }
+    return d - 0.0022 * Math.max(m.rx, rz) - m.r;
+  }
+  if (m.kind === 'swing') {
+    /* the slice between its two furthest headings, or the nearer of those two when (x, z) is outside it */
+    const a = (m.ang || 0) * Math.PI / 180, amp = m.amp * Math.PI / 180, dx = x - m.x, dz = z - m.z, on = dx * dsin(a) + dz * dcos(a), off = Math.abs(dx * dcos(a) - dz * dsin(a));
+    if (off * dcos(amp) <= (m.both ? Math.abs(on) : on) * dsin(amp)) return hyp(dx, dz) - m.len - WALL_HALF;
+    let d = Infinity;
+    for (const e of [-1, 1]) { const ex = dsin(a + e * amp) * m.len, ez = dcos(a + e * amp) * m.len, p = closestOnSeg(m.both ? -ex : 0, m.both ? -ez : 0, ex, ez, dx, dz); d = Math.min(d, hyp(dx - p[0], dz - p[1])); }
+    return d - WALL_HALF;
+  }
   /* a gate: the bar's centre line sweeps the parallelogram between its two ends at A and at B */
   const a = (m.ang || 0) * Math.PI / 180, dx = dsin(a) * m.len, dz = dcos(a) * m.len;
   const quad = [[m.ax - dx, m.az - dz], [m.ax + dx, m.az + dz], [m.bx + dx, m.bz + dz], [m.bx - dx, m.bz - dz]];
@@ -454,40 +517,47 @@ function collideAll(h, b, t) {
   /* a wall or a post pushed the ball just now (along (pnx, pnz)): a mover that pushes back against that is squeezing it */
   if (fixed) b.pin = PINCH_N; else if (b.pin > 0) b.pin--;
   for (const m of h.movers) {
-    const s = moverState(m, t);
+    const s = moverState(m, t), pop = m.kind === 'pop';
+    if (pop && s.up <= 0) continue;   /* it is down: there is nothing there */
     if (air) {
       /* it stands on its own ground, and where its bar reaches over lower or higher floor it stands on that too: the floor under the part of it nearest the ball */
       const own = m.kind === 'spin' ? groundH(h, m.x, m.z) : moverFoot(h, m, s);
       let under = own;
-      if (m.kind !== 'slide') {
+      if (s.bars) {
         let near = Infinity, qx = 0, qz = 0;
         for (const [ax, az, bx, bz] of s.bars) { const p = closestOnSeg(ax, az, bx, bz, b.x, b.z), d = hyp(b.x - p[0], b.z - p[1]); if (d < near) { near = d; qx = p[0]; qz = p[1]; } }
         if (onFloor(h, qx, qz)) under = groundH(h, qx, qz);
       }
-      const base = Math.min(own, under), top = Math.max(own, under) + (m.kind === 'slide' ? 2 * m.r : MOVER_TOP + (m.rise || 0)), pass = airPass(b, base, top);
+      const base = Math.min(own, under), up = pop ? s.vy : 0, top = Math.max(own, under) + (s.bars ? MOVER_TOP + (m.rise || 0) : pop ? 2 * m.r * s.up : 2 * m.r), pass = airPass(b, base, top, up);
       if (pass === 1) continue;
       if (pass === 2) {
-        let nx = b.x - s.x, nz = b.z - s.z, d = hyp(nx, nz), reach = m.r + BALL_R;
+        let nx = b.x - s.x, nz = b.z - s.z, d = hyp(nx, nz), reach = (pop ? s.r : m.r) + BALL_R;
         if (s.bars) {
           d = Infinity; reach = BALL_R + WALL_HALF;
           for (const [ax, az, bx, bz] of s.bars) { const p = closestOnSeg(ax, az, bx, bz, b.x, b.z), qx = b.x - p[0], qz = b.z - p[1], q = hyp(qx, qz); if (q < d) { d = q; nx = qx; nz = qz; } }
         }
-        if (d < reach) { const v = landOnTop(b, top, nx, nz, d); if (v > 0.3) b.hits.push(['mover', v]); }
+        if (d < reach) { const v = landOnTop(b, top, nx, nz, d, up); if (v > 0.3) b.hits.push(['mover', v]); }
         continue;
       }
     }
     let v = 0, ms = 0, against = false;
     /* does the mover's push, from (qx, qz) on it, oppose the wall's or the post's */
     const opposes = (qx, qz, reach) => b.pin > 0 && (b.x - qx) * b.pnx + (b.z - qz) * b.pnz < -0.5 * reach;
-    if (m.kind === 'spin') {
+    if (m.kind === 'spin' || m.kind === 'swing') {
+      const w = m.kind === 'swing' ? s.w : m.w;
       for (const [ax, az, bx, bz] of s.bars) {
-        const p = closestOnSeg(ax, az, bx, bz, b.x, b.z), rx = p[0] - m.x, rz = p[1] - m.z, hv = hitSeg(b, ax, az, bx, bz, MOVER_E, m.w * rz, -m.w * rx);   /* contact point velocity = w x r */
-        if (hv) { v = Math.max(v, hv); ms = Math.max(ms, Math.abs(m.w) * hyp(rx, rz)); const q = closestOnSeg(ax, az, bx, bz, b.x, b.z); if (opposes(q[0], q[1], BALL_R + WALL_HALF)) against = true; }
+        const p = closestOnSeg(ax, az, bx, bz, b.x, b.z), rx = p[0] - m.x, rz = p[1] - m.z, hv = hitSeg(b, ax, az, bx, bz, MOVER_E, w * rz, -w * rx);   /* contact point velocity = w x r */
+        if (hv) { v = Math.max(v, hv); ms = Math.max(ms, Math.abs(w) * hyp(rx, rz)); const q = closestOnSeg(ax, az, bx, bz, b.x, b.z); if (opposes(q[0], q[1], BALL_R + WALL_HALF)) against = true; }
       }
     } else if (m.kind === 'gate') {
       const g = s.bars[0];
       v = hitSeg(b, g[0], g[1], g[2], g[3], MOVER_E, s.vx, s.vz);
       if (v) { ms = hyp(s.vx, s.vz); const q = closestOnSeg(g[0], g[1], g[2], g[3], b.x, b.z); against = opposes(q[0], q[1], BALL_R + WALL_HALF); }
+    } else if (pop) {   /* its side comes outward at the rate it grows, whichever side the ball is on */
+      const dx = b.x - s.x, dz = b.z - s.z, d = hyp(dx, dz);
+      if (d < 1e-9) b.x += 1e-6;   /* dead on the middle: any way off will do */
+      v = hitCircle(b, s.x, s.z, s.r, MOVER_E, d < 1e-9 ? s.vr : dx / d * s.vr, d < 1e-9 ? 0 : dz / d * s.vr);
+      if (v) { ms = Math.abs(s.vr); against = opposes(s.x, s.z, s.r + BALL_R); }
     } else {
       v = hitCircle(b, s.x, s.z, m.r, MOVER_E, s.vx, s.vz);
       if (v) { ms = hyp(s.vx, s.vz); against = opposes(s.x, s.z, m.r + BALL_R); }
@@ -712,16 +782,38 @@ function sweepRelief(h, x, z) {
   }
   return [x, z];
 }
-function restSpot(h, x0, z0) {
+/* and the same rule for the foot of a step: a deck's face leaves the putter no more room than a wall */
+const FACE_DIRS = 16;
+function faceRelief(h, x, z) {
+  if (!h.tiers.length && !h.ramps.length) return [x, z];
+  const y0 = groundH(h, x, z), d = BALL_R + RELIEF_GAP;
+  let nx = 0, nz = 0;
+  for (let i = 0; i < FACE_DIRS; i++) {
+    const a = i * 2 * Math.PI / FACE_DIRS, sx = dsin(a), sz = dcos(a);
+    if (onFloor(h, x + sx * d, z + sz * d) && groundH(h, x + sx * d, z + sz * d) - y0 > STEP_MAX) { nx -= sx; nz -= sz; }
+  }
+  const n = hyp(nx, nz);
+  if (n < 1e-6) return [x, z];
+  nx /= n; nz /= n;
+  for (const to of [RELIEF_TO, RELIEF_TO * 0.7, RELIEF_TO * 0.45]) {
+    const tx = x + nx * to, tz = z + nz * to;
+    if (fairRest(h, y0, tx, tz)) return [tx, tz];
+  }
+  return [x, z];
+}
+/* may a ball be placed at (tx, tz) from ground at height y0: on the floor, level enough, clear of everything */
+function fairRest(h, y0, tx, tz) {
+  if (inSweep(h, tx, tz, SWEEP_PAD)) return false;
+  const zn = zoneAt(h, tx, tz), gg = groundGrad(h, tx, tz);
+  if (!onFloor(h, tx, tz) || (zn && zn.surf === 'water') || Math.abs(groundH(h, tx, tz) - y0) > 0.02 || hyp(gg[0], gg[1]) * ROLL > STATIC_MU) return false;
+  if (hyp(tx - h.cup[0], tz - h.cup[1]) < DISH_R || h.tubes.some(tb => hyp(tx - tb.a[0], tz - tb.a[1]) < TUBE_R + BALL_R + 0.03)) return false;
+  if (h.segs.some(s => { const p = closestOnSeg(s[0], s[1], s[2], s[3], tx, tz); return hyp(tx - p[0], tz - p[1]) < WALL_HALF + BALL_R + RELIEF_GAP * 1.5; })) return false;
+  return !h.posts.some(p => hyp(tx - p.x, tz - p.z) < p.r + BALL_R + RELIEF_GAP * 1.5);
+}
+function restSpot(h, x0, z0) { const p = wallRelief(h, x0, z0); return faceRelief(h, p[0], p[1]); }
+function wallRelief(h, x0, z0) {
   const [x, z] = h.movers.length ? sweepRelief(h, x0, z0) : [x0, z0];
-  const y0 = groundH(h, x, z), fair = (tx, tz) => {
-    if (inSweep(h, tx, tz, SWEEP_PAD)) return false;
-    const zn = zoneAt(h, tx, tz), gg = groundGrad(h, tx, tz);
-    if (!onFloor(h, tx, tz) || (zn && zn.surf === 'water') || Math.abs(groundH(h, tx, tz) - y0) > 0.02 || hyp(gg[0], gg[1]) * ROLL > STATIC_MU) return false;
-    if (hyp(tx - h.cup[0], tz - h.cup[1]) < DISH_R || h.tubes.some(tb => hyp(tx - tb.a[0], tz - tb.a[1]) < TUBE_R + BALL_R + 0.03)) return false;
-    if (h.segs.some(s => { const p = closestOnSeg(s[0], s[1], s[2], s[3], tx, tz); return hyp(tx - p[0], tz - p[1]) < WALL_HALF + BALL_R + RELIEF_GAP * 1.5; })) return false;
-    return !h.posts.some(p => hyp(tx - p.x, tz - p.z) < p.r + BALL_R + RELIEF_GAP * 1.5);
-  };
+  const y0 = groundH(h, x, z), fair = (tx, tz) => fairRest(h, y0, tx, tz);
   /* the nearest face: the ball goes RELIEF_TO out from it, square to it (or a little less) */
   let bd = Infinity, px = 0, pz = 0, reach = 0;
   for (const s of h.segs) { const p = closestOnSeg(s[0], s[1], s[2], s[3], x, z), d = hyp(x - p[0], z - p[1]); if (d - WALL_HALF < bd - reach) { bd = d; px = p[0]; pz = p[1]; reach = WALL_HALF; } }
@@ -918,6 +1010,8 @@ const SFX = {
   lip: () => { tone(1100, 0.03, { type: 'triangle', vol: 0.06 }); noise(0.02, { vol: 0.05, freq: 2600, q: 3 }); },
   land: v => noise(0.08, { vol: Math.min(0.4, 0.12 + v * 0.08), freq: 400 }),
   /* a locked thing: a dull clank of a plate that will not move */
+  /* one of the cast hops */
+  hop: () => { tone(300, 0.1, { type: 'triangle', vol: 0.14, slide: 320 }); tone(520, 0.08, { vol: 0.07, slide: 240, delay: 0.07 }); },
   boink: () => { tone(140, 0.12, { type: 'triangle', vol: 0.22, slide: -30 }); noise(0.05, { vol: 0.12, freq: 700, q: 1.4 }); },
   splash: () => { noise(0.35, { vol: 0.35, freq: 900, q: 0.7 }); noise(0.2, { vol: 0.2, freq: 2600, q: 1, delay: 0.05 }); },
   tube: () => noise(0.3, { vol: 0.12, freq: 260, q: 0.8, type: 'lowpass' }),
@@ -1010,8 +1104,8 @@ const lookOf = w => {
     sand: '#5b2a8f', ice: '#1fd4ff', mud: '#3b1d55', fast: '#d13bff', water: '#2a4dff', push: '#ffb02e', tube: '#b6ff2e', flag: '#ff3df2' });
 };
 /* what the player has equipped; the pro shop fills these in (see applyGear) */
-const GEAR = { ball: { base: '#fffdf7', band: '#ffd66e', mark: '#ef7d6d' }, putter: { head: '#c9ced6', metal: 0.85, shaft: '#d9dde3', grip: '#4a3826', shape: 'blade' } };
-let ballShadow = null, renderer = null, hemi = null, scene, camera, sun, holeGroup = null, ballMesh, flagGroup, moverMeshes = [], flowTex = [];
+const GEAR = { putter: { style: 'heelblade', head: '#c9ced6', shaft: 'steel', grip: '#26282d' } };
+let ballShadow = null, ballSpot = null, renderer = null, hemi = null, scene, camera, sun, holeGroup = null, ballMesh, flagGroup, moverMeshes = [], flowTex = [];
 const camNow = { pos: null, look: null };
 const play = { key: null, hole: null, round: null, ball: null, phase: 'idle', time: 0, from: null, t0: 0, aim: 0, swing: null, aimDrag: null,
   overview: false, cam: { yaw: 0 }, fx: {}, lastShot: null };
@@ -1035,10 +1129,13 @@ function initRenderer() {
   sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.01;
   scene.add(sun, sun.target);
   initSky();
-  ballMesh = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 24), (() => { const d = texOf(dimpleNormalCanvas(), false); d.wrapT = THREE.ClampToEdgeWrapping; d.userData.keep = true;
-    return new THREE.MeshPhysicalMaterial({ map: ballTexture(GEAR.ball), normalMap: d, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.45, clearcoat: 1, clearcoatRoughness: 0.07, clearcoatNormalMap: d, clearcoatNormalScale: new THREE.Vector2(0.6, 0.6) }); })());
-  ballMesh.castShadow = true;
-  scene.add(ballMesh);
+  ballMesh = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 24), new THREE.MeshPhysicalMaterial({ roughness: 0.45, clearcoat: 1, clearcoatRoughness: 0.07, normalScale: new THREE.Vector2(0.9, 0.9), clearcoatNormalScale: new THREE.Vector2(0.6, 0.6) }));
+  ballMesh.castShadow = true; ballMesh.renderOrder = 2;
+  /* where scenery or a passing obstacle covers the ball, its place shows in gold: drawn after the course and
+     before the ball, only where something stands in front */
+  ballSpot = new THREE.Mesh(new THREE.SphereGeometry(BALL_R * 0.8, 24, 16), new THREE.MeshBasicMaterial({ color: ACCENT, depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false, toneMapped: false }));
+  ballSpot.renderOrder = 1; ballSpot.visible = false;
+  scene.add(ballMesh, ballSpot);
   /* a soft contact shadow under the ball: the sun's shadow map is too coarse to ground a 5 cm ball */
   ballShadow = new THREE.Mesh(new THREE.CircleGeometry(BALL_R * 1.25, 24), new THREE.MeshBasicMaterial({ map: canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(0.6, 'rgba(0,0,0,0.25)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }),
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
@@ -1048,7 +1145,8 @@ function initRenderer() {
 function resizeRenderer() {
   if (!renderer) return;
   renderer.setPixelRatio(Math.min(2, devicePixelRatio * stageScale));
-  renderer.setSize(1200, 700, false); homeDrawn = false;
+  renderer.setSize(1200, 700, false);
+  if (currentScene === 'title' && homeKey !== homeOf()) homeStart(0.25);   /* the old picture stands until the new size has one */
 }
 const mat = (color, o) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.8 }, o));
 /* seeded so props and textures look the same every visit */
@@ -1271,16 +1369,6 @@ function fitSun(h) {
   const half = Math.max(x1 - x0, y1 - y0) / 2, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
   Object.assign(cam, { left: mx - half, right: mx + half, bottom: my - half, top: my + half, near: Math.max(0.1, -z1 - 0.5), far: -z0 + 0.5 });
   cam.updateProjectionMatrix();
-}
-/* a toy ball with a band and a star, so the roll reads; colours come from the equipped ball */
-function ballTexture(b) {
-  return canvasTex(256, 128, x => {
-    x.fillStyle = b.base; x.fillRect(0, 0, 256, 128);
-    x.fillStyle = b.band; x.fillRect(0, 54, 256, 20);
-    x.fillStyle = b.mark; x.beginPath();
-    for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 9 : 20; x.lineTo(64 + Math.cos(a) * r, 30 + Math.sin(a) * r); }
-    x.fill();
-  });
 }
 /* dimples: 336 of them spread evenly on a Fibonacci sphere (no pinching at the poles), baked to a
    normal map in the sphere's own UVs; the clear urethane topcoat follows them too */
@@ -1651,22 +1739,128 @@ function defaultPost(p, look) {
   m.position.y = (p.top || 0.22) / 2; m.castShadow = true;
   const g = new THREE.Group(); g.add(m); return g;
 }
-function defaultMover(m, look) {
-  const g = new THREE.Group();
-  if (m.kind === 'spin') {
-    for (let i = 0; i < (m.blades || 1); i++) {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(WALL_HALF * 2, 0.1, m.len * 2), mat(look.wall, { roughness: 0.5 }));
-      arm.position.y = 0.09; arm.rotation.y = i * Math.PI / (m.blades || 1); arm.castShadow = true; g.add(arm);
-    }
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.24, 20), mat('#ef7d6d', { roughness: 0.5 })); hub.position.y = 0.12;
-    hub.castShadow = true; g.add(hub);
-  } else if (m.kind === 'gate') {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(WALL_HALF * 2, 0.16, m.len * 2), mat('#ef7d6d', { roughness: 0.5 })); bar.position.y = 0.08;
-    bar.castShadow = true; g.add(bar);
-  } else {
-    const s = new THREE.Mesh(new THREE.SphereGeometry(m.r, 24, 16), mat('#fffdf7', { roughness: 0.6 })); s.castShadow = true; g.add(s);
+/* ---- rocks, and anything else that is a ball pushed in and out ----
+   A dent belongs to a place, not to a corner: every face of a three.js polyhedron carries its own copy of its corners,
+   and dented one by one they come apart at every edge. So the ball is welded first (each corner once, shared by its
+   faces) and its radius is a function of the direction */
+const LUMP = {};
+function lumpGeo(detail, f) {
+  let u = LUMP[detail];
+  if (!u) {
+    const g = new THREE.IcosahedronGeometry(1, detail), P = g.attributes.position, seen = new Map(), at = [], idx = [];
+    for (let i = 0; i < P.count; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(v => Math.round(v * 1e5)).join(); let q = seen.get(k); if (q === undefined) { q = seen.size; seen.set(k, q); at.push(P.getX(i), P.getY(i), P.getZ(i)); } idx.push(q); }
+    u = LUMP[detail] = { at, idx }; g.dispose();
   }
-  return g;
+  const pos = new Float32Array(u.at.length), uv = new Float32Array(u.at.length / 3 * 2);
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = u.at[i], y = u.at[i + 1], z = u.at[i + 2], r = f(x, y, z);
+    pos[i] = x * r; pos[i + 1] = y * r; pos[i + 2] = z * r; uv[i / 3 * 2] = Math.atan2(x, z) / Math.PI * 2; uv[i / 3 * 2 + 1] = y * 1.2;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(u.idx.slice()); g.computeVertexNormals(); return g;
+}
+/* smooth noise in space, 0 to 1 */
+function lumpNoise(seed) {
+  const h = (x, y, z) => { let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1440662683) ^ Math.imul(seed + 1, 1274126177); n = Math.imul(n ^ n >>> 13, 1103515245); n = Math.imul(n ^ n >>> 15, 461845907); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
+  const e = t => t * t * (3 - 2 * t), l = (a, b, t) => a + (b - a) * t;
+  return (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), u = e(x - i), v = e(y - j), w = e(z - k), row = (b, c) => l(h(i, b, c), h(i + 1, b, c), u); return l(l(row(j, k), row(j + 1, k), v), l(row(j, k + 1), row(j + 1, k + 1), v), w); };
+}
+/* a broken stone's radius, never more than 1: a ball with flats knocked off it, and a grain */
+function rockRadius(seed, { cuts = 14, deep = 0.72, grain = 0.05 } = {}) {
+  const r = rng32(seed * 7919 + 13), n = lumpNoise(seed), P = [];
+  for (let i = 0; i < cuts; i++) { const y = r() * 2 - 1, a = r() * Math.PI * 2, s = Math.sqrt(1 - y * y); P.push([Math.cos(a) * s, y, Math.sin(a) * s, deep + r() * (0.98 - deep)]); }
+  return (x, y, z) => { let d = 1; for (const [a, b, c, h] of P) { const q = a * x + b * y + c * z; if (q > 0.05) d = Math.min(d, h / q); } return d * (1 - grain * n(x * 2.3, y * 2.3, z * 2.3) - grain * 0.6 * n(x * 6, y * 6, z * 6)); };
+}
+/* a rock of the scenery's: r across, squashed to `flat` of its height, standing on the middle of its underside */
+function rockMesh(r, seed, material, flat = 0.75) {
+  const f = rockRadius(seed, { cuts: 11, deep: 0.66, grain: 0.08 }), g = lumpGeo(3, (x, y, z) => r * f(x, y, z)); g.scale(1, flat, 1); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, material); m.castShadow = true; return m;
+}
+
+/* ---- the moving parts ----
+   A model stands on y = 0 with the middle of its collision shape (a spin's or a swing's hinge) over the origin, and
+   looks down +z: the way a disc travels, the way an arm points. `MOVER_LOOKS[look] = (m, look) => Group`, filled in by
+   the worlds' look files. What moves inside a model is told, not coded, so that the app can do the same:
+     moverRoll(g, part, r, hop)   the part rolls along the way as a ball or a wheel of radius r does (and skips by hop)
+     moverRise(g, part, h, k)     a pop's part: it sinks by h, and narrows to k of its width, as the pop goes down
+     part.userData.ch = { ry: [c, rate, a, f, p, ...] }   c + rate t + sum a sin(f t + p), over px py pz rx ry rz;
+     part.userData.by = 1         ... of the way gone in metres, not the seconds: legs that stop when the walker does
+     g.userData.turn = true       the model faces the way it is going, and turns round at the ends of a slide */
+const MOVER_LOOKS = {};
+const moverRoll = (g, o, r, hop = 0) => { (g.userData.rig = g.userData.rig || []).push({ o, roll: [r, hop] }); return o; };
+const moverRise = (g, o, h, k = 0.6) => { (g.userData.rig = g.userData.rig || []).push({ o, rise: [h, k] }); return o; };
+/* the club maker's kit (src/gear.js), without the floor it keeps a club above */
+function moverKit() {
+  const k = gearKit(), put = k.put, done = k.done, up = new THREE.Matrix4().makeTranslation(0, 4, 0), M = new THREE.Matrix4(), seen = new Map();
+  /* two materials made alike are one: a mesh each is what a model costs to draw */
+  const same = m => { const s = [m.type, m.color && m.color.getHex(), m.roughness, m.metalness, m.clearcoat, m.emissive && m.emissive.getHex(), m.emissiveIntensity, m.opacity, m.side, m.flatShading, m.map && m.map.uuid, m.roughnessMap && m.roughnessMap.uuid].join(); if (!seen.has(s)) seen.set(s, m); return seen.get(s); };
+  k.put = (m, geo, mx) => put(same(m), geo, M.multiplyMatrices(up, mx));
+  k.turn = a => { up.makeRotationY(a).setPosition(0, 4, 0); return k; };   /* what is added from here on is turned by a */
+  k.done = name => { const g = done(name); for (const c of g.children) c.geometry.translate(0, -4, 0); return g; };
+  k.flank = (m, pts, x0, x1, r = 0.002, round = 0) => k.add(m, gearPlan(pts, x1 - x0, r, [], round, true), [x1, 0, 0], [0, -Q90, 0]);   /* an outline seen from the side, [z, y], from x0 across to x1 */
+  k.strut = (m, a, b, r, r2 = r, n = 6) => {   /* a thin straight piece, for lattices, legs and spokes */
+    const p = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(p), l = d.length(); return k.put(m, new THREE.CylinderGeometry(r2, r, l, n), new THREE.Matrix4().compose(p.addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)));
+  };
+  k.wire = (m, pts, r, seg = 12, n = 5) => k.add(m, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), seg, r, n));
+  /* a skin pulled over a frame: f(v, a) gives the point at v (0 at the top, 1 at the foot) and angle a, from a0 round to a1 */
+  k.skin = (m, rows, seg, f, a0 = 0, a1 = Math.PI * 2, pos, rot, scl) => {
+    const geo = new THREE.BufferGeometry(), P = [], U = [], I = [], n = seg + 1;
+    for (let y = 0; y <= rows; y++) for (let i = 0; i <= seg; i++) { P.push(...f(y / rows, a0 + (a1 - a0) * i / seg)); U.push(i / seg, y / rows); if (y < rows && i < seg) { const q = y * n + i; I.push(q, q + n, q + 1, q + 1, q + n, q + n + 1); } }
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I); geo.computeVertexNormals();
+    if (a1 - a0 > 6.28) { const N = geo.attributes.normal, v = new THREE.Vector3(); for (let y = 0; y <= rows; y++) { const q = y * n, e = q + seg; v.set(N.getX(q) + N.getX(e), N.getY(q) + N.getY(e), N.getZ(q) + N.getZ(e)).normalize(); N.setXYZ(q, v.x, v.y, v.z); N.setXYZ(e, v.x, v.y, v.z); } }
+    return k.add(m, geo, pos, rot, scl);
+  };
+  k.lump = (m, detail, f, pos, rot, scl) => k.add(m, lumpGeo(detail, f), pos, rot, scl);
+  k.rock = (m, r, seed, pos, o, detail = 6) => { const f = rockRadius(seed, o); return k.lump(m, detail, (x, y, z) => r * f(x, y, z), pos); };
+  return k;
+}
+/* a part of its own, for what rolls, turns or flaps: put the group where it hangs and it moves about there */
+function moverPart(g, k, pos, name) { const p = k.done(name); if (pos) p.position.fromArray(pos); g.add(p); return p; }
+/* an axle with its two wheels, turning as the thing goes: r their radius, half how far apart, z where */
+function moverAxle(g, r, half, z, w, tyre, rim) {
+  const k = moverKit();
+  for (const s of [-1, 1]) {
+    k.rod(tyre, r, r, w, [s * half, 0, 0], 'x', 26); k.rod(rim, r * 0.6, r * 0.6, w * 1.12, [s * half, 0, 0], 'x', 18);
+    for (let i = 0; i < 5; i++) { const a = i * Math.PI * 0.4; k.ball(tyre, r * 0.1, [s * (half + w * 0.56), Math.cos(a) * r * 0.36, Math.sin(a) * r * 0.36], [0.6, 1, 1], 8); }
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; k.add(tyre, new THREE.BoxGeometry(w * 0.96, r * 0.12, r * 0.16), [s * half, Math.cos(a) * r, Math.sin(a) * r], [a, 0, 0]); }
+  }
+  k.rod(rim, r * 0.16, r * 0.16, half * 2, [0, 0, 0]);
+  return moverRoll(g, moverPart(g, k, [0, r, z]), r);
+}
+/* a pair of eyes looking ahead */
+function moverEyes(k, r, y, z, gap, { ink = '#120f0d', white = '#fbfaf4', big = 0.58, lid = null } = {}) {
+  const w = paintOf(white, 0.12), b = paintOf(ink, 0.06);
+  for (const s of [-1, 1]) {
+    k.ball(w, r, [s * gap, y, z], [1, 1, 0.75], 16); k.ball(b, r * big, [s * gap * 0.94, y - r * 0.04, z + r * 0.44], [1, 1, 0.62], 14); k.ball(w, r * 0.17, [s * gap * 0.94 + r * 0.2, y + r * 0.22, z + r * 0.75], undefined, 8);
+    if (lid) k.add(lid, new THREE.SphereGeometry(r * 1.12, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.42), [s * gap, y, z], [0.25, 0, s * 0.18], [1, 1, 0.85]);
+  }
+}
+function defaultMover(m, look) {
+  const k = moverKit(), a = mat(look.wall, { roughness: 0.5 }), hub = mat('#ef7d6d', { roughness: 0.5 });
+  if (m.kind === 'spin') { for (let i = 0; i < (m.blades || 1); i++) k.box(a, WALL_HALF * 2, 0.1, m.len * 2, 0.02, [0, 0.09, 0], [0, i * Math.PI / (m.blades || 1), 0]); k.rod(hub, 0.1, 0.08, 0.24, [0, 0.12, 0], 'y'); return k.done(); }
+  if (m.kind === 'swing') { k.box(a, WALL_HALF * 2, 0.1, m.len * (m.both ? 2 : 1), 0.02, [0, 0.09, m.both ? 0 : m.len / 2]); k.rod(hub, 0.1, 0.08, 0.24, [0, 0.12, 0], 'y'); return k.done(); }
+  if (m.kind === 'gate') { k.box(hub, WALL_HALF * 2, 0.16, m.len * 2, 0.02, [0, 0.08, 0]); return k.done(); }
+  const g = new THREE.Group(), white = mat('#fffdf7', { roughness: 0.6 });
+  if (m.kind === 'pop') { k.pill(white, m.r, 0.1, [0, 0.05, 0], [0, 0, 0]); moverRise(g, moverPart(g, k), m.r + 0.12); return g; }
+  k.ball(white, m.r, [0, 0, 0]); moverRoll(g, moverPart(g, k, [0, m.r, 0]), m.r); return g;
+}
+const moverModel = (m, look) => (MOVER_LOOKS[m.look] || defaultMover)(m, look);
+/* one channel at t */
+const chanAt = (c, t) => { let v = c[0] + c[1] * t; for (let i = 2; i < c.length; i += 3) v += c[i] * Math.sin(c[i + 1] * t + c[i + 2]); return v; };
+/* where the model stands, which way it looks and how far it has gone (metres; to and fro for one that never turns round) */
+function moverPose(h, m, s, t, turn) {
+  if (m.kind === 'spin') return { x: m.x, y: groundH(h, m.x, m.z), z: m.z, yaw: s.th, go: s.th };
+  const p = { x: s.x, y: moverFoot(h, m, s), z: s.z, yaw: 0, go: 0 };
+  if (m.kind === 'swing') { p.yaw = p.go = s.th; return p; }
+  if (m.kind === 'gate') { p.yaw = (m.ang || 0) * Math.PI / 180; return p; }
+  if (m.kind === 'orbit') { p.yaw = Math.atan2(s.vx, s.vz); p.go = Math.abs(m.w) * (m.rx + (m.rz || m.rx)) / 2 * t; return p; }
+  if (m.kind === 'pop') { p.yaw = (m.ang || 0) * Math.PI / 180; return p; }
+  const L = Math.hypot(m.bx - m.ax, m.bz - m.az) || 1, on = Math.hypot(s.x - m.ax, s.z - m.az), c = t / m.period + (m.phase || 0) / (2 * Math.PI), n = Math.floor(c), u = (c - n) * 2, back = u >= 1, v = back ? u - 1 : u;
+  p.yaw = Math.atan2(m.bx - m.ax, m.bz - m.az); p.go = on;
+  if (!turn) return p;
+  /* round it goes: while it waits, or, with no rest, over the slow end of one way and the start of the next */
+  const e = q => { q = clamp(q, 0, 1); return q * q * (3 - 2 * q); }, k = m.rest ? 1 - e((v - m.rest * 0.1) / (m.rest * 0.8)) : v < 0.12 ? 0.5 - 0.5 * e(v / 0.12) : v > 0.88 ? -0.5 * e((v - 0.88) / 0.12) : 0;
+  p.yaw += (back ? 1 - k : k) * Math.PI; p.go = n * 2 * L + (back ? 2 * L - on : on);
+  return p;
 }
 /* a gate in a deck's doorway (its `rise`): the gate, lifted to deck height on a footing as long and as thick as its bar */
 function raised(o, m, look) {
@@ -1923,7 +2117,12 @@ function buildHoleScene(h) {
   holeGroup.add(wallGroup(h, wallMaterial(look, holeWorld(h))), cupGroup(h, look), tubeGroup(h), teeGroup(h, look));
   const caps = wallCaps(h, look); if (caps) holeGroup.add(caps);
   for (const p of h.posts) { const o = (look.post || defaultPost)(p, look); o.position.set(p.x, groundH(h, p.x, p.z), p.z); holeGroup.add(o); }
-  for (const mv of h.movers) { const o = raised((look.mover || defaultMover)(mv, look), mv, look); o.userData.mover = mv; moverMeshes.push(o); holeGroup.add(o); }
+  for (const mv of h.movers) {
+    const model = moverModel(mv, look), o = raised(model, mv, look), rig = (model.userData.rig || []).slice();
+    model.traverse(q => { if (q.userData.ch) rig.push({ o: q, ch: q.userData.ch, by: q.userData.by || 0 }); });
+    for (const r of rig) r.at = r.o.position.clone();
+    Object.assign(o.userData, { mover: mv, rig, turn: !!model.userData.turn }); moverMeshes.push(o); holeGroup.add(o);
+  }
   if (look.ground) {
     /* drawn first without depth, so bowls that dip below it still show: the ground is backdrop */
     const gg = new THREE.PlaneGeometry(120, 120, 60, 60), gp = gg.attributes.position, gn = fbm(113, 4, 3), gc = [];
@@ -1954,12 +2153,18 @@ function buildHoleScene(h) {
   scene.add(holeGroup);
   updateMovers(play.time);
 }
+const RIG_OF = { px: ['position', 'x'], py: ['position', 'y'], pz: ['position', 'z'], rx: ['rotation', 'x'], ry: ['rotation', 'y'], rz: ['rotation', 'z'] };
 function updateMovers(t) {
+  const still = reducedMotion();
   for (const o of moverMeshes) {
-    const m = o.userData.mover, s = moverState(m, t);
-    if (m.kind === 'spin') { o.position.set(m.x, groundH(play.hole, m.x, m.z), m.z); o.rotation.y = s.th; }
-    else if (m.kind === 'gate') { o.position.set(s.x, moverFoot(play.hole, m, s), s.z); o.rotation.y = (m.ang || 0) * Math.PI / 180; }
-    else { o.position.set(s.x, moverFoot(play.hole, m, s) + m.r, s.z); o.rotation.y = t * 0.8; }
+    const m = o.userData.mover, s = moverState(m, t), p = moverPose(play.hole, m, s, t, o.userData.turn);
+    o.position.set(p.x, p.y, p.z); o.rotation.y = p.yaw;
+    for (const r of o.userData.rig) {
+      if (r.rise) { const w = r.rise[1] + (1 - r.rise[1]) * s.up; r.o.position.y = r.at.y - r.rise[0] * (1 - s.up); r.o.scale.set(w, 1, w); r.o.visible = s.up > 0; }
+      else if (still) continue;
+      else if (r.roll) { const a = p.go / r.roll[0]; r.o.rotation.x = a; r.o.position.y = r.at.y + r.roll[1] * Math.abs(Math.sin(a / 2)); }
+      else for (const c of Object.keys(r.ch)) r.o[RIG_OF[c][0]][RIG_OF[c][1]] = chanAt(r.ch[c], r.by ? p.go : t);
+    }
   }
 }
 const _axis = new THREE.Vector3(), _q = new THREE.Quaternion();
@@ -1987,16 +2192,44 @@ function syncBall(dt) {
     p.set(pl.from[0] + (b.x - pl.from[0]) * e, b.y + BALL_R + Math.sin(k * Math.PI) * 0.04, pl.from[1] + (b.z - pl.from[1]) * e);
     if (k >= 1 || reducedMotion()) play.fx.place = null;
   }
+  ballSpot.position.copy(p);
+  ballSpot.visible = ballMesh.visible && ['aim', 'roll', 'drift'].includes(play.phase) && Math.hypot(b.x - play.hole.cup[0], b.z - play.hole.cup[1]) > CUP_R + BALL_R;
 }
 /* aiming: behind the ball along the aim, pitched to frame the ball and the ground ahead (the cup
    when the aim is near it). Rolling: chase the ball, turning with it. Overview: the whole hole. */
+/* the finish: low beside the cup, looking along yaw from `high` above it, the cup right of centre */
+function finishView(yaw, high) {
+  const h = play.hole, ux = Math.sin(yaw), uz = Math.cos(yaw), [cx, cz] = h.cup, cy = groundH(h, cx, cz), gv = goldView(), k = 1.15 * gv.k, x = cx - ux * k, z = cz - uz * k;
+  return { pos: new THREE.Vector3(x + uz * 0.1, Math.max(cy + high * gv.k, groundH(h, x, z) + 0.4), z - ux * 0.1), look: new THREE.Vector3(cx + uz * 0.34 * k, cy + 0.06 + gv.up, cz - ux * 0.34 * k) };
+}
+/* the way the last putt ran, unless a wall or a bank stands before the cup: then the nearest view that is clear */
+function clearView() {
+  const h = play.hole, cup = new THREE.Vector3(h.cup[0], groundH(h, ...h.cup) + 0.02, h.cup[1]), ray = new THREE.Raycaster();
+  holeGroup.updateMatrixWorld(true);
+  const solid = o => { if (o.material.transparent) return false; for (; o; o = o.parent) if (o === flagGroup || !o.visible) return false; return true; };
+  for (const high of [0.62, 1]) for (const turn of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, Math.PI]) {
+    const yaw = play.cam.yaw + turn, from = finishView(yaw, high).pos, to = cup.clone().sub(from);
+    ray.far = to.length() - 0.09; ray.set(from, to.normalize());
+    if (!ray.intersectObject(holeGroup, true).some(i => solid(i.object))) return [yaw, high];
+  }
+  return [play.cam.yaw, 1];
+}
 const AHEAD_MIN = 1.4, AHEAD_MAX = 5.5;
+/* how steeply the camera has to look down on a ball at (x, y, z) to see it from `far` behind it, over the ground, the
+   walls and the posts on the way: metres up for each metre back. Most of the ball must show, not just its top */
+const POST_SEEN = 0.34, STEEPEST = 1.54, BALL_LOW = 0.72;
+function sightSlope(h, x, y, z, ux, uz, far) {
+  let s = 0; const eye = y + BALL_R * 1.2;
+  for (let d = BALL_R * 0.8; d < far; d *= 1.1) {
+    const px = x - ux * d, pz = z - uz * d; let top = groundH(h, px, pz);
+    h.segs.forEach((w, i) => { const t = h.segTop[i][0]; if (t > top) { const q = closestOnSeg(w[0], w[1], w[2], w[3], px, pz); if (Math.hypot(px - q[0], pz - q[1]) < WALL_HALF + 0.02) top = t + 0.01; } });
+    for (const o of h.posts) if (Math.hypot(px - o.x, pz - o.z) < o.r * 1.35) top = Math.max(top, groundH(h, o.x, o.z) + POST_SEEN);
+    s = Math.max(s, (top - eye) / d);
+  }
+  return s;
+}
 function cameraGoal() {
   const h = play.hole, b = play.ball, B = holeBounds(h);
-  if (play.phase === 'title') {
-    const yaw = play.time * 0.15, r = Math.max(4.5, B.ext * 1.3);
-    return { pos: new THREE.Vector3(B.cx - Math.sin(yaw) * r, 2.6 + B.ext * 0.4, B.cz - Math.cos(yaw) * r), look: new THREE.Vector3(B.cx, 0, B.cz) };
-  }
   const over = () => { const hi = Math.max(B.x1 - B.x0, (B.z1 - B.z0) * 1.7) * 0.75 + 2; return { pos: new THREE.Vector3(B.cx, hi, B.cz - hi * 0.3), look: new THREE.Vector3(B.cx, 0, B.cz) }; };
   if (play.overview) return over();
   /* the drop: swoop in low over the lip and look down into the cup */
@@ -2019,6 +2252,8 @@ function cameraGoal() {
     const a = e < 0.5 ? from : mid, c = e < 0.5 ? mid : to, k = e < 0.5 ? e * 2 : e * 2 - 1, kk = k * k * (3 - 2 * k);
     return { pos: a.pos.clone().lerp(c.pos, kk), look: a.look.clone().lerp(c.look, kk) };
   }
+  /* the ball is home: low beside the cup, which stands to the right of the score */
+  if (play.phase === 'done') return finishView(...(play.fx.home || [play.cam.yaw, 0.62]));
   const aiming = play.phase === 'aim' || play.phase === 'idle';
   if (aiming) play.cam.yaw = play.aim * Math.PI / 180;
   const ux = Math.sin(play.cam.yaw), uz = Math.cos(play.cam.yaw);
@@ -2027,13 +2262,19 @@ function cameraGoal() {
   if (cd > 0.05 && (cdx * ux + cdz * uz) / cd > Math.cos(35 * Math.PI / 180)) ahead = cd;
   ahead = clamp(ahead, AHEAD_MIN, AHEAD_MAX);
   const by = b.tube ? groundH(h, b.tube.def.b[0], b.tube.def.b[1]) : b.y, bx = b.tube ? b.tube.def.b[0] : b.x, bz = b.tube ? b.tube.def.b[1] : b.z;
-  const z = play.camZoom || 0, back = (aiming ? 0.62 + 0.2 * ahead : 1.25) * (1 + z * 0.9), high = (aiming ? 0.6 + 0.27 * ahead : 1.0) * (1 + z * 1.3);
+  const z = play.camZoom || 0;
+  let back = (aiming ? 0.62 + 0.2 * ahead : 1.25) * (1 + z * 0.9), high = (aiming ? 0.6 + 0.27 * ahead : 1.0) * (1 + z * 1.3);
+  /* something stands between: up and over it, as far from the ball as before */
+  const need = b.tube ? 0 : sightSlope(h, bx, by, bz, ux, uz, back), eye = BALL_R * 1.2;
+  if (need * back + eye > high) { const far = Math.hypot(back, high), up = Math.min(Math.atan(need) + 0.05, STEEPEST); back = far * Math.cos(up); high = far * Math.sin(up) + eye; }
   const pos = new THREE.Vector3(bx - ux * back, by + high, bz - uz * back);
   /* never inside a hill or a raised tier behind the ball */
   pos.y = Math.max(pos.y, groundH(h, pos.x, pos.z) + 0.45);
   if (!aiming) return { pos, look: new THREE.Vector3(bx, by, bz) };
   const ty = groundH(h, bx + ux * ahead, bz + uz * ahead) + (ahead === cd ? 0.4 : 0);
-  const aBall = Math.atan2(pos.y - by, back), aFar = Math.atan2(pos.y - ty, back + ahead), pitch = aBall * 0.62 + aFar * 0.38;   /* ball in the lower third, the putter behind it in frame */
+  const aBall = Math.atan2(pos.y - by, back), aFar = Math.atan2(pos.y - ty, back + ahead);
+  /* ball in the lower third, the putter behind it in frame; looking steeply down, never lower than that */
+  const pitch = Math.max(aBall * 0.62 + aFar * 0.38, aBall - Math.atan(BALL_LOW * Math.tan(camera.fov * Math.PI / 360)));
   return { pos, look: pos.clone().add(new THREE.Vector3(ux * Math.cos(pitch), -Math.sin(pitch), uz * Math.cos(pitch)).multiplyScalar(3)) };
 }
 function applyCamera() { camera.position.copy(camNow.pos); camera.lookAt(camNow.look); }
@@ -2054,7 +2295,7 @@ function updateCamera(dt) {
 function renderFrame(dt) {
   const hs = document.getElementById('hole');
   if (hs.dataset.phase !== play.phase) hs.dataset.phase = play.phase;
-  const intro = play.intro ? '1' : '';
+  const intro = introOn() ? '1' : '';
   if (hs.dataset.intro !== intro) hs.dataset.intro = intro;
   /* the 2D scenes cover the whole stage: no point drawing a hole behind them */
   tickAmbience(dt);
@@ -2077,9 +2318,92 @@ function renderFrame(dt) {
   renderer.render(scene, camera);
 }
 
+/* ---- 5a9. the hero picture ----
+   One course as a photograph: the lens low behind the ball, the flag, and what stands beyond it, with a
+   warm low sun and a real depth of field. Each step draws the hole once from another point of the lens and
+   adds it up, so the picture comes into focus as the steps go by. The menus' windows, home and the iOS
+   stills (scripts/export-stills.cjs) are all this one shot. */
+/* course: [hole, turned by eighths of a half turn off the line from tee to cup]. Each has a metre of level turf
+   and nothing near on both sides of the flag, where the number and the character stand */
+const HERO_AT = { 1: ['1-3', -1], 2: ['2-15', 0], 3: ['3-4', 2], 4: ['4-4', 2], 5: ['5-1', 2], 6: ['6-15', 1], 7: ['7-9', 2], 8: ['8-2', 0], 9: ['9-10', 0], 10: ['10-8', 1],
+  11: ['11-2', 0], 12: ['12-15', 2], 13: ['13-3', 1], 14: ['14-16', 2], 15: ['15-10', 2], 16: ['16-12', 1], 17: ['17-8', 1], 18: ['18-12', 0], 19: ['19-15', -1], 20: ['20-12', 0],
+  21: ['21-5', -2], 22: ['22-4', 0], 23: ['23-11', -2], 24: ['24-16', 2], 25: ['25-9', 2], 26: ['26-3', 1], 27: ['27-2', 2], 28: ['28-3', -1], 29: ['29-4', -4], 30: ['30-5', 1],
+  98: ['98-6', 0], 99: ['99-2', -1] };
+/* wide: half the picture's width at one metre. shadow: the sun's map, for a print */
+function heroStart(c, w, h, { n = 24, wide = 0.461, lens = 0.024, shadow = 0, samples = 4 } = {}) {
+  const [key, turn] = HERO_AT[c], hole = holeAt(key), look = lookOf(c), [cx, cz] = hole.cup, cy = groundH(hole, cx, cz);
+  play.hole = hole; buildHoleScene(hole);
+  /* a sign with this hole's number would argue with the number standing in front of it */
+  holeGroup.traverse(o => { if (o.userData.c98sign) o.visible = false; });
+  const a = Math.atan2(cx - hole.tee[0], cz - hole.tee[1]) + turn * Math.PI / 8, fx = Math.sin(a), fz = Math.cos(a);
+  /* the ball lies short of the cup and right of it; a plain flag flies to the left */
+  const bx = cx - fx * 0.6 - fz * 0.3, bz = cz - fz * 0.6 + fx * 0.3, by = groundH(hole, bx, bz);
+  ballMesh.position.set(bx, by + BALL_R, bz); ballMesh.rotation.set(0.5, a + 0.6, 0.25);
+  ballShadow.position.set(bx, by + 0.002, bz); ballShadow.scale.setScalar(1); ballShadow.material.opacity = 1;
+  flagGroup.rotation.y = a + 0.2;
+  if (!(progress.equipped || {}).flag) { const plain = flagTexture(look.flag, ''); flagGroup.traverse(o => { if (o.isMesh && o.geometry.type === 'PlaneGeometry' && o.material.map) { o.material.map.dispose(); o.material.map = plain; } }); }
+  /* late sun over the left shoulder, its shadow box round the green */
+  const el = look.night ? 0.6 : 0.42, sa = a + 2.4, dir = new THREE.Vector3(Math.sin(sa) * Math.cos(el), Math.sin(el), Math.cos(sa) * Math.cos(el));
+  sun.target.position.set(cx, cy, cz); sun.position.copy(sun.target.position).addScaledVector(dir, 12); sun.updateMatrixWorld(); sun.target.updateMatrixWorld();
+  Object.assign(sun.shadow.camera, { left: -3.2, right: 3.2, top: 3.2, bottom: -3.2, near: 0.5, far: 26 }); sun.shadow.camera.updateProjectionMatrix();
+  if (shadow && sun.shadow.mapSize.x !== shadow) { sun.shadow.mapSize.set(shadow, shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  if (!look.night) { sun.intensity = 4.6; sun.color.set(0xffd2a0); scene.environmentIntensity = 0.8; SKY.sunDir.value.copy(dir); SKY.disc.value = 0; SKY.sunCol.value.set(0xffd9a8); }
+  const NEAR = 0.03, pos = new THREE.Vector3(cx - fx * 3, cy + 0.3, cz - fz * 3), at = new THREE.Vector3(cx, cy + 0.27, cz), focus = (pos.distanceTo(ballMesh.position) + 3) / 2;
+  const cam = new THREE.PerspectiveCamera(30, w / h, NEAR, 160), turnM = new THREE.Matrix4().lookAt(pos, at, new THREE.Vector3(0, 1, 0)), right = new THREE.Vector3().setFromMatrixColumn(turnM, 0), up = new THREE.Vector3().setFromMatrixColumn(turnM, 1);
+  cam.quaternion.setFromRotationMatrix(turnM);
+  const one = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples }), sum = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false });
+  const VS = 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }', plain = { vertexShader: VS, depthTest: false, depthWrite: false };
+  const add = new THREE.ShaderMaterial(Object.assign({ uniforms: { t: { value: one.texture }, k: { value: 1 / n } }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+    fragmentShader: 'uniform sampler2D t; uniform float k; varying vec2 vU; void main() { gl_FragColor = vec4( min( texture2D( t, vU ).rgb, vec3( 24.0 ) ) * k, 1.0 ); }' }, plain));
+  /* the light gathers, then blooms a little where it is brightest */
+  const out = new THREE.ShaderMaterial(Object.assign({ uniforms: { t: { value: sum.texture }, k: { value: 1 }, px: { value: new THREE.Vector2(1 / w, 1 / h).multiplyScalar(w / 1912) } },
+    fragmentShader: `uniform sampler2D t; uniform float k; uniform vec2 px; varying vec2 vU;
+      void main() {
+        vec3 c = texture2D( t, vU ).rgb * k, b = vec3( 0.0 ); float s = 0.0;
+        for ( int i = 0; i < 48; i ++ ) {
+          float f = float( i ) + 0.5, r = sqrt( f / 48.0 ) * 70.0, a = f * 2.39996, g = exp( - r * r / 2600.0 );
+          vec3 q = texture2D( t, vU + vec2( cos( a ), sin( a ) ) * r * px ).rgb * k;
+          b += q * smoothstep( 1.6, 3.2, dot( q, vec3( 0.3333 ) ) ) * g; s += g;
+        }
+        gl_FragColor = vec4( c + b / s * 0.3, 1.0 );
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` }, plain));
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), add), flat = new THREE.Scene(), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  quad.frustumCulled = false; flat.add(quad);
+  /* only the hole, the ball and the light: no putter, aim line or effects */
+  const clean = f => { const hid = scene.children.filter(o => o.visible && !o.isLight && ![skyDome, holeGroup, ballMesh, ballShadow].includes(o)), was = [ballMesh.visible, ballShadow.visible]; for (const o of hid) o.visible = false; ballMesh.visible = ballShadow.visible = true; f(); for (const o of hid) o.visible = true; [ballMesh.visible, ballShadow.visible] = was; };
+  let i = 0;
+  return {
+    get done() { return i >= n; },
+    /* one more look through the lens; false once the picture is whole */
+    step() {
+      if (i >= n) return false;
+      const r = Math.sqrt(i / n) * lens, t = i * 2.39996, ox = Math.cos(t) * r, oy = Math.sin(t) * r, hw = NEAR * wide, hh = hw * h / w;
+      const sx = -ox * NEAR / focus + ((i * 0.7548 + 0.5) % 1 - 0.5) * 2 * hw / w, sy = -oy * NEAR / focus + ((i * 0.5698 + 0.5) % 1 - 0.5) * 2 * hh / h;
+      cam.position.copy(pos).addScaledVector(right, ox).addScaledVector(up, oy);
+      cam.projectionMatrix.makePerspective(sx - hw, sx + hw, sy + hh, sy - hh, NEAR, 160); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.updateMatrixWorld(true);
+      skyDome.position.copy(cam.position);
+      const auto = renderer.autoClear, clear = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
+      clean(() => { renderer.setRenderTarget(one); renderer.render(scene, cam); });
+      renderer.setRenderTarget(sum);
+      if (!i) { renderer.setClearColor(0, 0); renderer.clear(); renderer.setClearColor(clear, ca); }
+      renderer.autoClear = false; quad.material = add; renderer.render(flat, eye);
+      renderer.setRenderTarget(null); renderer.autoClear = auto;
+      return ++i < n;
+    },
+    /* what there is so far, on the canvas */
+    draw() { const ex = renderer.toneMappingExposure; out.uniforms.k.value = n / Math.max(1, i); quad.material = out; renderer.toneMappingExposure = 1.2; renderer.render(flat, eye); renderer.toneMappingExposure = ex; },
+    end() { one.dispose(); sum.dispose(); add.dispose(); out.dispose(); quad.geometry.dispose(); }
+  };
+}
+
 /* ---- 5b. course looks ---- */
 /* Each courses/cNN.look.js sets WORLD_LOOK[n] here (scripts/build.cjs inlines them). */
 /* @@COURSES_LOOK@@ */
+
+/* ---- 5c. the cast: the 3D numbers and the characters ---- */
+/* @@CAST@@ */
 
 /* ============ 6. PLAY ============ */
 /* The stroke, DS style, on the swing pad: touch, pull down (backswing), push back up through the
@@ -2099,7 +2423,7 @@ const FEEL_BASE = { sweet: 0.18, tempoDead: 0.22, tempoK: 0.18, pathK: 0.5, toeL
 const FEEL = Object.assign({}, FEEL_BASE);
 const AIM_DEG_PX = 0.12, NUDGE_DEG = 0.25;
 const PUTTER_SCALE = 0.83;   /* the club shrank with the ball; it is built full size and scaled */
-const PUTTER_BACK_M = 0.36, PUTTER_GAP = 0.006, HEAD_W = 0.17, HEAD_D = 0.052, HEAD_H = 0.042, AIM_LEN = 1.8, AIM_POWER = 0.5;
+const PUTTER_BACK_M = 0.36, PUTTER_GAP = 0.006, HEAD_W = 0.17, HEAD_D = 0.07, AIM_LEN = 1.8, AIM_POWER = 0.5;
 let loopPaused = false, lastNow = 0, simAcc = 0, aimGroup = null, aimLine = null, aimRing = null, putter = null;
 
 /* pure: a pad gesture's samples [{t, x, y}] (first = the touch) -> the stroke, or null (no contact) */
@@ -2206,20 +2530,7 @@ function hideAim() { if (aimGroup) aimGroup.visible = false; }
 
 /* ---- the putter ---- */
 function buildPutter(gear) {
-  const g = new THREE.Group(), metal = { roughness: 0.3, metalness: gear.metal };
-  const headGeo = gear.shape === 'mallet' ? new THREE.CylinderGeometry(HEAD_D * 0.9, HEAD_D * 0.9, HEAD_W, 24, 1, false, 0, Math.PI) : new THREE.BoxGeometry(HEAD_W, HEAD_H, HEAD_D);
-  const head = new THREE.Mesh(headGeo, mat(gear.head, metal));
-  if (gear.shape === 'mallet') { head.rotation.z = Math.PI / 2; head.rotation.y = Math.PI / 2; }
-  head.position.set(0, HEAD_H / 2, -HEAD_D / 2); head.castShadow = true; head.name = 'head';
-  const line = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.002, HEAD_D * 0.7), mat('#ffffff', { roughness: 0.5 })); line.position.set(0, HEAD_H + 0.001, -HEAD_D / 2);
-  /* the shaft rises from the heel toward the player's hands, who stands to the side of the line (local +x) */
-  const shaft = new THREE.Group(); shaft.position.set(HEAD_W * 0.36, HEAD_H, -HEAD_D * 0.5); shaft.rotation.x = 0.12; shaft.rotation.z = -0.2;
-  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.62, 10), mat(gear.shaft, metal)); rod.position.y = 0.31;
-  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.012, 0.2, 12), mat(gear.grip, { roughness: 0.9 })); grip.position.y = 0.56;
-  rod.castShadow = grip.castShadow = true;
-  shaft.add(rod, grip);
-  g.add(head, line, shaft);
-  g.visible = false;
+  const g = shine(buildClub(gear)); g.visible = false;
   /* a left-hander stands on the other side of the line: mirror the whole club */
   g.scale.set((progress.hand === 'L' ? -1 : 1) * PUTTER_SCALE, PUTTER_SCALE, PUTTER_SCALE);
   return g;
@@ -2227,6 +2538,7 @@ function buildPutter(gear) {
 function setPutter(gear) {
   if (putter) { scene.remove(putter); disposeGroup(putter); }
   putter = buildPutter(gear); scene.add(putter);
+  putter.traverse(o => { if (o.isMesh) o.renderOrder += 2; });   /* after ballSpot, so the club never sets it off */
 }
 /* how far back the head can go before it would touch a wall, a post, a cliff or leave the floor */
 function putterRoom(h, b, angDeg) {
@@ -2280,14 +2592,14 @@ const evT = e => (e.timeStamp || performance.now()) / 1000;
 function onViewDown(e) {
   if (play.phase === 'replay') { endReplay(); return; }
   if (goldSkip()) return;
-  if (play.intro) { skipIntro(); return; }
+  if (introOn()) { skipIntro(); return; }
   if (play.phase !== 'aim' || play.aimDrag || play.swing) return;
   const [x, y] = stageXY(e);
   play.aimDrag = { id: e.pointerId, x, y, aim0: play.aim, zoom0: play.camZoom || 0, mode: null };
 }
 function onPadDown(e) {
   e.preventDefault();
-  if (play.intro) skipIntro();
+  if (introOn()) skipIntro();
   if (play.phase === 'replay') { endReplay(); return; }
   if (goldSkip()) return;
   if (play.phase !== 'aim' || play.swing || play.aimDrag || b0()) return;
@@ -2334,7 +2646,7 @@ function setHand(h) {
   if (putter) putter.scale.x = (progress.hand === 'L' ? -1 : 1) * PUTTER_SCALE;
   document.getElementById('hole').classList.toggle('lefty', progress.hand === 'L');
   handR.classList.toggle('on', progress.hand !== 'L'); handL.classList.toggle('on', progress.hand === 'L');
-  if (currentScene !== 'title') handView();   /* home keeps its own view; the next startHole takes the hand's */
+  handView();
 }
 /* the course sits a little to the side, clear of the swing pad */
 function handView() { if (camera) camera.setViewOffset(1200, 700, progress.hand === 'L' ? -60 : 60, 0, 1200, 700); }
@@ -2355,7 +2667,7 @@ function strike(st) {
   return s;
 }
 /* the swing pad shows only the path your finger drew: where you touched (dot and dashed line),
-   the pull back (yellow) and the push through (green, red when the stroke was off). The last
+   the pull back (white) and the push through (coloured, coral when the stroke was off). The last
    stroke stays on the pad until the next touch; before the first one, an up-down hint. */
 function drawPad() {
   const s = play.swing, path = s ? { samples: s.samples, clean: true } : play.lastPath;
@@ -2376,12 +2688,12 @@ function drawPad() {
   padLine.setAttribute('y1', ((s0.y - oy) * sy).toFixed(1)); padLine.setAttribute('y2', ((s0.y - oy) * sy).toFixed(1));
 }
 /* the shot readout: where the ball started against the aim (the marker drifts the way the ball did; the
-   green notch is dead on) and the power. One meter: path, strike and face all show up as start line. */
+   coloured notch is dead on) and the power. One meter: path, strike and face all show up as start line. */
 function drawShot(st) {
   shotPanel.classList.add('show');
   const k = clamp(-st.turn / 6, -1, 1);
   shotMark.setAttribute('cx', (110 + k * 92).toFixed(1));
-  shotMark.setAttribute('fill', Math.abs(st.turn) < 0.75 ? '#9FD7B0' : Math.abs(st.turn) < 2.5 ? '#E6CC8C' : '#F29086');
+  shotMark.style.fill = `var(--${Math.abs(st.turn) < 0.75 ? 'earned' : Math.abs(st.turn) < 2.5 ? 'white' : 'off'})`;
   shotPower.textContent = Math.round(st.power * 100);
 }
 
@@ -2394,6 +2706,7 @@ function startHole(key, opts = {}) {
   Object.assign(play, { key, hole: h, round: newRound(h), ball: newBall(h, h.tee[0], h.tee[1]), phase: 'aim', time: 0, from: null, t0: 0, swing: null, aimDrag: null, fx: {}, lastOutcome: null, lastShot: null,
     log: [], undo: null, mulls: 0, touched: false, ghost: null, intro: null, replay: null, camZoom: play.key === key ? play.camZoom : 0,
     practice: !opts.daily && !opts.friend && (practiceMode || party.on), daily: opts.daily || null, friend: opts.friend || null, lost: null });
+  tintWorld(holeWorld(h));
   play.aim = teeAim(h);
   setOverview(false);
   simAcc = 0;
@@ -2407,6 +2720,8 @@ function startHole(key, opts = {}) {
   for (const p of puffs) p.visible = false;
   goldClear();
   syncBall(0);
+  /* teed up with its face to the player, who looks down at it from behind */
+  ballMesh.quaternion.setFromEuler(new THREE.Euler(-0.7, (play.aim + 180) * Math.PI / 180, 0, 'YXZ'));
   showScene('hole');
   updateHud(); drawPad();
   snapCamera();
@@ -2422,28 +2737,30 @@ function goHole(key, opts) {
   /* the hole introduces itself: a sweep from over the cup back to the tee, with its number and par */
   if (!reducedMotion()) { play.intro = { t: 0, dur: 2.4 }; snapCamera(); }
   const h = play.hole, c = Number(key.split('-')[0]), rise = Math.round((groundH(h, ...h.cup) - groundH(h, ...h.tee)) * 100);
-  holeBannerN.textContent = key.split('-')[1]; holeBannerPar.textContent = h.par;
-  holeBannerMap.innerHTML = holeMapSvg(h, play.aim, DARK);
+  holeBannerN.textContent = key.split('-')[1]; holeBannerPar.textContent = h.par; holeBanner.setAttribute('aria-label', `hole ${key.split('-')[1]}, par ${h.par}`);
+  holeBannerMap.innerHTML = holeMapSvg(h, play.aim);
   holeBannerFar.textContent = Math.hypot(h.cup[0] - h.tee[0], h.cup[1] - h.tee[1]).toFixed(1); setRise(holeBannerRise, rise);
-  holeBannerCourse.innerHTML = medal(isExtra(c) ? c : worldOf(c), 64) + (isExtra(c) ? '' : coursesOf(worldOf(c)).indexOf(c) + 1);
+  holeBannerCourse.innerHTML = whereAt(c);
   holeBanner.classList.remove('show'); void holeBanner.offsetWidth; holeBanner.classList.add('show');
   /* with no intro flight (reduced motion) the banner still steps aside after a moment */
   clearTimeout(holeBanner._t); if (!play.intro) holeBanner._t = setTimeout(() => holeBanner.classList.remove('show'), 1600);
 }
-/* the drawing's inks: PAPER on a scorecard, BRASS on a brass row, DARK on smoke */
-const PAPER = { felt: '#5E8F63', wall: '#34443A', water: '#7FA9BE', sand: '#D9B878', ice: '#BFD6DF', mud: '#8A6A4A', fast: '#8FB78E', flag: '#A5333F', cup: '#17231C', tee: '#FBF8E0' };
-const BRASS = Object.assign({}, PAPER, { felt: '#2F6B4E', wall: '#0E2A1F' });
-const DARK = { felt: '#2F6B4E', wall: '#E6CC8C', water: '#5F93AD', sand: '#B8934B', ice: '#A9C7D2', mud: '#6E5427', fast: '#4E8A68', flag: '#F29086', cup: '#081D15', tee: '#FBF8E0' };
-/* a hole's layout s stage px across, in a palette; drawn once and kept */
+/* the one colour and its ink come from the stylesheet */
+const token = n => { const v = getComputedStyle(document.documentElement).getPropertyValue('--' + n).trim(), of = v.match(/^var\(--([\w-]+)\)$/); return of ? token(of[1]) : v; };
+const ACCENT = token('accent'), ON_ACCENT = token('on-accent');
+/* the drawing's inks: NIGHT on glass, LIT on the accent */
+const NIGHT = { felt: 'rgba(255,255,255,.16)', wall: 'rgba(255,255,255,.92)', water: '#5FB4E6', sand: '#E8B65A', ice: '#BFE4F2', mud: '#A9794A', fast: 'rgba(255,255,255,.42)', flag: ACCENT, cup: '#FFFFFF', tee: '#FFFFFF' };
+const LIT = { felt: ON_ACCENT + '24', wall: ON_ACCENT, water: '#2E7FB0', sand: '#A87A1C', ice: '#5F9DB8', mud: '#6E4A22', fast: ON_ACCENT + '57', flag: ON_ACCENT, cup: ON_ACCENT, tee: ON_ACCENT };
+/* a hole's layout s stage px tall, in a palette; drawn once and kept */
 const layouts = new Map();
-function layout(h, s, pal = PAPER) {
+function layout(h, s, pal = NIGHT) {
   const k = h.key + pal.felt + pal.wall;
   if (!layouts.has(k)) layouts.set(k, holeMapSvg(h, teeAim(h), pal));
-  return `<span class="lay" style="width:${s}px;height:${s}px">${layouts.get(k)}</span>`;
+  return `<span class="lay" style="height:${s}px">${layouts.get(k)}</span>`;
 }
 /* the tee sign's picture of the hole: its outline seen from the tee (the line of play points up), the
    walls, water and sand, the tee and the flag. Like the layout drawing on a real course's tee sign. */
-function holeMapSvg(h, aimDeg, pal = PAPER) {
+function holeMapSvg(h, aimDeg, pal = NIGHT) {
   const a = aimDeg * Math.PI / 180, fx = Math.sin(a), fz = Math.cos(a), rx = -Math.cos(a), rz = Math.sin(a);
   const P = ([x, z]) => [x * rx + z * rz, -(x * fx + z * fz)];
   const pts = h.floors.flat().map(P), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
@@ -2452,12 +2769,17 @@ function holeMapSvg(h, aimDeg, pal = PAPER) {
   const S = p => { const [x, y] = P(p); return `${(x * k + ox).toFixed(1)},${(y * k + oy).toFixed(1)}`; };
   const poly = (ring, fill, stroke = 'none', sw = 0) => `<polygon points="${ring.map(S).join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
   const [tx, ty] = S(h.tee).split(','), [cx, cy] = S(h.cup).split(',');
-  return '<svg viewBox="0 0 96 96" aria-hidden="true">' + h.floors.map(f => poly(f, pal.felt, pal.wall, 3)).join('') +
+  /* the box is the drawing's ink across, and has its middle at half height */
+  const X = [...pts.map(p => p[0] * k + ox - 1.5), ...pts.map(p => p[0] * k + ox + 1.5), tx - 5.25, +tx + 5.25, cx - 3, +cx + 9], Y = [y0 * k + oy - 1.5, y1 * k + oy + 1.5, ty - 5.25, +ty + 5.25, cy - 15, +cy + 3];
+  const bx = Math.min(...X), bw = Math.max(...X) - bx, by = (Math.min(...Y) + Math.max(...Y)) / 2 - 48;
+  return `<svg viewBox="${bx.toFixed(1)} ${by.toFixed(1)} ${bw.toFixed(1)} 96" aria-hidden="true">` + h.floors.map(f => poly(f, pal.felt, pal.wall, 3)).join('') +
     h.zones.filter(z => pal[z.surf]).map(z => poly(z.poly, pal[z.surf])).join('') +
     h.walls.map(w => `<polyline points="${w.map(S).join(' ')}" fill="none" stroke="${pal.wall}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`).join('') +
     `<circle cx="${tx}" cy="${ty}" r="4.5" fill="${pal.tee}" stroke="${pal.cup}" stroke-width="1.5"/><path d="M${cx} ${cy} V${+cy - 14}" stroke="${pal.wall}" stroke-width="2"/><path d="M${cx} ${+cy - 14} L${+cx + 9} ${+cy - 10.5} L${cx} ${+cy - 7} Z" fill="${pal.flag}"/><circle cx="${cx}" cy="${cy}" r="3" fill="${pal.cup}"/></svg>`;
 }
-function skipIntro() { if (play.intro) { play.intro = null; holeBanner.classList.remove('show'); } }
+/* the hole is introducing itself: the flight in, or with reduced motion the banner alone */
+const introOn = () => !!play.intro || holeBanner.classList.contains('show');
+function skipIntro() { play.intro = null; holeBanner.classList.remove('show'); }
 function beginPutt(angle, power, clean = true) {
   if (play.phase !== 'aim') return false;
   const b = play.ball;
@@ -2718,11 +3040,13 @@ function setNum(el, v) {
   el.textContent = v; el.classList.remove('roll'); void el.offsetWidth; el.classList.add('roll');
 }
 function updateHud() {
-  const [, n] = play.key.split('-');
-  const par = play.hole.par, strokes = Math.min(play.round.strokes, capOf(play.hole));
-  hudHoleN.textContent = n; hudParN.textContent = par; setNum(hudStrokesN, strokes);
-  /* a pip per stroke of par, filling as you play; past par they all turn */
-  hudPips.innerHTML = Array.from({ length: par }, (_, i) => `<i${i < strokes ? ' class="on"' : ''}></i>`).join(''); hudPips.classList.toggle('over', strokes > par);
+  const [, n] = play.key.split('-'), round = play.round, par = play.hole.par, taken = Math.min(round.strokes, capOf(play.hole));
+  /* the shot being played, as on television: it counts up once the last one has stopped, and not at all once the ball is in */
+  const shot = round.done ? round.score : Math.min(taken + 1, capOf(play.hole));
+  hudHoleN.textContent = n; hudParN.textContent = par; setNum(hudShotN, shot);
+  hudBug.setAttribute('aria-label', `hole ${n}, par ${par}, shot ${shot}`);
+  /* a tick per stroke of par, filling as you play, and one for every stroke past it */
+  hudPips.innerHTML = ticks(Array.from({ length: par }, (_, i) => i < taken)); hudOver.innerHTML = ticks(Array.from({ length: par }, (_, i) => i < taken - par));
 }
 /* leaving a hole: a ball already in the cup (or rolling itself in at the stroke cap) keeps its result,
    written now (before any profile can change, and with no fanfare over the next scene); a ball still
@@ -2733,10 +3057,64 @@ function leaveHole() {
   setRoll(0);
 }
 /* the face of a next button: the hole that follows and its number; after the last one, where the button leads instead */
-const nextFace = (k, end) => k ? layout(holeAt(k), 92, DARK) + `<span class="n">${k.split('-')[1]}${I('play')}</span>` : I(play.daily || play.friend ? end : 'card', 72);
+const nextFace = (k, end) => k ? layout(holeAt(k), 72, LIT) + lab('HOLE', k.split('-')[1]) + I('play') : I(play.daily || play.friend ? end : 'card') + I('play');
+/* After the hole the scene gives way to its course's picture: the one home has when it is of this course, or a new
+   one, taken a few looks a frame while the hole's last frame stands. Then the strokes, made of the world, and its
+   character: three leap under par, one waves at par, one slumps over it. */
+let doneState = 'off', doneFade = 0, doneFresh = null;
+function doneFrame(dt) {
+  const c = Number(play.key.split('-')[0]);
+  if (doneState === 'new') {
+    if (homeKey === homeOf(c)) { homeView.style.opacity = 0; homeView.classList.add('on'); doneState = 'in'; doneFade = 0; }
+    else {
+      renderFrame(0); homeView.width = view.width; homeView.height = view.height; homeView.getContext('2d').drawImage(view, 0, 0); homeKey = ''; homeRest = false;
+      homeView.classList.add('on'); homeShoot(c); doneState = 'take';
+    }
+  } else if (doneState === 'take') {
+    let more = homeSlow < 3; for (let i = 0; more && i < 4; i++) more = homeShot.step();
+    homeN++;
+    if (more) return;
+    homeShot.draw(); doneFresh = document.createElement('canvas'); doneFresh.width = view.width; doneFresh.height = view.height; doneFresh.getContext('2d').drawImage(view, 0, 0); homeEnd();
+    doneState = 'out'; doneFade = 0;
+  }
+  if (doneState === 'in' || doneState === 'out') {
+    doneFade = reducedMotion() ? 1 : Math.min(1, doneFade + dt / 0.45); homeView.style.opacity = doneState === 'in' ? doneFade : 1 - doneFade;
+    if (doneState === 'in') renderFrame(dt);
+    if (!cast.length) doneStand(c);
+    if (doneFade === 1) { if (doneFresh) { homeView.getContext('2d').drawImage(doneFresh, 0, 0); homeKey = homeOf(c); doneFresh = null; } homeView.style.opacity = ''; doneState = 'on'; }
+  }
+  castFrame(dt); paperFrame(dt);
+}
+function doneStand(c) {
+  const w = castOf(c), d = play.round.score - play.hole.par, x = 600 + BIG.side, y = BIG.y, u = BIG.u, who = 'the character of world ' + w;
+  stand(doneCast, { w, text: String(play.round.score), x: 600 - BIG.side, y, u, wait: 0.1, label: play.round.score + ' strokes' });
+  if (d < 0) {
+    for (const [i, s] of [-1, 1].entries()) stand(doneCast, { w, mood: 'yay', x: x + s * 178, y: y - 13, u: u * 0.58, wait: 0.5 + i * 0.12, high: 0.2, beat: 0.6 + i * 0.02 });
+    stand(doneCast, { w, mood: 'yay', x, y: y + 2, u: u * 0.89, wait: 0.35, high: 0.2, beat: 0.68, tap: true, label: who }); paperThrow();
+  } else stand(doneCast, { w, mood: d ? 'aww' : 'idle', x, y, u, wait: 0.35, tap: true, label: who }).seed = 0;
+}
+/* confetti, once, from both sides of the flag: it flies, falls, lies on the grass a while and is gone. Drawn under every control */
+let paper = null;
+const PAPER = ['#FF5D73', '#4FD1A5', '#FFFFFF', '#FF8A3D', '#B58CFF', ACCENT];
+function paperThrow() {
+  if (reducedMotion()) return;
+  const r = Math.random; paper = { t: 0, bits: Array.from({ length: 120 }, (_, i) => ({ side: i % 2 ? 1 : -1, wait: 0.35 + r() * 0.5, vx: 75 + r() * 414, vy: 414 + r() * 414, w: 9 + r() * 7, h: 12 + r() * 9, spin: 3 + r() * 9, turn: r() * 6, lie: BIG.y - 6 + r() * 60, c: PAPER[i % 6] })) };
+}
+function paperFrame(dt) {
+  const x = doneFx.getContext('2d'); if (!paper) return;
+  const t = paper.t += dt; x.clearRect(0, 0, 1200, 700);
+  if (t > 4.6) { paper = null; return; }
+  for (const b of paper.bits) {
+    const q = t - b.wait; if (q < 0) continue;
+    const at = q => 414 - b.vy * (1 - Math.exp(-1.7 * q)) / 1.7 + 38 * q + 70 * q * q, down = q > 0.6 && at(q) > b.lie; if (down && !b.q) b.q = q;
+    const s = b.q || q; x.save(); x.globalAlpha = clamp((4.6 - t) / 0.7, 0, 1); x.fillStyle = b.c;
+    x.translate(600 + b.side * (150 + b.vx * (1 - Math.exp(-1.5 * s))) + 18 * Math.sin(s * 4 + b.turn), b.q ? b.lie : at(q)); x.rotate(b.turn + s * b.spin * 0.3); x.scale(1, b.q ? 0.4 : Math.cos(s * b.spin + b.turn)); x.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); x.restore();
+  }
+}
 function finishHole(quiet = false) {
-  play.phase = 'done';
+  play.phase = 'done'; play.fx.home = clearView();
   const { key, round, hole } = play;
+  castClear(); paper = null; doneFx.getContext('2d').clearRect(0, 0, 1200, 700); homeEnd(); homeView.classList.remove('on'); doneFresh = null; doneState = 'new';
   if (party.on) { updateMulligan(); partyFinish(round.score); return; }
   /* practice keeps nothing; a daily or friend's hole you have not reached yet counts only for itself */
   const counts = !play.practice && holeUnlocked(progress, key), prev = progress.holes[key], tokens = progress.mulligans;
@@ -2751,7 +3129,7 @@ function finishHole(quiet = false) {
   let won = counts ? onHoleFinished(key, round.score, hole.par) : 0;
   if (!play.practice) won += finishGoals(key, round, hole, counts);
   if (play.daily && !play.practice) won += finishDaily(round.score);
-  if (!play.practice) tallyHole(round.score, hole.par); else doneBadge.className = '';
+  if (!play.practice) tallyHole(round.score, hole.par);
   if (won && !quiet) showCoinPop(won);
   saveProgress();
   updateMulligan();
@@ -2762,10 +3140,9 @@ function finishHole(quiet = false) {
     s.classList.toggle('on', i < stars); s.classList.toggle('next', i === stars);
     s.querySelector('text').textContent = i === stars ? hole.par - (i - 1) : '';
   });
-  doneHoleN.textContent = key.split('-')[1]; donePar.textContent = hole.par;
+  doneWhere.innerHTML = whereNow(key);
   const d = round.score - hole.par;
-  doneStrokes.textContent = round.score; doneStrokes.className = 'mk ' + markClass(round.score, hole.par);
-  doneDiff.textContent = rel(d); doneDiff.className = d < 0 ? 'under' : d > 0 ? 'over' : '';
+  doneDiff.textContent = rel(d); doneDiff.setAttribute('aria-label', sayRel(d)); doneDiff.className = 'vs big' + (d < 0 ? ' under' : '');
   doneCoins.classList.toggle('show', won > 0); doneTok.classList.toggle('show', progress.mulligans > tokens); doneNext.innerHTML = nextFace(play.daily || play.friend ? null : nextKey(key), 'map');
   holeDone.classList.add('show');
   if (!quiet) for (let i = 0; i < stars; i++) setTimeout(() => sfx('star', i), 250 + i * 150);
@@ -2773,8 +3150,8 @@ function finishHole(quiet = false) {
 /* blurred glass costs fill rate: under 50 frames a second for two seconds on a hole, it goes solid for the session */
 let fxT = 0, fxN = 0;
 function watchFrames(ms) {
-  if (currentScene === 'title' && homeDrawn && !homeStill) { homeSlow = ms > 100 ? homeSlow + 1 : 0; homeStill = homeSlow >= 3; }
-  if (currentScene !== 'hole' || ms > 250) { fxT = fxN = 0; return; }
+  if (homeShot && homeN > 1) homeSlow = ms > 100 ? homeSlow + 1 : 0;   /* the first look also builds the hole and its shaders */
+  if (currentScene !== 'hole' || play.phase === 'done' || ms > 250) { fxT = fxN = 0; return; }
   fxT += ms; fxN++;
   if (fxT >= 2000) { if (fxN < 100) stage.classList.add('lowfx'); fxT = fxN = 0; }
 }
@@ -2784,8 +3161,8 @@ function stepFrame(now) {
   watchFrames(now - lastNow);
   lastNow = now;
   if (!loopPaused) advance(dt);
-  /* a menu's backdrop covers the whole stage: the 3D hole behind it is not drawn */
-  if (currentScene === 'title') homeFrame(dt); else if (!backdropOn) renderFrame(dt);
+  /* home is a photograph, and a menu's room covers the whole stage: no live hole behind either */
+  if (currentScene === 'title') { homeFrame(dt); if (!stage.classList.contains('unlit')) castFrame(dt); } else if (backdropOn) castFrame(dt); else if (play.phase === 'done' && !party.on) doneFrame(dt); else renderFrame(dt);
   return dt;
 }
 function frame(now) { stepFrame(now); requestAnimationFrame(frame); }
@@ -2963,7 +3340,7 @@ function wipe() {
    the scorecard has a row per player and a crown for the winner. Nothing is saved: no stars, coins
    or mulligans, like practice. How many play is chosen in the options and kept in the save; with two
    or more, a course tees off as a party. */
-const PARTY_BALLS = ['#F3EEE0', '#E0B44E', '#B93A45', '#3A6A9F'];   /* --p1 to --p4: the balls on the green match the ones in the menus */
+const PARTY_BALLS = ['#FFFFFF', '#F2C14B', '#E5484D', '#3E8EDE'];   /* --p1 to --p4: the balls on the green match the ones in the menus */
 const party = { on: false, n: 0, course: 0, order: [], turn: 0, scores: {} };
 const partyBall = (p, size = 40) => `<span class="pball p${p + 1}" style="width:${size}px;height:${size}px;font-size:${Math.max(20, Math.round(size * 0.54))}px">${size < 30 ? '' : `<b>${p + 1}</b>`}</span>`;
 const partyPlayer = () => party.order[party.turn];
@@ -2999,32 +3376,39 @@ function partyDress() {
   partyChipOrder.innerHTML = party.order.map(q => partyBall(q, 28).replace('pball', q === p ? 'pball up' : 'pball')).join('');
   play.ghost = null; play.lost = null; if (lostMesh) lostMesh.visible = false;
 }
-/* the hole is finished for this player: next player, or the hole's scoreboard */
+/* what each player has taken so far, and the leaderboard it makes: place, player, against par, the last hole finished (F for the last of all), total */
+const partySums = () => Array.from({ length: party.n }, (_, p) => Object.values(party.scores).reduce((a, sc) => a + (sc[p] || 0), 0));
+function leaders(sums) {
+  const holes = WORLDS[party.course].holes, played = holes.filter(h => party.scores[h.key]), par = played.reduce((a, h) => a + h.par, 0), at = places(sums);
+  return sums.map((sum, p) => ({ p, sum, at: at[p], d: sum - par, thru: played.length === holes.length ? 'F' : played.length })).sort((a, b) => a.sum - b.sum || a.p - b.p);
+}
+/* the trophy and whose it is; a shared first place gives it to nobody */
+const winner = order => order[1].sum > order[0].sum ? `<span class="crown">${I('trophy', 40)}</span>` + partyBall(order[0].p, 48) : I('users') + party.n;
+/* the hole is finished for this player: next player, or the leaderboard */
 function partyFinish(score) {
   const key = play.key, sc = party.scores[key] || (party.scores[key] = []);
   sc[partyPlayer()] = score;
   if (party.turn + 1 < party.n) {
     party.turn++;
     /* the device changes hands, so this waits for a tap: who has putted (and their score), who is up, who waits */
-    partyPassHole.innerHTML = hc(key.split('-')[1], play.hole.par, 92, 96, 42); partyPassBall.innerHTML = partyBall(partyPlayer(), 232);
-    partyPassRow.innerHTML = party.order.map((p, i) => i < party.turn ? `<span class="pp done">${partyBall(p, 38)}<span class="s">${mark(sc[p], play.hole.par, 36)}</span></span>`
-      : i === party.turn ? `<span class="pp up">${partyBall(p, 38)}<span class="s">${I('putter', 30)}</span></span>` : `<span class="pp wait">${partyBall(p, 38)}<span class="s"><i></i></span></span>`).join('');
+    partyPassHole.innerHTML = whereNow(key); partyPassBall.innerHTML = partyBall(partyPlayer(), 288);
+    partyPassRow.innerHTML = party.order.map((p, i) => i < party.turn ? `<span class="sg pp done">${partyBall(p, 48)}<span class="s">${mark(sc[p], play.hole.par, 48)}</span></span>`
+      : i === party.turn ? `<span class="sg pp up">${partyBall(p, 48)}<span class="s">${I('putter')}</span></span>` : `<span class="sg pp wait">${partyBall(p, 48)}<span class="s"><i></i></span></span>`).join('');
     partyPass.setAttribute('aria-label', 'player ' + (partyPlayer() + 1) + ' is up');
     partyPass.classList.add('show'); party.passAt = performance.now(); sfx('tap');
     return;
   }
-  /* everyone is in: the hole's scoreboard. One player alone with the best score gets the wash and the tee; running totals below */
-  const best = Math.min(...sc), alone = sc.filter(v => v === best).length === 1, keys = Object.keys(party.scores);
-  partyHoleN.textContent = key.split('-')[1]; partyParN.textContent = play.hole.par; partyNextBtn.innerHTML = nextFace(nextKey(key));
-  partyRows.innerHTML = party.order.map(p => {
-    const tot = keys.reduce((a, k) => a + (party.scores[k][p] || 0), 0);
-    const won = alone && sc[p] === best;
-    return `<div class="prow${won ? ' best' : ''}">${partyBall(p, 56)}${mark(sc[p], play.hole.par, 72)}<span class="pt">${tot}</span>${won ? `<span class="crown">${I('tee', 30)}</span>` : ''}</div>`;
-  }).join('');
-  partyDone.classList.add('show'); sfx('star', 2);
-  /* the honour: lowest score on this hole putts first on the next, ties keep the order */
+  /* everyone is in: the leaderboard, with what each made of this hole at its end. One player alone with the best score
+     of the hole takes the honour's tee, and putts first on the next; ties keep the order they had */
+  const best = Math.min(...sc), alone = sc.filter(v => v === best).length === 1, on = nextKey(key), sums = partySums();
   party.order = party.order.slice().sort((a, b) => sc[a] - sc[b] || party.order.indexOf(a) - party.order.indexOf(b));
   party.turn = 0;
+  partyWhere.innerHTML = whereNow(key); partyNextBtn.innerHTML = nextFace(on);
+  partyRows.innerHTML = `<div class="prow top"><span></span><span></span><span></span><i>THRU</i><i>TOT</i>${lab('HOLE', key.split('-')[1], true)}</div>`
+    + leaders(sums).map(l => `<div class="prow${alone && sc[l.p] === best ? ' best' : ''}"><span class="r">${l.at}</span>${partyBall(l.p, 56)}${chip(l.d, 'mid')}<span>${l.thru}</span><span class="t">${l.sum}</span><span class="s">${mark(sc[l.p], play.hole.par, 56)}${alone && sc[l.p] === best ? `<span class="crown">${I('tee', 40)}</span>` : ''}</span></div>`).join('');
+  /* who putts first on the next hole, and after the last one who won */
+  partyOrder.innerHTML = on ? I('tee') + party.order.map(p => partyBall(p, 48)).join('') : winner(leaders(sums));
+  partyDone.classList.add('show'); sfx('star', 2);
 }
 function partyGo() {
   if (!partyPass.classList.contains('show')) return;
@@ -3058,14 +3442,14 @@ function repairExtras(p) {
      ever go up). Raise PHYS_VERSION, here and in Progress.swift, whenever either changes. */
   if (p.phys !== PHYS_VERSION) { p.ghosts = {}; p.phys = PHYS_VERSION; }
 }
-const PHYS_VERSION = 4;
+const PHYS_VERSION = 6;
 const addCoins = n => { progress.coins = Math.min(COIN_MAX, (progress.coins || 0) + n); return n; };
 
 /* the mode chip: practice (a target), the daily hole (a calendar), a friend's putt (their score) */
 const MODE_ICONS = { practice: 'target', daily: 'cal', friend: 'user' };
 function updateMode() {
   const m = party.on ? '' : play.practice ? 'practice' : play.daily ? 'daily' : play.friend ? 'friend' : '';
-  hudMode.className = 'chip' + (m ? ' show ' + m : '');
+  hudMode.className = 'plate' + (m ? ' show ' + m : '');
   if (!m) return;
   hudMode.querySelector('.g').innerHTML = I(MODE_ICONS[m]);
   hudModeN.textContent = m === 'friend' ? (friendScore(play.hole, play.friend) || '') : m === 'daily' ? liveStreak() || '' : '';
@@ -3083,7 +3467,7 @@ function lostScore(h, x, z) {
   if (h.segs.some(sg => d(...sg) < BALL_R + WALL_HALF + 0.06)) return -1;
   if (h.posts.some(q => Math.hypot(x - q.x, z - q.z) < q.r + 0.16)) return -1;
   if (h.tubes.some(t => [t.a, t.b].some(e => Math.hypot(x - e[0], z - e[1]) < TUBE_R + 0.16))) return -1;
-  if (h.movers.some(m => m.kind === 'spin' ? Math.hypot(x - m.x, z - m.z) < m.len + 0.2 : d(m.ax, m.az, m.bx, m.bz) < (m.kind === 'gate' ? m.len : m.r) + 0.2)) return -1;
+  if (h.movers.some(m => m.kind === 'spin' ? Math.hypot(x - m.x, z - m.z) < m.len + 0.2 : m.kind === 'slide' || m.kind === 'gate' ? d(m.ax, m.az, m.bx, m.bz) < (m.kind === 'gate' ? m.len : m.r) + 0.2 : sweepGap(m, x, z) < 0.2)) return -1;
   const y = groundH(h, x, z);
   for (let a = 0; a < 6.28; a += 0.8) if (Math.abs(groundH(h, x + Math.cos(a) * 0.12, z + Math.sin(a) * 0.12) - y) > 0.012) return -1;
   return d(h.tee[0], h.tee[1], h.cup[0], h.cup[1]);
@@ -3168,13 +3552,9 @@ function liveStreak() {
 }
 function renderDaily() {
   const ds = dayStr(), d = progress.daily;
-  const key = dailyKey(ds), [c, n] = key.split('-').map(Number), w = worldOf(c);
   const done = !!d && d.d === ds, live = liveStreak();
-  dailyDay.textContent = new Date().getDate(); dailyWorld.innerHTML = medal(isExtra(c) ? c : w, 56); dailyHole.innerHTML = hc(n, holeAt(key).par, 68, 84, 30);
-  dailyBtn.classList.toggle('done', done); dailyGo.innerHTML = I(done ? 'check' : 'play', 28);
-  dailyStreakN.textContent = live;
-  /* the last seven days, today last: a dot fills for each day the streak covers */
-  dailyDots.innerHTML = [6, 5, 4, 3, 2, 1, 0].map(ago => `<i class="${(done ? ago < live : ago >= 1 && ago <= live) ? 'on' : ''}"></i>`).join('');
+  dailyDay.textContent = new Date().getDate(); dailyBtn.classList.toggle('done', done);
+  dailyStreakN.textContent = live; dailyStreakN.parentElement.classList.toggle('none', !live);
 }
 
 /* shot codes: a finished hole's putts as a link (?shot=1-7_12.5~0.62~0_...). Opening one plays
@@ -3201,9 +3581,6 @@ function friendScore(h, log) {
 /* night: cosmic bowling. Neon tube walls with a soft additive halo, a black-light carpet whose
    paint splatters glow, a neon grid to the horizon, a glowing ball, a cyan lamp in the cup,
    stars, and neon shapes drifting round the course. */
-function glowTexture() {
-  return canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
-}
 function neonCarpet() {
   const t = canvasTex(256, 256, x => {
     const r = rng32(11); x.fillStyle = '#120b2e'; x.fillRect(0, 0, 256, 256);
@@ -3323,11 +3700,18 @@ function nightDecor(group, h) {
 function tickNight(dt, t) {
   const on = !!(holeGroup && holeGroup.getObjectByName('neonDrift'));
   if (!ballHalo) {
-    ballHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0xd8f6ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    /* a ring of light round the ball, clear in the middle so its colours show; the green does not cut it off */
+    const ring = canvasTex(128, 128, x => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [at, a] of [[0, 0], [0.15, 0], [0.18, 0.55], [0.4, 0.2], [1, 0]]) g.addColorStop(at, `rgba(255,255,255,${a})`); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+    ballHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: ring, color: 0xd8f6ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
     ballHalo.scale.setScalar(BALL_R * 12); ballMesh.add(ballHalo);
   }
   ballHalo.visible = on;
-  ballMesh.material.emissive.set(on ? 0x9a9ab0 : 0x000000);
+  /* a skin that glows brings its own light, any other shines in its own colours under the black light */
+  const bm = ballMesh.material, skin = bm.userData.skin;
+  if (skin && !skin.glow) {
+    const lit = on ? skin.map : null; if (bm.emissiveMap !== lit) { bm.emissiveMap = lit; bm.needsUpdate = true; }
+    bm.emissive.set(on ? 0xb4b4ca : 0x000000).multiply(bm.color);
+  } else if (skin) bm.emissive.setScalar(on ? Math.max(1, 0.7 / bm.userData.glow) : 1);   /* a faint one turned up in the dark */
   neonBeat(on && currentScene === 'hole');
   if (!on || reducedMotion()) return;
   /* everything breathes on the beat */
@@ -3350,29 +3734,27 @@ function tickNight(dt, t) {
 }
 
 /* the tracker: birdies, eagles, albatrosses and aces, counted for life, and the best on every
-   `crazy` hole of a world. Wordless: each is ringed the way a card rings it. */
-/* a feat without its number, the way it is ringed on a card */
-const feat = (k, s) => `<span class="feat ${k}" style="width:${s}px;height:${s}px;font-size:${s}px"></span>`;
+   `crazy` hole of a world. Wordless: each wears its score against par. */
+/* a feat: its score against par on the chip, or the filled 1 of a hole in one */
+const FEATS = { birdie: -1, eagle: -2, alb: -3 };
+const feat = k => k === 'ace' ? mark(1, 2) : chip(FEATS[k]);
 const BIRD_KINDS = ['birdie', 'eagle', 'alb', 'ace'];
 const birdFor = (score, par) => par - score >= 3 ? 'alb' : par - score === 2 ? 'eagle' : par - score === 1 ? 'birdie' : null;
 function tallyHole(score, par) {
   const t = progress.tally = Object.assign({ birdie: 0, eagle: 0, alb: 0, ace: 0 }, progress.tally), b = birdFor(score, par);
   if (b) t[b]++;
   if (score === 1) t.ace++;
-  /* the badge on the done card: the feat's rings, then the score against par */
-  doneBadge.className = b ? 'show ' + b : '';
-  doneBadge.innerHTML = b ? feat(score === 1 ? 'ace' : b, 28) + `<span>${rel(score - par)}</span>` : '';
   if (b) setTimeout(() => sfx(b === 'birdie' ? 'star' : 'fanfare', 2), 380);
 }
 function openTracker() {
   sfx('tap');
   const t = Object.assign({ birdie: 0, eagle: 0, alb: 0, ace: 0 }, progress.tally);
-  trackTotals.innerHTML = BIRD_KINDS.map(k => `<div class="tt ${k}" aria-label="${k}">${feat(k, 56)}<span>${num(t[k])}</span></div>`).join('');
+  trackTotals.innerHTML = BIRD_KINDS.map(k => `<div class="sg tt ${k}${t[k] ? '' : ' zero'}" aria-label="${k}">${feat(k)}<span>${num(t[k])}</span></div>`).join('');
   const w = worldOf(mapWorld), cells = [];
   coursesOf(w).forEach((c, ci) => WORLDS[c].holes.forEach((h, i) => {
     if (!h.crazy) return;
     const r = progress.holes[c + '-' + (i + 1)];
-    cells.push(`<div class="tc" aria-label="course ${ci + 1} hole ${i + 1}"><span class="pips">${'<i></i>'.repeat(ci + 1)}</span><span class="n">${i + 1}</span>${r ? mark(r.best, h.par, 40) : `<span class="p">${I('flag', 16)}${h.par}</span>`}</div>`);
+    cells.push(`<div class="tc" aria-label="course ${ci + 1} hole ${i + 1}"><span class="tk">${'<i></i>'.repeat(ci + 1)}</span><span class="n">${i + 1}</span>${r ? r.best === 1 ? mark(1, h.par, 36) : chip(r.best - h.par, 'small') : lab('PAR', h.par, true)}</div>`);
   }));
   trackGrid.innerHTML = cells.join('');
   tracker.classList.add('show');
@@ -3388,59 +3770,54 @@ function initExtras() {
 }
 
 /* ============ 7. SCENES ============ */
-/* ---- the Clubhouse kit: small string helpers for the drawn parts (styles: section 0 of the stylesheet) ---- */
-/* a glyph from the sprite, s stage px across */
-const I = (n, s = 36) => `<svg class="ic" style="width:${s}px;height:${s}px" aria-hidden="true"><use href="#g-${n}"/></svg>`;
-const star = (s, on = true) => `<svg class="star st ${on ? 'on' : 'off'}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.2 3 6.5 7.1.8-5.3 4.8 1.5 7L12 17.7l-6.3 3.6 1.5-7L1.9 9.5 9 8.7Z"/></svg>`;
-const coin = (s = 36) => `<svg class="coin" width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="13.5" fill="#5E4620"/><circle cx="16" cy="15.5" r="13.5" fill="url(#gStar)" stroke="#8A6A30"/><circle cx="16" cy="15.5" r="10" fill="none" stroke="#FFF3CF" stroke-opacity=".75" stroke-width="1.4"/><path d="M13.5 22V9" stroke="#5E4620" stroke-width="2" stroke-linecap="round"/><path d="m13.5 9 7.5 2.7-7.5 2.8Z" fill="#5E4620"/></svg>`;
-const gold = (s = 36) => `<svg class="gold" width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="url(#gGold)" stroke="#7E6029"/><g fill="#7E5A1C" fill-opacity=".5"><circle cx="12" cy="11" r="1.5"/><circle cx="18" cy="10" r="1.5"/><circle cx="22.5" cy="14.5" r="1.4"/><circle cx="15" cy="16" r="1.5"/><circle cx="20.5" cy="20" r="1.5"/><circle cx="9.5" cy="17" r="1.4"/><circle cx="13.5" cy="22" r="1.5"/></g></svg>`;
-const tok = (s = 36) => `<svg class="tok" width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="#24573F" stroke="#D4B46C" stroke-width="1.5"/><circle cx="16" cy="16" r="10.5" fill="none" stroke="#D4B46C" stroke-dasharray="2 2.5"/><path d="M11.5 10.5V14H15M12 14a5.5 5.5 0 1 1-1 4" fill="none" stroke="#FBF8EF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-/* the hole's number over its par; cls 'inv' on brass */
-const hc = (n, par, w = 78, h = 100, fs = 40, cls = '') => `<span class="hc ${cls}" style="width:${w}px;height:${h}px;font-size:${fs}px"><b>${n}</b><i style="font-size:${Math.max(20, Math.round(fs * 0.62))}px">${I('flag', 18)}${par}</i></span>`;
-/* what each world dyes its menus: [hi, mid, lo]; 0 is the club's green, which the extras share */
-const ROOM = { 0: ['#24573F', '#133628', '#081D15'], 1: ['#66501C', '#3B2E12', '#1A1408'], 2: ['#7A3F22', '#472313', '#1F0F08'], 3: ['#2C6336', '#183A20', '#0A1C0F'], 4: ['#2F617C', '#193A4C', '#0A1B25'],
-  5: ['#1F6470', '#113B43', '#071D22'], 6: ['#74302A', '#421B18', '#1C0B0A'], 7: ['#51407E', '#2E244B', '#141022'], 8: ['#343C86', '#1C2150', '#0B0D24'], 9: ['#84375E', '#4C1F36', '#220D18'], 10: ['#35579B', '#1E335F', '#0C162B'] };
-const roomOf = c => !c || isExtra(c) ? 0 : worldOf(c);
-/* a dye for one element (give it class dye), and for the whole stage */
-const dye = w => (ROOM[w] || ROOM[0]).map((c, i) => `--room-${['hi', 'mid', 'lo'][i]}:${c};`).join('');
-function setRoom(w) { (ROOM[w] || ROOM[0]).forEach((c, i) => document.documentElement.style.setProperty('--room-' + ['hi', 'mid', 'lo'][i], c)); }
-/* a world's emblem on its dye; or any glyph or numeral on the club's green */
-const medal = (w, s, inner = I('w' + w, Math.round(s * 0.56))) => `<span class="medal dye" style="width:${s}px;height:${s}px;${dye(w)}">${inner}</span>`;
-/* a score against par, the way a scoreboard writes it: a true minus, a plus, and plus-or-minus nothing */
-const rel = d => d < 0 ? '\u2212' + -d : d ? '+' + d : '\u00b10';
-const num = n => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f');   /* 1 240: thousands part with a thin space */
-/* the marks a golfer draws: a circle under par, two for two under, a box over, two for two over; a hole in one is a brass disc */
-const markClass = (score, par) => { const d = score - par; return score === 1 ? 'a' : d <= -2 ? 'e' : d === -1 ? 'b' : d === 1 ? 'o' : d >= 2 ? 'd' : ''; };
-const mark = (score, par, s = 40) => { const c = markClass(score, par); return `<span class="mk${c ? ' ' + c : ''}" style="width:${s}px;height:${s}px;font-size:${Math.max(20, Math.round(s * 0.62))}px">${score}</span>`; };
+/* ---- the kit: small string helpers for the drawn parts (styles: section 2 of the stylesheet) ---- */
+/* a glyph from the sprite, as tall as --ic where it stands (or s stage px) and as wide as its ink: each symbol's box is cut to that */
+const I = (n, s) => { const w = document.getElementById('g-' + n).getAttribute('viewBox').split(' ')[2]; return `<svg class="ic${n === 'play' ? ' tri' : ''}" viewBox="0 0 ${w} 26"${s ? ` style="height:${s}px"` : ''} aria-hidden="true"><use href="#g-${n}" width="${w}" height="26"/></svg>`; };
+const star = (on = true) => `<svg class="star st ${on ? 'on' : 'off'}" viewBox="1.8 1.6 20.4 20" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1 1-5.2 5 1.3 7.1L12 18l-6.3 3.4L7 14.3l-5.2-5 7.1-1z"/></svg>`;
+const coin = () => `<svg class="coin" viewBox="1 1 30 30" aria-hidden="true"><circle cx="16" cy="16" r="14.2" fill="url(#gCoin)" stroke="#A87A1C" stroke-width="1.6"/><circle cx="16" cy="16" r="10.8" fill="none" stroke="#FFE9A8" stroke-opacity=".85" stroke-width="1.6"/></svg>`;
+const gold = () => `<svg class="gold" viewBox="1.6 1.6 28.8 28.8" aria-hidden="true"><circle cx="16" cy="16" r="14.4" fill="url(#gGold)"/><g fill="#7A4C06" fill-opacity=".6"><circle cx="12" cy="10.5" r="1.7"/><circle cx="18.5" cy="9.5" r="1.7"/><circle cx="23.5" cy="14.5" r="1.6"/><circle cx="15.5" cy="16" r="1.8"/><circle cx="21.5" cy="20.5" r="1.7"/><circle cx="8.8" cy="17" r="1.6"/><circle cx="14" cy="22.5" r="1.7"/></g></svg>`;
+const tok = () => `<svg class="tok" viewBox="1.6 1.6 28.8 28.8" aria-hidden="true"><circle cx="16" cy="16" r="14.4" fill="url(#gTok)"/><circle cx="16" cy="16" r="11.4" fill="none" stroke="#0D0E10" stroke-opacity=".34" stroke-width="1.4" stroke-dasharray="2.2 2.3"/><path d="M11.4 10v3.7h3.7M12 13.4a5.6 5.6 0 1 1-1.2 4.2" fill="none" stroke="#0D0E10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+/* a course's world, as its emblem; an extra has its own */
+const emblem = (c, s) => I('w' + (isExtra(c) ? c : worldOf(c)), s);
+/* a scoreboard's label with its number: over it, or in a small cell right before it. HOLE PAR SHOT OUT IN TOT THRU, and nothing else */
+const lab = (t, n, row) => `<span class="lab${row ? ' row' : ''}"><i>${t}</i><span>${n}</span></span>`;
+/* where a hole is: its world and course, its number, its par */
+const whereAt = c => emblem(c) + (isExtra(c) ? '' : courseNum(c));
+const whereNow = key => { const [c, n] = key.split('-').map(Number); return `<span class="ct">${whereAt(c)}</span>${lab('HOLE', n)}${lab('PAR', holeAt(key).par)}`; };
+/* a row of slanted ticks, one per true or false */
+const ticks = list => list.map(on => `<i${on ? ' class="on"' : ''}></i>`).join('');
+/* a score against par, the way a scoreboard writes it: a true minus, a plus, and E for even; and the way it is said */
+const rel = d => d < 0 ? '\u2212' + -d : d ? '+' + d : 'E';
+const sayRel = d => d ? Math.abs(d) + (d < 0 ? ' under' : ' over') : 'even par';
+/* the same on its chip: red under par, ink for even and over */
+const chip = (d, size = '') => `<span class="vs${d < 0 ? ' under' : ''}${size && ' ' + size}" role="img" aria-label="${sayRel(d)}">${rel(d)}</span>`;
+const num = n => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
+/* a score on a card wears golf's marks: a circle for one under, two for two or more, a square for one over, two for
+   two or more, nothing at par; a hole in one has the ones its par gives it, filled */
+const markClass = (score, par) => { const d = score - par; return (d <= -2 ? 'e' : d === -1 ? 'b' : d === 1 ? 'o' : d >= 2 ? 'd' : '') + (score === 1 ? ' a' : ''); };
+const mark = (score, par, s = 40) => `<span class="${('mk ' + markClass(score, par)).trim()}" style="width:${s}px;height:${s}px;font-size:${score > 9 && s < 40 ? 20 : Math.max(22.9, s / 1.75).toFixed(1)}px">${score}</span>`;
+/* places on a leaderboard, the lowest total first; a shared one wears a T */
+const places = sums => sums.map(v => (sums.filter(o => o === v).length > 1 ? 'T' : '') + (1 + sums.filter(o => o < v).length));
 
+/* the stage wears the tint of the world it stands in */
+function tintWorld(c) { stage.style.setProperty('--world', WORLD_TINT[castOf(c)] || ''); }
 /* the course the map, the scorecard and the menus' room belong to */
 let mapWorld = 1;
-const hexA = (hex, a = 1) => { const v = parseInt(hex.slice(1), 16); return `rgba(${v >> 16 & 255},${v >> 8 & 255},${v & 255},${a})`; };
 /* ---- 7a. windows: a photograph of a real hole of each course, for the menus ----
    Taken with the game's own renderer, one at a time and only while a menu is up, kept in memory and in
-   IndexedDB for this build. Until one exists its window shows the room and the world's emblem. */
-const STILL_W = 720, STILL_H = 420, STILL_SCENES = ['worlds', 'world', 'map'];
-/* course: [hole, yaw off the aim, distance and height as shares of half the hole] */
-const SHOT_AT = { 1: ['1-18', 0.5, 0.5, 0.34], 12: ['12-8', 0.62, 0.5, 0.3], 3: ['3-18', 0.55, 0.42, 0.3], 4: ['4-18', 0.6, 0.6, 0.33], 5: ['5-18', 0.62, 0.6, 0.36],
-  6: ['6-18', 0.55, 0.62, 0.42], 7: ['7-18', 0.75, 0.5, 0.28], 8: ['8-18', 0.5, 0.52, 0.32], 9: ['9-18', 0.6, 0.62, 0.4], 10: ['10-18', 0.6, 0.62, 0.42], 28: ['28-5', 0.6, 0.55, 0.34] };
-const windowOf = w => w === 2 ? 12 : w;   /* the course whose photograph stands for its world */
+   IndexedDB for this build. Until one exists its card shows the world's emblem. */
+const STILL_W = 760, STILL_H = 840, STILL_SCENES = ['worlds', 'world', 'map', 'card', 'profiles'];
 const stills = new Map();
 let stillWant = [], stillTimer = 0, stillTouch = -1e9, stillDb = null;
 const courseStill = c => stills.get(c) || null;
 function shootStill(c) {
-  const [key, yaw, far, up] = SHOT_AT[c] || [c + '-' + WORLDS[c].holes.length, 0.6, 0.55, 0.34], h = holeAt(key), B = holeBounds(h), e = B.ext;
-  const d = Math.max(2.6, e * far), a = teeAim(h) * Math.PI / 180 + yaw, was = { hole: play.hole, neon: progress.neon };
-  play.hole = h; progress.neon = false;   /* the windows are always daylight */
-  buildHoleScene(h);
-  const hid = scene.children.filter(o => o.visible && !o.isLight && o !== skyDome && o !== holeGroup);
-  for (const o of hid) o.visible = false;
-  const cam = new THREE.PerspectiveCamera(camera.fov, STILL_W / STILL_H, 0.05, 160);
-  cam.position.set(B.cx - Math.sin(a) * d, 0.9 + e * up, B.cz - Math.cos(a) * d); cam.lookAt(B.cx, 0, B.cz);
-  skyDome.position.copy(cam.position);
-  const shot = document.createElement('canvas'), pic = document.createElement('canvas'), w = Math.min(1200, STILL_W / renderer.getPixelRatio());
-  studioDraw(shot, scene, cam, w, w * STILL_H / STILL_W);
-  pic.width = STILL_W; pic.height = STILL_H; pic.getContext('2d').drawImage(shot, 0, 0, STILL_W, STILL_H);
-  for (const o of hid) o.visible = true;
+  const was = { hole: play.hole, neon: progress.neon }, pic = document.createElement('canvas'), pr = renderer.getPixelRatio();
+  progress.neon = false;   /* the windows are always daylight */
+  const H = heroStart(c, STILL_W, STILL_H, { n: 20, wide: 0.206, samples: 0 });
+  while (H.step());
+  renderer.setPixelRatio(1); renderer.setSize(STILL_W, STILL_H, false); H.draw();
+  pic.width = STILL_W; pic.height = STILL_H; pic.getContext('2d').drawImage(view, 0, 0);
+  H.end(); renderer.setPixelRatio(pr); renderer.setSize(1200, 700, false);
   play.hole = was.hole; progress.neon = was.neon;
   return pic;
 }
@@ -3465,8 +3842,8 @@ const readStill = c => openStills().then(db => db && new Promise(ok => {
   const pic = document.createElement('canvas'); pic.width = STILL_W; pic.height = STILL_H; pic.getContext('2d').drawImage(img, 0, 0); return pic;
 }).catch(() => null);
 const saveStill = (c, pic) => pic.toBlob(blob => openStills().then(db => { if (db && blob) db.transaction('stills', 'readwrite').objectStore('stills').put(blob, BUILD_ID + ':' + c); }).catch(() => {}), 'image/jpeg', 0.8);
-/* a window w by h stage px on course c: its room, the emblem, and the photograph's place */
-const win = (c, w, h) => `<span class="pane">${I('w' + (isExtra(c) ? c : worldOf(c)), 96)}<canvas class="still" data-c="${c}" width="${Math.round(STILL_H * w / h)}" height="${STILL_H}"></canvas></span>`;
+/* a card's picture, w by h stage px of course c: the photograph's place, over the emblem unless someone will stand there */
+const win = (c, w, h, bare) => `<span class="pane">${bare ? '' : emblem(c, 84)}<canvas class="still" data-c="${c}" width="${Math.min(STILL_W, Math.round(STILL_H * w / h))}" height="${STILL_H}"></canvas></span>`;
 function hangStill(cv, fresh) {
   const pic = courseStill(Number(cv.dataset.c));
   if (!pic) return;
@@ -3495,24 +3872,120 @@ async function nextStill() {
   document.querySelectorAll(`.scene.active .still[data-c="${c}"]`).forEach(cv => hangStill(cv, true));
   paintRoom(); pumpStills(600);
 }
-/* the room behind the menus: the dye, and through it a soft blur of the course's own window. The blur is a
-   small copy drawn large, once: no live filter. */
-let roomPic = null, backdropOn = false;
+/* ---- 7a2. the cast on the screens ----
+   Numbers made of a world's stuff and its character stand on the course's picture, on the ground under its flag.
+   src/cast.js takes them in its own studio, one a frame, only those the screen that is up asks for, and they are
+   kept. From then on nothing is drawn in 3D: a pose is another picture, and all that moves is the layer. */
+const castPics = new Map(), CAST_KEEP = 64e6;   /* bytes; what is not on the screen goes first */
+let cast = [], castLooks = 8, castSlow = 0, castRest = 0;
+/* over a picture w wide that sees `wide` to a side at a metre: how tall a number stands, and how far under the picture's middle the ground is */
+const castTall = (w, wide) => 0.62 / (6 * wide) * w, castGround = (w, wide) => 0.27 / (6 * wide) * w;
+const BIG = { u: Math.round(castTall(1200, 0.461)), y: Math.round(350 + castGround(1200, 0.461)), side: 311 };   /* on a whole screen */
+const castEase = x => 1 - Math.pow(1 - clamp(x, 0, 1), 3), castSpring = x => x <= 0 ? 0 : 1 - Math.exp(-7.5 * x) * Math.cos(13 * x);
+/* breathing, a blink now and then, three quick waves now and then */
+function castIdle(t) {
+  const b = Math.sin(t * 2.6), c = t % 3.4, w = t % 5.2;
+  return { mood: c > 2.9 && c < 3.03 ? 'blink' : w > 1.7 && w < 2.7 && (w - 1.7) % 0.4 < 0.2 ? 'wave' : 'idle', sy: 1 + 0.014 * b, sx: 1 - 0.008 * b };
+}
+/* one hop, p from 0 to 1: crouch, leap and stretch, land and squash */
+function castHop(p, high) {
+  if (p < 0.16) return { mood: 'hop', sy: 1 - 0.13 * p / 0.16, sx: 1 + 0.09 * p / 0.16 };
+  if (p < 0.8) { const q = (p - 0.16) / 0.64, s = Math.abs(1 - 2 * q); return { mood: q < 0.75 ? 'yay' : 'hop', up: high * 4 * q * (1 - q), sy: 1 + 0.09 * s, sx: 1 - 0.05 * s }; }
+  const q = castEase((p - 0.8) / 0.2); return { mood: 'hop', sy: 0.88 + 0.12 * q, sx: 1.08 - 0.08 * q };
+}
+/* what someone needs before coming on, and what can follow */
+const CAST_NEEDS = { idle: [['idle', 'idle.'], ['blink', 'wave', 'hop', 'yay', 'yay.']], yay: [['yay', 'yay.', 'hop'], []], aww: [['idle', 'idle.', 'aww', 'aww.'], ['hop', 'yay', 'yay.']] };
+/* on it comes: a number (text) or the character of world w, its middle at x, its feet at y, a number there u tall */
+function stand(host, o) {
+  const a = Object.assign({ mood: 'idle', wait: 0, t: 0, up: false, hop: -9, high: 0.15, seed: cast.length * 1.37, still: false }, o), calm = a.still || reducedMotion();
+  const el = a.el = document.createElement(a.tap ? 'button' : 'span'), tall = a.text ? a.u : a.u * 0.97, wide = a.text ? tall * 0.5 * a.text.length : a.u * 0.9;
+  a.unit = Math.min(480, Math.ceil(a.u * renderer.getPixelRatio() / 40) * 40);
+  a.needs = (a.text ? [['n' + a.text], []] : calm ? [[a.mood, a.mood + '.'], []] : CAST_NEEDS[a.mood]).map(l => l.map(k => [a.w, k, a.unit].join('|')));
+  el.className = 'act'; el.style.cssText = `left:${a.x - wide / 2}px;top:${a.y - tall}px;width:${wide}px;height:${tall}px`; el.innerHTML = a.text ? '<canvas></canvas>' : '<canvas></canvas><canvas></canvas>'; a.tall = tall; a.wide = wide;
+  if (a.label) { el.setAttribute('aria-label', a.label); if (!a.tap) el.setAttribute('role', 'img'); } else el.setAttribute('aria-hidden', 'true');
+  if (a.tap) el.onclick = () => { sfx('hop'); if (a.t - a.hop > 0.7) a.hop = a.t; };
+  for (const k of a.needs.flat()) if (castPics.has(k)) { const p = castPics.get(k); castPics.delete(k); castPics.set(k, p); }
+  host.append(el); cast.push(a); return a;
+}
+function castClear() { for (const a of cast) a.el.remove(); cast = []; }
+const castDue = lap => { for (const a of cast) for (const k of a.needs[lap]) if (!castPics.has(k)) return k; return null; };
+/* one picture; a device that takes long over them gets fewer looks at each, a rest between, and at last no blinks or waves */
+function castTake(dt) {
+  if ((castRest -= dt) > 0) return;
+  const id = castDue(0) || castSlow < 4 && castDue(1); if (!id) return;
+  const [w, k, unit] = id.split('|'), t = performance.now();
+  const p = castArt(Object.assign({ w: Number(w), unit: Number(unit), n: castLooks }, k[0] === 'n' ? { text: k.slice(1) } : k.endsWith('.') ? { mood: k.slice(0, -1), part: 'shadow' } : { mood: k }));
+  castPics.set(id, p); const ms = performance.now() - t; castRest = ms > 40 ? ms / 1000 : 0; castSlow = ms > 90 ? castSlow + 1 : 0;
+  if (castSlow > 1) castLooks = Math.max(2, castLooks >> 1);
+  const on = new Set(cast.flatMap(a => a.needs.flat())); let sum = 0; for (const q of castPics.values()) sum += q.canvas.width * q.canvas.height * 4;
+  for (const [q, v] of castPics) if (sum > CAST_KEEP && !on.has(q)) { castPics.delete(q); sum -= v.canvas.width * v.canvas.height * 4; }
+}
+function castPose(a) {
+  const t = a.t - a.wait;
+  if (a.still || reducedMotion()) return { mood: a.mood };
+  if (a.text) return { s: castSpring(t * 1.15) };
+  const h = a.t - a.hop, high = a.high * a.u;
+  if (h < 0.7) return castHop(h / 0.7, high * 1.4);
+  if (a.mood === 'yay') return Object.assign(castHop(Math.max(0, t) / a.beat % 1, t < 3 ? high : high * 0.55), { s: castEase(t / 0.2), rot: 4 * Math.sin(t * 4.6 + a.seed) });
+  if (a.mood === 'aww' && t >= 0.55) return { mood: 'aww', sy: 1.05 - 0.05 * castSpring((t - 0.55) * 1.2) + 0.008 * Math.sin(t * 1.8), rot: 2.5 * Math.sin(t * 1.5) };
+  if (t < 0.75) return Object.assign(castHop(clamp(0.1 + t / 0.75 * 0.9, 0, 0.999), high), { s: castEase(t / 0.22) });
+  return a.mood === 'aww' ? {} : castIdle(t + a.seed);
+}
+/* a layer: the picture k, its ground on the feet, moved and stretched from there */
+function castLayer(a, cv, k, move, fade) {
+  const p = castPics.get(k); if (!p) return;
+  if (cv.dataset.k !== k) {
+    const q = a.u / p.unit, l = p.left * q, g = (p.canvas.height - p.foot) * q; cv.dataset.k = k; cv.width = p.canvas.width; cv.height = p.canvas.height; cv.getContext('2d').drawImage(p.canvas, 0, 0);
+    cv.style.cssText += `;left:${a.wide / 2 - l}px;top:${a.tall - g}px;width:${cv.width * q}px;height:${cv.height * q}px;transform-origin:${l}px ${g}px`;
+    if (a.text && Math.abs(a.wide - p.wide * q) > 0.5) { a.wide = p.wide * q; a.el.style.left = a.x - a.wide / 2 + 'px'; a.el.style.width = a.wide + 'px'; cv.style.left = a.wide / 2 - l + 'px'; }
+  }
+  if (cv.style.transform !== move) cv.style.transform = move;
+  if (cv.style.opacity !== fade) cv.style.opacity = fade;
+}
+function castShow(a) {
+  const { mood = 'idle', s = 1, sx = 1, sy = 1, up = 0, rot = 0 } = castPose(a), has = k => castPics.has([a.w, k, a.unit].join('|')), id = k => [a.w, k, a.unit].join('|'), [one, two] = a.el.children, r = v => Math.round(v * 1e4) / 1e4;
+  if (a.text) { castLayer(a, one, a.needs[0][0], `scale(${r(s)})`, s > 0 ? '1' : '0'); return; }
+  const pose = has(mood) ? mood : has('idle') ? 'idle' : a.mood, thrown = pose === 'aww' ? 'aww.' : pose === 'yay' || pose === 'hop' ? 'yay.' : 'idle.', q = 1 - Math.min(0.45, up / (0.6 * a.u));
+  castLayer(a, one, id(has(thrown) ? thrown : a.mood + '.'), `scale(${r(q * s)}, ${r(s)})`, s > 0 ? String(r(q * q)) : '0');
+  castLayer(a, two, id(pose), `translateY(${r(-up)}px) rotate(${r(rot)}deg) scale(${r(sx * s)}, ${r(sy * s)})`, s > 0 ? '1' : '0');
+}
+/* a frame of it: everyone comes on once their first pictures are there; under the options they hold still */
+function castFrame(dt) {
+  if (!cast.length) return;
+  castTake(dt);
+  if (settings.classList.contains('show')) return;
+  for (const a of cast) {
+    if (!a.up && !(a.up = a.needs[0].every(k => castPics.has(k)))) continue;
+    a.t += dt; if (!a.still || a.t <= 1.5 || !a.el.firstChild.dataset.k) castShow(a);
+  }
+}
+/* the room behind the menus: the course's own picture, far out of focus and dimmed. A tiny copy drawn large,
+   once: no live filter. */
+let roomPic = 'none', backdropOn = false;
 function paintRoom() {
   backdropOn = !['hole', 'title'].includes(currentScene);
   backdrop.classList.toggle('show', backdropOn); stage.classList.toggle('room', backdropOn);
-  const w = roomOf(mapWorld), pic = ['world', 'map', 'card'].includes(currentScene) ? courseStill(mapWorld) || courseStill(windowOf(worldOf(mapWorld))) : null;
-  if (pic === roomPic && pic === null || pic && pic === roomPic && backdrop.dataset.w === String(w)) return;
-  roomPic = pic; backdrop.dataset.w = w;
+  if (!backdropOn) return;
+  const c = ['world', 'map', 'card'].includes(currentScene) ? mapWorld : Number(carryOn().split('-')[0]);
+  tintWorld(c);
+  const near = [c, worldOf(c)].find(k => courseStill(k));
+  const pic = near ? courseStill(near) : homeKey ? homeView : null, id = near ? 'still ' + near : pic ? homeKey : 'none';
+  if (id === roomPic) return;
+  roomPic = id;
   backdrop.width = 600; backdrop.height = 350;
   if (!pic) return;
-  const x = backdrop.getContext('2d'), s = document.createElement('canvas'), g = x.createLinearGradient(0, 0, 0, 350);
-  s.width = 75; s.height = 44; s.getContext('2d').drawImage(pic, 0, 0, 75, 44);
-  x.imageSmoothingQuality = 'high'; x.drawImage(s, 1, 1, 73, 42, 0, 0, 600, 350);
-  g.addColorStop(0, hexA(ROOM[w][1], 0.74)); g.addColorStop(1, hexA(ROOM[w][2], 0.94));
-  x.fillStyle = g; x.fillRect(0, 0, 600, 350);
+  const x = backdrop.getContext('2d'), s = document.createElement('canvas'), q = s.getContext('2d', { willReadFrequently: true }), h = pic.width * 7 / 12, W = 48, H = 28;
+  s.width = W; s.height = H; q.imageSmoothingQuality = 'high'; q.drawImage(pic, 0, (pic.height - h) / 2, pic.width, h, 0, 0, W, H);
+  const im = q.getImageData(0, 0, W, H), d = im.data;
+  for (let pass = 0; pass < 6; pass++) for (const [n, m, a, b] of [[W, H, 4, W * 4], [H, W, W * 4, 4]]) for (let j = 0; j < m; j++) for (let c = 0; c < 3; c++) {
+    const row = Array.from({ length: n }, (_, i) => d[j * b + i * a + c]);
+    for (let i = 0; i < n; i++) { let sum = 0; for (let k = -2; k <= 2; k++) sum += row[Math.max(0, Math.min(n - 1, i + k))]; d[j * b + i * a + c] = sum / 5; }
+  }
+  q.putImageData(im, 0, 0);
+  x.imageSmoothingQuality = 'high'; x.drawImage(s, 0.5, 0.5, W - 1, H - 1, 0, 0, 600, 350);
+  x.fillStyle = 'rgba(6, 7, 8, .62)'; x.fillRect(0, 0, 600, 350);
 }
-/* home: the hole you would carry on with turns slowly behind the menu (4.1) */
+/* home: the course you would carry on with, as a photograph that comes into focus behind the menu */
 const carryOn = () => nextHoleFor(progress) || mapWorld + '-1';
 function showTitle() {
   /* leaving a hole for the title (a daily or shared hole on a course not yet open): settle it first,
@@ -3520,28 +3993,61 @@ function showTitle() {
   if (currentScene === 'hole') leaveHole();
   startHole(carryOn());   /* always built afresh: the last visit may have left a celebration running or another profile's flag */
   play.phase = 'title';
-  camera.setViewOffset(1200, 700, -230, 0, 1200, 700);   /* the subject sits right of the rows; the next startHole puts the player's view back */
-  showScene('title'); snapCamera(); homeDrawn = false;
-  renderHome(); renderDaily();
+  showScene('title');
+  if (homeKey === homeOf()) { homeRest = true; homeView.classList.add('on'); if (!reducedMotion()) homeView.animate([{ transform: 'scale(1.045)' }, { transform: 'none' }], { duration: 1100, easing: 'cubic-bezier(.2, .7, .3, 1)' }); }   /* it has been taken: it is simply there */
+  else { stage.classList.add('unlit'); homeStart(homeWait); }
+  homeCast.dataset.k = ''; renderHome(); renderDaily();
 }
-/* thirty frames a second behind the rows, and one frame under reduced motion. The very first draw compiles
-   every shader, so it waits until the menu has made its entrance, then fades in. A device that cannot manage ten frames a
-   second keeps the course as a picture, and the menu stays quick. */
-let homeDrawn = false, homeClock = 0, homeWait = 0.5, homeSlow = 0, homeStill = false;
+/* The picture gathers one look through the lens per drawn frame, thirty a second at most: sharp from the first,
+   and the background melts away as the lens opens. Then it rests on homeView and nothing is drawn at all. The very
+   first look compiles every shader, so it waits until the menu has made its entrance. A device that cannot manage
+   ten looks a second stops with what it has. Reduced motion sees only the finished picture. */
+const HOME_LOOKS = 40, HOME_MAX_W = 1800;
+let homeShot = null, homeN = 0, homeKey = '', homeRest = false, homeWait = 0.5, homeClock = 0, homeSlow = 0;
+/* what the picture is of; a new course, night, flag or size needs another */
+const homeOf = (c = carryOn().split('-')[0]) => [c, !!progress.neon, (progress.equipped || {}).flag || '', view.width, view.height].join();
+function homeStart(wait) { homeEnd(); homeN = 0; homeWait = wait; homeKey = ''; homeRest = false; }
+function homeEnd() { if (homeShot) { homeShot.end(); homeShot = null; } }
+/* off home: the picture is kept, a half-taken one is not */
+function homeLeave() { homeEnd(); homeView.classList.remove('on'); homeView.style.opacity = ''; stage.classList.remove('unlit'); }
+/* the shot of course c at the window's size; the hole in play stays what it was */
+function homeShoot(c) {
+  const was = play.hole, k = Math.min(1, HOME_MAX_W / view.width);
+  homeShot = heroStart(c, Math.round(view.width * k), Math.round(view.height * k), { n: HOME_LOOKS, samples: 0 }); play.hole = was; homeN = homeSlow = 0;
+}
+/* the finished shot, kept on homeView */
+function homeHang(key) {
+  homeView.width = view.width; homeView.height = view.height; homeView.getContext('2d').drawImage(view, 0, 0);
+  homeEnd(); homeKey = key;
+}
 function homeFrame(dt) {
+  if (homeRest) return;
   homeClock += dt;
-  if (homeWait > 0) { homeWait -= dt; if (homeWait <= 0 && !reducedMotion()) view.animate([{ opacity: 0 }, { opacity: 1 }], 240); return; }
-  if (homeDrawn && (homeStill || reducedMotion() || homeClock < 1 / 31)) return;
-  renderFrame(homeClock); homeClock = 0; homeDrawn = true;
+  if (homeWait > 0) { homeWait -= dt; return; }
+  if (!homeShot) homeShoot(Number(carryOn().split('-')[0])); else if (homeClock < 1 / 31) return;
+  homeClock = 0; homeN++;
+  const done = !homeShot.step() || homeSlow >= 3;
+  if (!done && reducedMotion()) return;
+  homeShot.draw(); homeView.classList.remove('on');
+  if (stage.classList.contains('unlit')) { stage.classList.remove('unlit'); if (!reducedMotion()) view.animate([{ opacity: 0, filter: 'blur(14px)', transform: 'scale(1.045)' }, { opacity: 1, filter: 'blur(0)', offset: 0.64 }, { transform: 'none' }], { duration: 1100, easing: 'ease-out' }); }
+  if (!done) return;
+  homeHang(homeOf()); homeView.classList.add('on'); homeRest = true;
 }
 function renderHome() {
-  const [c, n] = carryOn().split('-').map(Number), h = WORLDS[c].holes[n - 1], many = isParty(), all = WORLD_ORDER.flatMap(coursesOf), fwd = `<span class="fwd">${I('fwd', 26)}</span>`;
-  titleGo.innerHTML = `<span class="disc">${I('play', 44)}</span><span class="at">${courseMedal(c, 48)}${courseNum(c)}</span>` + (many ? balls(progress.players, 50) + hc(1, WORLDS[c].holes[0].par, 78, 100, 40, 'inv') : layout(h, 100, BRASS) + hc(n, h.par, 78, 100, 40, 'inv'));
-  const ico = n => medal(0, 52, I(n, 28));
-  homeCourses.innerHTML = ico('map') + star(30) + outOf(all.reduce((a, k) => a + starsOf(k), 0), all.reduce((a, k) => a + WORLDS[k].holes.length * 3, 0)) + fwd;
-  homePlayers.innerHTML = ico('users') + [1, 2, 3, 4].map(p => p <= progress.players ? `<i class="pball p${p}" style="width:30px;height:30px"></i>` : '<i class="none"></i>').join('') + `<span class="badge${many ? '' : ' one'}">${progress.players}</span>` + fwd;
-  homeShop.innerHTML = ico('bag') + coin(34) + `<span>${num(progress.coins)}</span>` + gold(34) + `<span>${goldLeft(progress)}</span>` + fwd;
-  homeProfile.innerHTML = medal(0, 52, String(slot));
+  const many = isParty(), next = carryOn(), c = Number(next.split('-')[0]), key = many ? c + '-1' : next, all = WORLD_ORDER.flatMap(coursesOf);
+  const n = key.split('-')[1], w = castOf(c);
+  homeAt.innerHTML = whereNow(key);
+  /* the hole's number left of the flag, the world's character right of it */
+  if (homeCast.dataset.k !== w + '-' + n) {
+    homeCast.dataset.k = w + '-' + n; castClear();
+    stand(homeCast, { w, text: n, x: 600 - BIG.side, y: BIG.y, u: BIG.u, wait: 0.15, label: 'hole ' + n });
+    stand(homeCast, { w, x: 600 + BIG.side, y: BIG.y, u: BIG.u, wait: 0.45, tap: true, label: 'the character of world ' + w });
+  }
+  titleGo.innerHTML = many ? balls(progress.players, 56) + I('play') : I('play');
+  homeCourses.innerHTML = star() + num(all.reduce((a, k) => a + starsOf(k), 0));
+  homePlayers.innerHTML = I('users') + progress.players;
+  homeShop.innerHTML = `<span class="ct">${coin()}<span>${num(progress.coins)}</span></span><span class="ct">${gold()}<span>${goldLeft(progress)}</span></span>`;
+  homeProfile.innerHTML = I('user') + slot;
 }
 /* play: carry on, as one player or as a party on that course; a player with no save yet picks a profile first */
 function playOn() {
@@ -3552,7 +4058,7 @@ function playOn() {
 function refuse(b) { sfx('boink'); if (!reducedMotion()) b.animate([0, -6, 6, -4, 0].map(x => ({ transform: `translateX(${x}px)` })), 240); }
 const starsOf = c => WORLDS[c].holes.reduce((t, h) => t + ((progress.holes[h.key] || {}).stars || 0), 0);
 const courseDone = c => WORLDS[c].holes.every(h => progress.holes[h.key]);
-/* the ten worlds, each a window on one of its holes; a tap opens the world */
+/* the ten worlds, each a photograph of its first course; a tap opens the world */
 function showWorlds() {
   if (currentScene === 'title' || currentScene === 'world' || currentScene === 'card') wipe();
   setRead(false); play.swing = null; play.aimDrag = null; hideAim();
@@ -3561,45 +4067,49 @@ function showWorlds() {
   const up = nextHoleFor(progress), at = up ? worldOf(Number(up.split('-')[0])) : 0;
   WORLD_ORDER.forEach((w, i) => {
     const open = progress.worlds.includes(w) && !!WORLDS[w], b = document.createElement('button');
-    b.className = 'wcard dye' + (open ? w === at ? ' now' : '' : ' locked');
-    b.style.cssText = dye(w); b.style.animationDelay = (i * 0.03) + 's';
+    b.className = 'pc wcard' + (open ? w === at ? ' now' : '' : ' locked');
+    b.style.animationDelay = (i * 0.03) + 's';
     b.setAttribute('aria-label', 'world ' + w);
-    b.innerHTML = win(windowOf(w), 216, 184).replace('</span>', (open ? '' : '<i class="tint"></i>') + '</span>') + medal(w, 64) + (open ? `<span class="pips">${coursesOf(w).map(c => `<i class="${courseDone(c) ? 'on' : ''}"></i>`).join('')}</span>` : '')
-      + `<span class="foot"><span class="num">${w}</span><span class="tally">${open ? star(26) + coursesOf(w).reduce((a, c) => a + starsOf(c), 0) : `<span class="lock">${I('lock', 28)}</span>`}</span></span>`;
+    b.innerHTML = win(w, 224, 270, true) + `<span class="tally">${open ? star() + coursesOf(w).reduce((a, c) => a + starsOf(c), 0) : I('lock')}</span>`;
     b.onclick = () => { if (open) { sfx('tap'); showWorld(w); } else refuse(b); };
     worldGrid.append(b);
+    /* the number and the character stand in the picture, on its own ground */
+    const pane = b.firstChild, high = 270 * STILL_W / STILL_H, y = Math.round(135 + castGround(high, 0.206)), u = Math.round(castTall(high, 0.206)), still = !open;
+    stand(pane, { w, text: String(w), x: w === 10 ? 72 : 64, y, u, wait: i * 0.04, still }); stand(pane, { w, x: w === 10 ? 164 : 152, y, u: u * 0.86, wait: 0.12 + i * 0.04, still });
   });
   for (const [b, c] of [[classicBtn, CLASSIC], [bonusBtn, BONUS]]) {
     b.classList.toggle('locked', !WORLDS[c]);
-    if (WORLDS[c]) b.innerHTML = medal(c, 52) + `<span><span class="n">${WORLDS[c].holes.length}</span><span class="w">${star(18)}${starsOf(c)}</span></span>`;
+    if (WORLDS[c]) b.innerHTML = emblem(c) + WORLDS[c].holes.length;
   }
   const all = WORLD_ORDER.flatMap(coursesOf);
-  worldsStars.innerHTML = star(32) + `<span>${outOf(all.reduce((a, c) => a + starsOf(c), 0), all.reduce((a, c) => a + WORLDS[c].holes.length * 3, 0))}</span>`;
+  worldsStars.innerHTML = star() + `<span>${outOf(all.reduce((a, c) => a + starsOf(c), 0), all.reduce((a, c) => a + WORLDS[c].holes.length * 3, 0))}</span>`;
   renderWallet();
-  wantStills([...WORLD_ORDER].sort((a, b) => progress.worlds.includes(b) - progress.worlds.includes(a)).map(windowOf));
+  wantStills([...WORLD_ORDER].sort((a, b) => progress.worlds.includes(b) - progress.worlds.includes(a)));
 }
-/* one world: its courses side by side; the one that holds the next hole stands taller */
+/* one world: its courses side by side; the one that holds the next hole stands wider, with the way in */
 function showWorld(w) {
   if (currentScene !== 'world') wipe();
   mapWorld = w;
   setRead(false); play.swing = null; play.aimDrag = null; hideAim();
   showScene('world');
   const cs = coursesOf(w), now = cs.find(c => progress.worlds.includes(c) && !courseDone(c));
-  worldBadge.querySelector('.g').innerHTML = medal(w, 56); worldBadgeN.textContent = w;
-  worldStars.innerHTML = star(32) + `<span>${outOf(cs.reduce((a, c) => a + starsOf(c), 0), cs.reduce((a, c) => a + WORLDS[c].holes.length * 3, 0))}</span>`;
+  worldBadge.querySelector('.g').innerHTML = emblem(w); worldBadgeN.textContent = w;
+  worldStars.innerHTML = star() + `<span>${outOf(cs.reduce((a, c) => a + starsOf(c), 0), cs.reduce((a, c) => a + WORLDS[c].holes.length * 3, 0))}</span>`;
   worldNodes.innerHTML = '';
+  worldNodes.style.gridTemplateColumns = cs.map(c => now ? c === now ? '480px' : '320px' : '1fr').join(' ');
   cs.forEach((c, k) => {
-    const open = progress.worlds.includes(c), hs = WORLDS[c].holes, crazy = hs.filter(h => h.crazy).length, b = document.createElement('button');
-    b.className = 'cnode' + (open ? c === now ? ' now' : courseDone(c) ? ' done' : '' : ' locked');
-    b.style.left = 24 + 392 * k + 'px'; b.style.animationDelay = (k * 0.08) + 's';
+    const open = progress.worlds.includes(c), b = document.createElement('button');
+    b.className = 'pc cnode' + (open ? c === now ? ' now' : courseDone(c) ? ' done' : '' : ' locked');
+    b.style.animationDelay = (k * 0.08) + 's';
     b.setAttribute('aria-label', 'course ' + (k + 1));
-    b.innerHTML = win(c, 368, c === now ? 380 : 340) + `<span class="n">${k + 1}</span>` + (c === now ? `<span class="disc">${I('play', 42)}</span>` : open && courseDone(c) ? `<span class="tick">${I('check', 24)}</span>` : '')
-      + `<span class="foot"><span>${open ? star(32) : I('lock', 34)}<span class="tally">${open ? outOf(starsOf(c), hs.length * 3) : `<span class="den">/${hs.length * 3}</span>`}</span>${crazy ? `<span class="crazyN">${I('w99', 26)}${crazy}</span>` : ''}</span>`
-      + `<span class="run">${hs.map(h => `<i class="${progress.holes[h.key] ? 'on' : ''}"></i>`).join('')}</span></span>`;
+    const wide = now ? c === now ? 480 : 320 : 1120 / cs.length, host = c === (now || cs[cs.length - 1]);   /* the character stands in the chosen one */
+    b.innerHTML = win(c, wide, 548, true) + `<span class="tally">${open ? star() + starsOf(c) : I('lock')}</span>`
+      + `<span class="tk run">${ticks(WORLDS[c].holes.map(h => !!progress.holes[h.key]))}</span>` + (c === now ? `<span class="go play">${I('play')}</span>` : '');
     b.onclick = () => { if (open) { sfx('tap'); showMap(c); } else refuse(b); };
     worldNodes.append(b);
+    const high = 548 * STILL_W / STILL_H, y = Math.round(274 + castGround(high, 0.206)), u = Math.round(castTall(high, 0.206)), still = !open;
+    stand(b.firstChild, { w, text: String(k + 1), x: host ? wide * 0.285 : wide / 2, y, u, wait: 0.1 + k * 0.08, still }); if (host) stand(b.firstChild, { w, x: wide * 0.667, y, u: u * 0.94, wait: 0.4 });
   });
-  worldBall.classList.toggle('show', !!now); worldBall.style.left = 72 + 392 * cs.indexOf(now) + 'px';
   neonBtn.classList.toggle('on', !!progress.neon);
   wantStills([...cs].sort((a, b) => progress.worlds.includes(b) - progress.worlds.includes(a)));
 }
@@ -3607,11 +4117,11 @@ function setNeon(on) {
   progress.neon = !!on; saveProgress();
   neonBtn.classList.toggle('on', progress.neon); neonSet.classList.toggle('on', progress.neon);
   if (currentScene === 'world') showWorld(mapWorld); else if (currentScene === 'map') renderMap();
-  else if (currentScene === 'title') { buildHoleScene(play.hole); homeDrawn = false; }   /* the hole behind home, where it stands */
+  else if (currentScene === 'title') homeStart(0);   /* the same picture by the other light */
 }
 /* three profiles: a card per save with its ball, stars, coins and furthest world. A new profile
    tees straight off on world 1, course 1, hole 1. Erasing takes two taps: the first arms the bin. */
-const ballSvg = (b, n) => `<svg class="ball" viewBox="0 0 64 64"><defs><clipPath id="pball${n}"><circle cx="32" cy="32" r="26"/></clipPath></defs><circle cx="32" cy="34" r="27" fill="rgba(74,53,35,.18)"/><circle cx="32" cy="32" r="26" fill="${b.base}"/><g clip-path="url(#pball${n})"><rect x="0" y="27" width="64" height="10" fill="${b.band}"/><circle cx="44" cy="20" r="4" fill="${b.mark}"/></g><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(74,53,35,.35)" stroke-width="3"/><ellipse cx="23" cy="20" rx="7" ry="4" fill="#fff" opacity=".6" transform="rotate(-30 23 20)"/></svg>`;
+const ballSvg = (b, n) => `<svg class="ball" viewBox="0 0 64 64"><defs><clipPath id="pball${n}"><circle cx="32" cy="32" r="30"/></clipPath><radialGradient id="pshade${n}" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#0D0E10" stop-opacity=".45"/></radialGradient></defs><g clip-path="url(#pball${n})"><rect width="64" height="64" fill="${b.base}"/><rect x="-6" y="27" width="76" height="11" fill="${b.band}" transform="rotate(-9 32 32)"/><circle cx="45" cy="18" r="4.5" fill="${b.mark}"/><rect width="64" height="64" fill="url(#pshade${n})"/></g></svg>`;
 function slotSummary(n) {
   if (!slotUsed(n)) return null;
   const p = loadProgress(slotKey(n)), holes = Object.values(p.holes);
@@ -3643,52 +4153,55 @@ function showProfiles() {
 }
 function renderProfiles() {
   profileRow.innerHTML = '';
+  const pics = [];
   for (let n = 1; n <= SLOTS; n++) {
-    const sum = slotSummary(n), card = document.createElement('button'), x = 72 + (n - 1) * 368;
-    card.className = 'pcard' + (sum ? '' : ' empty') + (sum && n === slot ? ' last' : '');
+    const sum = slotSummary(n), card = document.createElement('button'), x = 24 + (n - 1) * (1152 + 16) / 3, p = sum && loadProgress(slotKey(n)), next = p && nextHoleFor(p), c = next ? Number(next.split('-')[0]) : sum && sum.world;
+    card.className = 'pc pcard' + (sum ? '' : ' empty') + (sum && n === slot ? ' last' : '');
     card.style.left = x + 'px'; card.style.animationDelay = ((n - 1) * 0.07) + 's';
     card.setAttribute('aria-label', 'profile ' + n);
-    card.innerHTML = `<span class="num">${n}</span>` + (sum
-      ? `${ballSvg(sum.ball, n)}<span class="row">${star(36)}${num(sum.stars)}${coin(30)}<span class="c">${num(sum.coins)}</span></span><span class="world">${medal(sum.world, 56)}${sum.world}</span>`
-      : `<span class="plus">${I('plus', 72)}</span>`);
+    /* the course it is on, its ball, and what it has won */
+    card.innerHTML = (sum ? win(c, 373, 428) + ballSvg(sum.ball, n) : '') + `<span class="num">${n}</span>` + (sum
+      ? `<span class="row"><span>${emblem(sum.world)}${sum.world}</span><span>${star()}${num(sum.stars)}</span><span>${coin()}${num(sum.coins)}</span></span>`
+      : `<span class="plus">${I('plus', 96)}</span>`);
     card.onclick = () => {
       useSlot(n);
       if (sum) { sfx('tap'); showWorlds(); } else goHole(playable()[0] + '-1');
     };
     profileRow.append(card);
     if (!sum) continue;
-    const bin = document.createElement('button');
-    bin.className = 'btn paper bin' + (binArmed === n ? ' armed' : '');
-    bin.style.left = (x + 50) + 'px';
+    pics.push(c);
+    const bar = document.createElement('div'), bin = document.createElement('button');
+    bar.className = 'bar slotBar'; bar.style.left = x + 'px'; profileRow.append(bar);
+    bin.className = 'sg bin' + (binArmed === n ? ' armed' : '');
     bin.setAttribute('aria-label', 'erase profile ' + n);
-    bin.innerHTML = I('bin', 40);
+    bin.innerHTML = I('bin');
     bin.onclick = () => {
       clearTimeout(binTimer);
       if (binArmed !== n) { binArmed = n; sfx('tick'); binTimer = setTimeout(() => { binArmed = 0; if (currentScene === 'profiles') renderProfiles(); }, 3000); }
       else { binArmed = 0; eraseSlot(n); sfx('boink'); if (n === slot) useSlot(n); }
       renderProfiles();
     };
-    profileRow.append(bin);
+    bar.append(bin);
     /* carry on: one tap from here to this profile's next unplayed hole */
-    const p = loadProgress(slotKey(n)), next = nextHoleFor(p);
     if (!next) continue;
     repairExtras(p);
     /* a profile set to two or more says so here, and carries on by teeing that course off as a party */
     if (p.players > 1) {
       const who = document.createElement('button');
-      who.className = 'btn who'; who.style.left = (x + 116) + 'px';
+      who.className = 'sg who';
       who.setAttribute('aria-label', p.players + ' players, profile ' + n);
-      who.innerHTML = I('users', 42) + `<span class="badge cnt">${p.players}</span>`;
+      who.innerHTML = I('users') + `<span class="cnt">${p.players}</span>`;
       who.onclick = () => { useSlot(n); openSettings(); };
-      profileRow.append(who); bin.style.left = (x + 12) + 'px';
+      bar.append(who);
     }
     const go = document.createElement('button');
-    go.className = 'btn go cont' + (p.players > 1 ? ' many' : ''); go.style.left = (x + (p.players > 1 ? 220 : 146)) + 'px';
+    go.className = 'go goR cont';
     go.setAttribute('aria-label', 'carry on with profile ' + n);
-    go.innerHTML = I('play', p.players > 1 ? 28 : 36) + `<span class="hn">${p.players > 1 ? 1 : next.split('-')[1]}</span>`;
+    go.innerHTML = lab('HOLE', p.players > 1 ? 1 : next.split('-')[1]) + I('play');
     go.onclick = () => { useSlot(n); if (isParty()) startParty(progress.players, Number(next.split('-')[0])); else goHole(next); };
-    profileRow.append(go);
+    bar.append(go);
   }
+  wantStills([...new Set(pics)]);
 }
 /* the first hole a profile has open but not yet finished, course by course */
 function nextHoleFor(p) {
@@ -3708,52 +4221,51 @@ function showMap(w) {
   showScene('map');
   renderMap();
 }
-/* a course's medal and its number: the world's emblem and 1 to 3, or an extra's own emblem and its holes */
-const courseMedal = (c, s) => medal(isExtra(c) ? c : worldOf(c), s);
+/* a course's number in its world, 1 to 3; an extra says how many holes it has */
 const courseNum = c => isExtra(c) ? WORLDS[c].holes.length : coursesOf(worldOf(c)).indexOf(c) + 1;
 /* `n` of `of`, the second part quiet */
-const outOf = (n, of) => `${num(n)}<span class="den">/${num(of)}</span>`;
+const outOf = (n, of) => `${num(n)} <span class="den">${num(of)}</span>`;
 /* the balls of n players, overlapped like coins */
 const balls = (n, s) => `<span class="balls">${Array.from({ length: n }, (_, p) => partyBall(p, s)).join('')}</span>`;
 /* the hole a course carries on with: the first one not yet played, or the first tee once they all are */
 const upNext = c => WORLDS[c].holes.find(h => !progress.holes[h.key]) || WORLDS[c].holes[0];
-/* the map is the scorecard: a column a hole, and the whole column tees it off */
+/* the map: a cell a hole, and the whole cell tees it off; the next one wears the accent */
 function renderMap() {
   const holes = WORLDS[mapWorld].holes, recs = holes.map(h => progress.holes[h.key]);
   /* a party plays the whole course from the first tee, so its map has no locks, stars or bests: any hole tees it off */
-  const courseOpen = progress.worlds.includes(mapWorld) || isExtra(mapWorld), many = isParty() && courseOpen, next = upNext(mapWorld);
-  mapBadge.querySelector('.g').innerHTML = courseMedal(mapWorld, 56); mapBadgeN.textContent = courseNum(mapWorld);
+  const courseOpen = progress.worlds.includes(mapWorld) || isExtra(mapWorld), many = isParty() && courseOpen, next = upNext(mapWorld), plain = many || practiceMode;
+  mapBadge.querySelector('.g').innerHTML = emblem(mapWorld); mapBadgeN.textContent = courseNum(mapWorld);
   mapBadge.classList.toggle('night', !!progress.neon); map.classList.toggle('night', !!progress.neon);
   map.classList.toggle('practice', practiceMode && !many); practiceBtn.classList.toggle('on', practiceMode);
   partyBtn.style.display = courseOpen ? '' : 'none';
   practiceBtn.style.display = mapLost.style.display = mapStars.style.display = many ? 'none' : '';
   const stars = list => list.reduce((a, r) => a + (r ? r.stars : 0), 0), done = recs.filter(Boolean);
-  mapStars.innerHTML = star(32) + `<span>${outOf(stars(recs), holes.length * 3)}</span>`;
+  mapStars.innerHTML = star() + `<span>${outOf(stars(recs), holes.length * 3)}</span>`;
   mapLostN.innerHTML = outOf(holes.filter(h => progress.lost[h.key]).length, holes.length);
   holePath.classList.toggle('one', holes.length <= 9); holePath.classList.toggle('plain', many);
   holePath.innerHTML = '';
   for (let k = 0; k < holes.length; k += 9) {
-    const nine = document.createElement('div'), ns = holes.slice(k, k + 9), rs = recs.slice(k, k + 9), out = rs.filter(Boolean);
+    const nine = document.createElement('div');
     nine.className = 'nine';
-    ns.forEach((h, j) => {
-      const i = k + j, rec = many || practiceMode ? null : recs[i], open = many || holeUnlocked(progress, h.key) || (practiceMode && progress.worlds.includes(mapWorld));
-      const now = open && !many && !practiceMode && !rec && h === next, b = document.createElement('button');
+    holes.slice(k, k + 9).forEach((h, j) => {
+      const i = k + j, rec = plain ? null : recs[i], open = many || holeUnlocked(progress, h.key) || (practiceMode && progress.worlds.includes(mapWorld));
+      const now = open && !plain && !rec && h === next, b = document.createElement('button');
       b.className = 'node' + (open ? now ? ' next' : '' : ' locked') + (h.crazy ? ' crazy' : '');
-      b.setAttribute('aria-label', 'hole ' + (i + 1));
-      b.innerHTML = `<span class="hd">${h.crazy ? `<span class="crazy">${I('w99', 16)}</span>` : ''}${i + 1}${open ? `<span class="par">${I('flag', 16)}${h.par}</span>` : `<span class="lock">${I('lock', 18)}</span>`}</span>${layout(h, many || practiceMode ? 112 : 88)}`
-        + `<span class="best">${rec ? mark(rec.best, h.par) : now ? I('play', 30) : ''}</span>` + (open && !many && !practiceMode ? `<span class="stars">${[0, 1, 2].map(s => star(22, !!rec && s < rec.stars)).join('')}</span>` : '');
+      b.setAttribute('aria-label', `hole ${i + 1}, par ${h.par}` + (rec ? `, best ${rec.best}, ${sayRel(rec.best - h.par)}` : ''));
+      b.innerHTML = `<span class="hd"><span>${i + 1}</span>${lab('PAR', h.par, true)}</span>${layout(h, plain ? 112 : 80, now ? LIT : NIGHT)}<span class="foot">`
+        + (rec ? `${mark(rec.best, h.par, 36)}<span class="stars">${[0, 1, 2].map(s => star(s < rec.stars)).join('')}</span>` : now ? I('play') : open ? '' : `<span class="lock">${I('lock')}</span>`) + '</span>';
       b.onclick = () => many ? startParty(progress.players, mapWorld) : open ? goHole(h.key) : refuse(b);
       nine.append(b);
     });
-    nine.insertAdjacentHTML('beforeend', `<div class="tot"><span class="hd">${k + 1}\u2013${k + ns.length}</span><span class="p">${I('flag', 22)}${ns.reduce((a, h) => a + h.par, 0)}</span>`
-      + (many || practiceMode ? '' : `<span class="s">${out.length ? out.reduce((a, r) => a + r.best, 0) : ''}</span><span class="w">${star(22)}${stars(rs)}</span>`) + '</div>');
     holePath.append(nine);
   }
-  mapSum.style.display = many || practiceMode || !done.length ? 'none' : '';
-  const spent = done.reduce((a, r) => a + r.best, 0);
-  mapSumN.textContent = spent; mapSumDiff.textContent = rel(spent - holes.reduce((a, h, i) => a + (recs[i] ? h.par : 0), 0));
+  /* the bar: strokes so far and against par, a tick a hole, and the way on */
+  mapSum.style.display = plain || !done.length ? 'none' : '';
+  const spent = done.reduce((a, r) => a + r.best, 0), d = spent - holes.reduce((a, h, i) => a + (recs[i] ? h.par : 0), 0);
+  mapSum.innerHTML = `<span class="sg">${lab('TOT', spent)}</span><span class="sg">${chip(d)}</span>`;
+  mapRun.className = many ? 'balls' : 'tk'; mapRun.innerHTML = many ? balls(progress.players, 56) : ticks(recs.map(r => !!r));
   const tee = many ? holes[0] : next;
-  teeBtn.innerHTML = (many ? balls(progress.players, 44) : layout(tee, 76, BRASS)) + hc(tee.key.split('-')[1], tee.par, 70, 76, 34, 'inv') + `<span class="disc">${I(practiceMode && !many ? 'target' : 'play', 32)}</span>`;
+  teeBtn.innerHTML = lab('HOLE', tee.key.split('-')[1]) + I(practiceMode && !many ? 'target' : 'play');
   teeBtn.onclick = () => { [...holePath.querySelectorAll('.node')][holes.indexOf(tee)].click(); };
   soundBtn.classList.toggle('off', !progress.sound);
   renderWallet(); wantStills([mapWorld]);
@@ -3763,57 +4275,48 @@ function showCard(w) {
   const holes = WORLDS[w].holes, inParty = party.on && party.course === w;
   /* a course played out of order (?hole=, or a gapped save) has no full card yet: back to its map */
   if (!inParty && holes.some(h => !progress.holes[h.key])) { showMap(w); return; }
-  /* a real paper scorecard: the hole numbers, the par row and a row per player, a subtotal for each nine,
-     scores marked the way golfers mark them: a circle under par, two for two under, a square over */
+  /* the scorecard, as a paper one: the labels at the left, 1 to 9 and OUT, below it 10 to 18, IN and TOT; a row for the
+     holes, one for par, one a player. A course of nine has TOT alone. The course's badge stands in the corner a paper card leaves it */
+  const n = inParty ? party.n : 1, size = [0, 56, 48, 36, 32][n], scored = h => party.scores[h.key] || [];
+  const players = inParty ? Array.from({ length: n }, (_, p) => ({ icon: partyBall(p, n < 3 ? 40 : 32), best: h => scored(h)[p],
+    won: h => scored(h).length > 0 && scored(h).every((v, q) => q === p || v > scored(h)[p]) }))   /* alone with the hole's best: a tie washes nobody */
+    : [{ icon: I('user') + slot, best: h => progress.holes[h.key].best, won: () => false }];
+  const cell = (v, c) => `<div class="sc ${c}">${v}</div>`, sum = (hs, f) => hs.reduce((a, h) => a + (f(h) || 0), 0), parOf = h => h.par;
+  cardPanel.className = 'n' + n + (inParty ? ' party' : '');   /* more players, lower rows: two nines always fit */
   cardRow.innerHTML = '';
-  let total = 0, par = 0, stars = 0;
-  const size = inParty ? [0, 0, 40, 34, 30][party.n] : 44;
-  const players = inParty ? Array.from({ length: party.n }, (_, p) => ({ icon: partyBall(p, 30), best: h => party.scores[h.key][p],
-    won: h => party.scores[h.key].every((v, q) => q === p || v > party.scores[h.key][p]) }))   /* alone with the hole's best: a tie washes nobody */
-    : [{ icon: I('putter', 32), best: h => progress.holes[h.key].best }];
-  const sums = players.map(() => 0), feats = { ace: 0, eagle: 0, birdie: 0 };
-  cardPanel.className = 'sheet' + (inParty ? ' party p' + party.n : '');   /* more players, lower rows: two nines always fit */
-  cardBadge.innerHTML = courseMedal(w, 60); cardBadgeN.textContent = courseNum(w);
   for (let k = 0; k < holes.length; k += 9) {
-    const ns = holes.slice(k, k + 9), t = document.createElement('div');
-    const p9 = ns.reduce((a, h) => a + h.par, 0);
-    const rows = [[['', 'hd'], ...ns.map((h, i) => [String(k + i + 1), 'hd']), [`${k + 1}\u2013${k + ns.length}`, 'hd sub']],
-      [[I('flag', 22), 'lb'], ...ns.map(h => [String(h.par), 'par']), [String(p9), 'par sub']]];
-    players.forEach((pl, j) => {
-      let s9 = 0;
-      const row = [[pl.icon, 'lb']];
-      ns.forEach(h => { const b = pl.best(h), c = markClass(b, h.par); s9 += b; row.push([mark(b, h.par, size), pl.won && pl.won(h) ? 'me win' : 'me']); if (c === 'a') feats.ace++; else if (c === 'e') feats.eagle++; else if (c === 'b') feats.birdie++; });
-      row.push([String(s9), 'me sub']); rows.push(row); sums[j] += s9;
-    });
-    if (!inParty) ns.forEach(h => { stars += progress.holes[h.key].stars; });
-    par += p9;
-    t.className = 'nine'; t.style.gridTemplateColumns = `76px repeat(${ns.length}, 1fr) 92px`;
-    t.innerHTML = rows.map(row => row.map(([v, c]) => `<div class="sc ${c}">${v}</div>`).join('')).join('');
-    cardRow.append(t);
+    const ns = holes.slice(k, k + 9), ends = holes.length <= 9 ? { TOT: holes } : k ? { IN: ns, TOT: holes } : { OUT: ns }, nine = document.createElement('div');
+    nine.className = 'nine';
+    nine.innerHTML = cell('<i>HOLE</i>', 'hd lb') + ns.map((h, i) => cell(k + i + 1, 'hd')).join('') + Object.keys(ends).map(t => cell(`<i>${t}</i>`, 'hd sub')).join('')
+      + cell('<i>PAR</i>', 'par lb') + ns.map(h => cell(h.par, 'par')).join('') + Object.values(ends).map(hs => cell(sum(hs, parOf), 'par sub')).join('')
+      + players.map(p => cell(p.icon, 'lb') + ns.map(h => cell(p.best(h) ? mark(p.best(h), h.par, size) : '', 'me' + (p.won(h) ? ' win' : ''))).join('') + Object.values(ends).map(hs => cell(sum(hs, p.best), 'me sub')).join('')).join('')
+      + (k ? '' : cell(emblem(w, 56) + (isExtra(w) ? '' : courseNum(w)), 'badge'));
+    cardRow.append(nine);
   }
-  total = Math.min(...sums);
+  const whole = players.map(p => sum(holes, p.best));
   cardAgain.style.display = inParty ? '' : 'none';
   if (inParty) {
-    /* the standings, best first: tied players share a rank and the next one is skipped; a trophy only for a winner alone */
-    const rank = v => 1 + sums.filter(o => o < v).length, alone = sums.filter(v => v === total).length === 1;
-    cardRanks.innerHTML = sums.map((v, p) => [v, p]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([v, p]) => { const win = v === total;
-      return `<span class="rk${win ? ' first' : ''}"><span class="r">${rank(v)}</span>${partyBall(p, win ? 56 : 42)}<span class="t">${v}</span><span class="d${v < par ? ' under' : ''}">${rel(v - par)}</span>${win && alone ? `<span class="crown">${I('trophy', 34)}</span>` : ''}</span>`; }).join('');
-    cardCount.innerHTML = I('users', 38) + party.n; cardAgain.innerHTML = I('retry', 38) + balls(party.n, 32);
+    /* the leaderboard over the card; the bar says who won it, if one player did */
+    const order = leaders(whole);
+    cardRanks.innerHTML = order.map(l => `<span class="rk${l.sum === order[0].sum ? ' first' : ''}"><span class="r">${l.at}</span>${partyBall(l.p, 40)}${chip(l.d)}${lab('THRU', l.thru)}${lab('TOT', l.sum)}</span>`).join('');
+    cardCount.innerHTML = winner(order); cardAgain.innerHTML = balls(party.n, 48) + I('retry');
     cardNext.style.display = 'none';
     showScene('card');
     burst(new THREE.Vector3().copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(1.6)), 140);
     sfx('fanfare');
     return;
   }
-  cardTotal.textContent = total;
-  cardDiff.textContent = rel(total - par); cardDiff.className = total < par ? 'under' : '';
-  cardStars.innerHTML = star(38) + `<span>${outOf(stars, holes.length * 3)}</span>`;
-  cardFeats.innerHTML = Object.entries(feats).map(([k, n]) => `<span class="ft">${feat(k, 44)}${n}</span>`).join('');
+  const feats = { ace: 0, eagle: 0, birdie: 0 };
+  for (const h of holes) { const c = markClass(progress.holes[h.key].best, h.par), k = c.includes('a') ? 'ace' : { e: 'eagle', b: 'birdie' }[c]; if (k) feats[k]++; }
+  cardTotal.textContent = whole[0];
+  cardDiff.innerHTML = chip(whole[0] - sum(holes, parOf), 'big');
+  cardStars.innerHTML = star() + `<span>${outOf(sum(holes, h => progress.holes[h.key].stars), holes.length * 3)}</span>`;
+  cardFeats.innerHTML = Object.entries(feats).map(([k, n]) => `<span class="ft${n ? '' : ' none'}">${feat(k)}${n}</span>`).join('');
   const list = playable(), d = w, nd = isExtra(w) ? null : WORLDS[d + COURSE_STEP] && worldOf(d + COURSE_STEP) === worldOf(d) ? d + COURSE_STEP : list[list.indexOf(worldOf(d)) + 1], next = nd;
   cardNext.style.display = next && progress.worlds.includes(next) ? '' : 'none';
-  if (next) cardNext.innerHTML = courseMedal(next, 52) + `<span>${courseNum(next)}</span>` + I('play', 34);
+  if (next) cardNext.innerHTML = emblem(next) + `<span>${courseNum(next)}</span>` + I('play');
   cardNext.onclick = () => { sfx('tap'); showWorld(worldOf((next))); };
-  showScene('card');
+  showScene('card'); wantStills([w]);
   burst(new THREE.Vector3().copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(1.6)), 140);
   sfx('fanfare');
 }
@@ -3850,7 +4353,7 @@ const activeConfetti = () => confetti.filter(m => m.visible).length;
 const PIN_NEAR = 1.2;
 function pinWanted() {
   const h = play.hole, b = play.ball, ph = play.phase;
-  if (ph === 'sunk' || ph === 'auto' || ph === 'done' || ph === 'replay') return 1;
+  if (ph === 'sunk' || ph === 'auto' || ph === 'replay') return 1;   /* and home in the cup again behind the score */
   if ((ph === 'roll' || ph === 'drift') && !b.tube && Math.hypot(b.x - h.cup[0], b.z - h.cup[1]) < PIN_NEAR) return 1;
   if (ph === 'aim' && Math.hypot(b.x - h.cup[0], b.z - h.cup[1]) < PIN_NEAR * 0.6) return 1;
   return 0;

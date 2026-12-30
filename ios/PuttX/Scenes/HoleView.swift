@@ -16,7 +16,7 @@ struct HoleView: View {
             let lefty = app.progress.hand == "L"
             // the course fits the room the controls leave: the top bar above, the pad's column on the
             // player's side, the aim buttons below
-            let pad = st.s(24 + 120 + 22), view = TopView(hole: play.hole, size: geo.size, top: st.s(130), bottom: st.s(124),
+            let pad = st.s(ClubLayout(st).m + 143), view = TopView(hole: play.hole, size: geo.size, top: st.s(130), bottom: st.s(124),
                                                          left: lefty ? pad : st.s(24), right: lefty ? st.s(24) : pad)
             ZStack(alignment: .topLeading) {
                 Color(hex: play.look.ground ?? play.look.skirt).ignoresSafeArea()
@@ -31,80 +31,77 @@ struct HoleView: View {
                     GeometryReader { full in
                         let shift = st.s(120)
                         ZStack(alignment: .topLeading) {
-                            CourseView(play: play, renderer: app.renderer == .hand ? .hand : .exported)
+                            CourseView(play: play, renderer: app.renderer == .hand ? .hand : .exported, covered: play.phase == .done && app.party == nil)
                                 .frame(width: full.size.width + shift, height: full.size.height)
                                 .offset(x: lefty ? 0 : -shift)
-                            PinLayer(play: play, dx: lefty ? 0 : shift, inset: geo.safeAreaInsets, lefty: lefty)
+                            // the row that introduces the hole says how far it is, so the tag waits
+                            if app.party?.board != play.hole.key, play.intro == nil { PinLayer(play: play, dx: lefty ? 0 : shift, inset: geo.safeAreaInsets, lefty: lefty) }
                         }
                         .contentShape(Rectangle())
                         .gesture(aimDrag)
                     }
                     .ignoresSafeArea()
                 }
-                // a shade across the top, so the bar reads over snow and sky
-                LinearGradient(colors: [.black.opacity(0.34), .clear], startPoint: .top, endPoint: .bottom).frame(height: st.s(170))
-                    .frame(maxHeight: .infinity, alignment: .top).ignoresSafeArea().allowsHitTesting(false)
                 // what shows when (shell.html #hole[data-phase]): the pad and the shot readout go while the
                 // hole introduces itself, under the done card and in the replay; the aim controls only
                 // while the ball is the player's to aim or watch. With Reduce Motion nothing flies, so all are live at once
                 let club = ClubLayout(st), box = club.hud(lefty: lefty, tools: play.canGuide ? 3 : 2)
-                let padUp = play.phase != .done && play.phase != .replay && play.intro == nil
+                let boarding = app.party?.board == play.hole.key, padUp = play.phase != .done && play.phase != .replay && play.intro == nil && !boarding
                 // solid while the ball is yours to aim, gone while it rolls: nothing half-faded over the course
-                let aimUp = play.phase == .aim && play.intro == nil
+                let aimUp = play.phase == .aim && play.intro == nil && !boarding
                 // the swing pad on the player's side, the aim buttons and the overview on the other
                 if padUp { SwingPad(play: play, feel: app.feel).at(box.pad, st).transition(.opacity) }
                 if aimUp {
-                    Capsuled {
-                        VStack(spacing: 0) {
-                            if play.canGuide {
-                                CapsuleButton(glyph: .guide, id: "guideBtn", label: "show me the line") { play.showGuide() }
-                                Hair(length: 60, across: true)
+                    let tools = (play.canGuide ? 0 : 1)..<3, each = (0..<tools.count).map { box.tools.divided(into: tools.count, $0) }
+                    Plate(boxes: each, live: true) {
+                        ForEach(Array(tools.enumerated()), id: \.element) { i, tool in
+                            Group {
+                                switch tool {
+                                case 0: PlateButton(glyph: .guide, id: "guideBtn", label: "show me the line") { play.showGuide() }
+                                case 1: PlateButton(glyph: .slope, id: "readBtn", label: "read the slope", on: play.reading) { play.reading.toggle() }
+                                default: PlateButton(glyph: .eye, id: "viewBtn", label: "overview", on: play.overview) { play.overview.toggle() }
+                                }
                             }
-                            CapsuleButton(glyph: .slope, id: "readBtn", label: "read the slope", on: play.reading) { play.reading.toggle() }
-                            Hair(length: 60, across: true)
-                            CapsuleButton(glyph: .eye, id: "viewBtn", label: "overview", on: play.overview) { play.overview.toggle() }
+                            .at(each[i], st)
                         }
                     }
-                    .at(box.tools, st).transition(.opacity)
-                    Capsuled {
-                        HStack(spacing: 0) {
-                            AimButton(glyph: .back, id: "aimL", label: "aim left") { turn($0) }
-                            Hair(length: 60)
-                            AimButton(glyph: .fwd, id: "aimR", label: "aim right") { turn(-$0) }
-                        }
+                    .transition(.opacity)
+                    let l = CGRect(x: box.aim.minX, y: box.aim.minY, width: box.aim.width / 2, height: box.aim.height), r = l.offsetBy(dx: l.width, dy: 0)
+                    Plate(boxes: [l, r], live: true) {
+                        AimButton(glyph: .back, id: "aimL", label: "aim left") { turn($0) }.at(l, st)
+                        AimButton(glyph: .fwd, id: "aimR", label: "aim right") { turn(-$0) }.at(r, st)
                     }
-                    .at(box.aim, st).transition(.opacity)
+                    .transition(.opacity)
                 }
                 if padUp, let shot = play.lastStroke {
                     ShotPanel(stroke: shot, width: box.panel.width).at(box.panel, st).allowsHitTesting(false)
                 }
                 // the top bar: home, the bug, the mulligan beside it; the mode or the party on the right. Gone
                 // under the dock, which has its own way home
-                if play.phase != .done {
+                if play.phase != .done && !boarding {
                     ClubButton(glyph: .home, id: "homeBtn", label: "map", live: true) { app.go(.map(Catalog.course(of: play.hole.key))) }.at(box.home, st)
-                    HudBug(play: play).at(box.bug, st)
+                    HudBug(play: play, box: box)
+                    // the mulligan: the last putt back, for a token
+                    if play.canTakeBack && aimUp && (play.practice || app.progress.mulligans > 0) {
+                        MulliganButton(tokens: play.practice ? nil : app.progress.mulligans) {
+                            if play.practice { play.takeBack() } else if app.progress.spendMulligan() { play.takeBack(); app.save() }
+                        }
+                        .at(box.mulligan, st).transition(.opacity)
+                    }
                     Group {
-                        if let party = app.party { PartyChip(party: party) }
+                        if let party = app.party { PartyChip(party: party, now: club.party(party.n).now, order: club.party(party.n).order) }
                         else if play.practice || play.daily != nil {
-                            ModeChip(practice: play.practice, streak: play.daily != nil ? app.dailyToday.streak : nil)
+                            let streak = play.daily != nil ? app.dailyToday.streak : nil
+                            ModeChip(practice: play.practice, streak: streak).at(club.mode(streak: streak != nil), st)
                         }
                     }
-                    .fixedSize().padding(.trailing, st.s(24)).padding(.top, st.s(club.top))
-                    .frame(width: geo.size.width, height: geo.size.height, alignment: .topTrailing)
                     .allowsHitTesting(false)
                 }
-                // the mulligan: the last putt back, for a token
-                if play.canTakeBack && aimUp && (play.practice || app.progress.mulligans > 0) {
-                    MulliganButton(tokens: play.practice ? nil : app.progress.mulligans) {
-                        if play.practice { play.takeBack() } else if app.progress.spendMulligan() { play.takeBack(); app.save() }
-                    }
-                    .at(box.mulligan, st).transition(.opacity)
-                }
-                if play.lostPop { LostPop().position(x: geo.size.width / 2, y: st.s(club.bar + 12 + 38)).allowsHitTesting(false) }
+                if play.lostPop { LostPop().position(x: geo.size.width / 2, y: st.s(club.bar + club.far + 44)).allowsHitTesting(false) }
                 // the lower third, while the hole introduces itself
                 if play.banner {
                     let live = play.intro == nil
-                    HoleIntro(hole: play.hole, brief: live && club.short).at(live ? club.introBeside(lefty: lefty) : club.intro, st)
+                    HoleIntro(hole: play.hole, brief: live && club.short).at(live ? club.introBeside(lefty: lefty, tools: play.canGuide ? 3 : 2) : club.intro, st)
                         .transition(play.reduceMotion ? .opacity : .rise(st))
                         .onTapGesture { withAnimation(Club.ease(Club.state)) { play.skipIntro() } }
                 }
@@ -112,7 +109,7 @@ struct HoleView: View {
                 if play.phase == .replay {
                     Color.clear.contentShape(Rectangle()).onTapGesture { play.endReplay() }
                         .accessibilityAddTraits(.isButton).accessibilityLabel("skip replay")
-                    ReplayTag().position(x: geo.size.width / 2, y: st.s(ClubLayout(st).bar + 12 + 38)).allowsHitTesting(false)
+                    ReplayTag().position(x: geo.size.width / 2, y: st.s(club.bar + club.far + 44)).allowsHitTesting(false)
                 }
                 // a worn hole in one: any tap goes straight to the card
                 if play.canSkipGold {
@@ -129,6 +126,8 @@ struct HoleView: View {
                 guard let play else { return }
                 play.record = app.finished(play, score: score)
             }
+            // the finish is decoded while the hole is played
+            CastStore.shared.warm(course: Catalog.course(of: play.hole.key), px: st.s(ClubLayout(st).home.stand.unit) * UITraitCollection.current.displayScale)
             play.start()
             app.controllers.onBack = { app.go(.map(Catalog.course(of: play.hole.key))) }
             app.controllers.attach(play)
@@ -272,9 +271,9 @@ struct TopView {
 }
 
 /// The swing pad: touch anywhere on it, pull down for the backswing, push back up through where you
-/// touched. It shows only the path your finger drew: the touch (a ball on a dashed brass line), the pull
-/// back (ivory) and the push through (brass, red when the stroke was off). The last one stays, dimmer,
-/// until the next touch; before the first, an arrow showing the way back.
+/// touched. It shows only the path your finger drew: the touch (a ball on an accent line), the pull back (white)
+/// and the push through (the earned colour, or white dots when the stroke was off). The last one stays, dimmer, until the next
+/// touch; before the first, an arrow showing the way back.
 struct SwingPad: View {
     @Environment(\.stage) private var st
     let play: HolePlay
@@ -285,10 +284,10 @@ struct SwingPad: View {
     @State private var voPower = 0.4
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: st.s(30), style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: st.s(Club.rBar), style: .continuous)
         Canvas { ctx, size in drawPath(ctx, size) }
-            .smokePlate(st, radius: 30, live: true)
-            .overlay { if !samples.isEmpty { shape.strokeBorder(Club.brass300, lineWidth: st.s(2)) } }
+            .glass(st, live: true)
+            .overlay { if !samples.isEmpty { shape.strokeBorder(Club.accent, lineWidth: st.s(2.5)) } }
             .contentShape(shape)
             .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .local)
                 .onChanged { v in touch(v) }
@@ -339,28 +338,35 @@ struct SwingPad: View {
     /// drawn at the web's size, from the pad's own top left (src/shell.html #padPath)
     private func drawPath(_ ctx: GraphicsContext, _ size: CGSize) {
         let k = st.scale
-        func line(_ y: CGFloat) { ctx.stroke(Path { $0.move(to: CGPoint(x: 18 * k, y: y)); $0.addLine(to: CGPoint(x: size.width - 18 * k, y: y)) }, with: .color(Club.brass300), style: StrokeStyle(lineWidth: 2.5 * k, lineCap: .round, dash: [7 * k, 8 * k])) }
+        func line(_ y: CGFloat) { ctx.stroke(Path { $0.move(to: CGPoint(x: 22 * k, y: y)); $0.addLine(to: CGPoint(x: size.width - 22 * k, y: y)) }, with: .color(Club.accent), style: StrokeStyle(lineWidth: 4 * k, lineCap: .round)) }
         func ball(_ c: CGPoint) {
-            let r = 15 * k, disc = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
-            ctx.fill(disc, with: .radialGradient(Gradient(stops: [.init(color: .white, location: 0), .init(color: Club.ivory100, location: 0.55), .init(color: Color(hex: "#C9BC97"), location: 1)]), center: CGPoint(x: c.x - 0.36 * r, y: c.y - 0.44 * r), startRadius: 0, endRadius: 1.5 * r))
-            ctx.stroke(disc, with: .color(Club.brass700.opacity(0.6)), lineWidth: k)
+            let r = 17 * k, disc = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+            ctx.fill(disc, with: .radialGradient(Gradient(stops: [.init(color: .white, location: 0), .init(color: Color(hex: "#E9E9EC"), location: 0.6), .init(color: Color(hex: "#B7B9C0"), location: 1)]), center: CGPoint(x: c.x - 0.3 * r, y: c.y - 0.4 * r), startRadius: 0, endRadius: 1.6 * r))
         }
         let path: (samples: [PadSample], clean: Bool)? = samples.isEmpty ? last : (samples, true)
         guard let path, let s0 = path.samples.first else {
             // the hint: from the ball, straight back
-            let x = size.width / 2
+            let x = size.width / 2, tip = 286 * k
             line(96 * k)
-            ctx.stroke(Path { $0.move(to: CGPoint(x: x, y: 126 * k)); $0.addLine(to: CGPoint(x: x, y: 268 * k)); $0.addLines([CGPoint(x: x - 12 * k, y: 254 * k), CGPoint(x: x, y: 268 * k), CGPoint(x: x + 12 * k, y: 254 * k)]) },
-                       with: .color(Club.ivory200), style: StrokeStyle(lineWidth: 5 * k, lineCap: .round, lineJoin: .round))
+            ctx.stroke(Path { $0.move(to: CGPoint(x: x, y: 138 * k)); $0.addLine(to: CGPoint(x: x, y: tip)) }, with: .linearGradient(Gradient(colors: [.white.opacity(0.2), .white]), startPoint: CGPoint(x: x, y: 138 * k), endPoint: CGPoint(x: x, y: tip)), style: StrokeStyle(lineWidth: 3.5 * k, lineCap: .round))
+            ctx.stroke(Path { $0.addLines([CGPoint(x: x - 14 * k, y: tip - 14 * k), CGPoint(x: x, y: tip), CGPoint(x: x + 14 * k, y: tip - 14 * k)]) }, with: .color(.white), style: StrokeStyle(lineWidth: 4 * k, lineCap: .round, lineJoin: .round))
             ball(CGPoint(x: x, y: 96 * k))
             return
         }
         let sm = path.samples, pt = { (q: PadSample) in CGPoint(x: q.x * k, y: q.y * k) }, old = samples.isEmpty ? 0.6 : 1.0
         line(pt(s0).y)
         let deep = sm.indices.max { sm[$0].y < sm[$1].y } ?? 0, w = StrokeStyle(lineWidth: 8 * k, lineCap: .round, lineJoin: .round)
-        ctx.stroke(Path { $0.addLines(sm[...deep].map(pt)) }, with: .color(Club.ivory50.opacity(0.95 * old)), style: w)
-        if deep < sm.count - 1 { ctx.stroke(Path { $0.addLines(sm[deep...].map(pt)) }, with: .color((path.clean ? Club.brass300 : Club.claret300).opacity(old)), style: w) }
+        ctx.stroke(Path { $0.addLines(sm[...deep].map(pt)) }, with: .color(.white.opacity(0.95 * old)), style: w)
+        // an off stroke's push stays white and breaks up: the colour is not the only sign
+        if deep < sm.count - 1 { ctx.stroke(Path { $0.addLines(sm[deep...].map(pt)) }, with: .color(path.clean ? Club.earned.opacity(old) : .white.opacity(0.7 * old)), style: path.clean ? w : StrokeStyle(lineWidth: 6 * k, lineCap: .round, dash: [k, 13 * k])) }
         ball(pt(s0))
+    }
+}
+
+/// one of `n` equal parts of a box, along its long side
+private extension CGRect {
+    func divided(into n: Int, _ i: Int) -> CGRect {
+        width > height ? CGRect(x: minX + width / CGFloat(n) * CGFloat(i), y: minY, width: width / CGFloat(n), height: height) : CGRect(x: minX, y: minY + height / CGFloat(n) * CGFloat(i), width: width, height: height / CGFloat(n))
     }
 }
 
@@ -372,7 +378,7 @@ struct AimButton: View {
     @State private var timer: Timer?
     var body: some View {
         Button {} label: { Ic(glyph) }
-            .buttonStyle(ClubButtonStyle(kind: .clear, radius: 0))
+            .foregroundStyle(.white).buttonStyle(ClubButtonStyle(kind: .clear, glow: false))
             .tag(id, label)
             .simultaneousGesture(DragGesture(minimumDistance: 0)
                 .onChanged { _ in

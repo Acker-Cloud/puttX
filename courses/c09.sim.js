@@ -2,7 +2,6 @@
    gumdrop bumpers (posts with e > 1), lollipop spinners, candy-press gates, a chocolate river
    (water), candy-cane pipes (tubes) and frosting hills. Hard: course 9 of 10. */
 const C9_GUM = (x, z, r = 0.13, e = 1.12) => ({ x, z, r, e, look: 'gumdrop' });
-const C9_POP = (x, z, len, w, phase = 0, blades = 1) => ({ kind: 'spin', x, z, len, w, phase, blades, look: 'lollipop' });
 const C9_BELT = (poly, ax, az) => ({ push: [ax, az], poly });
 const C9_PIPE = (a, b, dir, keep, add) => ({ a, b, dir, keep, add, color: '#ef7d6d' });
 registerWorld(9, { holes: [
@@ -21,7 +20,11 @@ registerWorld(9, { holes: [
     tiers: [{ poly: rect(-2.4, 6.2, 1.7, 8.4), h: 0.25 }],
     zones: [{ surf: 'mud', poly: rect(-2.3, 3.2, -1.55, 3.6) }],
     bumps: [{ x: 0.95, z: 7.2, r: 0.45, h: 0.03 }],
-    movers: [-0.4, 0, 0.4].map(k => ({ kind: 'slide', ax: k - 0.6, az: 3.4, bx: k + 0.6, bz: 3.4, r: 0.16, period: 2.8, look: 'wagon' })) },
+    movers: [
+      { kind: 'slide', ax: -1, az: 3.4, bx: 0.2, bz: 3.4, r: 0.16, period: 2.8, look: 'wagon' },
+      { kind: 'slide', ax: -0.6, az: 3.4, bx: 0.6, bz: 3.4, r: 0.16, period: 2.8, look: 'wagon' },
+      { kind: 'slide', ax: -0.2, az: 3.4, bx: 1, bz: 3.4, r: 0.16, period: 2.8, look: 'engine' },
+    ] },
   /* 4: long green: the frosting fairway, a wide slab tilted toward the chocolate side, a swale and a low ridge to read */
   { par: 2, sol: [[14,1,0]], tee: [0, 0.5], cup: [1.1, 10.2], shape: rect(-2, 0, 2, 11),
     tiers: [{ poly: rect(-2, 0, 2, 11), h: 0.06, sx: 0.022 }],
@@ -29,7 +32,7 @@ registerWorld(9, { holes: [
   /* 5: the lollipop guards the only bridge over the chocolate */
   { par: 4, sol: [[28.75,0.83,0]], tee: [0, 0.5], cup: [-0.4, 6.2], shape: rect(-1, 0, 1, 7),
     zones: [{ surf: 'water', poly: rect(-1, 3, 0.2, 3.7) }, { surf: 'water', poly: rect(0.65, 3, 1, 3.7) }],
-    movers: [C9_POP(0, 4.8, 0.6, 1.6, 0, 2)] },
+    movers: [{ kind: 'spin', x: 0, z: 4.8, len: 0.6, blades: 2, w: 1.6, phase: 0, look: 'lollipop' }] },
   /* 6: up the ramp to the wafer deck, down the candy-cane pipe to the taffy green */
   { par: 3, crazy: true, sol: [[332,1,0],[30,0.72,0]], tee: [0, 0.5], cup: [1.6, 8.1], aim0: 0,
     floors: [[[-0.6, 0], [0.6, 0], [0.6, 3], [2.4, 3], [2.4, 4.6], [-0.6, 4.6]], rect(-0.6, 5.7, 2.4, 8.7)],
@@ -85,7 +88,7 @@ registerWorld(9, { holes: [
     tiers: [{ poly: rect(-1.2, 3, 1.2, 5), h: 0.3 }],
     bumps: [{ x: -0.2, z: 6.0, r: 0.55, h: -0.2 }],
     zones: [{ surf: 'mud', poly: rect(0.35, 7.3, 1.2, 7.5) }, { surf: 'mud', poly: rect(0.15, 7.3, 0.35, 8.6) }],
-    movers: [C9_POP(0, 4, 0.5, 1.5, 0, 2)] },
+    movers: [{ kind: 'orbit', x: 0, z: 4, rx: 0.36, rz: 0.36, r: 0.17, w: 1.7, phase: 0, look: 'donut' }] },
   /* 15: the mixing bowl: cross the belt and climb the wafer ramp to swirl down the plughole pipe to the crowned cup, or take the low road round */
   { par: 4, crazy: true, sol: [[354,0.84,0],[90,0.92,0]], tee: [0, 0.5], cup: [-0.6, 9.2], aim0: 352, shape: rect(-1.3, 0, 2.7, 10.2),
     inner: [[[1.3, 4.6], [1.3, 7.2], [-1.3, 7.2]]],

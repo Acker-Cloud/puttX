@@ -23,8 +23,18 @@ targets:
       - path: PuttX
         excludes:
           - "Scene/**"
+          - "Resources/Cast/**"
+          - "Resources/Gear/**"
       # the exported course scenery, kept as a folder in the bundle (Scene/geo, Scene/tex, Scene/holes)
       - path: PuttX/Scene
+        type: folder
+        buildPhase: resources
+      # the cast's pictures (Cast/*.webp, cast.json; scripts/export-cast.cjs)
+      - path: PuttX/Resources/Cast
+        type: folder
+        buildPhase: resources
+      # the shop's pictures (Gear/shop-<id>.webp; scripts/export-gear.cjs)
+      - path: PuttX/Resources/Gear
         type: folder
         buildPhase: resources
     dependencies:
@@ -52,6 +62,9 @@ targets:
         # game controllers drive play; Game Mode gives the game the device's full attention
         GCSupportsControllerUserInteraction: true
         GCSupportsGameMode: true
+        # the one typeface: the figures (UI/Theme.swift checks that it loaded)
+        UIAppFonts:
+          - BarlowCondensed-ExtraBoldItalic.ttf
         # the launch screen is the title's sky, so the app opens into its own colour, not white
         UILaunchScreen:
           UIColorName: LaunchSky

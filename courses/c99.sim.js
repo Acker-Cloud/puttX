@@ -29,17 +29,19 @@ registerWorld(99, { holes: [
       { a: [1.28, 4.6], b: [0.6, 0.45], dir: 330, keep: 0, add: 1.0, color: '#ef7d6d' }] },
   /* 3. gate gauntlet: a long neon alley of six sliding gates, each on its own beat, then the
      windmill at the end; read the rhythm or bounce home */
-  { par: 4, crazy: true, sol: [[353.75,0.88,0.5]], tee: [0, 0.5], cup: [0.35, 13.2],
+  { par: 4, crazy: true, sol: [[351,0.88,0.5]], tee: [0, 0.5], cup: [0.35, 13.2],
     shape: rect(-0.9, 0, 0.9, 14),
     zones: [{ surf: 'fast', poly: rect(-0.9, 2.0, 0.9, 10.2) }],
     bumps: [{ x: 0.35, z: 13.2, r: 0.4, h: -0.06 }],
-    movers: [{ kind: 'gate', ax: -0.35, az: 2.6, bx: 0.35, bz: 2.6, len: 0.35, ang: 90, period: 2.2, phase: 0, look: 'gate' },
-      { kind: 'gate', ax: 0.35, az: 4.0, bx: -0.35, bz: 4.0, len: 0.35, ang: 90, period: 1.8, phase: 1.5, look: 'gate' },
-      { kind: 'gate', ax: -0.35, az: 5.4, bx: 0.35, bz: 5.4, len: 0.35, ang: 90, period: 2.6, phase: 3.0, look: 'gate' },
-      { kind: 'gate', ax: 0.35, az: 6.8, bx: -0.35, bz: 6.8, len: 0.35, ang: 90, period: 1.6, phase: 0.7, look: 'gate' },
-      { kind: 'gate', ax: -0.35, az: 8.2, bx: 0.35, bz: 8.2, len: 0.35, ang: 90, period: 2.0, phase: 2.2, look: 'gate' },
-      { kind: 'gate', ax: 0.35, az: 9.6, bx: -0.35, bz: 9.6, len: 0.35, ang: 90, period: 2.4, phase: 4.0, look: 'gate' },
-      { kind: 'spin', x: 0, z: 11.5, len: 0.4, w: 1.6, phase: 0, blades: 2, look: 'windmill' }] },
+    movers: [
+      { kind: 'gate', ax: -0.35, az: 2.6, bx: 0.35, bz: 2.6, len: 0.35, ang: 90, period: 2.2, phase: 0, look: 'neonsign' },
+      { kind: 'swing', x: 0, z: 4, len: 0.5, ang: 180, amp: 60, period: 2.4, phase: 1.5, look: 'flipper' },
+      { kind: 'gate', ax: -0.35, az: 5.4, bx: 0.35, bz: 5.4, len: 0.35, ang: 90, period: 3.4, phase: 3, rest: 0.3, look: 'neonsign' },
+      { kind: 'pop', x: 0, z: 6.8, r: 0.17, period: 2.4, phase: 0.7, look: 'popper' },
+      { kind: 'gate', ax: -0.35, az: 8.2, bx: 0.35, bz: 8.2, len: 0.35, ang: 90, period: 2, phase: 2.2, look: 'neonsign' },
+      { kind: 'swing', x: 0, z: 9.6, len: 0.5, ang: 180, amp: 60, period: 2.6, phase: 4, look: 'flipper' },
+      { kind: 'spin', x: 0, z: 11.5, len: 0.4, blades: 2, w: 1.6, phase: 0, look: 'fan' },
+    ] },
   /* 4. the ice serpent (long ice): four 10 m lanes of glare ice joined by chamfered hairpins, a
      half-pipe on the way back down and a mogul run on the way back up; the lightest touch
      travels forever, so find the pace that lands you on the felt at the end */
@@ -85,9 +87,11 @@ registerWorld(99, { holes: [
       { surf: 'sand', poly: rect(2.0, 5.4, 2.7, 6.4) }, { surf: 'sand', poly: rect(3.6, 3.0, 4.0, 3.8) }],
     drains: [{ x: 0, z: 11.2, r: 1.2, depth: 0.3, flat: 0.1 }],
     bumps: [{ x: 3.3, z: 4.3, r: 0.45, h: 0.1 }, { x: 3.3, z: 4.3, r: 0.22, h: -0.05 }],
-    movers: [{ kind: 'spin', x: -0.35, z: 4.0, len: 0.3, w: 1.8, phase: 0, blades: 2, look: 'windmill' },
-      { kind: 'gate', ax: 2.45, az: 9.95, bx: 3.55, bz: 9.95, len: 0.22, ang: 90, period: 2.4, look: 'gate' },
-      { kind: 'slide', ax: 2.5, az: 5.0, bx: 3.7, bz: 5.0, r: 0.13, period: 3.2, look: 'puck' }],
+    movers: [
+      { kind: 'spin', x: -0.35, z: 4, len: 0.3, blades: 2, w: 1.8, phase: 0, look: 'fan' },
+      { kind: 'gate', ax: 2.45, az: 9.95, bx: 3.55, bz: 9.95, len: 0.22, ang: 90, period: 3.1, rest: 0.3, look: 'neonsign' },
+      { kind: 'orbit', x: 3.1, z: 5.35, rx: 0.5, rz: 0.35, r: 0.16, w: 1.7, phase: 0, look: 'dodgem' },
+    ],
     tubes: [{ a: [0, 11.2], b: [3.0, 11.6], dir: 180, keep: 0, add: 0.6, color: '#ef7d6d' }] },
   /* 7. drain maze (ten parts): 1 the chute, 2 the sand strip, 3 the zigzag maze whose three pit
      whirlwinds swallow you back to the start, 4 the gold tube out, 5 the conveyor ramp, 6 the
@@ -107,15 +111,14 @@ registerWorld(99, { holes: [
       { surf: 'mud', poly: rect(1.8, 17.6, 2.3, 19.2) }, { surf: 'mud', poly: rect(3.3, 17.6, 3.8, 19.2) }],
     drains: [{ x: -0.85, z: 3.4, r: 0.55, depth: 0.12, flat: 0.1 }, { x: 0.1, z: 5.2, r: 0.6, depth: 0.12, flat: 0.1 }, { x: -0.5, z: 7.4, r: 0.55, depth: 0.12, flat: 0.1 }, { x: 0, z: 17.5, r: 1.2, depth: 0.3, flat: 0.1 }],
     bumps: [{ x: 2.8, z: 18.4, r: 0.35, h: -0.05 }],
-    movers: [{ kind: 'spin', x: 0, z: 12.6, len: 0.4, w: 1.7, phase: 0, blades: 2, look: 'windmill' },
-      { kind: 'slide', ax: 0, az: 13.9, bx: 0, bz: 15.7, r: 0.1, period: 2.6, look: 'puck' }],
+    movers: [{ kind: 'spin', x: 0, z: 12.6, len: 0.4, blades: 2, w: 1.7, phase: 0, look: 'fan' }, { kind: 'slide', ax: 0, az: 13.9, bx: 0, bz: 15.7, r: 0.1, period: 2.6, look: 'mallet' }],
     tubes: [{ a: [-0.85, 3.4], b: [0.35, 0.9], dir: 180, keep: 0, add: 0.4, color: '#ef7d6d' }, { a: [0.1, 5.2], b: [-0.35, 0.9], dir: 180, keep: 0, add: 0.4, color: '#ef7d6d' }, { a: [-0.5, 7.4], b: [0.35, 0.9], dir: 180, keep: 0, add: 0.4, color: '#ef7d6d' },
       { a: [1.0, 7.8], b: [0, 9.4], dir: 0, keep: 0, add: 1.0, color: '#ffd66e' },
       { a: [0, 17.5], b: [2.8, 15.95], dir: 0, keep: 0, add: 1.0, color: '#b6ff2e' }] },
   /* 8. the big air (ten parts): 1 the bumper slalom, 2 the first ramp, 3 the puck deck, 4 the
      crosswind ramp, 5 the gate, 6 the kicker, 7 the jump over the gap, 8 the ice funnel, 9 the
      tube, 10 the whirlwind with the cup in its eye */
-  { par: 5, crazy: true, sol: [[356,1,1],[54,0.84,0],[310,0.68,0]], tee: [0, 0.5], cup: [3.6, 12.5], aim0: 0,
+  { par: 5, crazy: true, sol: [[355.5,0.95,4.85],[59.92,0.48,1]], tee: [0, 0.5], cup: [3.6, 12.5], aim0: 0,
     floors: [rect(-1.2, 0, 1.2, 4.0), rect(-0.4, 4.0, 0.4, 5.2), rect(-1.2, 5.2, 1.2, 7.4), rect(-0.4, 7.4, 0.4, 8.8), rect(-1.4, 8.8, 1.4, 10.4),
       rect(-1.6, 11.1, 1.6, 14.4), C99_PEN(3.6, 12.5, 1.5)],
     walls: [[[-0.4, 4.0], [-1.2, 4.0], [-1.2, 0], [1.2, 0], [1.2, 4.0], [0.4, 4.0]], [[-0.4, 4.0], [-0.4, 5.2], [-1.2, 5.2], [-1.2, 7.4], [-0.4, 7.4], [-0.4, 8.8], [-1.4, 8.8], [-1.4, 10.4], [-0.4, 10.4]],
@@ -127,8 +130,7 @@ registerWorld(99, { holes: [
     zones: [{ surf: 'fast', poly: rect(-1.2, 0.9, 1.2, 4.0) }, { push: [0.8, 0], poly: rect(-0.4, 7.6, 0.4, 8.6) }, { surf: 'ice', poly: rect(-1.6, 11.1, 1.6, 14.4) }],
     posts: [{ x: -0.5, z: 2.0, r: 0.12, e: 1.25, look: 'bumper' }, { x: 0.5, z: 2.0, r: 0.12, e: 1.25, look: 'bumper' }, { x: 0, z: 2.9, r: 0.12, e: 1.25, look: 'bumper' }],
     drains: [{ x: 3.6, z: 12.5, r: 1.4, depth: 0.35 }],
-    movers: [{ kind: 'slide', ax: -0.8, az: 6.3, bx: 0.8, bz: 6.3, r: 0.13, period: 2.8, look: 'puck' },
-      { kind: 'gate', ax: -0.7, az: 9.5, bx: 0.7, bz: 9.5, len: 0.3, ang: 90, period: 2.6, look: 'gate' }],
+    movers: [{ kind: 'slide', ax: -0.8, az: 6.3, bx: 0.8, bz: 6.3, r: 0.13, period: 2.8, look: 'mallet' }, { kind: 'orbit', x: 0, z: 9.5, rx: 0.7, rz: 0.4, r: 0.16, w: 1.7, phase: 0, look: 'dodgem' }],
     tubes: [{ a: [0, 14.05], b: [4.85, 12.5], dir: 180, keep: 0, add: 2.0, color: '#b6ff2e' }] },
   /* 9. the ice odyssey (long ice): a 60 m spiral of glare ice wound eight times round the felt
      island in the middle; a half-pipe up the first straight, a kicker jump along the top, moguls

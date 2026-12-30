@@ -22,6 +22,7 @@ const { check, done, open, fresh, visibleLetters } = require('./lib.cjs');
       { par: 3, tee: [0, 0.12], cup: [0, 5.5], shape: rect(-0.8, 0, 0.8, 6) },
       { par: 3, tee: [0, 0.5], cup: [0, 4.5], shape: rect(-0.9, 0, 0.9, 5), movers: [{ kind: 'spin', x: 0, z: 2.5, len: 0.66, w: 1.4, phase: 0 }] },
     ] });
+    HERO_AT[97] = ['97-1', 0];   /* where its result's picture is taken from, as every real course has */
     loopPaused = true;
   });
 
@@ -128,14 +129,14 @@ const { check, done, open, fresh, visibleLetters } = require('./lib.cjs');
   const clip = await page.evaluate(() => {
     const out = {};
     startHole('97-2'); loopPaused = true;
-    const headPts = () => { const hd = putter.getObjectByName('head'); hd.geometry.computeBoundingBox(); const bb = hd.geometry.boundingBox, pts = [];
-      for (const x of [bb.min.x, bb.max.x]) for (const z of [bb.min.z, bb.max.z]) pts.push(new THREE.Vector3(x, bb.min.y, z).applyMatrix4(hd.matrixWorld)); return pts; };
+    /* every corner of every part of the head */
+    const headPts = () => { const pts = []; putter.getObjectByName('head').traverse(o => { if (o.isMesh) for (let P = o.geometry.attributes.position, i = 0; i < P.count; i++) pts.push(new THREE.Vector3().fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld)); }); return pts; };
     let worst = Infinity, under = 0;
     for (let a = -60; a <= 60; a += 20) for (const back of [0, 100, 250, 320]) {
       play.aim = a; play.swing = back ? { sx: 0, sy: 0, x: 0, back } : null; renderFrame(0.016); putter.updateMatrixWorld(true);
       const b = play.ball;
       for (const p of headPts()) {
-        worst = Math.min(worst, Math.hypot(p.x - b.x, p.z - b.z));
+        worst = Math.min(worst, Math.hypot(p.x - b.x, p.y - b.y - BALL_R, p.z - b.z));
         if (p.y < groundH(play.hole, p.x, p.z) - 0.004) under++;
       }
     }
@@ -205,8 +206,8 @@ const { check, done, open, fresh, visibleLetters } = require('./lib.cjs');
 
   /* 9. HUD is numerals only */
   await page.evaluate(() => { startHole('97-3'); loopPaused = true; });
-  const hud = await page.evaluate(() => [hudHoleN.textContent, hudParN.textContent, hudStrokesN.textContent].join(','));
-  check('HUD shows hole, par and strokes as numerals', hud === '3,3,0', hud);
+  const hud = await page.evaluate(() => [hudHoleN.textContent, hudParN.textContent, hudShotN.textContent].join(','));
+  check('HUD shows hole, par and the shot being played as numerals', hud === '3,3,1', hud);
   check('no words in the hole scene', (await visibleLetters(page)).length === 0);
 
   /* 10. sinking pulls the pin, rests the ball in the cup off the pole, scores and saves */
