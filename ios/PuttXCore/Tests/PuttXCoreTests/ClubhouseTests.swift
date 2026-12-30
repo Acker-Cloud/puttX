@@ -411,7 +411,8 @@ import Testing
             #expect(lefty ? near(l.pad.minX, layout.m) && near(l.aim.maxX, st.w - layout.m) : near(l.aim.minX, layout.m) && near(l.pad.maxX, st.w - layout.m), "\(s)")
             // HOLE, PAR and SHOT: three equal cells of one plate, each with room for its label and its largest figure
             equal("hud", s, [l.hole, l.par, l.shot]); #expect(near(l.hole.maxX, l.par.minX) && near(l.par.maxX, l.shot.minX), "\(s)")
-            for (r, f) in [(l.hole, [("HOLE", 14.55), (FigureWidth.hole, 38)]), (l.par, [("PAR", 14.55), ("5", 32)]), (l.shot, [("SHOT", 14.55), (FigureWidth.strokes, 32)])] {
+            let cells: [(CGRect, [(String, Double)])] = [(l.hole, [("HOLE", 14.55), (FigureWidth.hole, 38)]), (l.par, [("PAR", 14.55), ("5", 32)]), (l.shot, [("SHOT", 14.55), (FigureWidth.strokes, 32)])]
+            for (r, f) in cells {
                 for (t, z) in f { #expect(r.width * st.scale >= FigureWidth.of(t, z) * (layout.short ? 1 : 1.375) + 16, "\(t) at \(s)") }
             }
             // the stroke's travel is the pad's: a finger wide, and 360 stage px of pull, never restyled
