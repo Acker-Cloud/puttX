@@ -3581,9 +3581,6 @@ function friendScore(h, log) {
 /* night: cosmic bowling. Neon tube walls with a soft additive halo, a black-light carpet whose
    paint splatters glow, a neon grid to the horizon, a glowing ball, a cyan lamp in the cup,
    stars, and neon shapes drifting round the course. */
-function glowTexture() {
-  return canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
-}
 function neonCarpet() {
   const t = canvasTex(256, 256, x => {
     const r = rng32(11); x.fillStyle = '#120b2e'; x.fillRect(0, 0, 256, 256);

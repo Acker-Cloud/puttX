@@ -593,7 +593,7 @@ const t="170",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN
    4. audio   5. render (+ world looks)   6. play   7. scenes   8. fx   9. boot */
 'use strict';
 /* this build's fingerprint (scripts/build.cjs fills it in): a home-screen app compares it with the live page to pick up updates */
-const BUILD_ID = '3fc0c993a9b6';
+const BUILD_ID = '82924a7310f1';
 /* ============ 1. STAGE ============ */
 let stageScale = 1, currentScene = '';
 function fit() {
@@ -12151,9 +12151,6 @@ function friendScore(h, log) {
 /* night: cosmic bowling. Neon tube walls with a soft additive halo, a black-light carpet whose
    paint splatters glow, a neon grid to the horizon, a glowing ball, a cyan lamp in the cup,
    stars, and neon shapes drifting round the course. */
-function glowTexture() {
-  return canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
-}
 function neonCarpet() {
   const t = canvasTex(256, 256, x => {
     const r = rng32(11); x.fillStyle = '#120b2e'; x.fillRect(0, 0, 256, 256);
