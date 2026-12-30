@@ -109,7 +109,7 @@ const S = ctx.api;
 /* ---- browser ---- */
 /* aces a short hole with a gold celebration worn and taps while it plays: once on the course, once on the pad */
 const SKIP = () => {
-  registerWorld(97, { holes: [{ par: 3, tee: [0, 0.5], cup: [0, 3.5], shape: rect(-0.6, 0, 0.6, 4) }] });
+  registerWorld(97, { holes: [{ par: 3, tee: [0, 0.5], cup: [0, 3.5], shape: rect(-0.6, 0, 0.6, 4) }] }); HERO_AT[97] = ['97-1', 0];
   const base = JSON.stringify(progress), draw = renderer.render, out = []; renderer.render = () => {};
   for (const el of [view, swingPad]) {
     progress.gold = { g17: 75 }; progress.equipped = { putter: 'p1', ball: 'b1' }; shopEquip('g17'); progress.worlds.push(97); delete progress.holes['97-1'];
@@ -497,7 +497,7 @@ async function goldMarket() {
       const c = info.calls, t = info.triangles; parts.forEach(o => { o.visible = false; }); draw.apply(renderer, a); parts.forEach(o => { o.visible = true; });
       peak = [Math.max(peak[0], c - info.calls), Math.max(peak[1], t - info.triangles)];
     };
-    registerWorld(97, { holes: [{ par: 3, tee: [0, 0.5], cup: [0, 3.5], shape: rect(-0.6, 0, 0.6, 4) }] });
+    registerWorld(97, { holes: [{ par: 3, tee: [0, 0.5], cup: [0, 3.5], shape: rect(-0.6, 0, 0.6, 4) }] }); HERO_AT[97] = ['97-1', 0];
     const run = () => {
       startHole('97-1'); loopPaused = true;
       const h = play.hole, path = [], flag = flagGroup.children.map(o => o.name).join(); let alive = 0, crown = false; peak = [0, 0];
@@ -578,7 +578,7 @@ async function calmShop() {
   check('reduced motion: glowing gear holds a steady glow', glow.raf === 0 && glow.k > 0, JSON.stringify(glow));
   /* the calm versions: something to see, holding still; the same finish */
   const calm = await rm.page.evaluate(() => {
-    registerWorld(97, { holes: [{ par: 3, tee: [0, 0.5], cup: [0, 3.5], shape: rect(-0.6, 0, 0.6, 4) }] });
+    registerWorld(97, { holes: [{ par: 3, tee: [0, 0.5], cup: [0, 3.5], shape: rect(-0.6, 0, 0.6, 4) }] }); HERO_AT[97] = ['97-1', 0];
     renderer.render = () => {};
     const bad = [], ids = new Map(), idOf = o => { if (!ids.has(o)) ids.set(o, ids.size); return ids.get(o); };
     /* every sprite, show mesh and ribbon point alive, and where it is */
