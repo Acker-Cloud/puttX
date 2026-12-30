@@ -47,8 +47,16 @@ const { check, done, open } = require('./lib.cjs');
   const hid = await page.evaluate(() => { play.ball = newBall(play.hole, 0, 3); play.ball.tube = { def: play.hole.tubes[0], t: 0.3, v: 1 }; renderFrame(0.016); const v = ballMesh.visible; play.ball = newBall(play.hole, ...play.hole.tee); renderFrame(0.016); return [v, ballMesh.visible]; });
   check('the ball hides inside a tube', hid[0] === false && hid[1] === true, JSON.stringify(hid));
 
-  const rot = await page.evaluate(() => { updateMovers(0); const a = moverMeshes[0].rotation.y; updateMovers(1); return [a, moverMeshes[0].rotation.y, moverMeshes[0].children.length]; });
-  check('a windmill turns with hole time and has two blades', Math.abs(rot[0] - rot[1]) > 0.5 && rot[2] >= 3, JSON.stringify(rot));
+  /* the model is merged by material, so its blades are looked for where they are drawn: at every bar end the physics has */
+  const rot = await page.evaluate(() => {
+    updateMovers(0); const g = moverMeshes[0], a = g.rotation.y; updateMovers(1); g.updateMatrixWorld(true);
+    const { bars } = moverState(g.userData.mover, 1), v = new THREE.Vector3(), miss = bars.flatMap(([ax, az, bx, bz]) => [[ax, az], [bx, bz]]).map(([x, z]) => {
+      let near = Infinity; g.traverse(o => { const P = o.isMesh && o.geometry.attributes.position; for (let i = 0; P && i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); near = Math.min(near, Math.hypot(v.x - x, v.z - z)); } });
+      return +near.toFixed(3);
+    });
+    return { turned: g.rotation.y - a, blades: bars.length, miss };
+  });
+  check('a windmill turns with hole time and has two blades, drawn out to where the ball meets them', Math.abs(rot.turned) > 0.5 && rot.blades === 2 && rot.miss.every(d => d < 0.06), JSON.stringify(rot));
 
   /* a gate in a deck's doorway stands on the floor below the deck: its mesh has to reach over the deck, or nobody on the deck sees it */
   const doors = await page.evaluate(() => {
