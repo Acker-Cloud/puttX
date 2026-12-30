@@ -134,12 +134,13 @@ struct CourseView: UIViewRepresentable {
             }
             // the scenery's own life: bats, ships, snow, embers, beacons
             if !play.reduceMotion && !rig.anim.isEmpty { rig.anim.update(t) }
-            // conveyors flow
+            // conveyors flow the way their arrows point: RealityKit turns a picture upside down against the web's, so
+            // its offset grows where src/game.js's shrinks
             frameDt = max(1.0 / 240, min(0.1, dt))
             for (e, _, speed) in rig.flows where !play.reduceMotion {
                 guard var mat = e.model?.materials.first as? PhysicallyBasedMaterial else { continue }
                 var tr = mat.textureCoordinateTransform
-                tr.offset.y -= Float(dt * 0.4 * min(3, speed))
+                tr.offset.y += Float(dt * 0.4 * min(3, speed))
                 mat.textureCoordinateTransform = tr
                 e.model?.materials = [mat]
             }
