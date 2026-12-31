@@ -92,11 +92,11 @@ registerWorld(27, { holes: [
     movers: [{ kind: 'spin', x: 0, z: 2.6, len: 0.78, w: 2.4, phase: 0, look: 'bookcase' }, { kind: 'spin', x: 0, z: 5, len: 0.78, w: -2.6, phase: 1, look: 'bookcase' }] },
   /* 11: the brave jump: the drawbridge is up and its lever is away in the side tower. Go and throw it, or run at the spring on the bank
      with everything you have and fly the moat; then the gatehouse */
-  { par: 6, crazy: true, sol: [[120,1,0],[350,0.925,0],[210,0.675,0],[351.5,0.675,0],[-94.51,0.13,0]], tee: [-0.6, 0.5], cup: [-0.9, 8.6], aim0: 0,
+  { par: 6, crazy: true, sol: [[120,0.925,0],[150,1,0],[42,0.615,0]], tee: [-0.6, 0.5], cup: [-0.9, 8.6], aim0: 0,
     floors: [[[-1.6, 0], [1.6, 0], [1.6, 0.6], [2.8, 0.6], [2.8, 3.2], [2.1, 3.2], [2.1, 1.4], [1.6, 1.4], [1.6, 3.2], [-1.6, 3.2]], rect(-1.6, 4.6, 1.6, 9.2)], moat: [rect(-2.6, 3.26, 3.4, 4.54)],
     walls: [[[0.33, 3.2], [-0.2, 3.2]], [[-1.0, 3.2], [-1.6, 3.2], [-1.6, 0], [1.6, 0], [1.6, 0.6], [2.8, 0.6], [2.8, 3.2], [2.1, 3.2], [2.1, 1.4], [1.6, 1.4], [1.6, 3.2], [1.07, 3.2]],
       [[0.33, 4.6], [0.1, 4.6]], [[-1.3, 4.6], [-1.6, 4.6], [-1.6, 6.8], [-1.6, 9.2], [1.6, 9.2], [1.6, 6.8], [1.6, 4.6], [1.07, 4.6]], [[-1.6, 6.8], [0.2, 6.8]], [[0.8, 6.8], [1.6, 6.8]]],
-    kicks: [{ x: -0.6, z: 2.85, r: 0.2, up: 3 }], keys: [{ x: 2.45, z: 2.8, r: 0.17 }], bridges: [{ poly: rect(0.33, 3.19, 1.07, 4.61), on: 0 }],
+    kicks: [{ x: -0.6, z: 2.85, r: 0.2, up: 3 }], keys: [{ x: 2.45, z: 2.35, r: 0.17 }], bridges: [{ poly: rect(0.33, 3.19, 1.07, 4.61), on: 0 }],
     posts: [C27_GARG(-0.2, 7.9)],
     movers: [{ kind: 'gate', ax: 0.5, az: 6.8, bx: -0.1, bz: 6.8, len: 0.3, ang: 90, period: 3, phase: 0, rest: 0.3, look: 'portcullis' }] },
   /* 12: the witches' dance: light the candle in the side chapel to be let in, and there is the fire with the cup in it, and a cauldron,

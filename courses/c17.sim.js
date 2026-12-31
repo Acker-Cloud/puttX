@@ -26,10 +26,10 @@ registerWorld(17, { holes: [
     posts: [C17_GARG(-0.1, 8.9)] },
   /* 4: the terrace green: a long green in three broad tiers like the grand staircase, a swale on
      the bottom terrace, a ridge on the middle one, and a knob by the cup to read */
-  { par: 2, sol: [[354,1,0],[-198.08,0.11,0]], tee: [0, 0.5], cup: [-0.8, 12.4], shape: rect(-1.9, 0, 1.9, 13.4),
+  { par: 2, sol: [[352.5,0.95,0],[111.52,0.23,0]], tee: [0, 0.5], cup: [-0.8, 12.0], shape: rect(-1.9, 0, 1.9, 13.4),
     ramps: [{ x0: -1.9, z0: 4.0, x1: 1.9, z1: 5.0, axis: 'z', h0: 0, h1: 0.1 }, { x0: -1.9, z0: 9.0, x1: 1.9, z1: 10.0, axis: 'z', h0: 0.1, h1: 0.2 }],
     tiers: [{ poly: rect(-1.9, 5.0, 1.9, 13.4), h: 0.1 }, { poly: rect(-1.9, 10.0, 1.9, 13.4), h: 0.2 }],
-    bumps: [{ x: 1.0, z: 2.4, r: 1.4, h: -0.08 }, { x: -0.9, z: 7.4, r: 1.2, h: 0.1 }, { x: -0.2, z: 11.3, r: 0.8, h: 0.12 }] },
+    bumps: [{ x: 1.0, z: 2.4, r: 1.4, h: -0.08 }, { x: -0.9, z: 7.4, r: 1.2, h: 0.1 }, { x: -0.2, z: 11.3, r: 0.8, h: 0.15 }] },
   /* 5: hop, skip and turn: two springs not quite in a line, over the first gap and the second in one hard putt down the one line that
      catches both, or one at a time; then turn to face the last island, and fly the screen there too if you can */
   { par: 4, sol: [[178.5,0.825,0],[101.78,0.79,0]], tee: [0, 0.5], cup: [3.4, 6.35], aim0: 0,
@@ -47,13 +47,13 @@ registerWorld(17, { holes: [
     posts: [C17_GARG(2.2, 1.4)],
     movers: [{ kind: 'slide', ax: -0.7, az: 3.5, bx: -0.7, bz: 4.0, r: 0.17, period: 1.9, phase: 0, look: 'bell' }, { kind: 'slide', ax: 0.05, az: 4.0, bx: 0.05, bz: 3.5, r: 0.17, period: 2.2, phase: 0, look: 'bell' }, { kind: 'slide', ax: 0.8, az: 3.5, bx: 0.8, bz: 4.0, r: 0.17, period: 2.5, phase: 0, look: 'bell' }] },
   /* 7: the hall of mirrors: a diamond keep in a diamond hall. Hit one face of the keep and the boards pass
-     the ball round behind it, past the ghost that walks each side, to the mouth of the passage; then in, and round the corner */
-  { par: 3, sol: [[324,0.625,0],[298.5,0.97,0]], tee: [0, 0.5], cup: [1.15, 7.05], aim0: 0,
-    shape: [[-0.6, 0], [0.6, 0], [0.6, 2.8], [2.0, 4.2], [2.0, 5.02], [1.12, 5.9], [0.3, 5.9], [0.3, 6.4], [1.4, 6.4], [1.4, 7.4], [-0.3, 7.4], [-0.3, 5.9], [-1.12, 5.9], [-2.0, 5.02], [-2.0, 4.2], [-0.6, 2.8]],
+     the ball round behind it, past the spider that guards each side, to the mouth of the passage; then in, and round the corner */
+  { par: 3, sol: [[4.5,0.95,0],[318.5,0.855,0]], tee: [0, 0.5], cup: [1.7, 6.75], aim0: 0,
+    shape: [[-0.6, 0], [0.6, 0], [0.6, 2.8], [2.0, 4.2], [2.0, 5.02], [1.12, 5.9], [0.26, 5.9], [0.26, 6.4], [2.0, 6.4], [2.0, 7.4], [-0.26, 7.4], [-0.26, 5.9], [-1.12, 5.9], [-2.0, 5.02], [-2.0, 4.2], [-0.6, 2.8]],
     inner: [ring([[0, 3.3], [0.9, 4.2], [0, 5.0], [-0.9, 4.2]])],
     ramps: [{ x0: -2.12, z0: 4.3, x1: 2.12, z1: 4.9, axis: 'z', h0: 0.12, h1: 0 }],
     tiers: [{ poly: rect(-2.12, -0.12, 2.12, 4.3), h: 0.12 }],
-    posts: [C17_GARG(0.5, 6.95)],
+    posts: [C17_GARG(0.95, 6.85)],
     movers: [{ kind: 'slide', ax: -1.62, az: 5, bx: -1.2, bz: 4.7, r: 0.17, period: 2.3, phase: 0, rest: 0.3, look: 'spider' }, { kind: 'slide', ax: 1.62, az: 5, bx: 1.2, bz: 4.7, r: 0.17, period: 2.7, phase: 0, rest: 0.3, look: 'spider' }] },
   /* 8: the ballroom lawn: a long kidney of a green that leans toward the tall glass, a hollow to
      cross and a broad hump before the cup */
@@ -82,12 +82,12 @@ registerWorld(17, { holes: [
       { a: [-2.2, 5.8], b: [0.55, 0.5], dir: 0, keep: 0, add: 0.8 }],
     posts: [C17_GARG(1.5, 4.9)] },
   /* 11: the banquet: up the bench and run the whole length of the high table, between the candlesticks, or crawl round the floor among
-     the stools; and the cup is where the king dropped it, behind the throne, where his ghost walks up and down */
-  { par: 3, sol: [[6,0.7,0],[45.5,0.625,0]], tee: [0, 0.5], cup: [0.1, 8.6], aim0: 0, shape: rect(-1.7, 0, 1.7, 9.2),
+     the stools; and the cup is where the king dropped it, behind the throne between two tall candles, where his ghost walks up and down */
+  { par: 3, sol: [[6,0.7,0],[43,0.855,0]], tee: [0, 0.5], cup: [0.1, 8.75], aim0: 0, shape: rect(-1.7, 0, 1.7, 9.2),
     ramps: [{ x0: -0.3, z0: 1.3, x1: 0.3, z1: 2.0, axis: 'z', h0: 0, h1: 0.2 }], tiers: [{ poly: rect(-0.55, 2.0, 0.55, 6.2), h: 0.2 }],
     inner: [[[-0.95, 7.5], [0.95, 7.5]], [[-0.37, 1.35], [-0.37, 1.95]], [[0.37, 1.35], [0.37, 1.95]]],
     posts: [...[[-0.11, 2.7], [0.11, 3.3], [-0.11, 3.9], [0.11, 4.5], [-0.11, 5.1], [0.11, 5.7]].map(([x, z]) => ({ x, z, r: 0.06, top: 0.3, look: 'candle' })),
-      ...[[0.9, 2.5], [1.35, 3.1], [0.9, 3.7], [1.35, 4.3], [0.9, 4.9], [1.35, 5.5], [0.9, 6.1]].flatMap(([x, z]) => [-1, 1].map(s => ({ x: x * s, z, r: 0.12, top: 0.2, look: 'stool' }))), ...[-1.32, 1.32].map(x => ({ x, z: 7.5, r: 0.1, top: 0.3, look: 'candle' })), { x: 0, z: 7.15, r: 0.26, top: 0.6, face: 0, look: 'throne' }],
+      ...[[0.9, 2.5], [1.35, 3.1], [0.9, 3.7], [1.35, 4.3], [0.9, 4.9], [1.35, 5.5], [0.9, 6.1]].flatMap(([x, z]) => [-1, 1].map(s => ({ x: x * s, z, r: 0.15, top: 0.2, look: 'stool' }))), ...[-1.32, 1.32].map(x => ({ x, z: 7.5, r: 0.1, top: 0.3, look: 'candle' })), ...[-0.35, 0.55].map(x => ({ x, z: 8.47, r: 0.08, top: 0.3, look: 'candle' })), { x: 0, z: 7.15, r: 0.26, top: 0.6, face: 0, look: 'throne' }],
     movers: [{ kind: 'slide', ax: -1.2, az: 8.05, bx: 1.2, bz: 8.05, r: 0.17, period: 2.6, phase: 0, look: 'ghost' }] },
   /* 12: the night shift: two rows of graves with something climbing out between them, a candle to light round the back of the yard, and
      then the mausoleum stands open: down its coffin and up in the crypt next door */
