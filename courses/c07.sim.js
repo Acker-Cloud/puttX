@@ -62,12 +62,12 @@ registerWorld(7, { holes: [
     inner: [[[-1.9, 1.5], [-1.31, 1.5]], [[-0.89, 1.5], [1.25, 1.5]], [[-1.25, 3], [-0.56, 3]], [[-0.14, 3], [1.9, 3]], [[-1.9, 4.5], [0.19, 4.5]], [[0.61, 4.5], [1.25, 4.5]], [[-1.25, 6], [0.94, 6]], [[1.36, 6], [1.9, 6]]],
     keys: [{ x: -1.62, z: 0.75, r: 0.13 }],
     doors: [{ line: [[-1.31, 1.5], [-0.89, 1.5]], off: 0 }, { line: [[-0.56, 3], [-0.14, 3]], off: 0 }, { line: [[0.19, 4.5], [0.61, 4.5]], off: 0 }, { line: [[0.94, 6], [1.36, 6]], off: 0 }] },
-  /* 7: banish the poltergeist: it haunts one side of the causeway and throws everything into the moat. Ring the bell in the side
-     chapel and it is gone; or lean into it, hard and close, if you dare */
-  { par: 4, sol: [[163.5,0.675,0],[3,0.625,0],[49.5,0.845,0]], tee: [-1.1, 0.5], cup: [1.0, 7.4], aim0: 58, shape: [[-1.5, 0], [1.5, 0], [1.5, 2.1], [2.4, 2.1], [2.4, 2.9], [1.5, 2.9], [1.5, 8.6], [-1.5, 8.6]],
-    keys: [{ x: 2.05, z: 2.5, r: 0.13 }], wells: [{ x: 0.5, z: 5, r: 1.0, a: -2.5, off: 0 }],
-    zones: [C7_MOAT(rect(0.27, 3.8, 1.5, 6.2)), C7_MOAT(rect(-1.5, 3.8, -0.27, 6.2))],
-    posts: [C7_GARG(-0.42, 3.2), C7_GARG(0.5, 6.8)] },
+  /* 7: the vault with two locks: a key in each side chapel, one door for each, and the cup in the treasury behind them */
+  { par: 5, sol: [[72,1,0],[301.5,1,0],[19,0.81,0]], tee: [-0.9, 0.5], cup: [-0.8, 6.3], aim0: 70,
+    shape: [[-1.5, 0], [1.5, 0], [1.5, 1.2], [2.5, 1.2], [2.5, 1.8], [1.5, 1.8], [1.5, 3.2], [0.35, 3.6], [0.35, 5], [1.3, 5], [1.3, 7], [-1.3, 7], [-1.3, 5], [-0.35, 5], [-0.35, 3.6], [-1.5, 3.2], [-1.5, 1.8], [-2.5, 1.8], [-2.5, 1.2], [-1.5, 1.2]],
+    keys: [{ x: 2.2, z: 1.5, r: 0.13 }, { x: -2.2, z: 1.5, r: 0.13 }],
+    doors: [{ line: [[-0.35, 4.0], [0.35, 4.0]], off: 0 }, { line: [[-0.35, 4.6], [0.35, 4.6]], off: 1 }],
+    posts: [{ x: 0, z: 2.2, r: 0.35, top: 0.24, look: 'well' }, C7_GARG(0.1, 6.0)] },
   /* 8: the burial mound: the cup sits in the little crater on top; pace it to the rim or it rolls off the far side */
   { par: 2, sol: [[0,0.68,0]], tee: [0, 0.5], cup: [0, 4.5], shape: [[-0.7, 0], [0.7, 0]].concat(C7_OCT(0, 4.5, 1.8)),
     bumps: [{ x: 0, z: 4.5, r: 0.85, h: 0.3 }],
@@ -136,12 +136,12 @@ registerWorld(7, { holes: [
     tiers: [{ poly: [[-2.0, 0], [0.2, 0], [0.2, 5.0], [3.0, 7.5], [3.0, 13.0], [0.0, 13.0], [-2.0, 7.0]], h: 0.12, sx: -0.024, sz: 0.004 }],
     bumps: [{ x: -0.5, z: 6.2, r: 1.3, h: 0.16 }, { x: 1.3, z: 9.4, r: 1.3, h: -0.1 }, { x: -1.2, z: 2.5, r: 1.0, h: 0.07 }],
     posts: [[-1.5, 5.2], [-0.9, 5.2], [-0.3, 5.2], [0.9, 11.1], [1.5, 11.0], [2.1, 11.1]].map(([x, z]) => ({ x, z, r: 0.12, top: 0.3, look: 'tomb' })) },
-  /* 17: the vault with two locks: a key in each side chapel, one door for each, and the cup in the treasury behind them */
-  { par: 5, sol: [[72,1,0],[301.5,1,0],[19,0.81,0]], tee: [-0.9, 0.5], cup: [-0.8, 6.3], aim0: 70,
-    shape: [[-1.5, 0], [1.5, 0], [1.5, 1.2], [2.5, 1.2], [2.5, 1.8], [1.5, 1.8], [1.5, 3.2], [0.35, 3.6], [0.35, 5], [1.3, 5], [1.3, 7], [-1.3, 7], [-1.3, 5], [-0.35, 5], [-0.35, 3.6], [-1.5, 3.2], [-1.5, 1.8], [-2.5, 1.8], [-2.5, 1.2], [-1.5, 1.2]],
-    keys: [{ x: 2.2, z: 1.5, r: 0.13 }, { x: -2.2, z: 1.5, r: 0.13 }],
-    doors: [{ line: [[-0.35, 4.0], [0.35, 4.0]], off: 0 }, { line: [[-0.35, 4.6], [0.35, 4.6]], off: 1 }],
-    posts: [{ x: 0, z: 2.2, r: 0.35, top: 0.24, look: 'well' }, C7_GARG(0.1, 6.0)] },
+  /* 17: banish the poltergeist: it haunts one side of the causeway and throws everything into the moat. Ring the bell in the side
+     chapel and it is gone; or lean into it, hard and close, if you dare */
+  { par: 4, sol: [[163.5,0.675,0],[3,0.625,0],[49.5,0.845,0]], tee: [-1.1, 0.5], cup: [1.0, 7.4], aim0: 58, shape: [[-1.5, 0], [1.5, 0], [1.5, 2.1], [2.4, 2.1], [2.4, 2.9], [1.5, 2.9], [1.5, 8.6], [-1.5, 8.6]],
+    keys: [{ x: 2.05, z: 2.5, r: 0.13 }], wells: [{ x: 0.5, z: 5, r: 1.0, a: -2.5, off: 0 }],
+    zones: [C7_MOAT(rect(0.27, 3.8, 1.5, 6.2)), C7_MOAT(rect(-1.5, 3.8, -0.27, 6.2))],
+    posts: [C7_GARG(-0.42, 3.2), C7_GARG(0.5, 6.8)] },
   /* 18: storming the castle: throw the lever and the drawbridge falls, time the portcullis, climb to the battlements, ring the
      bell up there and jump down into the ward: the throne room stands open, with a screen across it */
   { par: 6, crazy: true, sol: [[57,0.5,0],[0,0.5,0],[27,0.625,0],[-3,0.865,0]], tee: [-1.7, 0.5], cup: [0.8, 0.6], aim0: 35,

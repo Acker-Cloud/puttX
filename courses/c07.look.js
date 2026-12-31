@@ -297,8 +297,8 @@ WORLD_LOOK[7] = {
       const tongue = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.004, Math.hypot(0.9, 0.24)), mat('#b04a4a', { roughness: 0.8 }));
       tongue.position.set(0, 0.124, 2.95); tongue.rotation.x = -Math.atan2(0.24, 0.9); tongue.receiveShadow = true; group.add(tongue);
     }
-    /* 27-15: three cannon barrels over the breeches, muzzles toward the bailey */
-    if (h.key === '27-15') for (const x of [-1, 0, 1]) {
+    /* 27-11: three cannon barrels over the breeches, muzzles toward the bailey */
+    if (h.key === '27-11') for (const x of [-1, 0, 1]) {
       const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 0.62, 20), mat('#4a4560', { roughness: 0.4, metalness: 0.5 })); barrel.rotation.x = Math.PI / 2 - 0.2; barrel.position.set(x, 0.72, 2.66); barrel.castShadow = true;
       const ringB = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.025, 8, 24), mat('#d8b25a', { roughness: 0.35, metalness: 0.4 })); ringB.position.set(x, 0.78, 2.95); ringB.rotation.x = -0.2;
       group.add(barrel, ringB);

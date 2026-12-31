@@ -90,15 +90,21 @@ registerWorld(27, { holes: [
     inner: [[[1.3, 4.2], [2.3, 4.2]]],
     posts: [C27_GARG(2.15, 3.4)],
     movers: [{ kind: 'spin', x: 0, z: 2.6, len: 0.78, w: 2.4, phase: 0, look: 'bookcase' }, { kind: 'spin', x: 0, z: 5, len: 0.78, w: -2.6, phase: 1, look: 'bookcase' }] },
-  /* 11: the brave jump: the drawbridge is up and its lever is away in the side tower. Go and throw it, or run at the spring on the bank
-     with everything you have and fly the moat; then the gatehouse */
-  { par: 6, crazy: true, sol: [[120,0.925,0],[150,1,0],[42,0.615,0]], tee: [-0.6, 0.5], cup: [-0.9, 8.6], aim0: 0,
-    floors: [[[-1.6, 0], [1.6, 0], [1.6, 0.6], [2.8, 0.6], [2.8, 3.2], [2.1, 3.2], [2.1, 1.4], [1.6, 1.4], [1.6, 3.2], [-1.6, 3.2]], rect(-1.6, 4.6, 1.6, 9.2)], moat: [rect(-2.6, 3.26, 3.4, 4.54)],
-    walls: [[[0.33, 3.2], [-0.2, 3.2]], [[-1.0, 3.2], [-1.6, 3.2], [-1.6, 0], [1.6, 0], [1.6, 0.6], [2.8, 0.6], [2.8, 3.2], [2.1, 3.2], [2.1, 1.4], [1.6, 1.4], [1.6, 3.2], [1.07, 3.2]],
-      [[0.33, 4.6], [0.1, 4.6]], [[-1.3, 4.6], [-1.6, 4.6], [-1.6, 6.8], [-1.6, 9.2], [1.6, 9.2], [1.6, 6.8], [1.6, 4.6], [1.07, 4.6]], [[-1.6, 6.8], [0.2, 6.8]], [[0.8, 6.8], [1.6, 6.8]]],
-    kicks: [{ x: -0.6, z: 2.85, r: 0.2, up: 3 }], keys: [{ x: 2.45, z: 2.35, r: 0.17 }], bridges: [{ poly: rect(0.33, 3.19, 1.07, 4.61), on: 0 }],
-    posts: [C27_GARG(-0.2, 7.9)],
-    movers: [{ kind: 'gate', ax: 0.5, az: 6.8, bx: -0.1, bz: 6.8, len: 0.3, ang: 90, period: 3, phase: 0, rest: 0.3, look: 'portcullis' }] },
+  /* 11: the cannon battery: three guns on the rampart, each with its own charge. The near gun drops the ball
+     short in the bailey, the far gun overshoots, and the middle one, behind the portcullis, lands it by the gate,
+     which has a portcullis of its own */
+  { par: 3, crazy: true, sol: [[0,1,0],[-171.3,0.145,0],[-112.32,0.02,0]], tee: [0, 0.5], cup: [1.2, 8.5], aim0: 0,
+    floors: [rect(-1.5, 0, 1.5, 4.2), rect(-1.8, 4.35, 1.8, 9.4)],
+    walls: [[[-1.5, 4.2], [-1.5, 3.3], [-1.5, 2.6], [-1.5, 0], [1.5, 0], [1.5, 2.6], [1.5, 3.3], [1.5, 4.2]], [[-1.5, 2.6], [1.5, 2.6]],
+      [[-0.5, 2.6], [-0.5, 3.3], [-0.5, 4.2]], [[0.5, 2.6], [0.5, 3.3], [0.5, 4.2]], [[-1.8, 4.35], [-1.8, 9.4], [1.8, 9.4], [1.8, 4.35]],
+      [[-1.8, 7.2], [-0.27, 7.2]], [[0.27, 7.2], [1.8, 7.2]], [[-0.45, 8.5], [0.45, 9.4]]],
+    tiers: [{ poly: rect(-1.62, -0.12, 1.62, 3.3), h: 0.4 }],
+    ramps: [{ x0: -1.62, z0: 3.3, x1: 1.62, z1: 4.32, axis: 'z', h0: 0.4, h1: 0.7 }],
+    zones: [C27_MOAT(rect(-1.8, 4.35, 1.8, 5.0)), { surf: 'sand', poly: rect(-1.8, 5.9, -0.7, 7.2) }],
+    posts: [C27_GARG(0.5, 2.15), C27_GARG(-0.5, 2.15), C27_GARG(1.36, 8.92)],
+    tubes: [{ a: [1, 2.2], b: [1, 2.95], dir: 0, keep: 0, add: 2.9 }, { a: [0, 2.2], b: [0, 2.95], dir: 0, keep: 0, add: 3.3 }, { a: [-1, 2.2], b: [-1, 2.95], dir: 0, keep: 0, add: 4.4 }],
+    movers: [{ kind: 'gate', ax: 0, az: 1.55, bx: -0.65, bz: 1.55, len: 0.42, ang: 90, period: 3.1, phase: -0.3, rest: 0.3, look: 'bookcase' },
+      { kind: 'gate', ax: 0, az: 7.2, bx: 0.56, bz: 7.2, len: 0.27, ang: 90, period: 2.8, phase: 1, rest: 0.3, look: 'portcullis' }] },
   /* 12: the witches' dance: light the candle in the side chapel to be let in, and there is the fire with the cup in it, and a cauldron,
      a cat and a ghost going round and round it. Wait for the gap */
   { par: 3, crazy: true, sol: [[66,1,0],[2.96,0.57,0]], tee: [-1.0, 0.5], cup: [0, 6.2], aim0: 95,
@@ -121,21 +127,15 @@ registerWorld(27, { holes: [
     bumps: [{ x: 0.1, z: 7.1, r: 0.6, h: 0.1 }],
     tubes: [{ a: [0, 3.0], b: [-0.95, 5.65], dir: 0, keep: 0, add: 0.7 }, { a: [0.75, 3.9], b: [0, 5.65], dir: 0, keep: 0, add: 0.9 },
       { a: [-0.6, 4.6], b: [0.7, 5.65], dir: 0, keep: 0, add: 1.05 }] },
-  /* 15: the cannon battery: three guns on the rampart, each with its own charge. The near gun drops the ball
-     short in the bailey, the far gun overshoots, and the middle one, behind the portcullis, lands it by the gate,
-     which has a portcullis of its own */
-  { par: 3, crazy: true, sol: [[0,1,0],[-171.3,0.145,0],[-112.32,0.02,0]], tee: [0, 0.5], cup: [1.2, 8.5], aim0: 0,
-    floors: [rect(-1.5, 0, 1.5, 4.2), rect(-1.8, 4.35, 1.8, 9.4)],
-    walls: [[[-1.5, 4.2], [-1.5, 3.3], [-1.5, 2.6], [-1.5, 0], [1.5, 0], [1.5, 2.6], [1.5, 3.3], [1.5, 4.2]], [[-1.5, 2.6], [1.5, 2.6]],
-      [[-0.5, 2.6], [-0.5, 3.3], [-0.5, 4.2]], [[0.5, 2.6], [0.5, 3.3], [0.5, 4.2]], [[-1.8, 4.35], [-1.8, 9.4], [1.8, 9.4], [1.8, 4.35]],
-      [[-1.8, 7.2], [-0.27, 7.2]], [[0.27, 7.2], [1.8, 7.2]], [[-0.45, 8.5], [0.45, 9.4]]],
-    tiers: [{ poly: rect(-1.62, -0.12, 1.62, 3.3), h: 0.4 }],
-    ramps: [{ x0: -1.62, z0: 3.3, x1: 1.62, z1: 4.32, axis: 'z', h0: 0.4, h1: 0.7 }],
-    zones: [C27_MOAT(rect(-1.8, 4.35, 1.8, 5.0)), { surf: 'sand', poly: rect(-1.8, 5.9, -0.7, 7.2) }],
-    posts: [C27_GARG(0.5, 2.15), C27_GARG(-0.5, 2.15), C27_GARG(1.36, 8.92)],
-    tubes: [{ a: [1, 2.2], b: [1, 2.95], dir: 0, keep: 0, add: 2.9 }, { a: [0, 2.2], b: [0, 2.95], dir: 0, keep: 0, add: 3.3 }, { a: [-1, 2.2], b: [-1, 2.95], dir: 0, keep: 0, add: 4.4 }],
-    movers: [{ kind: 'gate', ax: 0, az: 1.55, bx: -0.65, bz: 1.55, len: 0.42, ang: 90, period: 3.1, phase: -0.3, rest: 0.3, look: 'bookcase' },
-      { kind: 'gate', ax: 0, az: 7.2, bx: 0.56, bz: 7.2, len: 0.27, ang: 90, period: 2.8, phase: 1, rest: 0.3, look: 'portcullis' }] },
+  /* 15: the brave jump: the drawbridge is up and its lever is away in the side tower. Go and throw it, or run at the spring on the bank
+     with everything you have and fly the moat; then the gatehouse */
+  { par: 6, crazy: true, sol: [[120,0.925,0],[150,1,0],[42,0.615,0]], tee: [-0.6, 0.5], cup: [-0.9, 8.6], aim0: 0,
+    floors: [[[-1.6, 0], [1.6, 0], [1.6, 0.6], [2.8, 0.6], [2.8, 3.2], [2.1, 3.2], [2.1, 1.4], [1.6, 1.4], [1.6, 3.2], [-1.6, 3.2]], rect(-1.6, 4.6, 1.6, 9.2)], moat: [rect(-2.6, 3.26, 3.4, 4.54)],
+    walls: [[[0.33, 3.2], [-0.2, 3.2]], [[-1.0, 3.2], [-1.6, 3.2], [-1.6, 0], [1.6, 0], [1.6, 0.6], [2.8, 0.6], [2.8, 3.2], [2.1, 3.2], [2.1, 1.4], [1.6, 1.4], [1.6, 3.2], [1.07, 3.2]],
+      [[0.33, 4.6], [0.1, 4.6]], [[-1.3, 4.6], [-1.6, 4.6], [-1.6, 6.8], [-1.6, 9.2], [1.6, 9.2], [1.6, 6.8], [1.6, 4.6], [1.07, 4.6]], [[-1.6, 6.8], [0.2, 6.8]], [[0.8, 6.8], [1.6, 6.8]]],
+    kicks: [{ x: -0.6, z: 2.85, r: 0.2, up: 3 }], keys: [{ x: 2.45, z: 2.35, r: 0.17 }], bridges: [{ poly: rect(0.33, 3.19, 1.07, 4.61), on: 0 }],
+    posts: [C27_GARG(-0.2, 7.9)],
+    movers: [{ kind: 'gate', ax: 0.5, az: 6.8, bx: -0.1, bz: 6.8, len: 0.3, ang: 90, period: 3, phase: 0, rest: 0.3, look: 'portcullis' }] },
   /* 16: the witches' cauldron: first you have to fall in. The spout drops you in the cellar with the key; back in the kitchen the
      door is open, and now you must creep round the rim and not fall in */
   { par: 5, sol: [[0,0.25,0],[17,0.75,0],[138.5,0.825,0],[301.5,0.97,0]], tee: [0, 0.5], cup: [1.45, 6.6], aim0: 0,
