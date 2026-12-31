@@ -55,10 +55,11 @@
       inner: [[[1.2, 2.6], [1.65, 2.6]], [[2.4, 3.2], [2.05, 3.2]], [[3, 2.6], [3.65, 2.6]]],
       posts: [ALIEN(4.6, 5.2)] },
     /* 5. the double slingshot: the first planet swings the ball one way, the second swings it back, and only that S
-       goes through the slit; then the hatch, past the thruster on a deck with no end wall, and back up into the dock */
+       goes through the slit; then the hatch, past the thruster on a deck with no end wall, and back up into the dock,
+       which is open on the far side of the cup */
     { par: 5, sol: [[19,0.575,0],[110,0.55,0],[125.5,0.595,0]], tee: [0, 0.5], cup: [4.2, 5.5], aim0: 0,
       floors: [[[-0.6, 0], [0.6, 0], [0.6, 1.2], [1.8, 1.2], [1.8, 7.5], [3.7, 7.5], [3.7, 5.0], [5.2, 5.0], [5.2, 9.6], [-1.8, 9.6], [-1.8, 1.2], [-0.6, 1.2]]],
-      walls: [[[-1.8, 1.8], [-1.8, 1.2], [-0.6, 1.2], [-0.6, 0], [0.6, 0], [0.6, 1.2], [1.8, 1.2], [1.8, 4.55]], [[1.8, 7.0], [1.8, 7.5], [3.7, 7.5], [3.7, 5.0], [5.2, 5.0], [5.2, 7.5]], [[4.0, 9.6], [-1.8, 9.6], [-1.8, 7.5], [-1.8, 4.55], [-1.8, 4.1]],
+      walls: [[[-1.8, 1.8], [-1.8, 1.2], [-0.6, 1.2], [-0.6, 0], [0.6, 0], [0.6, 1.2], [1.8, 1.2], [1.8, 4.55]], [[1.8, 7.0], [1.8, 7.5], [3.7, 7.5], [3.7, 5.0], [5.2, 5.0]], [[5.2, 6.6], [5.2, 7.5]], [[4.0, 9.6], [-1.8, 9.6], [-1.8, 7.5], [-1.8, 4.55], [-1.8, 4.1]],
         [[-1.8, 4.55], [-0.6, 4.55]], [[1.8, 7.5], [-0.5, 7.5]], [[-1.1, 7.5], [-1.8, 7.5]], [[1.3, 9.6], [1.3, 8.0]], [[3.7, 6.9], [4.55, 6.9]]],
       wells: [{ x: 0.3, z: 3.1, r: 1.35, a: 2.4 }, { x: -0.3, z: 6.0, r: 1.35, a: 2.4 }, { x: 3.1, z: 8.9, r: 1.0, a: -2 }],
       zones: [SLICK(0.3, 3.1, 1.35), SLICK(-0.3, 6.0, 1.35)],
@@ -72,12 +73,13 @@
       posts: [ALIEN(3.5, 7.6)],
       movers: [{ kind: 'gate', ax: 0.55, az: 2.3, bx: -0.15, bz: 2.3, len: 0.33, ang: 90, period: 3.2, phase: 0, rest: 0.3, look: 'airlock' },
         { kind: 'gate', ax: 0, az: 4.4, bx: 0.7, bz: 4.4, len: 0.33, ang: 90, period: 3.2, phase: 4.6, rest: 0.3, look: 'laser' }] },
-    /* 7. the engine bell: the cup is inside, its back is to you, and every one of its three mouths has a thruster
-       blowing out of it. Dead straight and firm goes in over the top; a timid one is blown away */
-    { par: 4, sol: [[282,0.575,0],[9.5,0.46,0]], tee: [1.5, 0.6], cup: [0, 5.6], aim0: 0,
-      shape: [[-2.7, 0], [2.7, 0], [2.7, 8.6], [-2.7, 8.6]],
-      inner: [[[2.7, 1.8], [-1.6, 1.8]], [[-2.2, 1.8], [-2.7, 1.8]], ARC(0, 5.6, 1.22, 132, 228, 8), ARC(0, 5.6, 1.22, 12, 108, 8), ARC(0, 5.6, 1.22, 252, 348, 8)],
-      wells: [0, 120, 240].map(a => ({ x: 1.75 * dsin(a * Math.PI / 180), z: 5.6 + 1.75 * dcos(a * Math.PI / 180), r: 0.85, a: -1.5 })) },
+    /* 7. the engine bell: the cup is inside, its back is to you, and both of its mouths, round the side and round
+       the back, have a thruster blowing out of them. Dead straight and firm goes in over the top; a timid one is blown away, and there is no wall
+       behind the bell for a wild one */
+    { par: 4, sol: [[78,0.875,0],[41.5,0.425,0],[-58.11,0.13,0]], tee: [1.5, 0.6], cup: [0, 5.6], aim0: 0,
+      floors: [rect(-2.7, 0, 2.7, 8.6)],
+      walls: [[[2.7, 8.6], [2.7, 0], [-2.7, 0], [-2.7, 8.6]], [[2.7, 1.8], [-1.6, 1.8]], [[-2.2, 1.8], [-2.7, 1.8]], ARC(0, 5.6, 1.22, 132, 348, 18), ARC(0, 5.6, 1.22, 12, 108, 8)],
+      wells: [0, 120].map(a => ({ x: 1.75 * dsin(a * Math.PI / 180), z: 5.6 + 1.75 * dcos(a * Math.PI / 180), r: 0.85, a: -1.5 })) },
     /* 8. the sea of tranquility: a long green that swings left round one crater and right round the next, with a ridge
        across its waist; then a pan of moon dust on the last straight line; and only two putts read well make par */
     { par: 2, sol: [[3,1,0],[281.5,0.615,0]], tee: [0, 0.5], cup: [-1.6, 12.4], aim0: 12,
@@ -161,11 +163,11 @@
       inner: [ARC(0, 5.2, 2.4, 46, 376, 26), ARC(0, 5.2, 1.7, 240, 570, 20), ARC(0, 5.2, 1.0, 78, 397, 14)],
       tubes: [{ a: [-0.6, 7.88], b: [1.95, 4.75], dir: 195, keep: 0.4, add: 0.3 }] },
     /* 18. the grand tour: leap off the launch ramp, swing round the planet, over the loop, hop, hop, and past the last
-       thruster to the little moon in the dock: everything this course taught, one after the other */
-    { par: 6, crazy: true, sol: [[27.5,0.855,0],[338,0.395,0],[269,0.68,0],[-123.26,0.19,0]], tee: [0, 0.5], cup: [3.4, 9.95], aim0: 0,
+       thruster to the little moon at the open side of the dock: everything this course taught, one after the other */
+    { par: 6, crazy: true, sol: [[27.5,0.855,0],[337,0.395,0],[88.5,0.45,0],[128.23,0.21,0]], tee: [0, 0.5], cup: [3.4, 9.95], aim0: 0,
       floors: [rect(-0.7, 0, 0.7, 3.0), [[-4.4, 3.8], [1.0, 3.8], [1.0, 6.1], [-1.0, 6.1], [-1.0, 7.6], [-3.0, 7.6], [-3.0, 10.4], [-2.2, 10.4], [-2.2, 11.9], [-4.4, 11.9]], rect(-1.7, 10.4, 0.3, 11.9), rect(0.75, 9.4, 4.2, 12.4)],
       walls: [...box(-0.7, 0, 0.7, 3.0, 'n'), [[1.0, 3.8], [1.0, 6.1], [-1.0, 6.1], [-1.0, 7.6], [-3.0, 7.6], [-3.0, 10.4], [-2.2, 10.4]], [[-1.0, 3.8], [-4.4, 3.8], [-4.4, 4.4]], [[-2.2, 11.9], [-4.4, 11.9], [-4.4, 6.6]],
-        [[-4.4, 9.4], [-3.9, 9.23], [-3.0, 8.21]], [[-1.7, 11.9], [0.3, 11.9]], [[-1.7, 10.4], [0.3, 10.4]], [[0.75, 12.4], [4.2, 12.4], [4.2, 9.4], [0.75, 9.4]]],
+        [[-4.4, 9.4], [-3.9, 9.23], [-3.0, 8.21]], [[-1.7, 11.9], [0.3, 11.9]], [[-1.7, 10.4], [0.3, 10.4]], [[0.75, 12.4], [4.2, 12.4], [4.2, 11.0]], [[4.2, 9.4], [0.75, 9.4]]],
       ramps: [{ x0: -0.7, z0: 2.2, x1: 0.7, z1: 3.0, axis: 'z', h0: 0, h1: 0.3 }],
       wells: [{ x: -2.5, z: 6.25, r: 1.3, a: 2.4 }, { x: 2.6, z: 11.3, r: 0.75, a: -2 }], zones: [SLICK(-2.5, 6.25, 1.3)], posts: [PLANET(-2.5, 6.25)], bumps: [{ x: 3.4, z: 9.95, r: 0.4, h: 0.13 }],
       kicks: [{ x: -2.6, z: 11.15, r: 0.32, up: 1.35 }, { x: -0.3, z: 11.15, r: 0.32, up: 1.55 }],
