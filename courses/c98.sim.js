@@ -4,17 +4,17 @@
    boards, two short pipes and one small pond. Decorations never come into play. */
 registerWorld(98, { holes: [
   /* 1. the first lane: a straight carpet lane with a low hill across the middle */
-  { par: 2, sol: [[0,0.68,0]], tee: [0, 0.5], cup: [-0.2, 5.8], shape: rect(-0.55, 0, 0.55, 6.6),
+  { par: 2, sol: [[0.25,0.68,0]], tee: [0, 0.5], cup: [-0.2, 5.8], shape: rect(-0.55, 0, 0.55, 6.6),
     bumps: [{ x: 0.1, z: 3.4, r: 0.45, h: 0.08 }] },
   /* 2. dogleg left: a bank board across the outside corner turns the ball down the second leg */
   { par: 2, sol: [[0,1,0]], tee: [0, 0.5], cup: [2.9, 4.6], aim0: 0,
     shape: [[-0.6, 0], [0.6, 0], [0.6, 3.9], [3.7, 3.9], [3.7, 5.1], [-0.6, 5.1]],
     inner: [[[-0.6, 4.2], [0.3, 5.1]]] },
   /* 3. the camel: two tall humps in a row and the cup tucked off the crown line */
-  { par: 2, sol: [[2,0.68,0]], tee: [0, 0.5], cup: [0.25, 6.1], shape: rect(-0.6, 0, 0.6, 6.9),
+  { par: 2, sol: [[1.5,0.65,0]], tee: [0, 0.5], cup: [0.25, 6.1], shape: rect(-0.6, 0, 0.6, 6.9),
     bumps: [{ x: 0, z: 2.6, r: 0.5, h: 0.12 }, { x: 0, z: 4.4, r: 0.5, h: 0.12 }] },
   /* 4. the post field: a wide lane planted with staggered rows of metal posts to thread */
-  { par: 2, sol: [[2,0.76,0]], tee: [0, 0.5], cup: [0, 6.2], shape: rect(-0.8, 0, 0.8, 7),
+  { par: 2, sol: [[2,0.7,0]], tee: [0, 0.5], cup: [0, 6.2], shape: rect(-0.8, 0, 0.8, 7),
     posts: [{ x: -0.4, z: 2.4, r: 0.05 }, { x: 0, z: 2.4, r: 0.05 }, { x: 0.4, z: 2.4, r: 0.05 }, { x: -0.2, z: 3.2, r: 0.05 }, { x: 0.2, z: 3.2, r: 0.05 },
       { x: -0.4, z: 4, r: 0.05 }, { x: 0, z: 4, r: 0.05 }, { x: 0.4, z: 4, r: 0.05 }, { x: -0.2, z: 4.8, r: 0.05 }, { x: 0.2, z: 4.8, r: 0.05 }] },
   /* 5. the volcano: a cone with a crater on top, and the cup in its shadow */
@@ -44,12 +44,12 @@ registerWorld(98, { holes: [
   { par: 2, sol: [[12,1,0]], tee: [0, 0.5], cup: [0, 5.85], shape: rect(-0.7, 0, 0.7, 6.7),
     inner: [[[-0.3, 5.2], [0.3, 5.2]]] },
   /* 12. the pond: a little pool right of the cup, and a mound that kicks a lazy putt toward it */
-  { par: 2, sol: [[4,0.64,0]], tee: [0, 0.5], cup: [0.15, 5.6], shape: rect(-0.75, 0, 0.75, 7),
+  { par: 2, sol: [[4.25,0.65,0]], tee: [0, 0.5], cup: [0.15, 5.6], shape: rect(-0.75, 0, 0.75, 7),
     zones: [{ surf: 'water', poly: rect(-0.75, 4.4, -0.2, 6.2) }],
     bumps: [{ x: 0.5, z: 4.6, r: 0.35, h: 0.08 }] },
   /* 13. the elbow: the lane bends half right, a mound on the inside of the bend stops anyone
       cutting the corner and a second one waits up the far leg */
-  { par: 2, sol: [[24,0.92,0]], tee: [0, 0.5], cup: [-1.5, 5.25], aim0: 350,
+  { par: 2, sol: [[24.25,0.92,0]], tee: [0, 0.5], cup: [-1.5, 5.25], aim0: 350,
     shape: [[-0.6, 0], [0.6, 0], [0.6, 3.8], [-1.52, 5.92], [-2.37, 5.07], [-0.6, 3.3]],
     bumps: [{ x: -0.45, z: 3.6, r: 0.35, h: 0.09 }, { x: -0.8, z: 4.75, r: 0.28, h: 0.07 }] },
   /* 14. the billiard table: a wide box, a blocker in the middle, a bank off the side rail and a
@@ -67,7 +67,7 @@ registerWorld(98, { holes: [
     inner: [[[-0.6, 2.65], [0.2, 3.2]], [[1.4, 2], [2, 2.6]]] },
   /* 17. the fishbone: angled boards off alternate rails make a slalom; bank off the left rail
      to thread both */
-  { par: 2, sol: [[22,0.96,0]], tee: [0, 0.5], cup: [-0.35, 5.9], shape: rect(-0.7, 0, 0.7, 6.8),
+  { par: 2, sol: [[21.75,0.98,0]], tee: [0, 0.5], cup: [-0.35, 5.9], shape: rect(-0.7, 0, 0.7, 6.8),
     inner: [[[-0.7, 2.4], [0, 2.75]], [[0.7, 4.2], [0, 4.55]]] },
   /* 18. the clubhouse: the long last lane. A hill, a gate of posts, then a wall with a pipe
      straight at the cup or the gap round the end */
