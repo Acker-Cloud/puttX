@@ -34,6 +34,16 @@ import Testing
         #expect(p.liveStreak(day: "2026-11-12", yesterday: "2026-11-11") == 11)
         #expect(p.liveStreak(day: "2026-11-13", yesterday: "2026-11-12") == nil)
     }
+    /// the day is the web's whatever calendar the phone is set to, and a day an older build wrote in another one is not the last played
+    @Test func theDailyIsOnTheWebsCalendar() {
+        #expect(Daily.calendar.identifier == .gregorian && Daily.calendar.timeZone == Calendar.current.timeZone)
+        let noon = Date(timeIntervalSince1970: 1_798_718_400)   // 2026-12-31 12:00 UTC
+        #expect(Daily.day(noon) == "2026-12-31" && Daily.dayBefore("2027-01-01") == "2026-12-31")
+        var book = SaveBook()
+        book.runs["d\(SaveBook.day("2569-12-30")!)"] = [SaveBook.Run(best: 2, stars: 1, at: 0, by: 0)]
+        book.runs["d\(SaveBook.day("2026-12-31")!)"] = [SaveBook.Run(best: 3, stars: 1, at: 1, by: 1)]
+        #expect(book.daily == DailyRecord(d: "2026-12-31", best: 3, streak: 1))
+    }
     @Test func dailyStreaks() {
         var p = PlayerProgress(catalog: Catalog.shared)
         #expect(p.finishDaily(day: "2026-11-12", yesterday: "2026-11-11", score: 4) == 25)

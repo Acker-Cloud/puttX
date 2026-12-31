@@ -161,34 +161,39 @@ public struct SaveBook: Sendable, Codable, Equatable {
 
     // MARK: what an older build is told
     // It keeps one total of all it has heard of, a new device's part and its own alike, and hands it on when it is updated. So
-    // its copy says whose is what, a line a device ("=", its number, its counts, and what an erase took of them), among
+    // its copy says whose is what, a line a device ("=", its number, its counts, and what an erase took of them, if only
+    // noughts: a line without that is from before the erase), among
     // the holes that have paid: a list of names that older builds keep and join as it is. Read back, each line is that
     // device's count, and only what the totals have beyond them all is from before.
     static func isShare(_ s: String) -> Bool { s.first == "=" }
     var shares: [String] {
         counts.filter { $0.key != SaveBook.before }.map { id, n in
             func row(_ n: [Int]) -> String { n.map(String.init).joined(separator: ".") }
-            return "=\(id):\(row(n))" + (gone?.counts[id].map { ":" + row($0) } ?? "")
+            return "=\(id):\(row(n))" + (gone.map { ":" + row($0.counts[id] ?? n.map { _ in 0 }) } ?? "")
         }.sorted()
     }
     /// an older build's save read into the book: its lines, and what `totals` has beyond them. Its totals are the most of what it
-    /// had and what it was told, not the two together. So one that has not heard of an erase still stands on what was erased,
-    /// until it has been told of more than that: only what is beyond the greater of the two is new
+    /// had and what it was told, not the two together. So one that has not heard of an erase still stands on what it was told
+    /// before it, until it has been told of more than that: only what is beyond the greater of the two is new
     mutating func take(_ totals: [Int], shares lines: [String]) {
         let none = [Int](repeating: 0, count: Count.allCases.count)
-        var rows: [String: [Int]] = [:]
+        var rows: [String: [Int]] = [:], told: [(id: String, own: [Int], out: [Int]?)] = []
         for s in lines where SaveBook.isShare(s) {
             let p = s.dropFirst().split(separator: ":", omittingEmptySubsequences: false)
             let own = p.dropFirst().map { $0.split(separator: ".").compactMap { Int($0) } }
             guard (1...2).contains(own.count), !p[0].isEmpty, p[0] != SaveBook.before, own.allSatisfy({ $0.count == none.count && $0.allSatisfy { $0 >= 0 && $0 < 1 << 40 } }) else { continue }
             let id = String(p[0])
             counts[id] = SaveBook.most(counts[id] ?? none, own[0]); rows[id] = SaveBook.most(rows[id] ?? none, own[0])
-            if own.count == 2 { let g = Gone(counts: [id: own[1]]); gone = gone.map { $0.joined(g) } ?? g }
+            told.append((id, own[0], own.count == 2 ? own[1] : nil))
+            if own.count == 2, own[1] != none { let g = Gone(counts: [id: own[1]]); gone = gone.map { $0.joined(g) } ?? g }
         }
         let old = gone?.counts[SaveBook.before] ?? none
         counts[SaveBook.before] = SaveBook.most(counts[SaveBook.before] ?? none, none.indices.map { i in
-            let took = rows.keys.reduce(0) { $0 + (gone?.counts[$1]?[i] ?? 0) }, since = rows.reduce(0) { $0 + max(0, $1.value[i] - (gone?.counts[$1.key]?[i] ?? 0)) }
-            return max(0, totals[i] - max(took, since - old[i]))
+            // the most it was told of each device by a line that is behind the erase
+            var stood: [String: Int] = [:]
+            for l in told where l.out.map({ $0[i] < gone?.counts[l.id]?[i] ?? 0 }) ?? true { stood[l.id] = max(stood[l.id] ?? 0, l.own[i] - (l.out?[i] ?? 0)) }
+            let since = rows.reduce(0) { $0 + max(0, $1.value[i] - (gone?.counts[$1.key]?[i] ?? 0)) }
+            return max(0, totals[i] - max(stood.values.reduce(0, +), since - old[i]))
         })
     }
 
@@ -207,8 +212,9 @@ public struct SaveBook: Sendable, Codable, Equatable {
         return String(format: "%04d-%02d-%02d", y + (m + 2) / 12, (m + 2) % 12 + 1, d - (m * 306 + 5) / 10 + 1)
     }
     /// the last daily played, and the days in a row up to it
+    /// (a year past 2200 was written by an older build on a phone set to another calendar)
     var daily: DailyRecord? {
-        let days = runs.keys.compactMap { $0.first == "d" ? Int($0.dropFirst()) : nil }.filter { (0..<3_652_060).contains($0) }
+        let days = runs.keys.compactMap { $0.first == "d" ? Int($0.dropFirst()) : nil }.filter { (0..<SaveBook.day("2200-01-01")!).contains($0) }
         guard let last = days.max(), let r = record("d\(last)") else { return nil }
         var n = 1
         while runs["d\(last - n)"] != nil { n += 1 }

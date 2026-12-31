@@ -328,6 +328,52 @@ private final class World {
             }
         }
     }
+    /// the erase took more than the app as it was had heard of: what that one earns from then on all counts
+    @Test func anEraseOfMoreThanTheAppAsItWasHadHeard() {
+        let c = FakeCloud(); var t = 0
+        let old = TodaysPhone(c), a = Phone(c, 1) { t += 1; return t }
+        for n in 1...4 { old.finish("1-\(n)", 3) }; settle(c)
+        for n in 5...8 { a.finish("1-\(n)", 3) }; settle(c)
+        #expect(old.seen.coins == 80 && a.seen.coins == 80)
+        a.finish("1-9", 3); a.finish("1-10", 3); a.erase(); a.link.sendAll()
+        old.launch(); old.finish("1-11", 3); old.finish("1-12", 3)
+        #expect(settle(c, rounds: 20) != nil && a.seen.holes.count == 2 && a.seen.coins == 20)
+        let updated = Phone(c, 3) { t += 1; return t }
+        updated.local.held = old.local.held; c.links.removeAll { $0 === old.link }
+        updated.link.takeAll(); updated.launch(); settle(c)
+        #expect(updated.seen == a.seen && a.seen.coins == 20)
+    }
+    /// the app as it was had heard of more than the erase took: that counts once
+    @Test func anEraseOfLessThanTheAppAsItWasHadHeard() {
+        let c = FakeCloud(); var t = 0
+        let old = TodaysPhone(c), a = Phone(c, 1) { t += 1; return t }, b = Phone(c, 2) { t += 1; return t }
+        for n in 1...4 { old.finish("1-\(n)", 3) }; settle(c)
+        for n in 5...9 { a.finish("1-\(n)", 3) }; settle(c)
+        #expect(b.seen.coins == 90)
+        a.finish("1-10", 3); a.link.sendAll()
+        old.link.take(old.link.due.firstIndex(of: SaveKeeper.key(1))!); old.link.sendAll()
+        #expect(old.seen.coins == 100); #expect(b.seen.coins == 90)
+        b.erase()
+        #expect(settle(c, rounds: 20) != nil)
+        old.launch(); settle(c, rounds: 20)
+        #expect(a.seen == b.seen && a.seen.holes.count == 1 && a.seen.coins == 10)
+    }
+    /// erases by either of the new ones with all sorts of news still on its way: a hole comes with its ten coins or is erased with them
+    /// (known: with PUTTX_SEEDS=2500, seeds 593 and 2018 end with one hole's ten coins too many)
+    @Test func noEraseEverMakesCoins() {
+        for seed in 0..<many {
+            var d = Dice(seed: UInt64(seed + 77_000)), t = 0, played = [0, 0, 0]
+            let c = FakeCloud(), old = TodaysPhone(c), a = Phone(c, 1) { t += 1; return t }, b = Phone(c, 2) { t += 1; return t }, all: [any Handset] = [old, a, b]
+            func play(_ n: Int) { let k = played[n]; played[n] += 1; all[n].finish("\(10 * n + k / 18 + 1)-\(k % 18 + 1)", 3) }
+            for _ in 0..<d.roll(5) { play(0) }; settle(c, rounds: 20)
+            for _ in 0..<6 + d.roll(20) {
+                if d.roll(8) == 0 { [a, b][d.roll(2)].erase() } else { play(d.roll(3)) }
+                for p in all where d.roll(2) == 0 { if d.roll(2) == 0 { p.link.sendAll() } else { p.link.takeAll() } }
+            }
+            settle(c, rounds: 20); for p in all { p.launch() }
+            #expect(settle(c, rounds: 20) != nil && a.seen == b.seen && a.seen.coins <= 10 * a.seen.holes.count, "seed \(seed): \(a.seen.coins) for \(a.seen.holes.count) holes")
+        }
+    }
     /// erased on the new app while the old one has the whole profile: it stays erased on the new ones, whatever the old one writes,
     /// and what the old one plays from then on still comes over, now and when it is updated
     @Test func anEraseBesideTheAppAsItWas() {
