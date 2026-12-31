@@ -1,0 +1,62 @@
+// Home's picture of a hole, live (Hero.swift): on every hole there is, the number and the character stand on level
+// ground, clear of everything built or moving, in full view, and the demo putt really goes in.
+import XCTest
+@testable import PuttXCore
+
+final class HeroTests: XCTestCase {
+    private var holes: [Hole] { Catalog.shared.allCourses.flatMap { Catalog.shared.holes(course: $0) } }
+
+    func testTheCastStandsClearOnEveryHole() {
+        for h in holes {
+            let n = Catalog.number(of: h.key), wide = n > 9 ? 1.05 : 0.6
+            let s = HeroShot.find(h, wide: wide)
+            XCTAssertGreaterThanOrEqual(s.scale, 0.24, h.key)
+            for (who, at, half) in [("number", s.number, wide / 2 * s.scale), ("buddy", s.buddy, 0.36 * s.scale)] {
+                let r = Vec2(cos(s.yaw), -sin(s.yaw))
+                for u in [-1.0, 0, 1] {
+                    let x = at.x + r.x * half * u, z = at.z + r.z * half * u
+                    for g in h.segs { let p = closestOnSeg(g.ax, g.az, g.bx, g.bz, x, z); XCTAssertGreaterThan(hypot(x - p.0, z - p.1), Sim.WALL_HALF, "\(h.key) \(who) in a wall") }
+                    for p in h.data.posts { XCTAssertGreaterThan(hypot(x - p.x, z - p.z), p.r, "\(h.key) \(who) in a post") }
+                    XCTAssertFalse(h.inSweep(x, z, 0), "\(h.key) \(who) where something moves")
+                    XCTAssertGreaterThan(hypot(x - h.cup.x, z - h.cup.z), Sim.CUP_R, "\(h.key) \(who) over the cup")
+                    // on the turf as it lies, or on the ground beside the course
+                    if h.onFloor(x, z) { XCTAssertEqual(h.groundH(x, z), at.y, accuracy: 0.05, "\(h.key) \(who) off the ground") } else { XCTAssertEqual(at.y, -0.03, accuracy: 0.03, "\(h.key) \(who) floats") }
+                }
+            }
+            // left and right of the flag, as the camera sees it, and in the picture
+            let a = s.seen(s.number), b = s.seen(s.buddy), cup = s.seen(SIMD3(h.cup.x, h.groundH(h.cup.x, h.cup.z), h.cup.z))
+            XCTAssertLessThan(a.x, cup.x - 0.1, h.key); XCTAssertGreaterThan(b.x, cup.x + 0.1, h.key)
+            for p in [a, b, cup] { XCTAssertLessThan(abs(p.x), 0.95, h.key); XCTAssertLessThan(abs(p.y), 0.95, h.key) }
+        }
+    }
+
+    /// what the scenery fills is left alone, and seen past
+    func testTheSkylineIsKeptClear() {
+        let h = Catalog.shared.hole("1-1")!, plain = HeroShot.find(h, wide: 0.6)
+        var sky = Skyline(h)
+        // a hut right where the number would stand
+        sky.fill(SIMD3(plain.number.x - 0.2, 0, plain.number.z - 0.2), SIMD3(plain.number.x + 0.2, 1, plain.number.z + 0.2))
+        let s = HeroShot.find(h, wide: 0.6, skyline: sky)
+        XCTAssertGreaterThan(max(abs(s.number.x - plain.number.x), abs(s.number.z - plain.number.z)), 0.2)
+        XCTAssertFalse(sky.blocked(s.number.x, s.number.z, 0.05, 0.6))
+        // and nothing stands between the camera and either of them
+        for at in [s.number, s.buddy] { XCTAssertTrue(sky.sees(s.eye, at + SIMD3(0, s.scale * 0.6, 0))) }
+    }
+
+    func testTheDemoPuttGoesIn() {
+        // started at any moment, movers and all: the line is the solver's, timed again
+        // (a few holes ask for a moment that does not come round in time: home shows no putt on those)
+        var none: [String] = []
+        for h in holes {
+            let key = h.key
+            guard let d = DemoLine.plan(h, after: 7.3) else { none.append(key); continue }
+            XCTAssertGreaterThanOrEqual(d.start, 7.3, key)
+            let last = d.ball(at: d.end)
+            XCTAssertLessThan(hypot(last.at.x - h.cup.x, last.at.z - h.cup.z), Sim.CUP_R, key)
+            XCTAssertEqual(d.ball(at: d.start).at.x, h.tee.x, accuracy: 0.05, key)
+            // it rolls: no jump longer than a ball can cover in a sixtieth, outside a tube
+            for p in d.putts { for (a, b) in zip(p.path, p.path.dropFirst()) where a.w == 0 && b.w == 0 { XCTAssertLessThan(hypot(a.x - b.x, a.z - b.z), 0.2, key) } }
+        }
+        XCTAssertLessThan(Double(none.count), Double(holes.count) * 0.08, "no demo: \(none)")
+    }
+}
