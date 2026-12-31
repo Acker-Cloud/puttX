@@ -159,6 +159,12 @@ public struct Pull: Sendable {
         let past = -Pull.through / D * -Pull.push, k = ease((t - past) / Pull.off)
         return Pose(y: -Pull.through, press: 1 - k, fade: 1 - k)
     }
+    /// how much of a full swing the pull has reached, once it is one: it stays there as the putter comes through
+    public func reach(_ t: Double) -> Double? {
+        if t >= -Pull.push { return depth }
+        let y = pose(t).y
+        return y >= Swing.DEAD ? y / Swing.FULL : nil
+    }
     /// the same in three still pictures, for Reduce Motion: on the ball, back, through
     public func still(_ t: Double) -> Pose {
         if t < -lead + 0.1 { return Pose(y: 0, press: 1, fade: 1) }

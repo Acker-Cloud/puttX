@@ -47,6 +47,14 @@ import Testing
         #expect(Set(a.merged(with: b).taught) == ["swing", "aim"] && a.lessons.known == [.swing])
     }
 
+    /// the mark is for the deepest pull, as the stroke is: it does not come back with the putter
+    @Test func theMarkStaysWhereTheDeepestPullPutIt() {
+        let p = Pull(depth: 0.85, back: 1.7)
+        #expect(p.reach(-p.lead) == nil && p.reach(-p.before) == nil)
+        var last = 0.0
+        for i in 0...400 { let t = -p.lead + Double(i) * 0.01, r = p.reach(t) ?? 0; #expect(r >= last); last = r }
+        #expect(abs(last - 0.85) < 1e-9 && abs(p.reach(-0.01)! - 0.85) < 1e-9 && abs(p.reach(1.5)! - 0.85) < 1e-9)
+    }
     @Test func theHandGoesBackAndThroughTheBall() {
         let p = Pull(depth: 0.5)
         #expect(p.pose(-p.before).fade < 1e-9 && p.pose(-p.lead) == .init(y: 0, press: 1, fade: 1))

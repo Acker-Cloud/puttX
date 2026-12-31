@@ -31,6 +31,8 @@ final class Coach {
     @ObservationIgnored private var read = false
     @ObservationIgnored private var offered = false
     @ObservationIgnored private var marked = false
+    /// how far back this swing has been, stage px
+    @ObservationIgnored private var far = 0.0
     /// the green tilts on the way from here; something moves across the aim
     @ObservationIgnored private var tilts = false
     @ObservationIgnored private var moving = false
@@ -76,9 +78,12 @@ final class Coach {
         if let s = play.swing {
             if lesson != nil || idle > 0 { clear() }
             slip = nil
-            if lessons.marks, s.back >= Swing.DEAD { mark(s.back / Swing.FULL); marked = true } else { play.demo.mark = nil }
+            // for the deepest pull, as the stroke is
+            far = max(far, s.back)
+            if lessons.marks, far >= Swing.DEAD { mark(far / Swing.FULL); marked = true } else { play.demo.mark = nil }
             return
         }
+        far = 0
         if play.demo.mark != nil && lesson == nil { play.demo.mark = nil; markFor.power = -1; marked = false }
         if lesson != nil { show() } else {
             idle += dt
@@ -143,7 +148,16 @@ final class Coach {
         let now = play.time
         switch l {
         case .swing: pull = Pull(depth: 0.79); at = now + pull.before
-        case .pace: pull = Pull(depth: play.hole.pace(from: from, angle: play.aim, t0: now).power, back: 1.7); at = now + pull.before
+        case .pace:
+            at = nil
+            let h = play.hole, p = from, a = play.aim, id = turn
+            Task.detached(priority: .userInitiated) {
+                let w = h.pace(from: p, angle: a, t0: now).power
+                await MainActor.run { [weak self] in
+                    guard let self, self.turn == id, self.lesson == .pace, self.at == nil else { return }
+                    self.pull = Pull(depth: w, back: 1.7); self.at = self.play.time + self.pull.before
+                }
+            }
         case .aim, .slope: at = now
         case .time:
             at = nil
@@ -164,7 +178,7 @@ final class Coach {
             let p = still ? pull.still(t) : pull.pose(t)
             hand = Hand(y: p.y, press: p.press, fade: p.fade, deep: t < -Pull.push ? max(0, p.y) : pull.depth * Swing.FULL)
             play.demo.back = p.fade > 0 && t < 0.05 ? max(0, p.y) : nil
-            if l == .pace { if t < 0, p.y >= Swing.DEAD { mark(p.y / Swing.FULL) } }
+            if l == .pace, let w = !still ? pull.reach(t) : p.y != 0 ? pull.depth : nil { mark(w) }
             if t >= 0 && !still { roll(from: at) }
             if t > (l == .swing ? 2.6 : 3.6) { again() }
         case .aim:

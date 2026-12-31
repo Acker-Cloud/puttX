@@ -32,7 +32,8 @@ final class PlayProps {
     private let goldRing: ModelEntity
     /// the ghost of your best run, see-through
     private let ghost: ModelEntity
-    private var ghostGuide = false
+    private enum Dress { case best, guide, coach }
+    private var ghostDress = Dress.best
     /// where the coach says this pull stops: gold rings on the green
     private let mark: ModelEntity
     /// the slope read's arrows, built when it is first turned on
@@ -136,11 +137,12 @@ final class PlayProps {
             mark.position = SIMD3(Float(at.x), Float(h.groundH(at.x, at.z) + 0.012), Float(at.z))
             mark.orientation = simd_quatf(from: [0, 1, 0], to: up)
         }
-        // the guide is green, your best is sky blue
-        let guide = play.ghost?.auto == true
-        if guide != ghostGuide, var m = ghost.model?.materials.first as? UnlitMaterial {
-            ghostGuide = guide
-            m.color.tint = guide ? UIColor(red: 0.62, green: 0.95, blue: 0.63, alpha: 1) : UIColor(red: 0.75, green: 0.9, blue: 0.96, alpha: 1)
+        // the guide is green, your best is sky blue, and the coach's is a ball, nearly
+        let dress: Dress = demo.ball != nil ? .coach : play.ghost?.auto == true ? .guide : .best
+        if dress != ghostDress, var m = ghost.model?.materials.first as? UnlitMaterial {
+            ghostDress = dress
+            m.color.tint = switch dress { case .coach: .white; case .guide: UIColor(red: 0.62, green: 0.95, blue: 0.63, alpha: 1); case .best: UIColor(red: 0.75, green: 0.9, blue: 0.96, alpha: 1) }
+            m.blending = .transparent(opacity: dress == .coach ? 0.85 : 0.45)
             ghost.model?.materials = [m]
         }
         updateRead(play)
