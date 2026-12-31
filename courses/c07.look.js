@@ -95,6 +95,67 @@ function c7Tooth(p) {
   const g = new THREE.Group(), t = new THREE.Mesh(new THREE.ConeGeometry(p.r * 1.25, p.top, 14), mat('#fff6e0', { roughness: 0.4 })); t.position.y = p.top / 2; t.castShadow = true;
   g.add(t); return g;
 }
+/* the furniture of the castle, one round foot each: what stands on it goes above the ball */
+const C7_POSTS = {
+  /* a tombstone on a round plinth: a rounded slab, a carved cross, moss along the top */
+  tomb(p) {
+    const k = moverKit(), r = p.r, s = texturedOf(GEAR_TEX.stone(), '#b3adbf', 0.92), d = mat('#6f687f', { roughness: 0.95 }), w = r * 0.82, H = 0.24;
+    k.rod(d, r, r * 0.94, 0.07, [0, 0.035, 0], 'y', 28); k.rod(s, r * 0.9, r * 0.86, 0.02, [0, 0.078, 0], 'y', 28);
+    k.box(s, w * 2, H, 0.055, 0.012, [0, 0.08 + H / 2, 0]); k.add(s, new THREE.CylinderGeometry(w, w, 0.055, 28, 1, false, -Q90, Math.PI), [0, 0.08 + H, 0], [Q90, Math.PI, 0]);
+    for (const z of [-1, 1]) { k.box(d, 0.016, 0.13, 0.008, 0.002, [0, 0.08 + H * 0.9, z * 0.028]); k.box(d, 0.075, 0.016, 0.008, 0.002, [0, 0.08 + H * 1.02, z * 0.028]); k.box(d, w * 1.3, 0.008, 0.008, 0.002, [0, 0.14, z * 0.028]); }
+    const m = mat('#5d7a48', { roughness: 1 }), n = lumpNoise(6); for (const [x, y] of [[-0.5, 0.86], [0.2, 0.98], [0.65, 0.76]]) k.add(m, lumpGeo(3, (u, v, q) => 1 - 0.4 * n(u * 3, v * 3, q * 3)), [x * w, 0.08 + H + y * w, 0.004], undefined, [w * 0.3, 0.012, 0.034]);
+    const g = k.done(); g.rotation.set(0.05, (p.x * 7 % 1) * 0.4, 0.04); g.children.forEach(c => { c.castShadow = true; }); const o = new THREE.Group(); o.add(g); return o;
+  },
+  /* the old well: a ring of stones, black water, a windlass and its bucket */
+  well(p) {
+    const k = moverKit(), r = p.r, s = texturedOf(GEAR_TEX.stone(), '#aaa3b8', 0.92), d = mat('#7d7590', { roughness: 0.95 }), w = texturedOf(GEAR_TEX.wood(), '#8b7868', 0.72), n = Math.max(8, Math.round(r * 40));
+    k.spin(d, [[r, 0], [r, 0.17], [r * 0.7, 0.17], [r * 0.7, 0.06], [0, 0.06]]); k.rod(mat('#0f2430', { roughness: 0.15 }), r * 0.69, r * 0.69, 0.004, [0, 0.11, 0], 'y', 32);
+    for (const [y, o] of [[0.045, 0], [0.125, 0.5]]) for (let i = 0; i < n; i++) { const a = (i + o) * 2 * Math.PI / n; k.box(s, 0.03, 0.07, 2 * Math.PI * r / n - 0.012, 0.008, [Math.sin(a) * (r - 0.013), y, Math.cos(a) * (r - 0.013)], [0, a + Q90, 0]); }
+    for (let i = 0; i < n; i++) { const a = i * 2 * Math.PI / n; k.box(s, r * 0.32, 0.03, 2 * Math.PI * r * 0.85 / n - 0.008, 0.006, [Math.sin(a) * r * 0.84, 0.18, Math.cos(a) * r * 0.84], [0, a + Q90, 0]); }
+    for (const e of [-1, 1]) k.box(w, 0.035, 0.34, 0.035, 0.004, [e * r * 0.82, 0.34, 0]); k.rod(w, 0.022, 0.022, r * 1.8, [0, 0.45, 0]); k.rod(mat('#c9b48a', { roughness: 1 }), 0.03, 0.03, r * 0.5, [0, 0.45, 0]);
+    k.strut(mat('#c9b48a', { roughness: 1 }), [0, 0.43, 0.026], [0, 0.25, 0.026], 0.005); k.rod(w, 0.034, 0.042, 0.07, [0, 0.22, 0.026], 'y', 16); k.rod(satinOf('#5f6470'), 0.043, 0.043, 0.008, [0, 0.24, 0.026], 'y', 16);
+    return k.done();
+  },
+  /* a standing candelabrum: iron foot, three candles */
+  candle(p) {
+    const k = moverKit(), r = p.r, i = satinOf('#4b4f5c'), g = metalOf('#d8a53a', 0.28), x = mat('#efe6cf', { roughness: 0.62 }), f = litOf('#ffb03a', 2);
+    k.spin(i, [[r, 0], [r, 0.05], [r * 0.7, 0.065], [r * 0.3, 0.085], [0.012, 0.12], [0.012, 0.27], [0, 0.27]]); k.rod(g, r * 0.98, r * 0.98, 0.01, [0, 0.045, 0], 'y', 28); k.ball(g, 0.022, [0, 0.17, 0]);
+    for (let q = 0; q < 3; q++) { const a = q * 2 * Math.PI / 3 + p.x, u = Math.sin(a) * 0.07, v = Math.cos(a) * 0.07; k.tube(i, [[0, 0.2, 0], [u * 0.7, 0.2, v * 0.7], [u, 0.26, v]], 0.007, 14); k.rod(g, 0.022, 0.012, 0.012, [u, 0.265, v], 'y', 14); k.rod(x, 0.011, 0.011, 0.06, [u, 0.3, v], 'y', 12); k.add(f, new THREE.ConeGeometry(0.0075, 0.028, 8), [u, 0.345, v]); }
+    k.rod(x, 0.013, 0.013, 0.08, [0, 0.31, 0], 'y', 12); k.add(f, new THREE.ConeGeometry(0.009, 0.034, 8), [0, 0.368, 0]);
+    return k.done();
+  },
+  /* a fire bowl on a stone drum */
+  brazier(p) {
+    const k = moverKit(), r = p.r, s = texturedOf(GEAR_TEX.stone(), '#aaa3b8', 0.92), i = satinOf('#4b4f5c'), n = lumpNoise(5);
+    k.rod(s, r, r * 0.94, 0.12, [0, 0.06, 0], 'y', 24); k.rod(s, r * 0.7, r * 0.7, 0.05, [0, 0.14, 0], 'y', 24); k.spin(i, [[r * 0.4, 0.16], [r * 1.02, 0.25], [r * 1.05, 0.27], [r * 0.9, 0.262], [0, 0.23]]);
+    k.add(litOf('#ff7a2a', 1.5), lumpGeo(5, (x, y, z) => 1 - 0.35 * n(x * 3, y * 3, z * 3)), [0, 0.265, 0], undefined, [r * 0.78, 0.035, r * 0.78]);
+    for (let q = 0; q < 5; q++) { const a = q * 1.26, u = q ? r * 0.42 : 0; k.add(litOf(q % 2 ? '#ffb03a' : '#ff8a2a', 2), new THREE.ConeGeometry(r * 0.24, 0.1 + (q ? 0.02 * (q % 3) : 0.07), 7), [Math.sin(a) * u, 0.33 + (q ? 0 : 0.03), Math.cos(a) * u]); }
+    return k.done();
+  },
+  /* a pillar of the great hall, broken off above head height */
+  pillar(p) {
+    const k = moverKit(), r = p.r, s = texturedOf(GEAR_TEX.stone(), '#b8b2c4', 0.92), d = mat('#8f88a3', { roughness: 0.92 });
+    k.spin(d, [[r, 0], [r, 0.06], [r * 0.92, 0.075], [r * 0.86, 0.1], [0, 0.1]]); k.rod(s, r * 0.8, r * 0.76, 0.3, [0, 0.24, 0], 'y', 28);
+    for (let q = 0; q < 10; q++) { const a = q * Math.PI / 5; k.rod(d, r * 0.09, r * 0.09, 0.27, [Math.sin(a) * r * 0.78, 0.24, Math.cos(a) * r * 0.78], 'y', 8); }
+    k.spin(d, [[r * 0.8, 0.38], [r * 1.0, 0.42], [r * 1.02, 0.45], [r * 0.7, 0.455], [0, 0.45]]); return k.done();
+  },
+  /* the throne on its round step: high back, gold finials, red velvet */
+  throne(p) {
+    const k = moverKit(), r = p.r, s = texturedOf(GEAR_TEX.stone(), '#b8b2c4', 0.92), w = texturedOf(GEAR_TEX.wood(), '#8b7868', 0.72), g = metalOf('#d8a53a', 0.28), v = mat('#8f1f2c', { roughness: 0.9 }), u = r * 0.62;
+    k.rod(s, r, r, 0.07, [0, 0.035, 0], 'y', 36); k.rod(v, r * 0.9, r * 0.9, 0.006, [0, 0.072, 0], 'y', 36);
+    k.box(w, u * 2, 0.14, u * 1.7, 0.012, [0, 0.145, 0]); k.box(v, u * 1.7, 0.03, u * 1.4, 0.012, [0, 0.225, -u * 0.05]); k.box(w, u * 2, 0.5, 0.04, 0.014, [0, 0.36, u * 0.85]); k.box(v, u * 1.5, 0.3, 0.012, 0.005, [0, 0.42, u * 0.82]);
+    for (const e of [-1, 1]) { k.box(w, 0.035, 0.11, u * 1.6, 0.008, [e * u * 0.95, 0.27, 0]); k.ball(g, 0.026, [e * u * 0.95, 0.335, -u * 0.75]); k.ball(g, 0.03, [e * u * 0.95, 0.64, u * 0.85]); k.box(g, 0.012, 0.48, 0.046, 0.003, [e * u * 0.95, 0.36, u * 0.85]); }
+    k.add(g, new THREE.ConeGeometry(0.05, 0.1, 5), [0, 0.65, u * 0.85]); k.ball(litOf('#ff4a3a', 0.8), 0.022, [0, 0.61, u * 0.8]);
+    const o = k.done(); o.rotation.y = (p.face || 0) * Math.PI / 180; const q = new THREE.Group(); q.add(o); return q;
+  },
+  /* a wine keg on its end: staves and iron hoops */
+  keg(p) {
+    const k = moverKit(), r = p.r, w = texturedOf(GEAR_TEX.wood(), '#b98a56', 0.72), i = satinOf('#4b4f5c'), H = r * 2.1;
+    k.spin(w, [[r * 0.9, 0], [r, 0.03], [r * 1.04, H * 0.5], [r * 0.88, H], [r * 0.82, H], [r * 0.82, H - 0.012], [0, H - 0.012]], undefined, undefined, undefined, 28);
+    for (const y of [0.1, 0.34, 0.68, 0.9]) k.rod(i, r * (1.05 - Math.abs(y - 0.5) * 0.24), r * (1.05 - Math.abs(y - 0.5) * 0.24), 0.016, [0, y * H, 0], 'y', 28);
+    k.rod(w, 0.016, 0.02, 0.03, [r * 0.3, H, 0], 'y', 12); return k.done();
+  },
+};
 /* a solid block standing on a walled-off outline [[x, z], ...] from height y0, hgt tall */
 function c7Block(pts, y0, hgt, m) {
   const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))), b = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: hgt, bevelEnabled: false }), m);
@@ -156,9 +217,22 @@ WORLD_LOOK[7] = {
     const k = r(), o = k < 0.5 ? c7Pumpkin(r) : k < 0.78 ? c7Lantern(r) : c7Grave(r);
     o.userData.c7R = k < 0.5 ? 0.2 : k < 0.78 ? 0.12 : 0.16; return o;
   },
-  post: p => { const f = { gargoyle: c7Gargoyle, table: c7Table, stool: c7Stool, pawn: c7Pawn, hour: c7Hour, tooth: c7Tooth }[p.look]; return f ? f(p) : defaultPost(p, lookOf(7)); },
+  post: p => { const f = { gargoyle: c7Gargoyle, table: c7Table, stool: c7Stool, pawn: c7Pawn, hour: c7Hour, tooth: c7Tooth, ...C7_POSTS }[p.look]; return f ? f(p) : defaultPost(p, lookOf(7)); },
   decor(group, h) {
     const B = holeBounds(h), r = rng32(77);
+    /* `moat` and `pit` [rect, ...]: what lies in the gaps of an open hole, black water or just black; no prop stands in it */
+    for (const [polys, m, y] of [[h.moat || [], () => zoneMaterial({ surf: 'water' }, lookOf(holeWorld(h))), -0.02], [h.pit || [], () => new THREE.MeshBasicMaterial({ color: '#07050f' }), -0.022]]) for (const p of polys) {
+      const xs = p.map(q => q[0]), zs = p.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0);
+      const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0), uv.getY(i) * (z1 - z0));
+      const o = new THREE.Mesh(geo, m()); o.rotation.x = -Math.PI / 2; o.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); o.receiveShadow = true; o.name = 'moat'; group.add(o);
+      const inside = (x, z, d) => x > x0 - d && x < x1 + d && z > z0 - d && z < z1 + d;
+      for (const c of group.children.filter(c => c.userData.c7R && inside(c.position.x, c.position.z, 0.2))) group.remove(c);
+      group.traverse(c => {   /* nor does a stone of the flower beds: the last of the set takes its place */
+        if (!c.isInstancedMesh) return;
+        const M = new THREE.Matrix4(), C = new THREE.Color();
+        for (let i = c.count - 1; i >= 0; i--) { c.getMatrixAt(i, M); if (!inside(M.elements[12], M.elements[14], 0.03)) continue; c.count--; c.getMatrixAt(c.count, M); c.setMatrixAt(i, M); if (c.instanceColor) { c.getColorAt(c.count, C); c.setColorAt(i, C); } }
+      });
+    }
     c7Tidy(group, h); c7Gatehouses(group, h);
     /* the moon and stars */
     const moon = new THREE.Mesh(new THREE.SphereGeometry(2.2, 24, 16), new THREE.MeshBasicMaterial({ color: '#fff1c4', fog: false }));
@@ -179,13 +253,27 @@ WORLD_LOOK[7] = {
       for (let k = 0; k < 2; k++) { const wn = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.45, 0.1), winM); wn.position.set(x + (k - 0.5) * w * 0.35, hgt * (0.45 + k * 0.25), -w / 2); keep.add(wn); }
     }
     keep.position.set(B.cx, -0.03, B.z1 + 9); group.add(keep);
-    /* hole 17 winds round a tower: stand it in the middle of the U */
-    if (h.key === '7-17') {
-      const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.4, 0.55, 16), mat(C7_STONE, { roughness: 0.85 })); tw.position.set(0, 0.275, 1.75); tw.castShadow = true;
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.44, 0.42, 16), mat('#8f7dc6', { roughness: 0.6 })); roof.position.set(0, 0.76, 1.75); roof.castShadow = true;
-      const door = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.26, 0.05), mat('#4a3826')); door.position.set(0, 0.13, 1.75 - 0.39);
-      const wn = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.13, 0.05), winM); wn.position.set(0, 0.42, 1.75 - 0.36);
-      group.add(tw, roof, door, wn);
+    /* 17-17 winds round a tower inside its moat */
+    if (h.key === '17-17') {
+      const st = mat(C7_STONE, { roughness: 0.85 }), cp = mat('#8f88a3', { roughness: 0.85 });
+      const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.5, 20), st); tw.position.set(0, 0.56, 4.35); tw.castShadow = true;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.5, 20), mat('#8f7dc6', { roughness: 0.6 })); roof.position.set(0, 1.06, 4.35); roof.castShadow = true;
+      group.add(c7Block([[-0.52, 3.83], [0.52, 3.83], [0.52, 4.87], [-0.52, 4.87]], 0, 0.32, st), tw, roof);
+      for (let i = 0; i < 4; i++) for (const e of [-0.42, -0.14, 0.14, 0.42]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.08, 0.08), cp), q = i & 1; m.position.set(q ? (i - 2) * 0.48 : e, 0.36, 4.35 + (q ? e : (i - 1) * 0.48)); m.rotation.y = q ? Math.PI / 2 : 0; m.castShadow = true; group.add(m); }
+      for (let i = 0; i < 4; i++) { const wn = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.15, 0.05), winM), t = i * Math.PI / 2; wn.position.set(Math.sin(t) * 0.32, 0.6, 4.35 + Math.cos(t) * 0.32); wn.rotation.y = t; group.add(wn); }
+    }
+    /* 7-6: the library's cases: a shelf of spines along the top of every inner wall */
+    if (h.key === '7-6') {
+      const C = ['#8a2f2c', '#2f5a4a', '#33457f', '#a4742c', '#5b3168', '#d9c9a4', '#22303a'].map(c => mat(c, { roughness: 0.6 })), K = C.map(() => []), M = new THREE.Matrix4();
+      for (const w of h.def.inner) for (let i = 0; i + 1 < w.length; i++) {
+        const [ax, az] = w[i], L = w[i + 1][0] - ax; for (let x = 0.04; x < L - 0.05;) { const t = 0.022 + r() * 0.026, y = 0.07 + r() * 0.05; if (r() < 0.9) K[Math.floor(r() * 7)].push(M.clone().makeScale(t - 0.003, y, 0.07).setPosition(ax + x + t / 2, 0.15 + y / 2, az)); x += t; }
+      }
+      K.forEach((l, i) => { const b = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), C[i], l.length); l.forEach((m, j) => b.setMatrixAt(j, m)); b.castShadow = true; group.add(b); });
+    }
+    /* 17-11: the high table's cloth, crimson with a gold hem, laid on the turf */
+    if (h.key === '17-11') {
+      const lay = (w, l, y, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, 0.003, l), m); o.position.set(0, y, 4.1); o.receiveShadow = true; group.add(o); };
+      lay(1.06, 4.16, 0.2015, mat('#c99a3c', { roughness: 0.7 })); lay(0.98, 4.08, 0.203, mat('#7d1d2a', { roughness: 0.95 }));
     }
     /* 17-7: the diamond keep the mirrors stand round */
     if (h.key === '17-7') {
@@ -214,19 +302,6 @@ WORLD_LOOK[7] = {
       const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 0.62, 20), mat('#4a4560', { roughness: 0.4, metalness: 0.5 })); barrel.rotation.x = Math.PI / 2 - 0.2; barrel.position.set(x, 0.72, 2.66); barrel.castShadow = true;
       const ringB = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.025, 8, 24), mat('#d8b25a', { roughness: 0.35, metalness: 0.4 })); ringB.position.set(x, 0.78, 2.95); ringB.rotation.x = -0.2;
       group.add(barrel, ringB);
-    }
-    /* a wooden deck over the water, flat on the turf: the drawbridge of 27-18 as [x, z, width, length, turn] */
-    const deck = { '27-18': [-0.9, 2.5, 0.5, 1.4, 0] }[h.key];
-    if (deck) {
-      const pl = new THREE.Mesh(new THREE.BoxGeometry(deck[2], 0.004, deck[3]), mat('#7a5a3c', { roughness: 0.9 }));
-      pl.position.set(deck[0], 0.003, deck[1]); pl.rotation.y = deck[4]; pl.receiveShadow = true; group.add(pl);
-    }
-    /* 27-18 storms a keep: its tower stands outside the wall, in the notch beside the roof */
-    if (h.key === '27-18') {
-      const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.33, 1.3, 16), mat(C7_STONE, { roughness: 0.85 })); tw.position.set(-1.42, 0.65, 7.0); tw.castShadow = true;
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.55, 16), mat('#8f7dc6', { roughness: 0.6 })); roof.position.set(-1.42, 1.575, 7.0); roof.castShadow = true;
-      const wn = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.1), winM); wn.position.set(-1.1, 0.9, 7.0);
-      group.add(tw, roof, wn);
     }
     /* bats circling high over the hole */
     const bats = [];
@@ -356,6 +431,15 @@ WORLD_LOOK[7] = {
       for (const s of [-1, 1]) { k.add(b, new THREE.ConeGeometry(r * 0.2, r * 0.42, 4), [s * r * 0.28, r * 2.12, r * 0.8], [-0.1, 0.78, -s * 0.2], [1, 1, 0.6]); k.add(p, new THREE.ConeGeometry(r * 0.11, r * 0.26, 4), [s * r * 0.28, r * 2.08, r * 0.87], [-0.1, 0.78, -s * 0.2], [1, 1, 0.4]); k.ball(e, r * 0.13, [s * r * 0.21, r * 1.7, r * 1.2], [1, 1.05, 0.6], 14); k.ball(ink(), r * 0.07, [s * r * 0.21, r * 1.7, r * 1.27], [0.4, 1.4, 0.5], 9); for (let q = -1; q <= 1; q++) k.strut(bone(), [s * r * 0.16, r * (1.46 + q * 0.04), r * 1.28], [s * r * 0.62, r * (1.48 + q * 0.13), r * 1.3], r * 0.012, r * 0.005, 4);
         for (const [z, q] of [[0.5, 0], [-0.68, Math.PI]]) { const l = moverKit(); l.limb(b, [0, 0, 0], [0, -r * 0.62, 0], r * 0.17, r * 0.13); l.ball(b, r * 0.16, [0, -r * 0.66, r * 0.07], [1, 0.62, 1.3], 12); const o = moverPart(g, l, [s * r * 0.36, r * 0.76, z * r]); o.userData.ch = { rx: [0, 0, 0.52, 2.8 / r, q + (s > 0 ? 0 : Math.PI)] }; o.userData.by = 1; } }
       const t = moverKit(); t.tube(b, [[0, 0, 0], [0, r * 0.3, -r * 0.42], [0, r * 0.95, -r * 0.5], [0, r * 1.5, -r * 0.3], [0, r * 1.72, -r * 0.42]], r * 0.105, 30); t.ball(b, r * 0.12, [0, r * 1.72, -r * 0.42], undefined, 12); moverPart(g, t, [0, r * 1.1, -r * 1.0]).userData.ch = { rz: [0, 0, 0.26, 1.9, 0] }; k.spin(b, [[r * 0.9, r * 0.02], [r * 0.86, r * 0.06], [0, r * 0.06]]); g.add(k.done()); return g;
+    },
+    /* a church bell off its beam: bronze, a band of studs, the headstock still on it, rocking as it goes and ringing itself */
+    bell(m) {
+      const g = new THREE.Group(), k = moverKit(), r = m.r, b = metalOf('#c98a3c', 0.3), d = metalOf('#8a5a28', 0.4), w = dark(), i = iron();
+      k.spin(b, [[r * 0.8, r * 0.02], [r * 0.98, r * 0.02], [r, r * 0.1], [r * 0.93, r * 0.24], [r * 0.76, r * 0.55], [r * 0.66, r * 0.95], [r * 0.62, r * 1.35], [r * 0.5, r * 1.62], [r * 0.2, r * 1.74], [0, r * 1.76]], undefined, undefined, undefined, 48); k.spin(ink(), [[r * 0.82, r * 0.03], [r * 0.6, r * 0.5], [0, r * 0.9]]);
+      for (const [y, q] of [[0.27, 0.93], [0.36, 0.89], [1.2, 0.655], [1.28, 0.645]]) k.ringed(d, r * q, r * 0.022, [0, r * y, 0], [Q90, 0, 0]); for (let q = 0; q < 14; q++) { const a = q * Math.PI / 7; k.ball(gold(), r * 0.05, [Math.sin(a) * r * 0.68, r * 1.05, Math.cos(a) * r * 0.68], undefined, 8); }
+      for (const e of [-1, 1]) k.ringed(d, r * 0.14, r * 0.04, [e * r * 0.14, r * 1.84, 0], [0, Q90, 0]); k.box(w, r * 1.5, r * 0.34, r * 0.34, r * 0.05, [0, r * 2.12, 0]); for (const e of [-1, 1]) { k.box(i, r * 0.1, r * 0.4, r * 0.4, 0.003, [e * r * 0.42, r * 2.1, 0]); k.rod(i, r * 0.07, r * 0.07, r * 0.24, [e * r * 0.86, r * 2.12, 0]); }
+      moverPart(g, k).userData.ch = { rx: [0, 0, 0.1, 5.2, 0] }; const c = moverKit(); c.strut(i, [0, 0, 0], [0, -r * 0.62, 0], r * 0.05); c.ball(i, r * 0.17, [0, -r * 0.7, 0], undefined, 14); moverPart(g, c, [0, r * 1.0, 0]).userData.ch = { rx: [0, 0, 0.45, 5.2, 1.2] };
+      g.userData.turn = true; return g;
     },
     /* a cauldron that has got up and gone: three stout legs, a green brew slopping, a bone and a ladle */
     cauldron(m) {
