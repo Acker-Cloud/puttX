@@ -579,10 +579,10 @@
     "#2a1f4a"
    ],
    "fog": false,
-   "sand": "#8a6236",
+   "sand": "#8f88ad",
    "ice": "#2f7ea6",
    "mud": "#5b4630",
-   "fast": "#3f5f86",
+   "fast": "#26305f",
    "water": "#2f86c8",
    "push": "#4f8fb8",
    "skirt": "#3b3366",
