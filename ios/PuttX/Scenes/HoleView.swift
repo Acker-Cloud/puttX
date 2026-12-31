@@ -74,6 +74,7 @@ struct HoleView: View {
                 if padUp, let shot = play.lastStroke {
                     ShotPanel(stroke: shot, width: box.panel.width).at(box.panel, st).allowsHitTesting(false)
                 }
+                CoachView(play: play, box: box)
                 // a finger held anywhere below the top bar hurries a slow ball along, the pad where the thumb is already as well
                 if play.phase == .roll || play.phase == .drift {
                     Color.clear.contentShape(Rectangle()).ignoresSafeArea()

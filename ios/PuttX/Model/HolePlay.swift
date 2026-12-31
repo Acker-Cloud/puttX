@@ -35,6 +35,13 @@ final class HolePlay {
     var swing: (back: Double, side: Double)?
     /// the whole hole from above instead of the aim view
     var overview = false
+    /// what the coach is showing on the course (Coach.swift): the putter drawn back, the course turned, a ghost ball, where a
+    /// pull would stop, the slope arrows. Only drawn; the round knows nothing of it
+    struct Demo { var back: Double?, lean = 0.0, ball: Ball?, mark: (at: Vec2, holed: Bool)?, reading = false }
+    @ObservationIgnored var demo = Demo()
+    @ObservationIgnored var onTick: ((Double) -> Void)?
+    /// where the putter is seen to point
+    var facing: Double { aim + demo.lean }
     /// when the putter met the ball (the follow-through), in display time
     private(set) var struckAt: CFTimeInterval?
     /// the putter's pose at contact, for the follow-through
@@ -376,7 +383,7 @@ final class HolePlay {
     @ObservationIgnored private var aimCache: (key: String, pts: [SIMD3<Double>])?
     func aimPath() -> [SIMD3<Double>] {
         let moving = !hole.data.movers.isEmpty
-        let key = "\(ball.x),\(ball.z),\(jsFixed(aim, 3)),\(ball.keys),\(moving ? Int((time * 8).rounded(.down)) : 0)"
+        let aim = facing, key = "\(ball.x),\(ball.z),\(jsFixed(aim, 3)),\(ball.keys),\(moving ? Int((time * 8).rounded(.down)) : 0)"
         if let c = aimCache, c.key == key { return c.pts }
         var s = Ball(hole, ball.x, ball.z, keys: ball.keys)
         s.launch(aim, 0.5)
@@ -415,6 +422,7 @@ final class HolePlay {
 
     private func tick(_ dt0: Double) {
         let dt = min(dt0, 0.1)
+        onTick?(dt)
         ambience(dt)
         stepBeat(dt)
         if let t = intro {

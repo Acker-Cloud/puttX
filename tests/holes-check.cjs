@@ -32,8 +32,9 @@ function checkHole(S, h) {
   const ptSeg = (x, z, sg) => { const p = S.closestOnSeg(sg[0], sg[1], sg[2], sg[3], x, z); return Math.hypot(x - p[0], z - p[1]); };
   const wallGap = (x, z) => Math.min(Infinity, ...h.segs.map(sg => ptSeg(x, z, sg)));
   const cross = (ax, az, bx, bz, cx, cz) => (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
+  /* a and b: [ax, az, bx, bz], and anything after that (a bar's half-width) is not a coordinate */
   const segSeg = (a, b) => {
-    const d1 = cross(...a, b[0], b[1]), d2 = cross(...a, b[2], b[3]), d3 = cross(...b, a[0], a[1]), d4 = cross(...b, a[2], a[3]);
+    const A = a.slice(0, 4), B = b.slice(0, 4), d1 = cross(...A, b[0], b[1]), d2 = cross(...A, b[2], b[3]), d3 = cross(...B, a[0], a[1]), d4 = cross(...B, a[2], a[3]);
     if (d1 * d2 < 0 && d3 * d4 < 0) return 0;
     return Math.min(ptSeg(a[0], a[1], b), ptSeg(a[2], a[3], b), ptSeg(b[0], b[1], a), ptSeg(b[2], b[3], a));
   };

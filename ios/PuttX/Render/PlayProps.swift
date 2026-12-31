@@ -32,7 +32,10 @@ final class PlayProps {
     private let goldRing: ModelEntity
     /// the ghost of your best run, see-through
     private let ghost: ModelEntity
-    private var ghostGuide = false
+    private enum Dress { case best, guide, coach }
+    private var ghostDress = Dress.best
+    /// where the coach says this pull stops: gold rings on the green
+    private let mark: ModelEntity
     /// the slope read's arrows, built when it is first turned on
     private var read: ModelEntity?
     /// the putt tracer's painted line
@@ -60,6 +63,11 @@ final class PlayProps {
         ghm.blending = .transparent(opacity: 0.45); ghm.writesDepth = false
         ghost = ModelEntity(mesh: .generateSphere(radius: Float(Sim.BALL_R)), materials: [ghm])
 
+        var mm = UnlitMaterial(color: UIColor(red: 1, green: 0.784, blue: 0.239, alpha: 1))
+        mm.blending = .transparent(opacity: 0.95); mm.faceCulling = .none; mm.writesDepth = false
+        mark = ModelEntity(mesh: PlayProps.annulus(inner: 0.085, outer: 0.11, segments: 40), materials: [mm])
+        mark.addChild(ModelEntity(mesh: PlayProps.annulus(inner: 0, outer: 0.03), materials: [mm]))
+
         var sm = UnlitMaterial(color: .black)
         if let t = try? TextureResource.generate(from: PlayProps.softDisc(), options: .init(semantic: .color)) { sm.color = .init(tint: .white, texture: .init(t)) }
         sm.blending = .transparent(opacity: 1.0); sm.writesDepth = false
@@ -84,7 +92,7 @@ final class PlayProps {
         putter.addChild(head); putter.addChild(line); putter.addChild(shaft)
         putter.scale = SIMD3(repeating: PlayProps.PUTTER_SCALE)
 
-        for e in [ball, shadow, putter, ribbon, ring, lost, ghost] as [Entity] { root.addChild(e) }
+        for e in [ball, shadow, putter, ribbon, ring, lost, ghost, mark] as [Entity] { root.addChild(e) }
     }
 
     func update(_ play: HolePlay, now: CFTimeInterval) {
@@ -119,17 +127,27 @@ final class PlayProps {
         shadow.position = SIMD3(Float(d.x), Float(gy + 0.002), Float(d.z))
         shadow.scale = SIMD3(repeating: Float(1 + up * 6))
 
-        ghost.isEnabled = play.ghostVisible
-        // the guide is green, your best is sky blue
-        let guide = play.ghost?.auto == true
-        if guide != ghostGuide, var m = ghost.model?.materials.first as? UnlitMaterial {
-            ghostGuide = guide
-            m.color.tint = guide ? UIColor(red: 0.62, green: 0.95, blue: 0.63, alpha: 1) : UIColor(red: 0.75, green: 0.9, blue: 0.96, alpha: 1)
+        let demo = play.demo
+        ghost.isEnabled = play.ghostVisible || demo.ball != nil
+        mark.isEnabled = demo.mark != nil
+        if let m = demo.mark {
+            let at = m.at
+            // it lies on the slope it is on
+            let (gx, gz) = h.groundGrad(at.x, at.z), up = simd_normalize(SIMD3(Float(-gx), 1, Float(-gz)))
+            mark.position = SIMD3(Float(at.x), Float(h.groundH(at.x, at.z) + 0.012), Float(at.z))
+            mark.orientation = simd_quatf(from: [0, 1, 0], to: up)
+        }
+        // the guide is green, your best is sky blue, and the coach's is a ball, nearly
+        let dress: Dress = demo.ball != nil ? .coach : play.ghost?.auto == true ? .guide : .best
+        if dress != ghostDress, var m = ghost.model?.materials.first as? UnlitMaterial {
+            ghostDress = dress
+            m.color.tint = switch dress { case .coach: .white; case .guide: UIColor(red: 0.62, green: 0.95, blue: 0.63, alpha: 1); case .best: UIColor(red: 0.75, green: 0.9, blue: 0.96, alpha: 1) }
+            m.blending = .transparent(opacity: dress == .coach ? 0.85 : 0.45)
             ghost.model?.materials = [m]
         }
         updateRead(play)
         updateTrace(play)
-        if let g = play.ghost, ghost.isEnabled { ghost.position = SIMD3(Float(g.ball.x), Float(g.ball.y + Sim.BALL_R), Float(g.ball.z)) }
+        if let b = demo.ball ?? play.ghost?.ball, ghost.isEnabled { ghost.position = SIMD3(Float(b.x), Float(b.y + Sim.BALL_R), Float(b.z)); if b.tube != nil { ghost.isEnabled = false } }
         // the lost ball, until it is found
         if let s = play.lostSpot, !play.lostGot, play.phase != .done, play.phase != .replay {
             lost.isEnabled = true
@@ -221,14 +239,14 @@ final class PlayProps {
             return
         }
         guard play.phase == .aim, !play.overview, b.tube == nil else { putter.isEnabled = false; return }
-        let key = "\(b.x),\(b.z),\(jsFixed(play.aim, 2))"
-        let room = roomCache?.key == key ? roomCache!.room : PlayProps.room(h.variant(b.keys), b, play.aim)
+        let key = "\(b.x),\(b.z),\(jsFixed(play.facing, 2))"
+        let room = roomCache?.key == key ? roomCache!.room : PlayProps.room(h.variant(b.keys), b, play.facing)
         roomCache = (key, room)
         putter.isEnabled = room >= 0
         guard room >= 0 else { return }
-        let back = play.swing.map { min(room, min(1.15, $0.back / Swing.FULL) * PlayProps.BACK_M) } ?? min(room, 0.004)
+        let back = (play.swing?.back ?? play.demo.back).map { min(room, min(1.15, $0 / Swing.FULL) * PlayProps.BACK_M) } ?? min(room, 0.004)
         let side = play.swing.map { max(-1.5, min(1.5, $0.side / Swing.FACE_HALF)) * 0.03 } ?? 0
-        let a = play.aim * .pi / 180, ux = sin(a), uz = cos(a), px = cos(a), pz = -sin(a)
+        let a = play.facing * .pi / 180, ux = sin(a), uz = cos(a), px = cos(a), pz = -sin(a)
         let r = Sim.BALL_R + PlayProps.GAP + back, x = b.x - ux * r + px * side, z = b.z - uz * r + pz * side
         putter.position = SIMD3(Float(x), Float(h.groundH(x, z) + 0.002), Float(z))
         putter.orientation = simd_quatf(angle: Float(a), axis: [0, 1, 0])
@@ -275,7 +293,7 @@ final class PlayProps {
 
     // MARK: the power ring
     private func updateRing(_ play: HolePlay) {
-        let pw = play.swing.map { min(1, $0.back / Swing.FULL) } ?? 0
+        let pw = (play.swing?.back ?? play.demo.back).map { min(1, $0 / Swing.FULL) } ?? 0
         ring.isEnabled = pw > 0.01 && play.phase == .aim
         guard ring.isEnabled else { ringFill = -1; return }
         let b = play.ball
@@ -334,7 +352,7 @@ final class PlayProps {
     /// the slope read (src/game.js setRead): an arrow every 28 cm over the green pointing downhill,
     /// longer and redder where it is steeper; none near the walls or on the flat
     private func updateRead(_ play: HolePlay) {
-        if !play.reading { read?.isEnabled = false; return }
+        if !play.reading && !play.demo.reading { read?.isEnabled = false; return }
         if read == nil {
             let h = play.hole, B = Terrain.bounds(h), step = 0.28
             var pos: [SIMD3<Float>] = [], idx: [UInt32] = [], col: [SIMD4<Float>] = []
