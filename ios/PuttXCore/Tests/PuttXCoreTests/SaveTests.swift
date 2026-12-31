@@ -367,7 +367,9 @@ private func settle(_ c: FakeCloud, rounds: Int = 12) -> Int? {
         let k = SaveKeeper(device: 7, local: store, cloud: MemoryStore(), now: { 1 }, backup: { _, _ in })
         for p in [try #require(k.load(1)), try #require(k.pull(1)), k.save(1, k.load(1)!)] {
             #expect(Seen(p) == Seen(was))
-            #expect(p.ghosts == was.ghosts && Set(p.firsts ?? []) == Set(was.firsts ?? []) && p.coinsSpent == was.coinsSpent && p.mulligansSpent == was.mulligansSpent && p.phys == was.phys)
+            #expect(Set(p.firsts ?? []) == Set(was.firsts ?? []) && p.coinsSpent == was.coinsSpent && p.mulligansSpent == was.mulligansSpent)
+            // the best runs replay only on the physics they were putted on
+            #expect(p.ghosts == (was.phys == PlayerProgress.physVersion ? was.ghosts : [:]) && p.phys == PlayerProgress.physVersion)
         }
         #expect(was.started == k.load(1)!.started && k.load(1)!.nextHole(catalog: cat) == (n == "mid" ? "21-6" : "1-1"))
     }
