@@ -28,11 +28,10 @@ struct HoleView: View {
                         .contentShape(Rectangle())
                         .gesture(aimDrag)
                 } else {
-                    // the course itself is on the stage behind (TheatreStage): here are its touches and the cup's tag
+                    // the course itself is on the stage behind (TheatreStage): here are its touches, and a point at a cup out of the picture
                     ZStack(alignment: .topLeading) {
                         Color.clear
-                        // the row that introduces the hole says how far it is, so the tag waits
-                        if app.party?.board != play.hole.key, !coming { PinLayer(play: play, dx: lefty ? 0 : st.s(120), inset: geo.safeAreaInsets, lefty: lefty) }
+                        if app.party?.board != play.hole.key, !coming { CupPointer(play: play) }
                     }
                     .contentShape(Rectangle())
                     .gesture(aimDrag)
@@ -81,7 +80,8 @@ struct HoleView: View {
                         .gesture(DragGesture(minimumDistance: 0).onChanged { _ in play.pressed = true }.onEnded { _ in play.pressed = false })
                         .onDisappear { play.pressed = false }.accessibilityHidden(true)
                 }
-                // the top bar: home, the bug, the mulligan beside it; the mode or the party on the right. Gone
+                // the top bar: home, the bug, how far it is in the right corner, the mode or the party
+                // beside it, then the mulligan: nothing over the course straight ahead. Gone
                 // under the dock, which has its own way home
                 if play.phase != .done && !boarding && !coming { ZStack(alignment: .topLeading) {
                     ClubButton(glyph: .home, id: "homeBtn", label: "map", live: true) { app.go(.map(Catalog.course(of: play.hole.key))) }.at(box.home, st)
@@ -91,13 +91,15 @@ struct HoleView: View {
                         MulliganButton(tokens: play.practice ? nil : app.progress.mulligans) {
                             if play.practice { play.takeBack() } else if app.progress.spendMulligan() { play.takeBack(); app.save() }
                         }
-                        .at(box.mulligan, st).transition(.opacity)
+                        .at(club.mulligan(practice: play.practice), st).transition(.opacity)
                     }
                     Group {
-                        if let party = app.party { PartyChip(party: party, now: club.party(party.n).now, order: club.party(party.n).order) }
-                        else if play.practice || play.daily != nil {
-                            let streak = play.daily != nil ? app.dailyToday.streak : nil
-                            ModeChip(practice: play.practice, streak: streak).at(club.mode(streak: streak != nil), st)
+                        let streak = play.daily != nil ? app.dailyToday.streak : nil, mode = app.party == nil && (play.practice || play.daily != nil) ? club.mode(streak: streak != nil) : nil
+                        let party = app.party.map { club.party($0.n) }
+                        Plate(boxes: [party?.now, party?.order, mode, box.far].compactMap { $0 }, live: true) {
+                            if let party, let p = app.party { PartyChip(party: p, now: party.now, order: party.order) }
+                            if let mode { ModeChip(practice: play.practice, streak: streak).at(mode, st) }
+                            FarCell(hole: play.hole, at: play.round.at).at(box.far, st)
                         }
                     }
                     .allowsHitTesting(false)

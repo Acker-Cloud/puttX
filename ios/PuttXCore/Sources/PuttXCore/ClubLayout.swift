@@ -279,39 +279,43 @@ public struct ClubLayout: Sendable {
     }
 
     // MARK: the HUD
-    /// hole, par and shot are three cells of one plate
-    public struct Hud: Sendable { public let home, hole, par, shot, mulligan, tools, aim, pad, panel: CGRect }
+    /// hole, par and shot are three cells of one plate; far, how far it is to the cup, has the right corner to itself or
+    /// ends the plate that stands there. The course straight ahead of the ball stays clear to the top of the screen
+    public struct Hud: Sendable {
+        public let home, hole, par, shot, far, tools, aim, pad, panel: CGRect
+        /// how large the distance and the rise under it are written, stage px
+        public static let feet: CGFloat = 40, inches: CGFloat = 33
+    }
     /// tools: how many buttons stand over the aim pair (three in practice, for the guide)
     public func hud(lefty: Bool, tools n: Int) -> Hud {
         let aim = yf - T
         // the pad is the stroke's own size: a finger wide and 360 stage px of travel. Where that would come within a gap of
         // the top row it runs up to 8 under it instead
-        let pw: CGFloat = short ? 88 : 120, full: CGFloat = short ? 264 : 360, ph = yf - full < c1 + 16 ? yf - c1 - 8 : full
+        let pw = corner, full: CGFloat = short ? 264 : 360, ph = yf - full < c1 + 16 ? yf - c1 - 8 : full
         func side(_ w: CGFloat, left: Bool) -> CGFloat { left ? x0 : x1 - w }
         // the tools stand 16 over the aim pair, in a column; in a row where the column would reach the top row
         let col = T * CGFloat(n), row = aim - 16 - col < c1 + 16, tw = row ? col : T, th = row ? T : col
         // the last shot, centred; on a phone that is where the ball lies, so it goes between ball and pad
         let mid = (x0 + x1) / 2, ball = W / u * (lefty ? 0.55 : 0.45), w: CGFloat = short ? 224 : 400
         let px = !short ? mid - w / 2 : lefty ? (x0 + pw + ball - 26 - w) / 2 : (ball + 26 + x1 - pw - w) / 2
-        return Hud(home: left(0), hole: left(T + 16), par: left(2 * T + 16), shot: left(3 * T + 16), mulligan: left(4 * T + 24),
+        // on the narrowest phone the plate stands closer to home, off the line of the putt
+        let on = T + (cw < 700 ? 8 : 16)
+        return Hud(home: left(0), hole: left(on), par: left(on + T), shot: left(on + 2 * T), far: right(0, pw),
                    tools: box(side(tw, left: !lefty), aim - 16 - th, tw, th), aim: box(side(2 * T, left: !lefty), aim, 2 * T, T),
                    pad: box(side(pw, left: lefty), yf - ph, pw, ph), panel: box(px, yf - T, w, T))
     }
-    /// top right while a hole is played: whose turn it is and the order, `n` players
-    public func party(_ n: Int) -> (now: CGRect, order: CGRect) { let o = up((28 * CGFloat(n) - 8) * q + 24); return (right(o), right(0, o)) }
+    /// how wide the swing pad is, and the distance over it
+    private var corner: CGFloat { short ? 88 : 120 }
+    /// beside the distance while a hole is played: whose turn it is and the order, `n` players
+    public func party(_ n: Int) -> (now: CGRect, order: CGRect) {
+        let o = up(((20 + inOrder) * CGFloat(n) - inOrder) * q + (cw < 700 ? 12 : 16)); return (right(corner + o), right(corner, o))
+    }
+    /// between the balls in the order, points: closer on the narrowest phone, to leave the line of the putt clear
+    public var inOrder: CGFloat { cw < 700 ? 4 : 8 }
     /// or practice, or the hole of the day with its days in a row
-    public func mode(streak: Bool) -> CGRect { right(0, streak ? hold("999") : T) }
-    /// how wide the distance tag is: a flag, the feet, and on a slope a hairline, an arrow and the inches (Hud.swift's PinTag)
-    public func pinWidth(far: Int, rise: Int) -> CGFloat {
-        func unit(_ n: Int, _ word: String) -> CGFloat { FigureWidth.of(String(abs(n)), 35) + 4 + FigureWidth.of(word, 22) }
-        return 32 + 17 + 8 + unit(far, "FT") + (rise == 0 ? 0 : 8 + 8 + 8 + 19 + 4 + unit(rise, "IN"))
-    }
-    /// the distance tag's centre over a cup at `cup`, kept on the stage and off the swing pad, and how far its caret leans to the cup
-    public func pin(cup: CGFloat, width w: CGFloat, lefty: Bool) -> (x: CGFloat, caret: CGFloat) {
-        let pad = hud(lefty: lefty, tools: 2).pad, lo = (lefty ? pad.maxX : 0) + far + w / 2, hi = (lefty ? W : pad.minX) - far - w / 2
-        let x = min(max(cup, lo), hi)
-        return (x, min(max(cup - x, 24 - w / 2), w / 2 - 24))
-    }
+    public func mode(streak: Bool) -> CGRect { right(corner, streak ? hold("999") : T) }
+    /// the putt back, a button of its own beside them
+    public func mulligan(practice: Bool) -> CGRect { right(corner + (practice ? T : 0) + 8) }
     /// the row of glass while the hole introduces itself
     public var intro: CGRect { let w = min(up(560 * q), cw), h: CGFloat = short ? 96 : 136; return box((x0 + x1 - w) / 2, yf - h, w, h) }
 

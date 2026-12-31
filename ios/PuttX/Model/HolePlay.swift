@@ -46,8 +46,8 @@ final class HolePlay {
     private(set) var struckAt: CFTimeInterval?
     /// the putter's pose at contact, for the follow-through
     @ObservationIgnored var contactPose: (x: Double, y: Double, z: Double, aim: Double, speed: Double)?
-    /// the 3D view publishes where the cup is on screen (points) for the distance tag; nil when off screen
-    var pinOnScreen: CGPoint?
+    /// the 3D view says where to point at a cup out of the picture (CupMark); nil while it is in it
+    var cupMark: (x: CGFloat, turn: Double)?
 
     // MARK: the extras (src/game.js 6c)
     /// the hole of the day: its date (no mulligans on it)

@@ -132,7 +132,7 @@ final class HoleDirector: Director {
         theatre?.film(Shot(pos: camPos!, look: camLook!, fov: lens.fov, lens: lens.lens), jolt: jolt)
         gold?.update(snap ? 0 : dt, ball: props.ball, camera: camera.transform.matrix)
         rig.fog(from: camPos!)
-        publishPin()
+        pointAtCup()
     }
 
     // MARK: how it ends
@@ -227,18 +227,18 @@ final class HoleDirector: Director {
         if play.rush { t.troupe.arrive() }
     }
 
-    /// where the cup is on screen, for the distance tag: just above the cup, and only while aiming
-    private func publishPin() {
+    /// a cup out of the picture is pointed at from the screen's top edge, while aiming
+    private func pointAtCup() {
         let h = play.hole
-        guard play.phase == .aim, !play.overview, let v = theatre?.view else { if play.pinOnScreen != nil { play.pinOnScreen = nil }; return }
-        let world = SIMD3(Float(h.cup.x), Float(h.groundH(h.cup.x, h.cup.z) + 0.12), Float(h.cup.z))
-        // behind the camera projects nowhere useful
-        let toCup = world - camera.position(relativeTo: nil), fwd = -camera.transform.matrix.columns.2
-        guard simd_dot(toCup, SIMD3(fwd.x, fwd.y, fwd.z)) > 0, var p = v.project(world) else { play.pinOnScreen = nil; return }
-        p.x = max(v.bounds.width * 0.11, min(v.bounds.width * 0.8, p.x))
-        p.y = max(v.bounds.height * 0.27, p.y)   // the web's .46 of clip space
-        if let o = play.pinOnScreen, abs(o.x - p.x) < 0.5, abs(o.y - p.y) < 0.5 { return }
-        play.pinOnScreen = p
+        guard play.phase == .aim, !play.overview, let t = theatre, let v = t.view.window == nil ? nil : t.view else { if play.cupMark != nil { play.cupMark = nil }; return }
+        let cup = SIMD3(Float(h.cup.x), Float(h.groundH(h.cup.x, h.cup.z)), Float(h.cup.z)), to = cup - camera.position(relativeTo: nil), eye = camera.transform.matrix.columns
+        let side = Double(simd_dot(to, SIMD3(eye.0.x, eye.0.y, eye.0.z))), ahead = -simd_dot(to, SIMD3(eye.2.x, eye.2.y, eye.2.z)), left = max(0, t.hung)
+        let r = CGRect(x: 0, y: 0, width: v.bounds.width - abs(t.hung), height: v.bounds.height), inset = max(24, v.window?.safeAreaInsets.left ?? 0) + 16
+        // behind the camera it is drawn nowhere
+        let m = ahead > 0.05 ? v.project(cup).flatMap { CupMark.place(CGPoint(x: $0.x - left, y: $0.y), in: r, inset: inset) } : CupMark.place(behind: side, in: r, inset: inset)
+        if let m, let o = play.cupMark, abs(o.x - m.x) < 0.5, abs(o.turn - m.turn) < 0.01 { return }
+        if m == nil && play.cupMark == nil { return }
+        play.cupMark = m
     }
 
     /// src/game.js cameraGoal, aiming and rolling

@@ -331,21 +331,42 @@ import Testing
         #expect(PuttDistance.said(7.1, rise: 0) == "23 feet to the cup" && PuttDistance.said(0.3, rise: 0) == "1 foot to the cup")
         #expect(PuttDistance.said(7.1, rise: 0.41) == "23 feet to the cup, 16 inches up" && PuttDistance.said(7.1, rise: -0.0254) == "23 feet to the cup, 1 inch down")
     }
-    /// a cup round the corner: its distance tag stays on the stage and beside the pad, and its caret leans to the cup
-    @Test func distanceTagStaysInSight() {
+    /// how far it is stands in the top right corner, over the pad and as wide, whatever stands beside it: never on the course
+    @Test func distanceStandsInTheCorner() {
         each { s, m, l in
             for lefty in [false, true] {
-                for w in [l.pinWidth(far: 1, rise: 0), l.pinWidth(far: 41, rise: 16), l.pinWidth(far: 99, rise: 99)] {
-                    let pad = l.hud(lefty: lefty, tools: 3).pad
-                    for cup in stride(from: CGFloat(-200), through: m.w + 200, by: 20) {
-                        let t = l.pin(cup: cup, width: w, lefty: lefty), tag = CGRect(x: t.x - w / 2, y: pad.minY, width: w, height: 52)
-                        #expect(tag.minX >= 12 && tag.maxX <= m.w - 12 && !tag.intersects(pad) && abs(t.caret) <= w / 2 - 24, "\(s) \(cup)")
-                        if t.caret == 0 { #expect(t.x == cup) }
-                    }
-                    let mid = l.pin(cup: m.w / 2, width: w, lefty: lefty)
-                    #expect(mid.x == m.w / 2 && mid.caret == 0)
+                let h = l.hud(lefty: lefty, tools: 2)
+                #expect(near(h.far.maxX, m.w - l.m) && near(h.far.width, h.pad.width) && near(h.far.minY, h.home.minY) && near(h.far.height, h.home.height), "\(s)")
+                #expect(FigureWidth.of("99", ClubLayout.Hud.feet) + 17 + 8 + 4 + FigureWidth.of("FT", 22) + 24 <= h.far.width, "\(s) \(h.far.width)")
+                #expect(FigureWidth.of("99", ClubLayout.Hud.inches) + 19 + 4 + 4 + FigureWidth.of("IN", 22) + 24 <= h.far.width, "\(s) \(h.far.width)")
+            }
+        }
+    }
+    /// straight ahead of the ball, to the top of the screen, there is only the course: whichever hand, whoever plays
+    @Test func nothingStandsInTheLineOfSight() {
+        each { s, m, l in
+            for lefty in [false, true] {
+                // the picture hangs 60 stage px off the middle, away from the pad (TheatreStage)
+                let h = l.hud(lefty: lefty, tools: 3), x = m.w / 2 + (lefty ? 60 : -60)
+                let party = (2...4).flatMap { [l.party($0).now, l.party($0).order] }
+                for r in [h.home, h.hole, h.par, h.shot, h.far, h.tools, h.aim, h.pad, l.mode(streak: true), l.mode(streak: false), l.mulligan(practice: true), l.mulligan(practice: false)] + party {
+                    #expect((r.minX > x ? r.minX - x : x - r.maxX) * m.scale >= 12, "\(r) is in the way of \(x) at \(s), \(lefty ? "left" : "right")")
                 }
             }
+        }
+    }
+    /// a cup out of the picture is pointed at from the very top edge, over everything else; one in the picture is left alone
+    @Test func aCupOutOfSightIsPointedAt() throws {
+        let r = CGRect(x: 87, y: 0, width: 844, height: 390)
+        #expect(CupMark.place(CGPoint(x: 400, y: 200), in: r, inset: 60) == nil && CupMark.place(CGPoint(x: 90, y: 5), in: r, inset: 60) == nil)
+        let up = try #require(CupMark.place(CGPoint(x: 465, y: -80), in: r, inset: 60))
+        #expect(up.x == 465 && abs(up.turn) < 1e-9)
+        let right = try #require(CupMark.place(CGPoint(x: 1400, y: 150), in: r, inset: 60)), left = try #require(CupMark.place(CGPoint(x: -300, y: -20), in: r, inset: 60))
+        #expect(right.x == 871 && right.turn > .pi / 2 && right.turn < .pi * 0.75 && left.x == 147 && left.turn < 0 && left.turn > -.pi / 2)
+        // behind the player there is nowhere to point but round to its side
+        for side in [-1.0, 1] {
+            let b = try #require(CupMark.place(behind: side, in: r, inset: 60))
+            #expect(b.x == (side < 0 ? 147 : 871) && b.turn * side > .pi / 2 && b.turn * side < .pi)
         }
     }
     /// the last shot's panel leaves the ball and the putter's head in the open, whichever hand holds the club
@@ -452,8 +473,9 @@ import Testing
     @Test func hud() {
         each { s, st, layout in for lefty in [false, true] { for tools in [2, 3] {
             let l = layout.hud(lefty: lefty, tools: tools)
-            for right in [[layout.party(4).now, layout.party(4).order], [layout.mode(streak: true)]] {
-                let top = [l.home, l.hole, l.par, l.shot, l.mulligan] + right
+            // a party and the hole of the day have no putt back; practice always has, and so has a hole played alone
+            for right in [[layout.party(4).now, layout.party(4).order], [layout.mode(streak: true)], [layout.mode(streak: false), layout.mulligan(practice: true)], [layout.mulligan(practice: false)]] {
+                let top = [l.home, l.hole, l.par, l.shot, l.far] + right
                 check("hud", s, top + [l.tools, l.aim, l.pad]); topRow("hud", s, top); grid("hud", s, top + [l.tools, l.aim, l.pad]); gaps("hud", s, top + [l.tools, l.aim, l.pad])
             }
             #expect(near(l.pad.maxY, layout.foot) && near(l.aim.maxY, layout.foot), "\(s)")

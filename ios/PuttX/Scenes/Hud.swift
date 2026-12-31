@@ -1,5 +1,5 @@
 // The hole's controls and readouts, on glass over the live course (docs/design/glass/4-play.jpg): HOLE, PAR and
-// SHOT; the mode and party chips; the pin tag; the last shot; the row that introduces a hole. Boxes from
+// SHOT; the mode and party chips; how far it is; the last shot; the row that introduces a hole. Boxes from
 // ClubLayout.hud.
 import SwiftUI
 import PuttXCore
@@ -33,11 +33,10 @@ struct HudBug: View {
 
 /// practice (a target), or the hole of the day (a calendar and the days in a row)
 struct ModeChip: View {
-    @Environment(\.stage) private var st
     let practice: Bool, streak: Int?
     var body: some View {
         HStack(spacing: 8) { Ic(practice ? .target : .cal); if let streak { Fig(streak, Club.fig) } }
-            .foregroundStyle(.white).frame(maxWidth: .infinity, maxHeight: .infinity).glass(st, live: true)
+            .foregroundStyle(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityElement(children: .ignore).tag("hudMode", practice ? "practice" : "hole of the day" + (streak.map { ", \($0) in a row" } ?? ""))
     }
 }
@@ -47,9 +46,9 @@ struct PartyChip: View {
     @Environment(\.stage) private var st
     let party: Party, now: CGRect, order: CGRect
     var body: some View {
-        Plate(boxes: [now, order], live: true) {
+        ZStack(alignment: .topLeading) {
             PartyBall(p: party.player, size: 55).at(now, st)
-            HStack(spacing: 8) {
+            HStack(spacing: ClubLayout(st).inOrder) {
                 ForEach(party.order, id: \.self) { p in
                     PartyBall(p: p, size: 27.5).overlay { if p == party.player { Circle().strokeBorder(Club.accent, lineWidth: 2).padding(-4) } }
                 }
@@ -60,30 +59,17 @@ struct PartyChip: View {
     }
 }
 
-/// the distance to the cup and how far it rises or falls
-struct PinTag: View {
-    @Environment(\.stage) private var st
-    let metres: Double, rise: Double
-    /// the tag hangs under the cup
-    var under = false
-    /// how far the cup is from the tag's middle when the tag cannot stand over it, stage px: a small point says where
-    var caret: CGFloat = 0
+/// the distance to the cup, and under it how far it rises or falls, from where the ball lies
+struct FarCell: View {
+    let hole: Hole, at: Vec2
     var body: some View {
-        HStack(spacing: 8) {
-            Ic(.flag, 27); Measure(PuttDistance.feet(metres), .feet, 35)
-            if PuttDistance.inches(rise) != 0 { Hair(length: 28); Rise(rise, size: 35) }
+        let far = hypot(hole.cup.x - at.x, hole.cup.z - at.z), rise = hole.groundH(hole.cup.x, hole.cup.z) - hole.groundH(at.x, at.z)
+        VStack(spacing: 8) {
+            HStack(spacing: 8) { Ic(.flag, 30); Measure(PuttDistance.feet(far), .feet, ClubLayout.Hud.feet) }
+            if PuttDistance.inches(rise) != 0 { Rise(rise, size: ClubLayout.Hud.inches) }
         }
-        .foregroundStyle(.white).fixedSize()
-        .padding(.horizontal, 16).frame(height: st.s(55)).glass(st, radius: Club.rCell, live: true)
-        .overlay(alignment: under ? .top : .bottom) {
-            if caret != 0 {
-                Path { $0.addLines([.zero, CGPoint(x: st.s(20), y: 0), CGPoint(x: st.s(10), y: st.s(10))]); $0.closeSubpath() }
-                    .fill(Club.ink.opacity(0.75)).frame(width: st.s(20), height: st.s(10))
-                    .rotationEffect(.degrees(under ? 180 : 0)).offset(x: st.s(caret), y: st.s(under ? -10 : 10))
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .tag("pinTag", PuttDistance.said(metres, rise: rise))
+        .foregroundStyle(.white).fixedSize().frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .ignore).tag("pinTag", PuttDistance.said(far, rise: rise))
     }
 }
 /// a number and its unit on one line of type
@@ -99,24 +85,16 @@ struct Rise: View {
     var body: some View { HStack(spacing: 4) { Ic(.up, size * 0.76).rotationEffect(.degrees(inches < 0 ? 180 : 0)); Measure(abs(inches), .inches, size) }.foregroundStyle(Club.accent).fixedSize() }
 }
 
-/// the distance tag over the cup. The 3D view moves it every frame the camera turns, so it reads the
-/// cup's spot in its own body: only the tag redraws, not the whole hole screen
-struct PinLayer: View {
+/// a cup out of the picture: a small flag at the very top edge of the screen, and a point the way it is. The 3D view moves it
+/// every frame the camera turns, so only this redraws
+struct CupPointer: View {
     @Environment(\.stage) private var st
     let play: HolePlay
-    let dx: CGFloat
-    /// the safe area round the stage, in points
-    let inset: EdgeInsets
-    let lefty: Bool
     var body: some View {
-        if let p = play.pinOnScreen {
-            // over the cup, or under it when that would tuck the tag behind the top bar
-            let h = play.hole, b = play.ball, high = inset.top + st.s(ClubLayout(st).bar + 8 + 26), under = p.y - st.s(36) < high
-            let far = hypot(h.cup.x - b.x, h.cup.z - b.z), rise = h.groundH(h.cup.x, h.cup.z) - b.y
-            let at = ClubLayout(st).pin(cup: (p.x - dx - inset.leading) / st.s(1), width: ClubLayout(st).pinWidth(far: PuttDistance.feet(far), rise: PuttDistance.inches(rise)), lefty: lefty)
-            PinTag(metres: far, rise: rise, under: under, caret: at.caret)
-                .position(x: inset.leading + st.s(at.x), y: under ? max(high + st.s(10), p.y + st.s(40)) : p.y - st.s(36))
-                .allowsHitTesting(false)
+        if let m = play.cupMark {
+            HStack(spacing: 4) { Ic(.flag, 24).foregroundStyle(.white); PlayMark(17).foregroundStyle(Club.accent).rotationEffect(.radians(m.turn - .pi / 2)) }
+                .shadow(color: .black.opacity(0.6), radius: 2, y: 1)
+                .position(x: m.x, y: CupMark.edge).allowsHitTesting(false).accessibilityHidden(true)
         }
     }
 }
