@@ -110,12 +110,12 @@ registerWorld(15, (() => {
     ],
       zones: [sand(rect(0.55, 2.7, 1.1, 4.2)), lagoon(rect(-1.1, 5.1, -0.55, 6.6))], posts: [BARREL(-0.2, 8.45)] },
     /* 15 the listing wreck: the whole deck leans to port and two of its planks are gone. High along the starboard rail past the first hole, then down across her to the open side past the second */
-    { par: 5, crazy: true, sol: [[214.5,0.825,0],[353,0.865,0]], tee: [0.4, 0.5], cup: [-0.4, 9.2], aim0: 330,
-      floors: [rect(-1.3, 0, 1.3, 2.4), rect(-1.3, 2.3, -0.72, 3.6), rect(-1.3, 3.5, 1.3, 5.4), rect(0.5, 5.3, 1.0, 6.6), [[-1.3, 6.5], [1.3, 6.5], [1.3, 8.6], [0.7, 9.9], [0, 10.6], [-0.7, 9.9], [-1.3, 8.6]]],
+    { par: 5, crazy: true, sol: [[211.5,0.8,0],[100,1,0],[352.5,0.595,0]], tee: [0.4, 0.5], cup: [-0.4, 9.2], aim0: 330,
+      floors: [rect(-1.3, 0, 1.3, 2.4), rect(-1.3, 2.3, -0.8, 3.6), rect(-1.3, 3.5, 1.3, 5.4), rect(0.5, 5.3, 1.0, 6.6), [[-1.3, 6.5], [1.3, 6.5], [1.3, 8.6], [0.7, 9.9], [0, 10.6], [-0.7, 9.9], [-1.3, 8.6]]],
       walls: [[[1.3, 2.4], [1.3, 0], [-1.3, 0], [-1.3, 5.4]], [[-1.3, 6.5], [-1.3, 8.6], [-0.7, 9.9], [0, 10.6], [0.7, 9.9], [1.3, 8.6], [1.3, 6.5]], [[1.3, 3.5], [1.3, 5.4]]],
       tiers: [{ poly: rect(-1.4, -0.1, 1.4, 10.7), h: 0.1, sx: -0.045 }],
       movers: [{ kind: 'swing', x: 0.1, z: 7.8, len: 0.6, ang: 180, amp: 65, period: 2.8, phase: 0, look: 'sailboom' }],
-      posts: [BARREL(0.5, 1.7), BARREL(0.0, 4.4), BARREL(0.6, 8.7)] },
+      posts: [BARREL(0.5, 1.7), BARREL(0.0, 4.4), BARREL(0.8, 4.5), BARREL(0.6, 8.7)] },
     /* 16 storm the fort: over the drawbridge and in at the gate, where the sally port tunnels under the keep to the green; or the long way round the beach end of the moat */
     { par: 3, crazy: true, sol: [[0,0.84,0],[48,0.92,0]], tee: [0, 0.5], cup: [-1.1, 8.5], aim0: 0,
       shape: [[-1.8, 0], [1.8, 0], [1.8, 3.0], [1.8, 4.2], [1.8, 6.4], [1.8, 9.2], [-1.8, 9.2], [-1.8, 6.4], [-1.8, 4.2], [-1.8, 3.0]],
