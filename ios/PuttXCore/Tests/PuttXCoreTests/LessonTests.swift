@@ -88,7 +88,7 @@ import Testing
     private func hole(_ k: String) -> Hole { Catalog.shared.hole(k)! }
     @Test func aHoleTiltsOrDoesNot() {
         #expect(hole("1-3").tilts(from: hole("1-3").tee))
-        #expect(!hole("1-1").tilts(from: hole("1-1").tee), "level, but for the dish round its cup")
+        #expect(!hole("98-2").tilts(from: hole("98-2").tee), "level, but for the dish round its cup")
     }
     @Test func theMarkIsWhereTheBallStops() {
         let h = hole("1-1"), p = h.pace(from: h.tee, angle: 0, t0: 0), r = h.simulatePutt(from: h.tee, angle: 0, power: p.power)
