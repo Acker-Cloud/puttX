@@ -74,7 +74,8 @@ extension PlayerProgress {
     public mutating func repairGear(_ shop: Shop) {
         let sp = shop.starter["putter"] ?? "p1", sb = shop.starter["ball"] ?? "b1"
         var seen = Set<String>(), list: [String] = []
-        for id in [sp, sb] + owned where shop.price(id) != nil && seen.insert(id).inserted { list.append(id) }
+        // an id this version does not know is a newer build's purchase: kept
+        for id in [sp, sb] + owned where (shop.price(id) != nil || PlayerProgress.isItemId(id)) && seen.insert(id).inserted { list.append(id) }
         owned = list
         // gold receipts: 1 to the list price, anything odd was bought at the list price. An id this version
         // does not know is a newer build's purchase: kept, and still spent, so no older build erases or refunds it
@@ -130,6 +131,11 @@ extension PlayerProgress {
     }
     /// a gold item's id, known to this build or not: g and a number
     static func isGoldId(_ id: String) -> Bool { id.utf8.count > 1 && id.utf8.first == 103 && id.utf8.dropFirst().allSatisfy { (48...57).contains($0) } }
+    /// any item's id, known to this build or not: a letter or two and a number
+    static func isItemId(_ id: String) -> Bool {
+        let a = id.utf8.prefix { (97...122).contains($0) }.count, n = id.utf8.dropFirst(a)
+        return (1...2).contains(a) && (1...5).contains(n.count) && n.allSatisfy { (48...57).contains($0) }
+    }
     static let goldMax = 9999
     /// two devices that both spent the same gold balls can owe more than was found: 0 left, never less
     public func goldLeft(_ shop: Shop, catalog c: Catalog) -> Int { Swift.max(0, goldFound(c) - goldSpent(shop)) }
