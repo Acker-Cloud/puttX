@@ -26,8 +26,8 @@ struct TitleView: View {
             Color.clear.contentShape(Rectangle()).onTapGesture(coordinateSpace: .global) { p in if Theatre.shared.poke(at: p) { SFX.boing(2); Haptics.tap() } }
                 .accessibilityElement().tag("buddy", "say hello").accessibilityAction { Theatre.shared.troupe.hop("buddy"); SFX.boing(2) }
             Plate(boxes: [box.profile, box.settings], live: true) {
-                BarButton(id: "homeProfile", label: "profiles", action: { app.go(.profiles) }) { Ic(.user); Fig(app.slot, Club.fig) }.at(box.profile, st)
-                PlateButton(glyph: .gear, id: "homeSet", label: "settings") { app.showOptions() }.at(box.settings, st)
+                BarButton(id: "homeProfile", label: "profiles", action: { app.go(.profiles) }) { Titled(.profile) { Ic(.user, 34); Fig(app.slot, 40) } }.at(box.profile, st)
+                PlateButton(glyph: .gear, word: .options, id: "homeSet", label: "settings") { app.showOptions() }.at(box.settings, st)
             }
             .slides(.top)
             GlassBar(bar: box.bar, id: "titleGo", label: many ? "play, \(app.progress.players) players" : "play hole \(n)", live: true, leading: true, action: { app.playOn() }) {

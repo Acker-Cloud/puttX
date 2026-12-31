@@ -44,7 +44,7 @@ struct ShopView: View {
         let box = box
         ZStack(alignment: .topLeading) {
             ShopRoom()
-            ClubButton(glyph: app.shopFrom == .title ? .home : .back, id: "shopBack", label: "back") { app.go(app.shopFrom) }.at(box.back, st)
+            ClubButton(glyph: app.shopFrom == .title ? .home : .back, id: "shopBack", label: "back", word: app.shopFrom == .title ? .home : nil) { app.go(app.shopFrom) }.at(box.back, st)
             Segment(count: tabs.count, on: tabs.firstIndex(of: tab) ?? 0, bare: true) { i, on in
                 Button { pick(tabs[i]) } label: { tabIcon(tabs[i], on: on).frame(maxWidth: .infinity, maxHeight: .infinity) }
                     .buttonStyle(ClubButtonStyle(kind: .clear, feel: .toggle))
@@ -95,10 +95,10 @@ struct ShopView: View {
     private var purse: CGPoint { CGPoint(x: box.wallet.minX + box.wallet.width * (tab == .gold ? 0.68 : 0.22), y: box.wallet.midY) }
     @ViewBuilder private func tabIcon(_ t: Tab, on: Bool) -> some View {
         switch t {
-        case .putter: Ic(.putter)
-        case .ball: Ic(.ballg)
-        case .mull: Ic(.rew)
-        case .gold: Money(.gold, 33).rimmed(on)
+        case .putter: Titled(.putters, 17.8) { Ic(.putter, 34) }
+        case .ball: Titled(.balls, 17.8) { Ic(.ballg, 34) }
+        case .mull: Titled(.mulligans, 17) { Ic(.rew, 34) }
+        case .gold: Titled(.gold, 17.8) { Money(.gold, 33).rimmed(on) }
         }
     }
 
@@ -128,7 +128,7 @@ struct ShopView: View {
             VStack(spacing: box.stats.height < 130 ? 4 : 16) {
                 ForEach(0..<3, id: \.self) { k in
                     let lv = it.f[k] + 1, was = eq.f[k] + 1
-                    HStack(spacing: 16) { Ic([.spot, .metro, .line][k], 27.5).frame(width: st.s(27.5), height: st.s(24)); ForgiveBar(level: lv, was: was) }
+                    HStack(spacing: 12) { Fig([Lab.Word.sweet, .tempo, .aim][k].rawValue, 20).opacity(0.86).frame(width: st.s(90), height: st.s(24), alignment: .leading); ForgiveBar(level: lv, was: was) }
                         .accessibilityElement(children: .ignore).accessibilityLabel("forgiveness \(lv) of 5" + (lv == was ? "" : ", yours has \(was)"))
                 }
             }
@@ -319,14 +319,14 @@ private struct ForgiveBar: View {
         .frame(height: st.s(11))
     }
 }
-/// what the big button says: a price (and a lock when it is out of reach), or a tick, in the accent on the one in use
+/// what the big button says: BUY and a price (a lock when it is out of reach), EQUIP, or EQUIPPED and a tick in the accent
 struct ShopFace: View {
     @Environment(\.stage) private var st
     let own: Bool, worn: Bool, poor: Bool, money: Money.Kind, price: Int
     var body: some View {
         HStack(spacing: 8) {
-            if own { CheckMark(47).foregroundStyle(worn ? Club.accent : .white).transition(.scale(scale: 0.4).combined(with: .opacity)) }
-            else { Money(money).rimmed(!poor); Fig(price, Club.line); if poor { Ic(.lock).padding(.leading, 8) } }
+            if own { HStack(spacing: 10) { if worn { CheckMark(40) }; Fig((worn ? Lab.Word.equipped : .equip).rawValue, 44) }.foregroundStyle(worn ? Club.accent : .white).transition(.scale(scale: 0.4).combined(with: .opacity)) }
+            else { if !poor { Fig(Lab.Word.buy.rawValue, 44).padding(.trailing, 6) }; Money(money).rimmed(!poor); Fig(price, Club.line); if poor { Ic(.lock).padding(.leading, 8) } }
         }
     }
 }

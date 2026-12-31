@@ -12,22 +12,14 @@ struct HudBug: View {
     var body: some View {
         let n = Catalog.number(of: play.hole.key), par = play.hole.par, shot = play.round.shot, taken = play.round.strokes
         Plate(boxes: [box.hole, box.par, box.shot], live: true) {
-            cell(.hole) { Fig(n, 52) }.at(box.hole, st)
-            cell(.par) { Fig(par, 44) }.at(box.par, st)
-            cell(.shot) { Rolling("\(shot)", 44).foregroundStyle(Club.accent) }.at(box.shot, st)
+            Headed(.hole) { Fig(n, 52) }.at(box.hole, st)
+            Headed(.par) { Fig(par, 44) }.at(box.par, st)
+            Headed(.shot) { Rolling("\(shot)", 44).foregroundStyle(Club.accent) }.at(box.shot, st)
             Ticks((0..<par).map { $0 < taken }, height: 6, past: max(0, taken - par))
                 .at(CGRect(x: box.hole.minX + 22, y: box.hole.maxY - 14.5, width: box.shot.maxX - box.hole.minX - 44, height: 6), st)
         }
         .foregroundStyle(.white)
         .accessibilityElement(children: .ignore).tag("hudShot", "hole \(n), par \(par), shot \(shot)")
-    }
-    /// the labels hang from one line and the numbers stand on another
-    private func cell(_ word: Lab.Word, @ViewBuilder _ number: () -> some View) -> some View {
-        ZStack(alignment: .top) {
-            Lab(word).padding(.top, st.s(9))
-            number().frame(height: st.s(37), alignment: .bottom).padding(.top, st.s(29))
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }
 
@@ -35,7 +27,7 @@ struct HudBug: View {
 struct ModeChip: View {
     let practice: Bool, streak: Int?
     var body: some View {
-        HStack(spacing: 8) { Ic(practice ? .target : .cal); if let streak { Fig(streak, Club.fig) } }
+        Titled(practice ? .practice : .today) { Ic(practice ? .target : .cal, 34); if let streak { Fig(streak, 40) } }
             .foregroundStyle(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityElement(children: .ignore).tag("hudMode", practice ? "practice" : "hole of the day" + (streak.map { ", \($0) in a row" } ?? ""))
     }

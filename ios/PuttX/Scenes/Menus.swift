@@ -40,14 +40,14 @@ struct ProfilesView: View {
             let next = p.nextHole(catalog: app.catalog), many = p.players > 1 && next != nil, plate = box.plates[n - 1], bin = box.bin(n - 1), play = box.play(n - 1, party: many)
             Color.clear.glass(st).at(next == nil ? bin : plate, st)
             Button { tapBin(n) } label: {
-                Ic(.bin).foregroundStyle(armed == n ? Club.onAccent : .white).frame(maxWidth: .infinity, maxHeight: .infinity).background { if armed == n { InnerPlate(color: .white) } }
+                Titled(.erase) { Ic(.bin, 34) }.foregroundStyle(armed == n ? Club.onAccent : .white).frame(maxWidth: .infinity, maxHeight: .infinity).background { if armed == n { InnerPlate(color: .white) } }
             }
             .buttonStyle(ClubButtonStyle(kind: .clear, glow: armed != n)).tag("bin\(n)", armed == n ? "tap again to erase profile \(n)" : "erase profile \(n)")
             .modifier(Shake(n: armed == n ? shakes : 0)).at(bin, st)
             if let next {
                 // says how many are playing, and opens that profile's options to change it
                 if many {
-                    BarButton(id: "who\(n)", label: "\(p.players) players, profile \(n)", action: { app.useSlot(n); app.showOptions() }) { Ic(.users); Fig(p.players, Club.fig) }.at(box.players(n - 1), st)
+                    BarButton(id: "who\(n)", label: "\(p.players) players, profile \(n)", action: { app.useSlot(n); app.showOptions() }) { Titled(.players) { Ic(.users, 34); Fig(p.players, 40) } }.at(box.players(n - 1), st)
                     Hair(length: 44).position(st.pt(bin.maxX, bin.midY)).allowsHitTesting(false)
                 }
                 // a profile set to two or more carries on by teeing that course off as a party
@@ -69,7 +69,7 @@ struct ProfilesView: View {
         // the picture is of the course it would carry on with, or the last it cleared
         let c = course(p)
         return onGround(c, box: box)
-            .overlay(alignment: .topLeading) { HStack(spacing: 8) { Ic(.user); Fig(n, Club.fig) }.padding(16).shadow(color: .black.opacity(0.4), radius: st.s(8)) }
+            .overlay(alignment: .topLeading) { Labelled(.profile, n, Club.fig).overPicture(st).padding(16).shadow(color: .black.opacity(0.4), radius: st.s(8)) }
             .overlay(alignment: .bottom) { LinearGradient(colors: [Club.ink.opacity(0), Club.ink.opacity(0.75)], startPoint: .top, endPoint: .bottom).frame(height: st.s(120)) }
             .overlay(alignment: .bottom) {
                 Snug {
@@ -84,8 +84,8 @@ struct ProfilesView: View {
         SkyView(course: c, night: false).overlay { SliceView(course: c, number: app.catalog.world(of: c), at: st.pt(box.width * 0.52, box.height * 0.58), width: st.s(box.width * 0.94), hops: true) }.clipped()
     }
     private func emptyCard(_ n: Int) -> some View {
-        Color.clear.glass(st, radius: Club.rCard, live: true).overlay { Ic(.plus, 88) }
-            .overlay(alignment: .topLeading) { HStack(spacing: 8) { Ic(.user); Fig(n, Club.fig) }.opacity(0.62).padding(16) }.foregroundStyle(.white)
+        Color.clear.glass(st, radius: Club.rCard, live: true).overlay { VStack(spacing: st.s(22)) { Ic(.plus, 88); Fig(Lab.Word.new.rawValue, 30) } }
+            .overlay(alignment: .topLeading) { Labelled(.profile, n, Club.fig).opacity(0.62).padding(16) }.foregroundStyle(.white)
     }
 
     /// erasing takes two taps: the first arms the bin for three seconds
@@ -117,13 +117,15 @@ struct SettingsPanel: View {
             SheetShade(close: close)
             ZStack(alignment: .topLeading) {
                 Color.clear.glass(st, radius: Club.rSheet).at(box.panel, st)
-                Ic(.gear, 44).foregroundStyle(.white).frame(height: st.s(box.close.height)).position(x: st.s(box.players.minX) + 8 + st.s(22), y: st.s(box.close.midY))
+                HStack(spacing: 12) { Ic(.gear, 44); Fig(Lab.Word.options.rawValue, 44) }.foregroundStyle(.white).padding(.leading, 8)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).at(CGRect(x: box.players.minX, y: box.close.minY, width: box.close.minX - box.players.minX, height: box.close.height), st)
                 Button(action: close) { CheckMark(47) }.buttonStyle(ClubButtonStyle(kind: .accent, radius: Club.rCard)).tag("setClose", "close").at(box.close, st)
                 // who is playing comes first
                 Segment(count: 4, on: p.players - 1) { i, on in
                     Button { app.setPlayers(i + 1); Haptics.select() } label: {
-                        VStack(spacing: 16) {
-                            Fig(i + 1, 72).foregroundStyle(on ? Club.onAccent : .white)
+                        VStack(spacing: 10) {
+                            Fig(i + 1, 66).foregroundStyle(on ? Club.onAccent : .white)
+                            Fig((i == 0 ? Lab.Word.player : .players).rawValue, 20).opacity(0.86)
                             HStack(spacing: 4) { ForEach(0...i, id: \.self) { PartyBall(p: $0, size: 20, numeral: false).overlay(Circle().strokeBorder(Club.ink.opacity(on ? 0.35 : 0), lineWidth: 1)) } }
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -131,11 +133,12 @@ struct SettingsPanel: View {
                     .buttonStyle(ClubButtonStyle(kind: .clear, feel: .toggle)).tag("partyN\(i + 1)", i == 0 ? "1 player" : "\(i + 1) players").accessibilityAddTraits(on ? .isSelected : [])
                 }
                 .at(box.players, st)
-                // one button each, both states drawn: the plate slides under the one that is on
-                duo(.snd, .mute, second: !p.sound, id: "soundBtn", label: p.sound ? "sound on" : "sound off", box.sound) { app.toggleSound() }
-                duo(.sun, .moon, second: p.neon, id: "neonSet", label: p.neon ? "neon night on" : "neon night off", box.night) { app.toggleNeon() }
+                // one button each, both states drawn and named: the plate slides under the one that is on
+                ForEach(Array([Lab.Word.sound, .light, .hand].enumerated()), id: \.offset) { i, w in Lab(w, 22).foregroundStyle(.white).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).padding(.leading, 8).at(box.titles[i], st) }
+                duo((.snd, .on), (.mute, .off), second: !p.sound, id: "soundBtn", label: p.sound ? "sound on" : "sound off", box.sound) { app.toggleSound() }
+                duo((.sun, .day), (.moon, .night), second: p.neon, id: "neonSet", label: p.neon ? "neon night on" : "neon night off", box.night) { app.toggleNeon() }
                 Segment(count: 2, on: p.hand == "L" ? 0 : 1) { i, on in
-                    Button { app.setHand(i == 0 ? "L" : "R"); Haptics.select() } label: { Ic(i == 0 ? .padL : .padR).frame(maxWidth: .infinity, maxHeight: .infinity) }
+                    Button { app.setHand(i == 0 ? "L" : "R"); Haptics.select() } label: { Titled(i == 0 ? .left : .right) { Ic(i == 0 ? .padL : .padR, 34) }.frame(maxWidth: .infinity, maxHeight: .infinity) }
                         .buttonStyle(ClubButtonStyle(kind: .clear, feel: .toggle)).tag(i == 0 ? "handL" : "handR", i == 0 ? "left handed" : "right handed").accessibilityAddTraits(on ? .isSelected : [])
                 }
                 .at(box.hand, st)
@@ -144,8 +147,8 @@ struct SettingsPanel: View {
         }
         .accessibilityAddTraits(.isModal)
     }
-    private func duo(_ a: ClubGlyph, _ b: ClubGlyph, second: Bool, id: String, label: String, _ r: CGRect, _ action: @escaping () -> Void) -> some View {
-        Button { action(); Haptics.select() } label: { Segment(count: 2, on: second ? 1 : 0) { i, _ in Ic(i == 0 ? a : b).frame(maxWidth: .infinity, maxHeight: .infinity) } }
+    private func duo(_ a: (ClubGlyph, Lab.Word), _ b: (ClubGlyph, Lab.Word), second: Bool, id: String, label: String, _ r: CGRect, _ action: @escaping () -> Void) -> some View {
+        Button { action(); Haptics.select() } label: { Segment(count: 2, on: second ? 1 : 0) { i, _ in let it = i == 0 ? a : b; Titled(it.1) { Ic(it.0, 34) }.frame(maxWidth: .infinity, maxHeight: .infinity) } }
             .buttonStyle(ClubButtonStyle(kind: .clear, feel: .toggle)).tag(id, label).at(r, st)
     }
 }

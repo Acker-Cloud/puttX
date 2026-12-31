@@ -89,8 +89,8 @@ struct DoneCard: View {
                     }
                     .foregroundStyle(.white).at(segs[1], st)
                 }
-                BarButton(id: "doneMap", label: "map", action: { app.go(.map(c)) }) { Ic(.map) }.at(map, st)
-                BarButton(id: "doneRetry", label: "play this hole again", action: { app.retry(play) }) { Ic(.retry) }.at(again, st)
+                BarButton(id: "doneMap", label: "map", action: { app.go(.map(c)) }) { Titled(.map) { Ic(.map, 34) } }.at(map, st)
+                BarButton(id: "doneRetry", label: "play this hole again", action: { app.retry(play) }) { Titled(.retry) { Ic(.retry, 34) } }.at(again, st)
             } end: { NextFace(face: next) }
             // there from the first moment: whoever only wants the next hole never waits
             .modifier(RiseIn(by: 60, t: Club.sheet))
@@ -291,7 +291,7 @@ private struct PartyBoard: View {
                 }
                 .at(table.frame, st)
                 GlassBar(bar: box.bar, id: "partyNextBtn", label: "next hole", live: true, action: { app.partyNext(after: hole.key) }) {
-                    BarButton(id: "partyMap", label: "map", action: { app.endParty(); app.go(.map(party.course)) }) { Ic(.map) }.at(box.bar.segs[1], st)
+                    BarButton(id: "partyMap", label: "map", action: { app.endParty(); app.go(.map(party.course)) }) { Titled(.map) { Ic(.map, 34) } }.at(box.bar.segs[1], st)
                     // how far round the course the party is, as on its map
                     Ticks(n, of: holes.count).padding(.horizontal, 24).at(box.bar.segs[0], st).accessibilityHidden(true)
                 } end: { NextFace(face: next) }

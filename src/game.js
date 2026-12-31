@@ -2634,7 +2634,8 @@ function heroStart(c, w, h, { n = 24, wide = 0.461, lens = 0.024, shadow = 0, sa
   sun.target.position.set(cx, cy, cz); sun.position.copy(sun.target.position).addScaledVector(dir, 12); sun.updateMatrixWorld(); sun.target.updateMatrixWorld();
   Object.assign(sun.shadow.camera, { left: -3.2, right: 3.2, top: 3.2, bottom: -3.2, near: 0.5, far: 26 }); sun.shadow.camera.updateProjectionMatrix();
   if (shadow && sun.shadow.mapSize.x !== shadow) { sun.shadow.mapSize.set(shadow, shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
-  if (!look.night) { sun.intensity = 4.6; sun.color.set(0xffd2a0); scene.environmentIntensity = 0.8; SKY.sunDir.value.copy(dir); SKY.disc.value = 0; SKY.sunCol.value.set(0xffd9a8); }
+  if (look.dark) { sun.intensity = 1.1; SKY.disc.value = 0; }
+  else if (!look.night) { sun.intensity = 4.6; sun.color.set(0xffd2a0); scene.environmentIntensity = 0.8; SKY.sunDir.value.copy(dir); SKY.disc.value = 0; SKY.sunCol.value.set(0xffd9a8); }
   const NEAR = 0.03, pos = new THREE.Vector3(cx - fx * 3, cy + 0.3, cz - fz * 3), at = new THREE.Vector3(cx, cy + 0.27, cz), focus = (pos.distanceTo(ballMesh.position) + 3) / 2;
   const cam = new THREE.PerspectiveCamera(30, w / h, NEAR, 160), turnM = new THREE.Matrix4().lookAt(pos, at, new THREE.Vector3(0, 1, 0)), right = new THREE.Vector3().setFromMatrixColumn(turnM, 0), up = new THREE.Vector3().setFromMatrixColumn(turnM, 1);
   cam.quaternion.setFromRotationMatrix(turnM);

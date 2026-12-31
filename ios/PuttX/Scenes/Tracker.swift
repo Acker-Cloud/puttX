@@ -16,8 +16,8 @@ struct TrackerPanel: View {
             SheetShade(close: close)
             ZStack(alignment: .topLeading) {
                 Color.clear.glass(st, radius: Club.rSheet).at(box.sheet, st)
-                Ic(.trophy, 44).foregroundStyle(.white).at(box.cup, st)
-                ForEach(Array(TrackerPanel.kinds.enumerated()), id: \.element) { i, k in Snug { FeatCount(kind: k, n: t[k] ?? 0, size: Club.fig) }.foregroundStyle(.white).at(box.totals[i], st) }
+                Titled(.trophies) { Ic(.trophy, 38) }.foregroundStyle(.white).at(box.cup, st)
+                ForEach(Array(TrackerPanel.kinds.enumerated()), id: \.element) { i, k in Over(Feat.word(k)) { FeatCount(kind: k, n: t[k] ?? 0, size: Club.fig) }.foregroundStyle(.white).at(box.totals[i], st) }
                 Button(action: close) { CheckMark(47) }.buttonStyle(ClubButtonStyle(kind: .accent, radius: Club.rCard)).tag("trackClose", "close").at(box.close, st)
                 // a phone shows three rows, so a world with few crazy holes gets wider cells
                 let list = cells, most = max(6, Int(box.grid.width / 112)), across = min(most, max(6, (list.count + 2) / 3))

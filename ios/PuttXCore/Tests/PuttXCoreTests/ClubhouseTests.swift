@@ -385,7 +385,7 @@ import Testing
         each { s, st, layout in
             let l = layout.options, k = st.scale
             check("options", s, [l.close, l.players, l.sound, l.night, l.hand], in: l.panel); check("panel", s, [l.panel])
-            gaps("options", s, [l.close, l.players, l.sound, l.night, l.hand]); equal("switches", s, [l.sound, l.night, l.hand])
+            gaps("options", s, [l.close, l.players, l.sound, l.night, l.hand]); gaps("titles", s, [l.players] + l.titles); equal("switches", s, [l.sound, l.night, l.hand])
             // centred on the screen, and one inset all round (rule 4)
             #expect(near(l.panel.midX, st.w / 2) && near(l.panel.midY * k, (st.h * k + st.below) / 2), "\(s)")
             let p = l.players.minX - l.panel.minX
@@ -458,8 +458,8 @@ import Testing
         } }
     }
     @Test func map() {
-        each { s, st, layout in for holes in [9, 18] { for neon in [false, true] {
-            let l = layout.map(holes: holes, neon: neon), top = [l.back, l.mark, l.stars, l.lost, l.practice, l.players]
+        each { s, st, layout in for holes in [9, 18] { do {
+            let l = layout.map(holes: holes), top = [l.back, l.mark, l.stars, l.lost, l.practice, l.players]
             // the whole cell is the target
             check("map", s, l.bar, with: top + l.cells)
             topRow("map", s, top); grid("map", s, top + [l.bar.frame, l.bar.go]); gaps("map", s, top + l.cells + [l.bar.frame]); equal("map", s, l.cells); equal("counts", s, [l.stars, l.lost])
@@ -552,6 +552,34 @@ import Testing
                 }
             }
         } } } }
+    }
+    /// every button has its name under its picture, and every count its name over it: each fits the box it stands in with 5 clear
+    /// either side, in points
+    @Test func everythingHasItsName() {
+        each { s, st, layout in
+            let k = st.scale, q: CGFloat = layout.short ? 1 : 1.375
+            func fits(_ words: [String], _ r: CGRect, _ size: CGFloat = 14.55) { for w in words { #expect(FigureWidth.of(w, size) * q + 10 <= r.width * k + 0.01, "\(w) in \(r.width * k) at \(s)") } }
+            func part(_ r: CGRect, _ n: Int) -> CGRect { r.width >= r.height ? CGRect(x: r.minX, y: r.minY, width: r.width / CGFloat(n), height: r.height) : CGRect(x: r.minX, y: r.minY, width: r.width, height: r.height / CGFloat(n)) }
+            func half(_ r: CGRect) -> CGRect { part(r, 2) }
+            fits(["PROFILE"], layout.home.profile); fits(["OPTIONS"], layout.home.settings)
+            let ws = layout.worlds; fits(["HOME"], ws.home); fits(["STARS"], ws.stars); fits(["PAR 2"], ws.classic, 19); fits(["COSMIC"], ws.bonus, 19); fits(["SHOP"], ws.shop)
+            let w = layout.world(current: 1); fits(["WORLD"], w.mark); fits(["STARS"], w.stars); fits(["NIGHT"], w.night); fits(["TROPHIES"], w.trophy)
+            let m = layout.map(holes: 18); fits(["WORLD", "COURSE"], half(m.mark)); fits(["STARS"], m.stars); fits(["GOLD"], m.lost); fits(["PRACTICE"], m.practice); fits(["PLAYERS"], m.players)
+            // an extra has its emblem, 8, and its name, on one line
+            #expect(24 * q + 8 + FigureWidth.of("COSMIC", 29) * q + 16 <= m.mark.width * k, "\(s)")
+            let o = layout.options
+            fits(["ON", "OFF"], half(o.sound)); fits(["DAY", "NIGHT"], half(o.night)); fits(["LEFT", "RIGHT"], half(o.hand)); fits(["PLAYERS"], part(o.players, 4))
+            #expect(o.titles.count == 3); for (t, b) in zip(o.titles, [o.sound, o.night, o.hand]) { #expect(near(t.minX, b.minX) && near(t.width, b.width) && near(t.maxY, b.minY) && t.height * k >= 24, "\(t) at \(s)") }
+            #expect(o.titles[0].minY >= o.players.maxY, "\(s)")
+            fits(["PUTTERS", "BALLS", "GOLD"], part(layout.shop(tabs: 4).tabs, 4), 13); fits(["MULLIGANS"], part(layout.shop(tabs: 4).tabs, 4), 12.4)
+            fits(["TROPHIES"], layout.tracker.cup); fits(["BIRDIES", "EAGLES", "ALBATROSS", "ACES"], layout.tracker.totals[0])
+            let p = layout.profiles; fits(["ERASE"], p.bin(0)); fits(["PLAYERS"], p.players(0))
+            for lefty in [false, true] { for n in [2, 3] {
+                let h = layout.hud(lefty: lefty, tools: n)
+                fits(["MAP"], h.home); fits(["GUIDE", "SLOPE", "VIEW"], part(h.tools, n))
+            } }
+            fits(["PRACTICE", "TODAY"], layout.mode(streak: false))
+        }
     }
     @Test func tracker() {
         each { s, st, layout in

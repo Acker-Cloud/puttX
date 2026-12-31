@@ -9,7 +9,7 @@ struct MapView: View {
     let course: Int
 
     var body: some View {
-        let holes = app.catalog.holes(course: course), box = ClubLayout(st).map(holes: holes.count, neon: app.progress.neon), segs = box.bar.segs
+        let holes = app.catalog.holes(course: course), box = ClubLayout(st).map(holes: holes.count), segs = box.bar.segs
         // a party plays the whole course from the first tee: no locks, stars or bests, and any hole tees it off
         let open = app.open(course: course), many = app.isParty && open, plain = many || app.practice
         let next = holes.first { app.progress.holes[$0.key] == nil } ?? holes[0], tee = many ? holes[0] : next
@@ -21,8 +21,8 @@ struct MapView: View {
             if open {
                 // practice (a target: nothing counts, every hole open), and who is playing, which opens the options
                 Plate(boxes: many ? [box.players] : [box.practice, box.players]) {
-                    if !many { PlateButton(glyph: .target, id: "practiceBtn", label: "practice", on: app.practice) { app.practice.toggle(); Haptics.select() }.at(box.practice, st) }
-                    BarButton(id: "partyBtn", label: app.isParty ? "\(app.progress.players) players" : "1 player", action: { app.showOptions() }) { Ic(.users); Fig(app.progress.players, Club.fig) }.at(box.players, st)
+                    if !many { PlateButton(glyph: .target, word: .practice, id: "practiceBtn", label: "practice", on: app.practice) { app.practice.toggle(); Haptics.select() }.at(box.practice, st) }
+                    BarButton(id: "partyBtn", label: app.isParty ? "\(app.progress.players) players" : "1 player", action: { app.showOptions() }) { Titled(.players) { Ic(.users, 34); Fig(app.progress.players, 40) } }.at(box.players, st)
                 }
             }
             ForEach(Array(holes.enumerated()), id: \.element.key) { i, h in cell(h, i, box.cells[i], many: many, plain: plain, now: h.key == next.key).popIn(Double(i / 9) * 0.06) }
@@ -45,15 +45,23 @@ struct MapView: View {
     }
     private func play(_ h: Hole, many: Bool) { if many { app.startParty(app.progress.players, course: course) } else { app.go(.hole(h.key)) } }
 
-    /// the course (a moon by night), and what has been found of its stars and gold balls
+    /// the world and the course (or an extra's name), and what has been found of its stars and gold balls
     private func badge(_ holes: [Hole], _ box: ClubLayout.Map, many: Bool) -> some View {
         let stars = app.progress.stars(course: course, catalog: app.catalog), lost = holes.filter { app.progress.lost[$0.key] != nil }.count
-        return Plate(boxes: many ? [box.mark] : [box.mark, box.stars, box.lost]) {
-            HStack(spacing: 8) { CourseMark(c: course); if app.progress.neon { Ic(.moon).foregroundStyle(Club.accent) } }.at(box.mark, st)
+        let extra = app.catalog.isExtra(course), marks = extra ? [box.mark] : (0..<2).map { box.mark.divided(into: 2, $0) }
+        return Plate(boxes: marks + (many ? [] : [box.stars, box.lost])) {
+            Group {
+                if extra { Snug { CourseMark(c: course, icon: 34) }.at(box.mark, st) } else {
+                    ZStack(alignment: .topLeading) {
+                        Headed(.world) { Fig(app.catalog.world(of: course), Club.fig) }.at(marks[0], st)
+                        Headed(.course) { Fig(app.catalog.badge(course), Club.fig) }.at(marks[1], st)
+                    }
+                }
+            }
                 .accessibilityElement(children: .ignore).tag("mapBadge", "course \(app.catalog.badge(course))")
             if !many {
-                StarCount(n: stars, of: holes.count * 3).at(box.stars, st).accessibilityElement(children: .ignore).tag("mapStars", "\(stars) of \(holes.count * 3) stars")
-                HStack(spacing: 8) { Money(.gold); Fig(lost, Club.fig); Of(holes.count) }.at(box.lost, st).accessibilityElement(children: .ignore).tag("mapLost", "lost balls found, \(lost) of \(holes.count)")
+                Headed(.stars) { StarCount(n: stars, of: holes.count * 3) }.at(box.stars, st).accessibilityElement(children: .ignore).tag("mapStars", "\(stars) of \(holes.count * 3) stars")
+                Headed(.gold) { HStack(spacing: 8) { Money(.gold, 34); Fig(lost, Club.fig); Of(holes.count) } }.at(box.lost, st).accessibilityElement(children: .ignore).tag("mapLost", "lost balls found, \(lost) of \(holes.count)")
             }
         }
     }
@@ -70,7 +78,8 @@ struct MapView: View {
                 .overlay { if !next && (rec != nil || !open) { LinearGradient(stops: [.init(color: .clear, location: 0.52), .init(color: Club.ink.opacity(0.84), location: 0.86)], startPoint: .top, endPoint: .bottom) } }
                 .overlay(alignment: .top) {
                     HStack(alignment: .top, spacing: 0) {
-                        HStack(alignment: .bottom, spacing: 3) { Fig(i + 1, small ? 32 : 40); if h.data.crazy { Ic(.flame, small ? 22 : 28) } }
+                        // a wild one's flame: beside its number, or under it where PAR needs the room
+                        (small ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5)) : AnyLayout(HStackLayout(alignment: .bottom, spacing: 3))) { Fig(i + 1, small ? 32 : 40); if h.data.crazy { Ic(.flame, small ? 24 : 28) } }
                         Spacer(minLength: 0)
                         Labelled(.par, h.par, small ? 25 : 30)
                     }

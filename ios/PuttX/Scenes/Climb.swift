@@ -18,19 +18,19 @@ struct WorldsView: View {
     var body: some View {
         let box = ClubLayout(st).worlds, order = app.catalog.worldOrder, now = at ?? app.climbAt ?? yours, open = app.open(course: now)
         let all = order.flatMap(app.catalog.courses(ofWorld:)), stars = all.reduce(0) { $0 + app.progress.stars(course: $1, catalog: app.catalog) }, of = all.reduce(0) { $0 + app.catalog.holes(course: $1).count * 3 }
-        let extras = [(Catalog.classic, "classicBtn", "the classic course", box.classic), (Catalog.bonus, "bonusBtn", "bonus nine", box.bonus)].filter { app.catalog.has(course: $0.0) }
+        let extras = [(Catalog.classic, "classicBtn", "par 2", box.classic), (Catalog.bonus, "bonusBtn", "cosmic", box.bonus)].filter { app.catalog.has(course: $0.0) }
         ZStack(alignment: .topLeading) {
             Ascent(box: box, worlds: order, yours: yours, at: $at)
-            ClubButton(glyph: .home, id: "worldsHome", label: "title", live: true) { app.go(.title) }.at(box.home, st)
-            StarCount(n: stars, of: of).foregroundStyle(.white).plate(box.stars, st, live: true).accessibilityElement(children: .ignore).tag("worldsStars", "\(stars) of \(of) stars")
+            ClubButton(glyph: .home, id: "worldsHome", label: "title", word: .home, live: true) { app.go(.title) }.at(box.home, st)
+            Headed(.stars) { StarCount(n: stars, of: of) }.foregroundStyle(.white).plate(box.stars, st, live: true).accessibilityElement(children: .ignore).tag("worldsStars", "\(stars) of \(of) stars")
             if !extras.isEmpty {
                 Plate(boxes: extras.map(\.3), live: true) {
                     ForEach(extras, id: \.0) { c, id, label, r in
-                        BarButton(id: id, label: "\(label), \(app.progress.stars(course: c, catalog: app.catalog)) stars", action: { app.go(.map(c)) }) { Ic(ClubGlyph.emblem(course: c)); Fig(app.catalog.holes(course: c).count, Club.fig) }.at(r, st)
+                        BarButton(id: id, label: "\(label), \(app.progress.stars(course: c, catalog: app.catalog)) stars", action: { app.go(.map(c)) }) { Titled(.extra(c), 26) { Ic(ClubGlyph.emblem(course: c), 34) } }.at(r, st)
                     }
                 }
             }
-            ClubButton(glyph: .bag, id: "shopBtn", label: "pro shop", live: true) { app.go(.shop) }.at(box.shop, st)
+            ClubButton(glyph: .bag, id: "shopBtn", label: "pro shop", word: .shop, live: true) { app.go(.shop) }.at(box.shop, st)
             bar(box, now, open: open)
         }
         .onAppear { if at == nil { at = app.climbAt ?? yours } }
@@ -48,11 +48,11 @@ struct WorldsView: View {
         let cs = app.catalog.courses(ofWorld: now), stars = cs.reduce(0) { $0 + app.progress.stars(course: $1, catalog: app.catalog) }, of = cs.reduce(0) { $0 + app.catalog.holes(course: $1).count * 3 }
         return GlassBar(bar: box.bar, id: "worldGo", label: open ? "world \(now)" : "world \(now), locked, \(Climb.toGo(now, app.progress, app.catalog)) holes to go", live: true, locked: !open, action: { app.go(.world(now)) }) {
             WayUp(box: box, now: now, yours: yours) { w in withAnimation(still ? nil : .spring(duration: 0.34, bounce: 0.08)) { at = w } }
-            HStack(spacing: 8) { Star(Club.icon); Rolling(ScoreText.number(stars), Club.fig); Of(of) }.foregroundStyle(.white).at(box.bar.segs[1], st)
+            Over(.stars) { Star(Club.icon); Rolling(ScoreText.number(stars), Club.fig); Of(of) }.foregroundStyle(.white).at(box.bar.segs[1], st)
                 .accessibilityElement(children: .ignore).tag("worldStars", "\(stars) of \(of) stars")
-            Steep(level: Climb.steep(now)).foregroundStyle(.white).at(box.bar.segs[2], st)
+            Over(.level) { Steep(level: Climb.steep(now)) }.foregroundStyle(.white).at(box.bar.segs[2], st)
         } end: {
-            if open { Ic(ClubGlyph.emblem(course: now)); Fig(now, 60); Ic(.fwd) } else { Ic(.lock) }
+            if open { Stacked(.world, now, 60); Ic(.fwd) } else { Titled(.locked, 22) { Ic(.lock) } }
         }
     }
 }
@@ -150,7 +150,11 @@ private struct Ascent: View {
             .tag("wcard\(w)", "world \(w), difficulty \(Climb.steep(w)) of \(Climb.marks)" + (open ? "" : ", locked"))
             if near, let i = MapStore.shared.slice(w) {
                 let top = mid.y - i.mid * S, left = mid.x - S / 2
-                if !open { Shut(toGo: w == yours + 1 ? Climb.toGo(w, app.progress, app.catalog) : nil).position(x: mid.x, y: mid.y - S * 0.02).allowsHitTesting(false) }
+                if !open {
+                    // on the narrowest phone the next world's middle is by the screen's edge: its tag stands in from it, all in sight
+                    let toGo = w == yours + 1 ? Climb.toGo(w, app.progress, app.catalog) : nil, over = here || toGo == nil ? 0 : max(0, pitch + st.s(108) + 8 - st.s(st.w) / 2)
+                    Shut(toGo: toGo).position(x: mid.x - over, y: mid.y - S * 0.02).allowsHitTesting(false)
+                }
                 else if w == yours { Here().position(x: left + i.cup[0] * S, y: top + i.cup[1] * S).allowsHitTesting(false) }
             }
         }
@@ -219,7 +223,7 @@ struct Shut: View {
     @Environment(\.stage) private var st
     let toGo: Int?
     var body: some View {
-        HStack(spacing: 8) { Ic(.lock, 33); if let toGo { Fig(toGo, 44); Ic(.flag, 33) } }.foregroundStyle(.white).padding(.horizontal, 16).frame(height: st.s(66))
+        HStack(spacing: 8) { Ic(.lock, 33); if let toGo { Fig(toGo, 44); VStack(alignment: .leading, spacing: st.s(6)) { Fig(Lab.Word.holes.rawValue, 20); Fig(Lab.Word.toGo.rawValue, 20) }.opacity(0.86) } }.foregroundStyle(.white).padding(.horizontal, 16).frame(height: st.s(66))
             .background(GlassPane(shape: RoundedRectangle(cornerRadius: st.s(Club.rCell), style: .continuous), live: true)).fixedSize().accessibilityHidden(true)
     }
 }

@@ -54,9 +54,9 @@ struct HoleView: View {
                         ForEach(Array(tools.enumerated()), id: \.element) { i, tool in
                             Group {
                                 switch tool {
-                                case 0: PlateButton(glyph: .guide, id: "guideBtn", label: "show me the line") { play.showGuide() }
-                                case 1: PlateButton(glyph: .slope, id: "readBtn", label: "read the slope", on: play.reading) { play.reading.toggle() }
-                                default: PlateButton(glyph: .eye, id: "viewBtn", label: "overview", on: play.overview) { play.overview.toggle() }
+                                case 0: PlateButton(glyph: .guide, word: .guide, id: "guideBtn", label: "show me the line") { play.showGuide() }
+                                case 1: PlateButton(glyph: .slope, word: .slope, id: "readBtn", label: "read the slope", on: play.reading) { play.reading.toggle() }
+                                default: PlateButton(glyph: .eye, word: .view, id: "viewBtn", label: "overview", on: play.overview) { play.overview.toggle() }
                                 }
                             }
                             .at(each[i], st)
@@ -84,7 +84,7 @@ struct HoleView: View {
                 // beside it, then the mulligan: nothing over the course straight ahead. Gone
                 // under the dock, which has its own way home
                 if play.phase != .done && !boarding && !coming { ZStack(alignment: .topLeading) {
-                    ClubButton(glyph: .home, id: "homeBtn", label: "map", live: true) { app.go(.map(Catalog.course(of: play.hole.key))) }.at(box.home, st)
+                    ClubButton(glyph: .map, id: "homeBtn", label: "map", word: .map, live: true) { app.go(.map(Catalog.course(of: play.hole.key))) }.at(box.home, st)
                     HudBug(play: play, box: box)
                     // the mulligan: the last putt back, for a token
                     if play.canTakeBack && aimUp && (play.practice || app.progress.mulligans > 0) {
@@ -376,7 +376,7 @@ struct SwingPad: View {
 }
 
 /// one of `n` equal parts of a box, along its long side
-private extension CGRect {
+extension CGRect {
     func divided(into n: Int, _ i: Int) -> CGRect {
         width > height ? CGRect(x: minX + width / CGFloat(n) * CGFloat(i), y: minY, width: width / CGFloat(n), height: height) : CGRect(x: minX, y: minY + height / CGFloat(n) * CGFloat(i), width: width, height: height / CGFloat(n))
     }
