@@ -39,14 +39,27 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
     public var firsts: [String]?
     public var phys = PlayerProgress.physVersion
     public static let physVersion = 7
+    /// what the player has been shown how to do (Lessons.swift): once learned it never comes back
+    public var taught: [String] = []
+    /// where all of this came from, so that saves on several devices can be joined (SaveBook.swift). Nil: read from a save an
+    /// older build wrote
+    var book: SaveBook?
+    /// holes finished since the save was last signed, better or not than before
+    var finishes: [String: HoleRecord] = [:]
 
     public static let coinMax = 999_999
+
+    private enum CodingKeys: String, CodingKey {
+        case v, holes, worlds, sound, hand, neon, players, mulligans, coins, coinsSpent, tally, mulligansSpent, owned, equipped, gold, lost, obj, daily, ghosts, firsts, phys, taught, book
+    }
+    /// set in a decoder to read a save whose book is broken as if it had none
+    static let bookless = CodingUserInfoKey(rawValue: "bookless")!
 
     /// a profile in use: a hole finished, or a party set up (a party saves no holes)
     public var started: Bool { !holes.isEmpty || players > 1 }
 
     public init(catalog: Catalog) {
-        firsts = []; worlds = [catalog.playableWorlds.first ?? catalog.worldOrder[0]]
+        firsts = []; worlds = [catalog.playableWorlds.first ?? catalog.worldOrder[0]]; book = SaveBook()
         repairGear(Shop.shared)
     }
 
@@ -54,7 +67,7 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         v = try c.decodeIfPresent(Int.self, forKey: .v) ?? 2
-        holes = try c.decodeIfPresent([String: HoleRecord].self, forKey: .holes) ?? [:]
+        holes = (try c.decodeIfPresent([String: HoleRecord].self, forKey: .holes) ?? [:]).mapValues { HoleRecord(best: Swift.max(1, Swift.min(999, $0.best)), stars: Swift.max(0, Swift.min(3, $0.stars))) }
         worlds = try c.decodeIfPresent([Int].self, forKey: .worlds) ?? [1]
         sound = try c.decodeIfPresent(Bool.self, forKey: .sound) ?? true
         hand = try c.decodeIfPresent(String.self, forKey: .hand) ?? "R"
@@ -62,15 +75,16 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
         players = ((try? c.decodeIfPresent(Int.self, forKey: .players)) ?? nil) ?? 1
         if !(1...4).contains(players) { players = 1 }
         mulligans = try c.decodeIfPresent(Int.self, forKey: .mulligans) ?? 5
-        coins = try c.decodeIfPresent(Int.self, forKey: .coins) ?? 0
-        coinsSpent = max(0, (try? c.decodeIfPresent(Int.self, forKey: .coinsSpent)) ?? 0)
-        tally = ((try? c.decodeIfPresent([String: Int].self, forKey: .tally)) ?? [:]).filter { ["birdie", "eagle", "alb", "ace"].contains($0.key) && $0.value >= 0 }
-        mulligansSpent = max(0, (try? c.decodeIfPresent(Int.self, forKey: .mulligansSpent)) ?? 0)
+        coins = Swift.max(0, Swift.min(PlayerProgress.coinMax, try c.decodeIfPresent(Int.self, forKey: .coins) ?? 0))
+        let most = 1 << 32
+        coinsSpent = Swift.min(most, max(0, (try? c.decodeIfPresent(Int.self, forKey: .coinsSpent)) ?? 0))
+        tally = ((try? c.decodeIfPresent([String: Int].self, forKey: .tally)) ?? [:]).filter { ["birdie", "eagle", "alb", "ace"].contains($0.key) && (0...most).contains($0.value) }
+        mulligansSpent = Swift.min(most, max(0, (try? c.decodeIfPresent(Int.self, forKey: .mulligansSpent)) ?? 0))
         owned = try c.decodeIfPresent([String].self, forKey: .owned) ?? []
         // entry by entry: one bad value costs that item (repairGear puts the starter back), never the save
         equipped = ((try? c.decodeIfPresent([String: Worn].self, forKey: .equipped)) ?? [:]).compactMapValues(\.id)
         // one bad receipt must not take the others with it: read as 0, repairGear sets the list price
-        gold = ((try? c.decodeIfPresent([String: Receipt].self, forKey: .gold)) ?? [:]).mapValues(\.paid)
+        gold = ((try? c.decodeIfPresent([String: Receipt].self, forKey: .gold)) ?? [:]).mapValues { Swift.max(0, $0.paid) }
         lost = (try? c.decodeIfPresent([String: Int].self, forKey: .lost)) ?? [:]
         obj = (try? c.decodeIfPresent([String: Int].self, forKey: .obj)) ?? [:]
         daily = try? c.decodeIfPresent(DailyRecord.self, forKey: .daily)
@@ -84,6 +98,9 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
         lost = lost.filter { $0.value == 1 }
         obj = obj.filter { (1...7).contains($0.value) }
         if let d = daily, !(1...99).contains(d.best) || d.streak < 1 { daily = nil }
+        taught = (try? c.decodeIfPresent([String].self, forKey: .taught)) ?? []
+        // a book that cannot be read makes the whole save unreadable, so it is left alone (SaveKeeper)
+        if d.userInfo[PlayerProgress.bookless] == nil { book = try c.decodeIfPresent(SaveBook.self, forKey: .book) }
     }
 
     private struct Receipt: Decodable {
@@ -94,35 +111,6 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
     private struct Worn: Decodable {
         let id: String?
         init(from d: Decoder) throws { id = try? d.singleValueContainer().decode(String.self) }
-    }
-
-    /// two saves of the same profile, merged with nothing lost: bests only go down, stars only go up,
-    /// open courses only grow. Order does not matter, so two devices always agree (iCloud).
-    public func merged(with o: PlayerProgress) -> PlayerProgress {
-        var m = self
-        for (k, r) in o.holes {
-            if let a = m.holes[k] { m.holes[k] = HoleRecord(best: Swift.min(a.best, r.best), stars: Swift.max(a.stars, r.stars)) } else { m.holes[k] = r }
-        }
-        m.worlds = Array(Set(worlds).union(o.worlds)).sorted()
-        // nothing bought on one device comes back on the other, and nothing earned is lost
-        let earned = Swift.max(coins + coinsSpent, o.coins + o.coinsSpent), spent = Swift.max(coinsSpent, o.coinsSpent)
-        m.coinsSpent = spent; m.coins = Swift.max(0, Swift.min(PlayerProgress.coinMax, earned - spent))
-        let got = Swift.max(mulligans + mulligansSpent, o.mulligans + o.mulligansSpent), used = Swift.max(mulligansSpent, o.mulligansSpent)
-        m.mulligansSpent = used; m.mulligans = Swift.max(0, Swift.min(9999, got - used))
-        m.owned = Array(Set(owned).union(o.owned)).sorted()
-        // a receipt is the item and the spending in one, so neither can be lost or counted twice
-        m.gold.merge(o.gold) { Swift.max($0, $1) }
-        m.lost.merge(o.lost) { a, _ in a }
-        m.obj.merge(o.obj) { $0 | $1 }
-        m.tally.merge(o.tally) { Swift.max($0, $1) }
-        // the ghost of the better run (fewer putts) wins
-        if firsts != nil || o.firsts != nil { m.firsts = Array(Set(firsts ?? []).union(o.firsts ?? [])).sorted() }
-        m.ghosts.merge(o.ghosts) { a, b in b.count < a.count ? b : a }
-        if let b = o.daily {
-            if let a = m.daily, a.d == b.d { m.daily = DailyRecord(d: a.d, best: Swift.min(a.best, b.best), streak: Swift.max(a.streak, b.streak)) }
-            else if m.daily == nil || b.d > m.daily!.d { m.daily = b }
-        }
-        return m
     }
 
     /// stars won on a course
@@ -141,6 +129,9 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
         let rec = HoleRecord(best: prev.map { Swift.min($0.best, score) } ?? score,
                              stars: Swift.max(prev?.stars ?? 0, Swift.min(maxStars, Scoring.stars(score, par))))
         holes[key] = rec
+        // this finish itself, better or not: it may outlive an erase made on another device that the old best does not
+        let now = HoleRecord(best: score, stars: Swift.min(maxStars, Scoring.stars(score, par))), was = finishes[key] ?? now
+        finishes[key] = HoleRecord(best: Swift.min(was.best, now.best), stars: Swift.max(was.stars, now.stars))
         let w = Catalog.course(of: key), n = Catalog.number(of: key), list = catalog.playableWorlds
         func open(_ c: Int) { if catalog.has(course: c) && !worlds.contains(c) { worlds.append(c) } }
         if catalog.has(course: w) && n == catalog.holes(course: w).count
@@ -178,6 +169,8 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
     /// the daily hole finished: the first finish of a day pays 25 and a token, days in a row grow the streak
     public mutating func finishDaily(day: String, yesterday: String, score: Int) -> Int {
         if let d = daily, d.d == day { daily!.best = Swift.min(d.best, score); return 0 }
+        // west across the date line, or a clock put back: a day already played pays nothing more
+        if playedDaily(day) { return 0 }
         daily = DailyRecord(d: day, best: score, streak: daily?.d == yesterday ? daily!.streak + 1 : 1)
         mulligans += 1
         return addCoins(25)
