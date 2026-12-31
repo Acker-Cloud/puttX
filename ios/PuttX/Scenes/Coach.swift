@@ -321,7 +321,7 @@ private struct SlipLayer: View {
             Color.clear
             if let s = coach.slip {
                 // the last shot's own box, grown upward
-                SlipCard(slip: s).at(CGRect(x: box.panel.midX - 112, y: box.panel.maxY - 248, width: 224, height: 248), st).transition(.opacity)
+                SlipCard(slip: s).at(CGRect(x: box.panel.minX, y: box.panel.maxY - 248, width: box.panel.width, height: 248), st).transition(.opacity)
             }
         }
         .animation(Club.ease(Club.arrive), value: coach.slip)
@@ -350,7 +350,7 @@ private struct SlipPicture: View, @MainActor Animatable {
             let side = slip.kind == .left || slip.kind == .right
             // drawn wider than it was, so that it is seen: at least a clear miss, at most half a right angle
             let a = side ? max(18, min(42, abs(slip.turn) * 5)) * (slip.kind == .left ? -1 : 1) * .pi / 180 : 0
-            let far = 1 + (slip.got / max(0.05, slip.pulled) - 1) * 2.2, run = side ? full : full * (slip.kind == .soft ? max(0.35, min(0.7, far)) : max(1.35, min(1.45, far)))
+            let far = 1 + (slip.got / max(0.05, slip.pulled) - 1) * 2.2, run = side ? full : full * (slip.kind == .soft ? max(0.35, min(0.62, far)) : max(1.35, min(1.45, far)))
             func disc(_ c: CGPoint, _ r: CGFloat) -> Path { Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)) }
             // where it was aimed
             let ring = CGPoint(x: x, y: foot - full)
