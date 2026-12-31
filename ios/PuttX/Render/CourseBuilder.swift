@@ -172,7 +172,7 @@ enum CourseBuilder {
         d.positions = .init(pos); d.textureCoordinates = .init(uv); d.primitives = .triangles(idx)
         guard let mesh = try? MeshResource.generate(from: [d]) else { return nil }
         var m = UnlitMaterial(applyPostProcessToneMap: false)
-        m.color = .init(tint: .white, texture: .init(t)); m.blending = .transparent(opacity: .init(scale: 1, texture: .init(t))); m.faceCulling = .none
+        m.color = .init(tint: .white, texture: .init(t)); m.blending = .transparent(opacity: 1.0); m.faceCulling = .none; m.writesDepth = false
         let e = ModelEntity(mesh: mesh, materials: [m]); e.name = "cupDepth"
         return e
     }
