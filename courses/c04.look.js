@@ -175,6 +175,8 @@ const C4_RED = '#d3302c', C4_GOLD = '#f2c14e', C4_ICE = '#d6eef8';
 const C4_PAINT = {
   /* the snowman's scarf, his smile and the carrot round the end of his nose */
   '4-1': (g, h) => { c4Paint(g, h, [[[-0.48, 3.98], [0.48, 3.98]], [[0.3, 3.95], [0.52, 3.35]]], 0.15, C4_RED); c4Paint(g, h, [c4Bend(0, 4.95, 0.42, 125, 235, 16)], 0.05, '#2a2622'); c4Paint(g, h, [c4Bend(0, 4.95, 0.21, 0, 360, 30)], 0.06, '#f08a3c'); },
+  /* the penguin's bow tie, eye and beak */
+  '4-16': (g, h) => { c4Paint(g, h, [[[-0.42, 4.98], [-0.42, 5.36], [0.42, 4.98], [0.42, 5.36], [-0.42, 4.98]]], 0.08, C4_RED); c4Paint(g, h, [c4Bend(0.3, 6.5, 0.17, 0, 360, 30)], 0.05, C4_SNOW); c4Paint(g, h, [[[1.02, 5.86], [1.94, 6.02], [1.94, 6.08], [1.02, 6.38]]], 0.06, '#f08a3c'); },
   /* the carpet up the hall to the throne */
   '4-18': (g, h) => { c4Paint(g, h, [[[0, 4.4], [0, 8.4]]], 0.46, '#b3313f'); c4Paint(g, h, [[[-0.26, 4.4], [-0.26, 8.4]], [[0.26, 4.4], [0.26, 8.4]]], 0.035, C4_GOLD); },
   /* the crystal: six ribs with their needles */
