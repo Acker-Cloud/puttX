@@ -1,6 +1,5 @@
-// The menu scenes: the three profiles, the ten worlds, a world's courses, and the options sheet that home and the
-// map share (docs/design/glass/5-worlds, 6-world, a-options). Pictures of the courses, with a number and a star
-// count on each. Boxes from ClubLayout.
+// The menu scenes: the three profiles, and the options sheet that home and the map share (docs/design/glass/a-options).
+// Boxes from ClubLayout.
 import SwiftUI
 import PuttXCore
 
@@ -93,119 +92,6 @@ struct ProfilesView: View {
             disarm = Task { try? await Task.sleep(for: .seconds(3)); if !Task.isCancelled { armed = 0 } }
         } else { armed = 0; app.erase(n) }
     }
-}
-
-// MARK: worlds
-/// the ten worlds, a picture each, with all the stars and the two extra courses along the top
-struct WorldsView: View {
-    @Environment(AppModel.self) private var app
-    @Environment(\.stage) private var st
-
-    var body: some View {
-        let box = ClubLayout(st).worlds, order = app.catalog.worldOrder, next = app.progress.nextHole(catalog: app.catalog).map { Catalog.course(of: $0) }, now = next.map(app.catalog.world(of:))
-        let all = order.flatMap(app.catalog.courses(ofWorld:)), stars = all.reduce(0) { $0 + app.progress.stars(course: $1, catalog: app.catalog) }, of = all.reduce(0) { $0 + app.catalog.holes(course: $1).count * 3 }
-        let extras = [(Catalog.classic, "classicBtn", "the classic course", box.classic), (Catalog.bonus, "bonusBtn", "bonus nine", box.bonus)].filter { app.catalog.has(course: $0.0) }
-        ZStack(alignment: .topLeading) {
-            RoomBackground(course: Catalog.course(of: app.carryOn))
-            ClubButton(glyph: .home, id: "worldsHome", label: "title") { app.go(.title) }.at(box.home, st)
-            StarCount(n: stars, of: of).foregroundStyle(.white).plate(box.stars, st).accessibilityElement(children: .ignore).tag("worldsStars", "\(stars) of \(of) stars")
-            if !extras.isEmpty {
-                Plate(boxes: extras.map(\.3)) {
-                    ForEach(extras, id: \.0) { c, id, label, r in
-                        BarButton(id: id, label: "\(label), \(app.progress.stars(course: c, catalog: app.catalog)) stars", action: { app.go(.map(c)) }) { Ic(ClubGlyph.emblem(course: c)); Fig(app.catalog.holes(course: c).count, Club.fig) }.at(r, st)
-                    }
-                }
-            }
-            ClubButton(glyph: .bag, id: "shopBtn", label: "pro shop") { app.go(.shop) }.at(box.shop, st)
-            ForEach(Array(order.enumerated()), id: \.element) { i, w in tile(w, i, box, now: w == now).popIn(Double(i) * 0.03) }
-        }
-    }
-    private func stars(_ w: Int) -> Int { app.catalog.courses(ofWorld: w).reduce(0) { $0 + app.progress.stars(course: $1, catalog: app.catalog) } }
-
-    private func tile(_ w: Int, _ i: Int, _ box: ClubLayout.Worlds, now: Bool) -> some View {
-        let open = app.open(course: w), r = box.cards[i]
-        return Button { if open { app.go(.world(w)) } } label: {
-            Still(course: w, locked: !open).overlay { CastStage(actors: cast(w, i, box, now: now), running: !app.optionsOpen) }.overlay { count(w, open: open) }
-                .pictureCard(st, on: now).environment(\.worldTint, app.tint(course: w))
-        }
-        .buttonStyle(ClubButtonStyle(kind: .clear, locked: !open, feel: .card))
-        .tag("wcard\(w)", "world \(w)" + (open ? ", \(stars(w)) stars" : ", locked")).at(r, st)
-    }
-    /// the world's number and its character, in the tile's own points
-    private func cast(_ w: Int, _ i: Int, _ box: ClubLayout.Worlds, now: Bool) -> [CastActor] {
-        let q = box.stand(box.cards[i], wide: CastStore.shared.info?.number(w, w)?.wide ?? 1), open = app.open(course: w), d = Double(i) * 0.04, foot = st.s(q.ground)
-        return [CastActor(id: "number", world: w, kind: .number(w), x: st.s(q.number), ground: foot, unit: st.s(q.unit), act: .statue(delay: d), grey: !open),
-                CastActor(id: "buddy", world: w, kind: .buddy, x: st.s(q.buddy), ground: foot + 2, unit: st.s(q.unit * 0.85), act: open ? .stand(delay: d + 0.12, seed: Double(i) * 1.3, hops: now ? 26 : 0) : .statue(delay: d + 0.12), grey: !open)]
-    }
-    /// its stars, or a lock
-    private func count(_ w: Int, open: Bool) -> some View {
-        Group {
-            if open { HStack(spacing: 4) { Star(22); Fig(stars(w), Club.of) }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing) }
-            else { Ic(.lock, 27.5).opacity(0.8).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing) }
-        }
-        .foregroundStyle(.white).padding(12)
-    }
-}
-
-// MARK: a world
-/// its three courses side by side; the one that holds the next hole stands wider, and plays from its accent corner
-struct WorldView: View {
-    @Environment(AppModel.self) private var app
-    @Environment(\.stage) private var st
-    let world: Int
-    @State private var tracking = false
-
-    var body: some View {
-        let cs = app.catalog.courses(ofWorld: world), now = cs.firstIndex { app.open(course: $0) && !app.finished(course: $0) }, box = ClubLayout(st).world(current: now)
-        let stars = cs.reduce(0) { $0 + app.progress.stars(course: $1, catalog: app.catalog) }, of = cs.reduce(0) { $0 + app.catalog.holes(course: $1).count * 3 }
-        ZStack(alignment: .topLeading) {
-            RoomBackground(course: world)
-            ClubButton(glyph: .back, id: "worldBack", label: "worlds") { app.go(.worlds) }.at(box.back, st)
-            Plate(boxes: [box.mark, box.stars]) {
-                HStack(spacing: 8) { Ic(ClubGlyph.emblem(course: world)); Fig(world, Club.fig) }.at(box.mark, st).accessibilityElement(children: .ignore).tag("worldBadge", "world \(world)")
-                StarCount(n: stars, of: of).at(box.stars, st).accessibilityElement(children: .ignore).tag("worldStars", "\(stars) of \(of) stars")
-            }
-            .foregroundStyle(.white)
-            Plate(boxes: [box.night, box.trophy]) {
-                PlateButton(glyph: .moon, id: "neonBtn", label: "neon night", on: app.progress.neon) { app.toggleNeon(); Haptics.select() }.at(box.night, st)
-                PlateButton(glyph: .trophy, id: "trophyBtn", label: "tracker") { withAnimation(Club.ease(Club.state)) { tracking = true } }.at(box.trophy, st)
-            }
-            ForEach(Array(cs.enumerated()), id: \.element) { k, c in card(c, k, box, now: k == now).popIn(Double(k) * 0.08) }
-            if tracking { TrackerPanel(world: world) { withAnimation(Club.ease(Club.state)) { tracking = false } }.transition(.opacity) }
-        }
-    }
-
-    private func card(_ c: Int, _ k: Int, _ box: ClubLayout.World, now: Bool) -> some View {
-        let open = app.open(course: c), stars = app.progress.stars(course: c, catalog: app.catalog), of = app.catalog.holes(course: c).count * 3
-        return Button { if open { app.go(.map(c)) } } label: {
-            Still(course: c, locked: !open).overlay { CastStage(actors: cast(c, k, box, now: now), running: !app.optionsOpen && !tracking) }.overlay { foot(stars, open: open, corner: now ? box.corner : nil) }
-                .pictureCard(st, on: now)
-        }
-        .buttonStyle(ClubButtonStyle(kind: .clear, locked: !open, feel: .card))
-        .tag("cnode\(k + 1)", "course \(k + 1)" + (open ? ", \(stars) of \(of) stars" : ", locked")).at(box.cards[k], st)
-    }
-    /// the course's number, and in the chosen card the world's character beside it
-    private func cast(_ c: Int, _ k: Int, _ box: ClubLayout.World, now: Bool) -> [CastActor] {
-        let q = box.stand(box.cards[k], now: now), foot = st.s(q.ground)
-        let number = CastActor(id: "number", world: world, kind: .number(k + 1), x: st.s(q.number), ground: foot, unit: st.s(q.unit), act: .statue(delay: Double(k) * 0.08), grey: !app.open(course: c))
-        return now ? [number, CastActor(id: "buddy", world: world, kind: .buddy, x: st.s(q.buddy), ground: foot + 2, unit: st.s(q.unit * 0.82), act: .leap(delay: 0.45, seed: 1))] : [number]
-    }
-    /// its stars or a lock, and the play plate in the chosen one's corner
-    private func foot(_ stars: Int, open: Bool, corner: CGSize?) -> some View {
-        ZStack {
-            if open {
-                HStack(spacing: 8) { Star(33); Fig(stars, 44) }
-                    .frame(height: st.s(corner?.height ?? 99)).padding(.leading, 16).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-            } else { Ic(.lock, 33).opacity(0.8).padding(16).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing) }
-            if let corner {
-                PlayMark(55, alone: true).foregroundStyle(Club.onAccent).offset(x: st.s(corner.height) * Club.slant / 4).keyed().frame(width: st.s(corner.width), height: st.s(corner.height)).background(GoldKey(shape: CornerCut()))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-            }
-        }
-        .foregroundStyle(.white)
-    }
-    /// the card's own corner rounds the rest
-    private struct CornerCut: Shape { func path(in r: CGRect) -> Path { Path { $0.addLines([CGPoint(x: r.minX + r.height * Club.slant, y: r.minY), CGPoint(x: r.maxX, y: r.minY), CGPoint(x: r.maxX, y: r.maxY), CGPoint(x: r.minX, y: r.maxY)]); $0.closeSubpath() } } }
 }
 
 // MARK: options

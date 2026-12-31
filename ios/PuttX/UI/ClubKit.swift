@@ -96,6 +96,8 @@ struct GlassBar<Segments: View, End: View>: View {
     var live = false
     /// the end is the bar's left, on home
     var leading = false
+    /// the way on is shut: no key, only the glass
+    var locked = false
     let action: () -> Void
     @ViewBuilder let segments: Segments
     @ViewBuilder let end: End
@@ -106,10 +108,13 @@ struct GlassBar<Segments: View, End: View>: View {
             ForEach(1..<max(1, bar.segs.count), id: \.self) { i in Hair(length: bar.frame.height - 49.5).position(st.pt(bar.segs[i].minX, bar.frame.midY)) }.allowsHitTesting(false)
             Button(action: action) {
                 // the box starts at the middle of the cut, so what is centred in it is centred on the end's middle width
-                Snug { HStack(spacing: 16) { end } }.padding(.horizontal, 12).frame(maxWidth: .infinity, maxHeight: .infinity).foregroundStyle(Club.onAccent).keyed()
-                    .background(GoldKey(shape: BarEnd(radius: st.s(Club.rBar), leading: leading)).padding(leading ? .trailing : .leading, -st.s(bar.go.height) * Club.slant / 2))
+                Snug { HStack(spacing: 16) { end } }.padding(.horizontal, 12).frame(maxWidth: .infinity, maxHeight: .infinity).foregroundStyle(locked ? .white.opacity(0.6) : Club.onAccent).keyed()
+                    .background {
+                        let end = BarEnd(radius: st.s(Club.rBar), leading: leading)
+                        Group { if locked { end.fill(.white.opacity(0.08)) } else { GoldKey(shape: end) } }.padding(leading ? .trailing : .leading, -st.s(bar.go.height) * Club.slant / 2)
+                    }
             }
-            .buttonStyle(ClubButtonStyle(kind: .clear, feel: .key)).tag(id, label).at(bar.go, st)
+            .buttonStyle(ClubButtonStyle(kind: .clear, locked: locked, feel: .key)).tag(id, label).at(bar.go, st)
         }
     }
 }

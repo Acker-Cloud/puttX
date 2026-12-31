@@ -5,6 +5,7 @@
      ios/PuttX/Resources/Maps/h<course>-<hole>.webp   every hole from above, tee at the foot, for the cells of a course's map
      ios/PuttX/Resources/Maps/i<course>.webp          a slice of each course's own ground with its busiest hole on it, on a clear
                                                       background: the steps of the climb and of a world
+     ios/PuttX/Resources/Maps/cloud<1-3>.webp         clouds, for the sky between the worlds
      ios/PuttX/Resources/Maps/maps.json               where the flag, the ground and the standing room are on a slice, and what
                                                       each picture was taken of
 
@@ -191,6 +192,17 @@ function kit() {
     cap.geometry.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3)); cap.rotation.x = -Math.PI / 2; cap.position.set(mid.x, -0.04, mid.z); cap.receiveShadow = true; cap.renderOrder = -2;
     return { planes, sides, hull, at, cap };
   }
+  /* a cloud on its own, white, for the sky between the worlds */
+  window.cloudPicture = async n => {
+    const h = holeAt('10-1'); open(h, lookOf(10)); holeGroup.visible = ballMesh.visible = ballShadow.visible = false;
+    const g = new THREE.Group(), rnd = rng32(n * 131 + 7), m = mat('#eef3fc', { roughness: 1 }), geo = new THREE.IcosahedronGeometry(1, 4), pts = [];
+    for (let i = 0; i < 26; i++) { const x = (rnd() * 2 - 1) * 3.1, r = (0.55 + rnd() * 0.75) * (1.15 - Math.abs(x) / 4), o = new THREE.Mesh(geo, m); o.position.set(x, r * 0.62 + rnd() * 0.35 * (1.6 - Math.abs(x) / 3), (rnd() - 0.5) * 1.6); o.scale.set(r * 1.2, r * 0.86, r); o.castShadow = o.receiveShadow = true; g.add(o); pts.push(V(x - r * 1.2, 0, 0), V(x + r * 1.2, 0, 0), V(x, o.position.y + r * 0.9, 0)); }
+    scene.add(g); hemi.intensity = 0.9; const W = 640, H = 340, { cam } = frame(pts, Math.PI, 0.1, W, H, 14, [0.94, 0.88]), sunAt = light(pts, Math.PI, 0.75, 2048), jog = jitter(cam, W, H);
+    const pic = shoot(W, H, 16, cam, (i, x, y) => { sunAt(i); jog(i, x, y); }, 0.9); scene.remove(g); g.traverse(o => o.geometry && o.geometry.dispose());
+    /* flat at its foot, and thinning there */
+    const x = pic.getContext('2d'), f = x.createLinearGradient(0, H * 0.55, 0, H * 0.97); f.addColorStop(0, 'rgba(0,0,0,1)'); f.addColorStop(1, 'rgba(0,0,0,0)'); x.globalCompositeOperation = 'destination-in'; x.fillStyle = f; x.fillRect(0, 0, W, H);
+    return webp(pic, 0.84);
+  };
   /* the hole of a course with the most to look at, that is not too long for the picture */
   function best(course) {
     const score = h => {
@@ -224,9 +236,10 @@ function kit() {
     /* where a number and a character have room to stand: left behind the hole, and right before it */
     const flat = p => [p.x * right.x + p.z * right.z - um, p.x * away.x + p.z * away.z - vm], away2 = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t); };
     const edges = h.floors.flatMap(f => f.map((p, i) => [p, f[(i + 1) % f.length]].map(([x, z]) => flat(V(x, 0, z))))), rim = cut.hull.map((p, i) => [p, cut.hull[(i + 1) % cut.hull.length]]);
+    const flagU = flat(V(h.cup[0], 0, h.cup[1]))[0], open2 = a => -Math.max(0, 0.3 - Math.abs(a - flagU / half[0])) * 4;   /* nobody stands in front of the flag */
     const room = (us, vs, lean) => { let top = null; for (const a of us) for (const b of vs) { const p = [a * half[0], b * half[1]], q = cut.at(...p), k = (onFloor(h, q.x, q.z) ? -1 : 1) * Math.min(1.3, ...edges.map(e => away2(p, ...e))), d = Math.min(k, 1.4 * Math.min(...rim.map(e => away2(p, ...e)))) + lean(a, b); if (!top || d > top.d) top = { d, p }; } return cut.at(...top.p).setY(-0.03); };
     const span = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
-    const number = room(span(-0.82, -0.2, 14), span(-0.7, 0.75, 14), (a, b) => b * 0.35 - a * 0.1), buddy = room(span(0.2, 0.82, 14), span(-0.8, 0.5, 14), (a, b) => -b * 0.35 + a * 0.1);
+    const number = room(span(-0.82, -0.2, 14), span(-0.7, 0.75, 14), (a, b) => b * 0.35 - a * 0.1 + open2(a)), buddy = room(span(0.05, 0.84, 18), span(-0.8, 0.5, 14), (a, b) => -b * 0.35 + a * 0.1 + open2(a));
     const metre = on0 => { const a = on0.clone().project(cam), b = on0.clone().add(V(0, 1, 0)).project(cam); return +((b.y - a.y) / 2 * S.h / S.w).toFixed(4); };
     const on = p => { const q = p.clone().project(cam); return [+((q.x + 1) / 2).toFixed(4), +((1 - q.y) / 2).toFixed(4)]; };
     /* only as much picture as there is slice */
@@ -257,6 +270,8 @@ srv.listen(0, '127.0.0.1', async () => {
     const mine = print(fs.readFileSync(__filename, 'utf8')), looks = {}, courses = await tab.evaluate(() => allCourses().map(c => ({ c, defs: WORLDS[c].defs.map(d => JSON.stringify(d, (k, v) => k === 'sol' ? undefined : v)) })));
     let bytes = 0, taken = 0; const t0 = Date.now(), want = k => !only || only.includes(k), keep = (k, was, p) => !all && was === p && fs.existsSync(path.join(OUT, `${k}.webp`)) || !want(k);
     const save = (k, b64) => { const b = Buffer.from(b64, 'base64'); fs.writeFileSync(path.join(OUT, `${k}.webp`), b); taken++; bytes += b.length; };
+    for (let n = 1; n <= 3; n++) if (!keep('cloud' + n, had.clouds, mine)) save('cloud' + n, await tab.evaluate(n => cloudPicture(n), n));
+    now.clouds = !want('cloud1') && had.clouds || mine;
     for (const { c, defs } of courses) {
       looks[c] = fs.readFileSync(path.join(ROOT, `courses/c${String(c).padStart(2, '0')}.look.js`), 'utf8');
       const p = print(mine, looks[c], ...defs), was = had.isles[c];
