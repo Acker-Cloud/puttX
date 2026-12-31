@@ -55,13 +55,13 @@ struct WorldView: View {
     }
     /// its stars, how the strokes stand against par (or what it asks), how hard it is, and a tick a hole
     private func plate(_ c: Int, _ k: Int, _ stars: Int, open: Bool, now: Bool, end: CGFloat) -> some View {
-        let holes = app.catalog.holes(course: c), played = holes.filter { app.progress.holes[$0.key] != nil }, diff = played.reduce(0) { $0 + app.progress.holes[$1.key]!.best - $1.par }, shape = RoundedRectangle(cornerRadius: st.s(Club.rBar), style: .continuous)
+        let holes = app.catalog.holes(course: c), card = app.progress.card(course: c, catalog: app.catalog), shape = RoundedRectangle(cornerRadius: st.s(Club.rBar), style: .continuous)
         return HStack(spacing: 0) {
             VStack(spacing: st.s(16)) {
                 HStack(spacing: 0) {
                     if open { HStack(spacing: 6) { Star(30); Fig(stars, 40) } } else { Ic(.lock, 33).opacity(0.8) }
                     Spacer(minLength: 8)
-                    if played.isEmpty { Labelled(.par, holes.reduce(0) { $0 + $1.par }, 36, label: 22) } else { Against(diff: diff, size: 30) }
+                    if card.holes == 0 { Labelled(.par, holes.reduce(0) { $0 + $1.par }, 36, label: 22) } else { Against(diff: card.against, size: 30) }
                     Spacer(minLength: 8)
                     Steep(level: Climb.steep(world, course: k), height: 30)
                 }

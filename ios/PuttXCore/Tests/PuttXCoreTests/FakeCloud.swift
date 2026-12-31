@@ -1,6 +1,7 @@
 // iCloud's key-value store as the save tests play it: a server, and every device's own copy of it. Nothing moves unless a
 // test says so, so writes can arrive late, twice, out of order, or with nobody told. No real account is ever touched.
 import Foundation
+import Testing
 @testable import PuttXCore
 
 /// a device's own saves (its UserDefaults)
@@ -77,10 +78,10 @@ struct Seen: Equatable, CustomStringConvertible {
         sound = p.sound; hand = p.hand; neon = p.neon; players = p.players; equipped = p.equipped
     }
     init(_ p: TodaysSave) {
-        holes = p.holes; worlds = Set(p.worlds); coins = p.coins; tokens = p.mulligans; owned = Set(p.owned); gold = p.gold; lost = Set(p.lost.keys); obj = p.obj; tally = p.tally.filter { $0.value > 0 }; daily = p.daily
+        holes = p.holes.mapValues { HoleRecord(best: $0.best, stars: $0.stars) }; worlds = Set(p.worlds); coins = p.coins; tokens = p.mulligans; owned = Set(p.owned); gold = p.gold; lost = Set(p.lost.keys); obj = p.obj; tally = p.tally.filter { $0.value > 0 }; daily = p.daily
         sound = p.sound; hand = p.hand; neon = p.neon; players = p.players; equipped = p.equipped
     }
-    var description: String { "holes \(holes.map { "\($0.key):\($0.value.best)/\($0.value.stars)" }.sorted()) worlds \(worlds.sorted()) coins \(coins) tokens \(tokens) owned \(owned.sorted()) gold \(gold) lost \(lost.sorted()) obj \(obj) tally \(tally) daily \(String(describing: daily)) sound \(sound) hand \(hand) neon \(neon) players \(players) equipped \(equipped) taught \(taught.sorted())" }
+    var description: String { "holes \(holes.map { "\($0.key):\($0.value.best.map(String.init) ?? "-")/\($0.value.stars)" + ($0.value.before.map { " (\($0.best)/\($0.stars))" } ?? "") }.sorted()) worlds \(worlds.sorted()) coins \(coins) tokens \(tokens) owned \(owned.sorted()) gold \(gold) lost \(lost.sorted()) obj \(obj) tally \(tally) daily \(String(describing: daily)) sound \(sound) hand \(hand) neon \(neon) players \(players) equipped \(equipped) taught \(taught.sorted())" }
 }
 
 /// a phone or an iPad with a build of the app on it
@@ -124,7 +125,7 @@ final class TodaysPhone: Handset {
     func open() { progress = load() ?? TodaysSave(); save() }
     func finish(_ hole: String, _ score: Int) {
         let r = progress.holes[hole], s = Scoring.stars(score, 3)
-        progress.holes[hole] = HoleRecord(best: min(r?.best ?? score, score), stars: max(r?.stars ?? 0, s))
+        progress.holes[hole] = TodaysSave.HoleRecord(best: min(r?.best ?? score, score), stars: max(r?.stars ?? 0, s))
         progress.coins += 10; if score == 2 { progress.tally["birdie", default: 0] += 1 }
         save()
     }
@@ -175,3 +176,23 @@ final class Phone: Handset {
     }
     func erase() { keeper.erase(1); progress = keeper.load(1) ?? PlayerProgress(catalog: .shared) }
 }
+
+/// everything written gets where it is going, in rounds: how many it took, or nil if it never stopped
+@discardableResult
+func settle(_ c: FakeCloud, rounds: Int = 12) -> Int? {
+    for n in 0..<rounds {
+        if c.links.allSatisfy({ $0.out.isEmpty && $0.due.isEmpty }) { return n }
+        for l in c.links { l.sendAll() }
+        for l in c.links { l.takeAll() }
+    }
+    return nil
+}
+
+/// the save tests' own list of rebuilt holes: 7-1 to 7-17 on their second edition, every other hole as it shipped
+struct Editions: SuiteTrait, TestTrait, TestScoping {
+    var isRecursive: Bool { true }
+    func provideScope(for test: Test, testCase: Test.Case?, performing body: @Sendable () async throws -> Void) async throws {
+        try await Catalog.$pinned.withValue(Dictionary(uniqueKeysWithValues: (1...17).map { ("7-\($0)", 2) })) { try await body() }
+    }
+}
+extension Trait where Self == Editions { static var rebuiltWorld7: Self { Editions() } }

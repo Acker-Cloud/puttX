@@ -21,12 +21,13 @@ public struct SaveBook: Sendable, Codable, Equatable {
 
     /// what a device calls its changes: `at` only ever grows on one device
     struct Mark: Sendable, Hashable { var at: Int, by: Int }
-    /// one finish of a hole (or of a day's daily, under "d" and the day's number)
+    /// one finish of a hole (or of a day's daily, under "d" and the day's number). A rebuilt hole's are apart from those on it
+    /// as it was (Catalog.runs): both are kept, and only the best score is not carried over
     struct Run: Sendable, Hashable { var best: Int, stars: Int, at: Int, by: Int }
     struct Choice: Sendable, Codable, Equatable { var v: String, at: Int }
     enum Count: Int, CaseIterable { case earned, spent, got, used, birdie, eagle, alb, ace }
     /// everything an erase saw: the stamps up to which each device's things are gone, and for what has no stamp the things themselves
-    struct Gone: Sendable, Codable, Equatable { var clock: [String: Int] = [:], runs: [String: HoleRecord] = [:], kept: Set<String> = [], counts: [String: [Int]] = [:] }
+    struct Gone: Sendable, Codable, Equatable { var clock: [String: Int] = [:], runs: [String: Score] = [:], kept: Set<String> = [], counts: [String: [Int]] = [:] }
 
     /// the last stamp of each device
     var clock: [String: Int] = [:]
@@ -53,6 +54,8 @@ public struct SaveBook: Sendable, Codable, Equatable {
         clock = try c.decode([String: Int].self, forKey: .clock); runs = try c.decode([String: [Run]].self, forKey: .runs); kept = try c.decode([String: [Mark]].self, forKey: .kept)
         paid = try c.decode([String: Int].self, forKey: .paid); sets = try c.decode([String: [String: Choice]].self, forKey: .sets); counts = try c.decode([String: [Int]].self, forKey: .counts)
         gone = try c.decodeIfPresent(Gone.self, forKey: .gone)
+        // a hole with no run, or a thing nobody has: neither
+        runs = runs.filter { !$0.value.isEmpty }; kept = kept.filter { !$0.value.isEmpty }
         let top = 1 << 50, n = Count.allCases.count
         func ok(_ x: Int) -> Bool { x >= 0 && x < top }
         func tables(_ t: [String: [Int]]) -> Bool { t.values.allSatisfy { $0.count == n && $0.allSatisfy { $0 >= 0 && $0 < 1 << 40 } } }
@@ -125,13 +128,34 @@ public struct SaveBook: Sendable, Codable, Equatable {
     /// the profile is erased here: all of this goes, on every device
     mutating func erase() {
         var g = Gone(clock: clock, counts: counts)
-        for (k, r) in runs { g.runs[k] = HoleRecord(best: r.map(\.best).min()!, stars: r.map(\.stars).max()!) }
+        for k in runs.keys {
+            // older builds are told of a rebuilt hole's under its own key, and may yet say so again
+            for name in Set([k, SaveBook.hole(k)]) { g.runs[name] = g.runs[name]?.and(record(k)!) ?? record(k) }
+        }
         g.kept = Set(kept.keys)
         gone = gone.map { $0.joined(g) } ?? g
         settle()
     }
 
-    func record(_ key: String) -> HoleRecord? { runs[key].map { r in HoleRecord(best: r.map(\.best).min()!, stars: r.map(\.stars).max()!) } }
+    func record(_ key: String) -> Score? { runs[key].map { r in Score(best: r.map(\.best).min()!, stars: r.map(\.stars).max()!) } }
+    /// the hole whose runs these are: "7-1@2" is 7-1 rebuilt
+    static func hole(_ runs: String) -> String {
+        guard let at = runs.lastIndex(of: "@"), Int(runs[runs.index(after: at)...]) != nil else { return runs }
+        return String(runs[..<at])
+    }
+    /// every hole finished, as it is now or as it was: its best score is of the runs on it as it is now, its stars are of all
+    var holes: [String: HoleRecord] {
+        var all: [String: HoleRecord] = [:]
+        for k in runs.keys where k.first != "d" {
+            let hole = SaveBook.hole(k), s = record(k)!
+            var r = all[hole] ?? HoleRecord(best: nil, stars: 0)
+            r.stars = max(r.stars, s.stars)
+            if k == Catalog.shared.runs(hole) { r.best = s.best }
+            else if r.before.map({ (s.best, -s.stars) < ($0.best, -$0.stars) }) ?? true { r.before = s }
+            all[hole] = r
+        }
+        return all
+    }
     /// a setting's last word: nil when nobody has changed it
     func choice(_ name: String) -> Choice? { sets[name].flatMap { all in all.values.reduce(nil) { a, b in a.map { SaveBook.later($0, b) ? b : $0 } ?? b } } }
 
@@ -147,22 +171,25 @@ public struct SaveBook: Sendable, Codable, Equatable {
             return "=\(id):\(row(n))" + (gone?.counts[id].map { ":" + row($0) } ?? "")
         }.sorted()
     }
-    /// an older build's save read into the book: its lines, and what `totals` has beyond them
+    /// an older build's save read into the book: its lines, and what `totals` has beyond them. Its totals are the most of what it
+    /// had and what it was told, not the two together. So one that has not heard of an erase still stands on what was erased,
+    /// until it has been told of more than that: only what is beyond the greater of the two is new
     mutating func take(_ totals: [Int], shares lines: [String]) {
         let none = [Int](repeating: 0, count: Count.allCases.count)
-        var parts: [String: [Int]] = [:]
+        var rows: [String: [Int]] = [:]
         for s in lines where SaveBook.isShare(s) {
             let p = s.dropFirst().split(separator: ":", omittingEmptySubsequences: false)
-            let rows = p.dropFirst().map { $0.split(separator: ".").compactMap { Int($0) } }
-            guard (1...2).contains(rows.count), !p[0].isEmpty, p[0] != SaveBook.before, rows.allSatisfy({ $0.count == none.count && $0.allSatisfy { $0 >= 0 && $0 < 1 << 40 } }) else { continue }
-            let id = String(p[0]), took = rows.count == 2 ? rows[1] : none
-            counts[id] = SaveBook.most(counts[id] ?? none, rows[0])
-            if took != none { let g = Gone(counts: [id: took]); gone = gone.map { $0.joined(g) } ?? g }
-            // the totals only ever had what was left
-            parts[id] = SaveBook.most(parts[id] ?? none, zip(rows[0], took).map { max(0, $0 - $1) })
+            let own = p.dropFirst().map { $0.split(separator: ".").compactMap { Int($0) } }
+            guard (1...2).contains(own.count), !p[0].isEmpty, p[0] != SaveBook.before, own.allSatisfy({ $0.count == none.count && $0.allSatisfy { $0 >= 0 && $0 < 1 << 40 } }) else { continue }
+            let id = String(p[0])
+            counts[id] = SaveBook.most(counts[id] ?? none, own[0]); rows[id] = SaveBook.most(rows[id] ?? none, own[0])
+            if own.count == 2 { let g = Gone(counts: [id: own[1]]); gone = gone.map { $0.joined(g) } ?? g }
         }
-        let known = parts.values.reduce(none) { zip($0, $1).map(+) }
-        counts[SaveBook.before] = SaveBook.most(counts[SaveBook.before] ?? none, zip(totals, known).map { max(0, $0 - $1) })
+        let old = gone?.counts[SaveBook.before] ?? none
+        counts[SaveBook.before] = SaveBook.most(counts[SaveBook.before] ?? none, none.indices.map { i in
+            let took = rows.keys.reduce(0) { $0 + (gone?.counts[$1]?[i] ?? 0) }, since = rows.reduce(0) { $0 + max(0, $1.value[i] - (gone?.counts[$1.key]?[i] ?? 0)) }
+            return max(0, totals[i] - max(took, since - old[i]))
+        })
     }
 
     // MARK: days
@@ -193,7 +220,7 @@ extension SaveBook.Gone {
     func joined(_ o: SaveBook.Gone) -> SaveBook.Gone {
         var g = self
         g.clock.merge(o.clock, uniquingKeysWith: max)
-        g.runs.merge(o.runs) { HoleRecord(best: min($0.best, $1.best), stars: max($0.stars, $1.stars)) }
+        g.runs.merge(o.runs) { $0.and($1) }
         g.kept.formUnion(o.kept)
         g.counts.merge(o.counts, uniquingKeysWith: SaveBook.most)
         return g
@@ -250,7 +277,10 @@ extension PlayerProgress {
         for p in all { if let b = p.book { book.join(b) } }
         for raw in all where raw.book == nil {
             var p = raw; p.repairGear(Shop.shared)
-            for (k, r) in p.holes { book.runs[k, default: []].append(.init(best: r.best, stars: r.stars, at: 0, by: 0)) }
+            for (k, r) in p.holes {
+                if let s = r.before { book.runs[k, default: []].append(.init(best: s.best, stars: s.stars, at: 0, by: 0)) }
+                if let n = r.best { book.runs[Catalog.shared.runs(k), default: []].append(.init(best: n, stars: r.stars, at: 0, by: 0)) }
+            }
             if let d = p.daily, let n = SaveBook.day(d.d) {
                 // the days before the last: played, for how many is not known
                 for i in 0..<min(d.streak, 4000) { book.runs["d\(n - i)", default: []].append(.init(best: i == 0 ? d.best : 99, stars: 0, at: 0, by: 0)) }
@@ -269,7 +299,10 @@ extension PlayerProgress {
         var m = PlayerProgress(book)
         // a ghost is the best run's: fewest putts, and between two of those the same one everywhere
         for p in all {
-            for (k, g) in p.ghosts where m.holes[k].map({ g.count >= $0.best }) ?? false {
+            for (k, g) in p.ghosts {
+                // none from before the hole was rebuilt
+                let hole = SaveBook.hole(k)
+                guard k == Catalog.shared.runs(hole), let best = m.holes[hole]?.best, g.count >= best else { continue }
                 if let a = m.ghosts[k], !(g.count < a.count || g.count == a.count && a.lazy.joined().lexicographicallyPrecedes(g.lazy.joined())) { continue }
                 m.ghosts[k] = g
             }
@@ -283,7 +316,7 @@ extension PlayerProgress {
     /// the plain fields a book stands for
     private init(_ b: SaveBook) {
         worlds = [1]; book = b; firsts = []
-        for k in b.runs.keys where k.first != "d" { holes[k] = b.record(k) }
+        holes = b.holes
         daily = b.daily.flatMap { (1...99).contains($0.best) ? $0 : nil }
         var open: Set<Int> = [1]
         for k in b.kept.keys {
@@ -322,8 +355,8 @@ extension PlayerProgress {
         let t = device == 0 ? 0 : max(now, (b.clock[id] ?? 0) + 1, (words.keys.compactMap { b.choice($0)?.at }.max() ?? 0) + 1)
         for (k, r) in finishes { fresh.runs[k, default: []].append(.init(best: r.best, stars: r.stars, at: t, by: device)) }
         for (k, r) in holes where r != was.holes[k] {
-            let f = finishes[k], best = min(f?.best ?? .max, was.holes[k]?.best ?? .max), stars = max(f?.stars ?? 0, was.holes[k]?.stars ?? 0)
-            if r.best < best || r.stars > stars { fresh.runs[k, default: []].append(.init(best: r.best, stars: r.stars, at: t, by: device)) }
+            let run = Catalog.shared.runs(k), f = finishes[run], best = min(f?.best ?? .max, was.holes[k]?.best ?? .max), stars = max(f?.stars ?? 0, was.holes[k]?.stars ?? 0)
+            if let n = r.best, n < best || r.stars > stars { fresh.runs[run, default: []].append(.init(best: n, stars: r.stars, at: t, by: device)) }
         }
         if let d = daily, d != was.daily, let n = SaveBook.day(d.d) { fresh.runs["d\(n)", default: []].append(.init(best: d.best, stars: 0, at: t, by: device)) }
         for k in things.subtracting(was.things) { fresh.kept[k, default: []].append(.init(at: t, by: device)) }
@@ -367,7 +400,7 @@ extension PlayerProgress {
     /// everything an older build would find in `o` is here too, at least as good (its settings are its own)
     func covers(_ o: PlayerProgress) -> Bool {
         let me = PlayerProgress.joined([self])
-        for (k, r) in o.holes { guard let a = me.holes[k], a.best <= r.best, a.stars >= r.stars else { return false } }
+        for (k, r) in o.holes { guard let a = me.holes[k], a.told <= r.told, a.stars >= r.stars else { return false } }
         if let d = o.daily {
             guard let a = me.daily, a.d > d.d || a.d == d.d && a.best <= d.best && a.streak >= d.streak else { return false }
         }
