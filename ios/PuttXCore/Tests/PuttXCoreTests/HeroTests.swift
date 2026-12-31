@@ -46,10 +46,14 @@ final class HeroTests: XCTestCase {
     func testTheDemoPuttGoesIn() {
         // started at any moment, movers and all: the line is the solver's, timed again
         // (a few holes ask for a moment that does not come round in time: home shows no putt on those)
-        var none: [String] = []
+        var none: [String] = [], proved = 0
         for h in holes {
             let key = h.key
-            guard let d = DemoLine.plan(h, after: 7.3) else { none.append(key); continue }
+            // a hole whose own proof does not go in may have nothing to show (everySolSinksWithinPar says so of it), but
+            // what is shown goes in
+            let proof = sinks(h)
+            if proof { proved += 1 }
+            guard let d = DemoLine.plan(h, after: 7.3) else { if proof { none.append(key) }; continue }
             XCTAssertGreaterThanOrEqual(d.start, 7.3, key)
             let last = d.ball(at: d.end)
             XCTAssertLessThan(hypot(last.at.x - h.cup.x, last.at.z - h.cup.z), Sim.CUP_R, key)
@@ -57,6 +61,17 @@ final class HeroTests: XCTestCase {
             // it rolls: no jump longer than a ball can cover in a sixtieth, outside a tube
             for p in d.putts { for (a, b) in zip(p.path, p.path.dropFirst()) where a.w == 0 && b.w == 0 { XCTAssertLessThan(hypot(a.x - b.x, a.z - b.z), 0.2, key) } }
         }
-        XCTAssertLessThan(Double(none.count), Double(holes.count) * 0.08, "no demo: \(none)")
+        XCTAssertLessThan(Double(none.count), Double(proved) * 0.08, "no demo: \(none)")
+        XCTAssertGreaterThan(proved, 100)
+    }
+    private func sinks(_ h: Hole) -> Bool {
+        var round = Round(h)
+        for s in h.data.sol where !round.done {
+            let from = round.at
+            var run = PuttRun(h, from: from, angle: s[0], power: s[1], t0: s.count > 2 ? s[2] : 0, keys: round.keys)
+            while run.step() == nil {}
+            if round.resolvePutt(run.raw!, from: from) == .sunk { return true }
+        }
+        return false
     }
 }
