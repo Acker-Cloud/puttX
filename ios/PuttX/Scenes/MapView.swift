@@ -81,25 +81,7 @@ struct MapView: View {
                 if next { shape.fill(Club.accent) } else { shape.fill(Club.ink.opacity(open ? 0.5 : 0.25)); shape.strokeBorder(.white.opacity(open ? 0.10 : 0.05), lineWidth: 1) }
             }
         }
-        .buttonStyle(CellPress(locked: !open))
+        .buttonStyle(ClubButtonStyle(kind: .clear, locked: !open, feel: .card))
         .tag("node\(i + 1)", "hole \(i + 1), par \(h.par)" + (rec.map { ", best \($0.best), \(ScoreText.spoken($0.best - h.par)), \($0.stars) stars" } ?? "") + (open ? "" : ", locked")).at(r, st)
-    }
-}
-
-/// a cell lights under the finger; a locked one shakes
-struct CellPress: ButtonStyle {
-    var locked = false
-    func makeBody(configuration: Configuration) -> some View { Face(locked: locked, configuration: configuration) }
-    private struct Face: View {
-        @Environment(\.stage) private var st
-        let locked: Bool, configuration: ButtonStyle.Configuration
-        @State private var shakes = 0
-        var body: some View {
-            configuration.label.overlay(RoundedRectangle(cornerRadius: st.s(Club.rCell), style: .continuous).fill(.white.opacity(configuration.isPressed && !locked ? 0.12 : 0)).allowsHitTesting(false)).modifier(Shake(n: shakes)).contentShape(Rectangle())
-                .onChange(of: configuration.isPressed) { _, down in
-                    guard down else { return }
-                    if locked { SFX.boink(); withAnimation(.linear(duration: 0.35)) { shakes += 1 } } else { SFX.tap(); Haptics.tap() }
-                }
-        }
     }
 }

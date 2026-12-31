@@ -140,6 +140,8 @@ struct GlassPane<S: InsettableShape>: View {
     let shape: S
     var live = false
     var cell = false
+    /// under the thumb: its shadow closes up, and the light is at its foot
+    var sunk = false
     @Environment(\.accessibilityReduceTransparency) private var solid
     @Environment(\.stage) private var st
     var body: some View {
@@ -148,9 +150,15 @@ struct GlassPane<S: InsettableShape>: View {
             else if live { shape.fill(.ultraThinMaterial).environment(\.colorScheme, .dark); shape.fill(Club.ink.opacity(GlassTint.live)) }
             else { shape.fill(Club.ink.opacity(cell ? 0.44 : 0.62)) }
             shape.strokeBorder(.white.opacity(cell ? 0.10 : 0.11), lineWidth: 1)
-            if !cell { shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.16), .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.12)), lineWidth: 1) }
+            if !cell {
+                // lit from above at rest: a bright top edge and a sheen under it. Down, the light is on the far lip
+                shape.fill(LinearGradient(colors: [.white.opacity(0.10), .clear], startPoint: .top, endPoint: .center)).opacity(sunk ? 0 : 1)
+                shape.fill(.black.opacity(0.22).shadow(.inner(color: .black.opacity(0.6), radius: 5, y: 3))).opacity(sunk ? 1 : 0)
+                shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.34), .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.3)), lineWidth: 1).opacity(sunk ? 0 : 1)
+                shape.strokeBorder(LinearGradient(colors: [.clear, .white.opacity(0.3)], startPoint: UnitPoint(x: 0.5, y: 0.6), endPoint: .bottom), lineWidth: 1).opacity(sunk ? 1 : 0)
+            }
         }
-        .background { if !cell { shape.fill(.black.opacity(0.01)).shadow(color: .black.opacity(0.26), radius: st.s(23), y: st.s(16)) } }
+        .background { if !cell { shape.fill(.black.opacity(0.01)).shadow(color: .black.opacity(sunk ? 0.4 : 0.3), radius: st.s(sunk ? 6 : 20), y: st.s(sunk ? 3 : 14)) } }
         .allowsHitTesting(false)
     }
 }
@@ -205,48 +213,6 @@ struct BarEnd: Shape {
                 p.addArc(tangent1End: CGPoint(x: r.maxX, y: r.maxY), tangent2End: CGPoint(x: r.minX, y: r.maxY), radius: radius)
             }
             p.closeSubpath()
-        }
-    }
-}
-
-// MARK: buttons
-/// how a button looks and answers: a square of glass, a plate of the accent (the way on, or a thing switched on), or
-/// nothing of its own (a segment of a bar, a picture)
-struct ClubButtonStyle: ButtonStyle {
-    enum Kind { case glass, accent, clear }
-    var kind: Kind = .glass
-    var radius: CGFloat = Club.rBar
-    var live = false
-    /// a locked thing boinks and shakes, and leads nowhere
-    var locked = false
-    /// a light under the finger where there is no plate to press
-    var glow = true
-    func makeBody(configuration: Configuration) -> some View { Face(style: self, configuration: configuration) }
-
-    private struct Face: View {
-        let style: ClubButtonStyle, configuration: ButtonStyle.Configuration
-        @Environment(\.stage) private var st
-        @Environment(\.accessibilityReduceMotion) private var still
-        @State private var shakes = 0
-        var body: some View {
-            let down = configuration.isPressed && !style.locked, shape = RoundedRectangle(cornerRadius: st.s(style.radius), style: .continuous)
-            let label = configuration.label.frame(maxWidth: .infinity, maxHeight: .infinity)
-            Group {
-                switch style.kind {
-                case .glass: label.foregroundStyle(.white).glass(st, radius: style.radius, live: style.live)
-                case .accent: label.foregroundStyle(Club.onAccent).background(shape.fill(Club.accent))
-                case .clear: label.background { if down && style.glow { Color.white.opacity(0.10) } }
-                }
-            }
-            .brightness(down && style.kind != .clear ? -0.06 : 0)
-            .scaleEffect(down && !still && style.kind != .clear ? 0.96 : 1)
-            .animation(Club.ease(Club.press, still), value: down)
-            .modifier(Shake(n: shakes))
-            .contentShape(Rectangle())
-            .onChange(of: configuration.isPressed) { _, down in
-                guard down else { return }
-                if style.locked { SFX.boink(); withAnimation(.linear(duration: 0.35)) { shakes += 1 } } else { SFX.tap(); Haptics.tap() }
-            }
         }
     }
 }

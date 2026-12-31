@@ -20,7 +20,7 @@ struct GoldCard: View {
             .overlay(alignment: .topLeading) { Ic(GoldSlot.glyph(item.kind), 27.5).foregroundStyle(.white).padding(8).shadow(color: .black.opacity(0.6), radius: st.s(5)) }
             .overlay(alignment: .topTrailing) { if o.locked { Ic(.lock, 27.5).foregroundStyle(.white).padding(8) } }
         }
-        .buttonStyle(CardPress()).tag(item.id, market.label(item)).accessibilityAddTraits(selected ? .isSelected : [])
+        .buttonStyle(ClubButtonStyle(kind: .clear, feel: .card)).tag(item.id, market.label(item)).accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

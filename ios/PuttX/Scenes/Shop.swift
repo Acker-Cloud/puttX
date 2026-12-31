@@ -42,7 +42,7 @@ struct ShopView: View {
             ClubButton(glyph: app.shopFrom == .title ? .home : .back, id: "shopBack", label: "back") { app.go(app.shopFrom) }.at(box.back, st)
             Segment(count: tabs.count, on: tabs.firstIndex(of: tab) ?? 0, bare: true) { i, on in
                 Button { pick(tabs[i]) } label: { tabIcon(tabs[i], on: on).frame(maxWidth: .infinity, maxHeight: .infinity) }
-                    .buttonStyle(SegmentPress())
+                    .buttonStyle(ClubButtonStyle(kind: .clear, feel: .toggle))
                     .tag(["shopTabPutters", "shopTabBalls", "shopTabMull", "shopTabGold"][i], ["putters", "balls", "mulligans", "gold ball market"][i])
                     .accessibilityAddTraits(on ? .isSelected : [])
             }
@@ -185,7 +185,7 @@ struct ShopView: View {
             Button { sel[.mull] = id; Haptics.select() } label: {
                 ShopCard(height: h, selected: selected) { PackArt(n: pk.n, token: min(110, h * 0.3, (w - 32) / 2.68)).padding(.bottom, st.s(44)) } foot: { Money(.coin, 33); Fig(pk.price, 44) }
             }
-            .buttonStyle(CardPress()).tag(id, "\(pk.n) mulligans, costs \(pk.price)").accessibilityAddTraits(selected ? .isSelected : [])
+            .buttonStyle(ClubButtonStyle(kind: .clear, feel: .card)).tag(id, "\(pk.n) mulligans, costs \(pk.price)").accessibilityAddTraits(selected ? .isSelected : [])
         } else {
             let own = app.progress.owned.contains(id), eq = app.progress.equipped.values.contains(id), price = shop.price(id) ?? 0
             Button { tap(id); Haptics.select() } label: {
@@ -193,7 +193,7 @@ struct ShopView: View {
                     if own { CheckMark(33).foregroundStyle(eq ? Club.accent : .white) } else { Money(.coin, 25); Fig(price, 35.5) }
                 }
             }
-            .buttonStyle(CardPress())
+            .buttonStyle(ClubButtonStyle(kind: .clear, feel: .card))
             .tag(id, said(id) + (eq ? "equipped" : own ? "owned" : "costs \(price)")).accessibilityAddTraits(selected ? .isSelected : [])
         }
     }
@@ -367,15 +367,6 @@ struct ShopPicture: View {
         }
     }
 }
-/// a card goes down a little under the finger
-struct CardPress: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var still
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.scaleEffect(configuration.isPressed && !still ? 0.96 : 1).animation(Club.ease(Club.press, still), value: configuration.isPressed)
-            .onChange(of: configuration.isPressed) { _, down in if down { SFX.tap(); Haptics.tap() } }
-    }
-}
-
 /// a mulligan pack: a stack of chips, more for a bigger pack, and its count
 private struct PackArt: View {
     @Environment(\.stage) private var st

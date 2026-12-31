@@ -41,5 +41,7 @@ struct RootView: View {
             .environment(\.worldTint, app.tint(course: app.here))
         }
         .background(Club.ink.ignoresSafeArea())
+        // both engines run before the first touch, so its click and its knock are on time
+        .onAppear { Synth.shared.wake(); Haptics.warm() }
     }
 }
