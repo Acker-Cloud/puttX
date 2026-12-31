@@ -205,7 +205,7 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
         if playedDaily(day) { return 0 }
         daily = DailyRecord(d: day, best: score, streak: daily?.d == yesterday ? daily!.streak + 1 : 1)
         mulligans += 1
-        return addCoins(25)
+        return addCoins(Daily.pay)
     }
     /// the best run on a hole as it is now, to play against
     public func ghost(_ key: String) -> [[Double]]? { ghosts[Catalog.shared.runs(key)] }

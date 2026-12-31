@@ -359,7 +359,8 @@ final class AppModel {
             }
             p.coins = 1240
             p.tally = ["birdie": 14, "eagle": 2, "ace": 1]
-            p.daily = DailyRecord(d: Daily.yesterday(), best: 3, streak: 11)
+            // `-today`: the day's hole is played as well
+            p.daily = args.contains("-today") ? DailyRecord(d: Daily.day(), best: 3, streak: 12) : DailyRecord(d: Daily.yesterday(), best: 3, streak: 11)
             p.neon = neonShot
             progress = p
         } else if neonShot { progress.neon = true }

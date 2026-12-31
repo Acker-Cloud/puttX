@@ -223,9 +223,10 @@ struct CourseMark: View {
     var body: some View { HStack(spacing: 8) { Ic(ClubGlyph.emblem(course: c), icon); if !app.catalog.isExtra(c) { Fig(app.catalog.badge(c), size) } } }
 }
 // MARK: scores, the way golf writes them
-/// one of golf's own labels: HOLE PAR SHOT OUT IN TOT THRU, and nothing else. Quiet, and never without its number
+/// one of golf's own labels, HOLE PAR SHOT OUT IN TOT THRU, or the name of one of home's buttons, WORLD TODAY SHOP, and nothing
+/// else (the font has no other letters). Quiet, and never without what it names
 struct Lab: View {
-    enum Word: String { case hole = "HOLE", par = "PAR", shot = "SHOT", out = "OUT", back = "IN", tot = "TOT", thru = "THRU", feet = "FT"; static let inches = back }
+    enum Word: String { case hole = "HOLE", par = "PAR", shot = "SHOT", out = "OUT", back = "IN", tot = "TOT", thru = "THRU", feet = "FT", world = "WORLD", today = "TODAY", shop = "SHOP"; static let inches = back }
     @Environment(\.overPicture) private var bare
     let word: Word, size: CGFloat
     /// 20 stage px is the least it is read at

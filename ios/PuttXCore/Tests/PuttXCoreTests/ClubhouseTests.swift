@@ -235,14 +235,15 @@ import Testing
             check("the top row", s, [h.logo, h.profile, h.settings, h.bar.frame], targets: false)
             grid("home", s, [h.logo, h.profile, h.settings, h.bar.frame, h.bar.go]); topRow("home", s, [h.logo, h.profile, h.settings])
             gaps("home", s, [h.logo, h.profile, h.settings, h.bar.frame]); stands("home", s, h.stand, l, bar: h.bar.frame)
-            // play is the widest thing on the bar's left, wide enough for the hole's layout, HOLE 18 and the triangle
-            #expect(h.bar.segs.count == 3 && h.bar.go.minX == h.bar.frame.minX && h.bar.go.width >= h.bar.segs[0].width - 0.01, "\(h.bar.go.width) at \(s)")
-            holds("play", s, h.bar.go, [("", 0), (FigureWidth.hole, 44), ("", 0)], icon: 84, k: h.bar.k)
-            // ten steps of 10 and more, 4 apart; a small hole and a week of days; a picture, the coins there are and the price
-            let climb: CGFloat = 10 * 10 + 9 * 4
-            #expect(h.bar.segs[0].width * st.scale >= climb, "\(h.bar.segs[0]) at \(s)")
-            holds("day", s, h.bar.segs[1], [], icon: 104, k: h.bar.k)
-            holds("prize", s, h.bar.segs[2], [("99,999", 30), ("99,999", 20)], icon: 64, k: h.bar.k)
+            // play is the widest thing on the bar, at its left: HOLE 18 and the triangle
+            #expect(h.bar.segs.count == 3 && h.bar.go.minX == h.bar.frame.minX && h.bar.segs.allSatisfy { h.bar.go.width >= $0.width - 0.01 }, "\(h.bar.go.width) at \(s)")
+            holds("play", s, h.bar.go, [(FigureWidth.hole, 52)], icon: 34, k: h.bar.k)
+            // each of the others is a picture and, beside it, its name over what it has: the world's emblem, a page of the
+            // calendar, the next thing in the shop
+            holds("world", s, h.bar.segs[0], [("WORLD", 20)], icon: 36, k: h.bar.k)
+            // what the day pays, and a run of up to 999 days
+            holds("today", s, h.bar.segs[1], [("+25", 26), ("999", 26)], icon: 40 + 22 + 8 + 20, k: h.bar.k)
+            holds("shop", s, h.bar.segs[2], [("99,999", 30)], icon: 48 + 8 + 22, k: h.bar.k)
             line("the name", s, h.logo, [[("PUTTX", 46)]])
         }
         // an iPhone 17 Pro Max in points: the design's own numbers

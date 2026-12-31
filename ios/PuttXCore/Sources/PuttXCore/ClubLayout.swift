@@ -40,7 +40,7 @@ public struct StageMetrics: Equatable, Sendable {
 /// how wide a figure can get, for the boxes that must hold the largest: the font's own advances, in thousandths
 public enum FigureWidth {
     private static let wide: [Character: CGFloat] = ["1": 449, "4": 493, ",": 216, ".": 228, "+": 424, "\u{2212}": 424,
-        "A": 493, "E": 428, "F": 414, "H": 469, "I": 228, "L": 423, "N": 506, "O": 464, "P": 459, "R": 467, "S": 441, "T": 470, "U": 466, "X": 475]
+        "A": 493, "E": 428, "F": 414, "H": 469, "I": 228, "L": 423, "N": 506, "O": 464, "P": 459, "R": 467, "S": 441, "T": 470, "U": 466, "X": 475, "D": 465, "W": 685, "Y": 477]
     public static func of(_ s: String, _ size: CGFloat) -> CGFloat { s.reduce(0) { $0 + (wide[$1] ?? 449) } * size / 1000 }
     /// the largest that can happen
     public static let coins = "9,999,999", stars = "1,620", balls = "540", day = "31", strokes = "10", hole = "18"
@@ -145,10 +145,10 @@ public struct ClubLayout: Sendable {
     // MARK: home
     /// logo: the wordmark, on the top row
     public struct Home: Sendable { public let logo, profile, settings: CGRect, stand: ClubStand, bar: ClubBar }
-    /// segments: the climb through the worlds, the hole of the day, and what is nearest in the shop. Play has what is over
+    /// segments: the world, the hole of the day and the shop, each a picture and its name over what it has. Play has what is over
     public var home: Home {
-        let climb = up(192 * q * k), day = up(136 * q * k), prize = up(240 * q * k), pw = hold("3")
-        let b = dock([climb, day, prize], grow: [2, 0, 1], go: min(cw - climb - day - prize, up(300 * q)), leading: true)
+        let world = up(160 * q * k), today = up(200 * q * k), shop = up(184 * q * k), all = world + today + shop, pw = hold("3")
+        let b = dock([world, today, shop], grow: [1, 1, 1], go: min(cw - all, up(288 * q)), leading: true)
         return Home(logo: left(0, up(200 * q)), profile: right(T, pw), settings: right(0), stand: stand, bar: b)
     }
 

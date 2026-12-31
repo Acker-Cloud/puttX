@@ -73,7 +73,8 @@ buttons, `UI/ClubKit.swift` the parts (`GlassBar`, `Plate`, `Lab`, `Against`, `S
 - Scores are written the way golf writes them, and only in `PuttXCore/Scoreboard.swift` and `ScoreText`: E for even, a true
   minus or a plus, the marks round a score (circles under par, squares over), a card's OUT, IN and TOT, a leaderboard's
   places (a T for a tie) and THRU, and `Round.shot`, the shot being played. Spoken labels say it in words. The only
-  words on screen are the wordmark and golf's labels, which `Lab` draws: HOLE PAR SHOT OUT IN TOT THRU.
+  words on screen are the wordmark, golf's labels, which `Lab` draws (HOLE PAR SHOT OUT IN TOT THRU), and the names of
+  home's buttons: WORLD TODAY SHOP.
 - Figures are Barlow Condensed ExtraBold Italic (`Resources/Fonts`, OFL), cut down to digits, signs and the letters of
   PUTTX and those labels: any other letter falls back to the system's face, so nothing else may be set in it. `Fig` draws
   one in a box that is only its ink, so it centres and lines up by eye; `Ic` does the same for a glyph. The app logs
