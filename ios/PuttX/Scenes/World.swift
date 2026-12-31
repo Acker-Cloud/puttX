@@ -7,6 +7,7 @@ import PuttXCore
 struct WorldView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.stage) private var st
+    @Environment(\.displayScale) private var scale
     let world: Int
     @State private var tracking = false
 
@@ -26,13 +27,18 @@ struct WorldView: View {
                 PlateButton(glyph: .moon, id: "neonBtn", label: "neon night", on: app.progress.neon) { app.toggleNeon(); Haptics.select() }.at(box.night, st)
                 PlateButton(glyph: .trophy, id: "trophyBtn", label: "tracker") { withAnimation(Club.ease(Club.state)) { tracking = true } }.at(box.trophy, st)
             }
-            ForEach(Array(cs.enumerated()), id: \.element) { k, c in course(c, k, box, layout, now: k == now).modifier(RiseIn(by: 36, delay: Double(k) * 0.05)) }
+            ForEach(Array(cs.enumerated()), id: \.element) { k, c in course(c, k, box, layout, now: k == now).modifier(RiseIn(by: k == 0 ? 0 : 36, delay: Double(k) * 0.05)) }
             ForEach(1..<max(1, cs.count), id: \.self) { k in flight(cs, k, box) }
             ForEach(Array(cs.enumerated()), id: \.element) { k, c in mark(c, k, box, now: k == now) }
             if tracking { TrackerPanel(world: world) { withAnimation(Club.ease(Club.state)) { tracking = false } }.transition(.opacity) }
         }
         .environment(\.worldTint, app.tint(course: world))
         .onAppear { app.climbAt = world }
+        // and a course opens with its holes there
+        .task {
+            let l = ClubLayout(st)
+            for c in cs where app.open(course: c) { let w = l.map(holes: 18).cells[0].width; for h in app.catalog.holes(course: c) { guard !Task.isCancelled else { return }; _ = await MapStore.shared.load("h" + h.key, st.s(w) * scale, far: !app.unlocked(h.key)) } }
+        }
     }
 
     /// a course: the whole column goes to its map
