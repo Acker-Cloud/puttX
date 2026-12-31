@@ -4,7 +4,7 @@ import Foundation
 import Testing
 @testable import PuttXCore
 
-@Suite struct RebuiltHoles {
+@Suite(.rebuiltWorld7) struct RebuiltHoles {
     let cat = Catalog.shared
     /// a save of the shipped app: world 1 and six holes of course 7, with all there is to have on them
     private func shipped() -> TodaysSave {
@@ -174,11 +174,11 @@ import Testing
     @Test func aCardCountsOnlyNewScores() {
         var was = shipped()
         for h in cat.holes(course: 7) { was.holes[h.key] = .init(best: 1, stars: 3) }
-        let a = updated(FakeCloud(), 1, was), holes = cat.holes(course: 7), done = holes.filter { $0.data.ed == 2 }
+        let a = updated(FakeCloud(), 1, was), holes = cat.holes(course: 7), done = holes.filter { cat.runs($0.key) != $0.key }
         // any hole of the course that is as it was keeps its score
-        let same = holes.filter { $0.data.ed != 2 }, kept = same.count
+        let same = holes.filter { cat.runs($0.key) == $0.key }, kept = same.count
         var card = a.progress.card(course: 7, catalog: cat)
-        #expect(done.count > 3 && card.holes == kept && card.total == kept && a.progress.stars(course: 7, catalog: cat) == 54)
+        #expect(done.count > 3 && kept > 0 && card.holes == kept && card.total == kept && a.progress.stars(course: 7, catalog: cat) == 54)
         for h in done.prefix(3) { a.finish(h.key, h.par + 1) }
         card = a.progress.card(course: 7, catalog: cat)
         #expect(card.holes == kept + 3 && card.total == kept + done.prefix(3).reduce(0) { $0 + $1.par + 1 })

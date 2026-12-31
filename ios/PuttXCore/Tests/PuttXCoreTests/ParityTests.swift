@@ -5,17 +5,21 @@ import Foundation
 import Testing
 @testable import PuttXCore
 
-private struct GHit: Decodable {
+struct GHit: Decodable {
     let kind: String, v: Double
     init(from d: Decoder) throws { var c = try d.unkeyedContainer(); kind = try c.decode(String.self); v = try c.decode(Double.self) }
 }
-private struct GPutt: Decodable {
+struct GPutt: Decodable {
     let from: Vec2?, a: Double, p: Double, t0: Double, k0: Int?, keys: Int?
     let end: String, x: Double, z: Double, t: Double, steps: Int, hits: [GHit]
 }
 private struct GHole: Decodable { let key: String, sol: [GPutt], fan: [GPutt] }
 private struct GFile: Decodable { let v: Int, putts: [GHole] }
-private struct GMech: Decodable { struct One: Decodable { let hole: HoleData, putts: [GPutt] }; let mech: [One] }
+struct GMech: Decodable { struct One: Decodable { let hole: HoleData, putts: [GPutt] }
+    let mech: [One]
+    static let file = try! JSONDecoder().decode(GMech.self, from: Data(contentsOf: Bundle.module.url(forResource: "mech", withExtension: "json")!))
+    static func hole(_ key: String) -> Hole { Hole(file.mech.first { $0.hole.key == key }!.hole) }
+}
 
 private let golden: GFile = {
     let url = Bundle.module.url(forResource: "golden", withExtension: "json")!
@@ -67,7 +71,7 @@ private func diff(_ r: PuttResult, _ g: GPutt) -> String? {
 
     /// launch pads, wells, loops, sorters, switches, doors and bridges, on holes made of nothing else
     @Test func machinery() throws {
-        let file = try JSONDecoder().decode(GMech.self, from: Data(contentsOf: Bundle.module.url(forResource: "mech", withExtension: "json")!))
+        let file = GMech.file
         var bad: [String] = [], seen = Set<HitKind>(), n = 0
         for one in file.mech {
             let h = Hole(one.hole)

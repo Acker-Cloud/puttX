@@ -171,7 +171,7 @@ private final class World {
     }
 }
 
-@Suite struct SavesInEveryOrder {
+@Suite(.rebuiltWorld7) struct SavesInEveryOrder {
     /// two phones, two or three things each, and every order of doing, sending and hearing them for the first steps
     @Test(arguments: [
         [[(0, 1), (12, 0)], [(0, 6), (0, 4)]],              // one plays and erases, the other plays the same hole and another

@@ -8,7 +8,7 @@ private func today(_ c: FakeCloud, _ n: Int) -> any Handset { TodaysPhone(c) }
 private func now(_ c: FakeCloud, _ n: Int) -> any Handset { var t = 1000 * n; return Phone(c, n) { t += 5; return t } }
 private typealias Make = (FakeCloud, Int) -> any Handset
 
-@Suite struct SavesOnTwoDevices {
+@Suite(.rebuiltWorld7) struct SavesOnTwoDevices {
     // each scene is played by the app as it was, which fails it, and by the app now
 
     /// a new phone opens the profile before iCloud's copy has come down; the old phone is gone
@@ -384,7 +384,7 @@ private typealias Make = (FakeCloud, Int) -> any Handset
     }
 }
 
-@Suite struct SaveFormats {
+@Suite(.rebuiltWorld7) struct SaveFormats {
     let cat = Catalog.shared
     /// saves the app of 30 December wrote itself (its own JSONEncoder): new, part way through world 1, a party
     static let samples = ["fresh", "mid", "party"]

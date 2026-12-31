@@ -1,6 +1,7 @@
 // iCloud's key-value store as the save tests play it: a server, and every device's own copy of it. Nothing moves unless a
 // test says so, so writes can arrive late, twice, out of order, or with nobody told. No real account is ever touched.
 import Foundation
+import Testing
 @testable import PuttXCore
 
 /// a device's own saves (its UserDefaults)
@@ -186,3 +187,12 @@ func settle(_ c: FakeCloud, rounds: Int = 12) -> Int? {
     }
     return nil
 }
+
+/// the save tests' own list of rebuilt holes: 7-1 to 7-17 on their second edition, every other hole as it shipped
+struct Editions: SuiteTrait, TestTrait, TestScoping {
+    var isRecursive: Bool { true }
+    func provideScope(for test: Test, testCase: Test.Case?, performing body: @Sendable () async throws -> Void) async throws {
+        try await Catalog.$pinned.withValue(Dictionary(uniqueKeysWithValues: (1...17).map { ("7-\($0)", 2) })) { try await body() }
+    }
+}
+extension Trait where Self == Editions { static var rebuiltWorld7: Self { Editions() } }
