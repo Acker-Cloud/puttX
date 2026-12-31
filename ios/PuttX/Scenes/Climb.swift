@@ -8,6 +8,7 @@ struct WorldsView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.stage) private var st
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.displayScale) private var scale
     /// the world in the middle
     @State private var at: Int?
 
@@ -39,6 +40,8 @@ struct WorldsView: View {
             if old != nil { SFX.tick(); Haptics.select() }
         }
         .environment(\.worldTint, app.tint(course: now))
+        // its page opens with its three courses there
+        .task(id: now) { let l = ClubLayout(st); for (k, c) in app.catalog.courses(ofWorld: now).enumerated() { _ = await MapStore.shared.load("i\(c)", st.s(l.world(current: k).slabs[k].width) * scale, far: !app.open(course: c)) } }
     }
 
     private func bar(_ box: ClubLayout.Worlds, _ now: Int, open: Bool) -> some View {
@@ -100,23 +103,25 @@ private struct Ascent: View {
     @Binding var at: Int?
 
     var body: some View {
-        let W = st.s(st.w) + 2 * st.beside, H = st.s(st.h) + st.below, pitch = st.s(box.pitch), S = st.s(box.slab.width), mid = CGPoint(x: pitch / 2, y: st.s(box.slab.mid.y)), night = app.progress.neon
+        let W = st.s(st.w) + 2 * st.beside, H = st.s(st.h) + st.below, pitch = st.s(box.pitch), S = st.s(box.slab.width), mid = CGPoint(x: pitch / 2, y: st.s(box.slab.mid.y)), night = app.progress.neon, half = pitch / 2 + st.beside
+        // everything is placed from the scroll view (whose own space starts at its margin, less the safe area), not
+        // from the glass: the whole screen moves when it comes and goes
         ScrollView(.horizontal) {
             ZStack(alignment: .topLeading) {
                 row(pitch, H) { w in
                     // every sky stands still behind the glass, and lets the next one through
                     SkyView(course: w, night: night).frame(width: W, height: H).visualEffect { [pitch] c, g in
-                        let d = (g.frame(in: .global).midX - W / 2) / pitch
+                        let d = (g.frame(in: .scrollView(axis: .horizontal)).midX - half) / pitch
                         return c.offset(x: -d * pitch).opacity(w == 1 && d > 0 || w == 10 && d < 0 ? 1 : abs(d) < 1 ? 1 : 0).opacity(d > 0 && w > 1 ? max(0, 1 - d) : 1)
                     }
                 }
-                row(pitch, H) { w in clouds(w, S, mid, back: true).visualEffect { c, g in let d = (g.frame(in: .global).midX - W / 2) / pitch; return c.offset(x: -d * pitch * 0.4, y: CGFloat(Climb.lens(Double(w) - d) - Climb.height(w)) * S * 0.55) } }
-                HStack(spacing: 0) { ForEach(worlds, id: \.self) { w in page(w, S, mid, pitch).frame(width: pitch, height: H).visualEffect { c, g in let d = (g.frame(in: .global).midX - W / 2) / pitch; return c.offset(y: CGFloat(Climb.lens(Double(w) - d) - Climb.height(w)) * S) }.zIndex(Double(20 - w)) } }
+                row(pitch, H) { w in clouds(w, S, mid, back: true).visualEffect { c, g in let d = (g.frame(in: .scrollView(axis: .horizontal)).midX - half) / pitch; return c.offset(x: -d * pitch * 0.4, y: CGFloat(Climb.lens(Double(w) - d) - Climb.height(w)) * S * 0.55) } }
+                HStack(spacing: 0) { ForEach(worlds, id: \.self) { w in page(w, S, mid, pitch).frame(width: pitch, height: H).visualEffect { c, g in let d = (g.frame(in: .scrollView(axis: .horizontal)).midX - half) / pitch; return c.offset(y: CGFloat(Climb.lens(Double(w) - d) - Climb.height(w)) * S) }.zIndex(Double(20 - w)) } }
                     .scrollTargetLayout()
                 row(pitch, H) { w in
-                    Group { if w < 10 { flight(w, S, mid, pitch) } }.frame(width: pitch, height: H, alignment: .topLeading).visualEffect { c, g in let d = (g.frame(in: .global).midX - W / 2) / pitch; return c.offset(y: CGFloat(Climb.lens(Double(w) - d) - Climb.height(w)) * S) }
+                    Group { if w < 10 { flight(w, S, mid, pitch) } }.frame(width: pitch, height: H, alignment: .topLeading).visualEffect { c, g in let d = (g.frame(in: .scrollView(axis: .horizontal)).midX - half) / pitch; return c.offset(y: CGFloat(Climb.lens(Double(w) - d) - Climb.height(w)) * S) }
                 }
-                row(pitch, H) { w in clouds(w, S, mid, back: false).visualEffect { c, g in let d = (g.frame(in: .global).midX - W / 2) / pitch; return c.offset(x: d * pitch * 0.3, y: CGFloat(Climb.lens(Double(w) - d) - Climb.height(w)) * S * 1.2) } }
+                row(pitch, H) { w in clouds(w, S, mid, back: false).visualEffect { c, g in let d = (g.frame(in: .scrollView(axis: .horizontal)).midX - half) / pitch; return c.offset(x: d * pitch * 0.3, y: CGFloat(Climb.lens(Double(w) - d) - Climb.height(w)) * S * 1.2) } }
             }
         }
         .scrollIndicators(.hidden).scrollClipDisabled()
@@ -133,12 +138,12 @@ private struct Ascent: View {
 
     /// a world: tap it to go in, or to bring it to the middle
     private func page(_ w: Int, _ S: CGFloat, _ mid: CGPoint, _ pitch: CGFloat) -> some View {
-        let open = app.open(course: w), here = w == (at ?? yours), near = abs(w - (at ?? yours)) <= 2
+        let half = pitch / 2 + st.beside, open = app.open(course: w), here = w == (at ?? yours), near = abs(w - (at ?? yours)) <= 2
         return ZStack(alignment: .topLeading) {
             Button {
                 if !here { withAnimation(still ? nil : .spring(duration: 0.34, bounce: 0.08)) { at = w } } else { app.go(.world(w)) }
             } label: {
-                Color.clear.overlay { if near { SliceView(course: w, number: w, at: mid, width: S, open: open, hops: w == yours, running: abs(w - (at ?? yours)) <= 1 && !app.optionsOpen, grows: (pitch, st.s(st.w) + 2 * st.beside)) } }
+                Color.clear.overlay { if near { SliceView(course: w, number: w, at: mid, width: S, open: open, hops: w == yours, running: abs(w - (at ?? yours)) <= 1 && !app.optionsOpen, grows: (pitch, half)) } }
             }
             .buttonStyle(ClubButtonStyle(kind: .clear, locked: here && !open, feel: .card))
             .contentShape(Rectangle().inset(by: 8))

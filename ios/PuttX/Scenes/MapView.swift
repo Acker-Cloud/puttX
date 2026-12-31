@@ -15,7 +15,7 @@ struct MapView: View {
         let next = holes.first { app.progress.holes[$0.key] == nil } ?? holes[0], tee = many ? holes[0] : next
         let done = holes.filter { app.progress.holes[$0.key] != nil }, spent = done.reduce(0) { $0 + app.progress.holes[$1.key]!.best }, diff = spent - done.reduce(0) { $0 + $1.par }
         ZStack(alignment: .topLeading) {
-            SkyView(course: course, night: app.progress.neon).overlay(Club.ink.opacity(0.34)).ignoresSafeArea()
+            Backdrop(course: course, dim: 0.34)
             ClubButton(glyph: .back, id: "mapBack", label: "back") { app.go(app.catalog.isExtra(course) ? .worlds : .world(app.catalog.world(of: course))) }.at(box.back, st)
             badge(holes, box, many: many).foregroundStyle(.white)
             if open {

@@ -25,6 +25,8 @@ struct SliceInfo: Decodable {
     /// a picture is decoded at one of a few sizes, `px` pixels across or a little more
     private func side(_ px: CGFloat) -> Int { [180, 270, 360, 560, 840].first { CGFloat($0) >= px } ?? 1200 }
     func now(_ name: String, _ px: CGFloat, far: Bool = false) -> UIImage? { kept.object(forKey: "\(name)@\(side(px))\(far)" as NSString) }
+    /// the picture at whatever size there is, until its own is ready
+    func any(_ name: String, far: Bool = false) -> UIImage? { for w in [1200, 840, 560, 360, 270, 180] { if let i = kept.object(forKey: "\(name)@\(w)\(far)" as NSString) { return i } }; return nil }
     func load(_ name: String, _ px: CGFloat, far: Bool = false) async -> UIImage? {
         let w = side(px), key = "\(name)@\(w)\(far)"
         if let i = kept.object(forKey: key as NSString) { return i }
@@ -58,7 +60,7 @@ struct MapPicture: View {
     var far = false
     @State private var image: UIImage?
     var body: some View {
-        let i = image ?? MapStore.shared.now(name, width * scale, far: far)
+        let i = image ?? MapStore.shared.now(name, width * scale, far: far) ?? MapStore.shared.any(name, far: far)
         ZStack { if let i { Image(uiImage: i).resizable().aspectRatio(contentMode: .fit).transition(.opacity) } }.frame(width: width)
             .task(id: "\(name)\(far)") {
                 if let had = MapStore.shared.now(name, width * scale, far: far) { image = had; return }
@@ -78,7 +80,7 @@ struct HolePicture: View {
             let w = max(g.size.width, g.size.height * 360 / 436)
             ZStack {
                 Club.card
-                if MapStore.shared.has(hole.key) { MapPicture(name: "h" + hole.key, width: w, far: far) } else { HoleMap(hole, 90) }
+                if MapStore.shared.has(hole.key) { MapPicture(name: "h" + hole.key, width: w, far: far).frame(width: w, height: w * 436 / 360) } else { HoleMap(hole, 90) }
             }
             .frame(width: g.size.width, height: g.size.height).clipped()
         }
@@ -99,8 +101,10 @@ struct SliceView: View {
     var hops = false
     var delay = 0.0
     var running = true
-    /// its number is half as tall a `pitch` away from the middle of a screen `across`, and stands up as it comes
-    var grows: (pitch: CGFloat, across: CGFloat)?
+    /// where the character stands, when that is not its own place on the ground
+    var stands: CGPoint?
+    /// in a strip of them `pitch` apart whose middle is at `half`: its number is small a place away from the middle, and stands up as it comes
+    var grows: (pitch: CGFloat, half: CGFloat)?
     var body: some View {
         // wider than its box, and no part of the box's size
         Color.clear.overlay(alignment: .topLeading) {
@@ -120,7 +124,7 @@ struct SliceView: View {
                 if let grows {
                     let foot = CGPoint(x: all[0].x, y: all[0].ground)
                     CastStage(actors: [all[0]], running: running).visualEffect { c, g in
-                        let d = min(1, abs(g.frame(in: .global).midX - grows.across / 2) / grows.pitch)
+                        let d = min(1, abs(g.frame(in: .scrollView(axis: .horizontal)).midX - grows.half) / grows.pitch)
                         return c.scaleEffect(1 - 0.6 * d * d * (3 - 2 * d), anchor: UnitPoint(x: foot.x / max(1, g.size.width), y: foot.y / max(1, g.size.height)))
                     }
                     if all.count > 1 { CastStage(actors: [all[1]], running: running) }
@@ -132,7 +136,7 @@ struct SliceView: View {
         let unit = width * 0.25
         let n = CastActor(id: "number", world: world, kind: .number(number), x: x + i.number[0] * width, ground: y + i.number[1] * width, unit: unit, act: .statue(delay: delay), grey: !open)
         guard lead && open else { return [n] }
-        return [n, CastActor(id: "buddy", world: world, kind: .buddy, x: x + i.buddy[0] * width, ground: y + i.buddy[1] * width, unit: unit * 0.84, act: .stand(delay: delay + 0.12, seed: Double(course) * 1.3, hops: hops ? 22 : 0))]
+        return [n, CastActor(id: "buddy", world: world, kind: .buddy, x: stands?.x ?? x + i.buddy[0] * width, ground: stands?.y ?? y + i.buddy[1] * width, unit: unit * 0.84, act: .stand(delay: delay + 0.12, seed: Double(course) * 1.3, hops: hops ? 22 : 0))]
     }
 }
 
@@ -190,6 +194,13 @@ struct SkyView: View {
             }
         }
     }
+}
+/// a course's sky behind a screen's glass: dimmed, so white reads on it anywhere
+struct Backdrop: View {
+    @Environment(AppModel.self) private var app
+    let course: Int
+    var dim = 0.42
+    var body: some View { SkyView(course: course, night: app.progress.neon).overlay(Club.ink.opacity(dim)).ignoresSafeArea().accessibilityHidden(true) }
 }
 extension Color {
     /// the same hue, fuller and a little darker

@@ -21,7 +21,7 @@ struct ProfilesView: View {
     var body: some View {
         let box = ClubLayout(st).profiles
         ZStack(alignment: .topLeading) {
-            RoomBackground(course: Catalog.course(of: app.carryOn))
+            Backdrop(course: Catalog.course(of: app.carryOn))
             ClubButton(glyph: .back, id: "profilesBack", label: "title") { app.go(.title) }.at(box.back, st)
             ForEach(1...AppModel.slots, id: \.self) { n in profile(n, box) }
         }
@@ -32,7 +32,7 @@ struct ProfilesView: View {
         Button {
             app.useSlot(n)
             if used { app.go(.worlds) } else { app.go(.hole(app.catalog.allCourses[0].description + "-1")) }
-        } label: { if let p, used { usedCard(n, p) } else { emptyCard(n) } }
+        } label: { if let p, used { usedCard(n, p, card.size) } else { emptyCard(n) } }
             .buttonStyle(ClubButtonStyle(kind: .clear, feel: .card))
             .ringed(used && n == app.slot, st).environment(\.worldTint, app.tint(course: p.map(course) ?? 1))
             .tag("pcard\(n)", used ? "profile \(n)" : "new profile \(n)").at(used ? card : card.union(box.plates[n - 1]), st).popIn(Double(n - 1) * 0.07)
@@ -65,11 +65,12 @@ struct ProfilesView: View {
     }
 
     private func course(_ p: PlayerProgress) -> Int { p.nextHole(catalog: app.catalog).map { Catalog.course(of: $0) } ?? p.worlds.filter { !app.catalog.isExtra($0) }.max() ?? 1 }
-    private func usedCard(_ n: Int, _ p: PlayerProgress) -> some View {
+    private func usedCard(_ n: Int, _ p: PlayerProgress, _ box: CGSize) -> some View {
         // the picture is of the course it would carry on with, or the last it cleared
         let c = course(p)
-        return Still(course: c)
+        return onGround(c, box: box)
             .overlay(alignment: .topLeading) { HStack(spacing: 8) { Ic(.user); Fig(n, Club.fig) }.padding(16).shadow(color: .black.opacity(0.4), radius: st.s(8)) }
+            .overlay(alignment: .bottom) { LinearGradient(colors: [Club.ink.opacity(0), Club.ink.opacity(0.75)], startPoint: .top, endPoint: .bottom).frame(height: st.s(120)) }
             .overlay(alignment: .bottom) {
                 Snug {
                     HStack(spacing: 16) { StarCount(n: p.holes.values.reduce(0) { $0 + $1.stars }); Amount(.coin, p.coins) }
@@ -78,8 +79,12 @@ struct ProfilesView: View {
             }
             .foregroundStyle(.white).pictureCard(st).environment(\.worldTint, app.tint(course: c))
     }
+    /// how far this one has come: its course on its ground, under its sky
+    private func onGround(_ c: Int, box: CGSize) -> some View {
+        SkyView(course: c, night: false).overlay { SliceView(course: c, number: app.catalog.world(of: c), at: st.pt(box.width * 0.52, box.height * 0.58), width: st.s(box.width * 0.94), hops: true) }.clipped()
+    }
     private func emptyCard(_ n: Int) -> some View {
-        Color.clear.glass(st, radius: Club.rCard, cell: true).overlay { Ic(.plus, 88) }
+        Color.clear.glass(st, radius: Club.rCard, live: true).overlay { Ic(.plus, 88) }
             .overlay(alignment: .topLeading) { HStack(spacing: 8) { Ic(.user); Fig(n, Club.fig) }.opacity(0.62).padding(16) }.foregroundStyle(.white)
     }
 
@@ -95,11 +100,11 @@ struct ProfilesView: View {
 }
 
 // MARK: options
-/// what stands behind a sheet: the room of the course you are on, over whatever opened it
+/// what stands behind a sheet: the sky of the course you are on, over whatever opened it
 struct SheetShade: View {
     @Environment(AppModel.self) private var app
     let close: () -> Void
-    var body: some View { RoomBackground(course: app.here).contentShape(Rectangle()).onTapGesture(perform: close) }
+    var body: some View { Backdrop(course: app.here).contentShape(Rectangle()).onTapGesture(perform: close) }
 }
 /// how many play, sound, neon night, and which hand putts
 struct SettingsPanel: View {
