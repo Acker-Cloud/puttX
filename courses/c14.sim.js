@@ -62,7 +62,7 @@ registerWorld(14, { holes: [
     keys: [{ x: 1.5, z: 4.0, r: 0.16 }], doors: [{ line: [[-0.44, 4.423], [0.44, 4.423]], off: 0 }],
     tubes: [{ a: [-2.3, 3.45], b: [-0.5, 5.3], dir: 20, keep: 0, add: 0.5 }], posts: [C14_MAN(-0.75, 3.1)] },
   /* 7. the frozen lake: glare ice from bank to bank, where a ball hardly slows. Skate from one green island to the next, mind the fishing holes, and stop on the last one, which is a little mound */
-  { par: 2, sol: [[72,0.77,0]], tee: [0, 0.5], cup: [-0.9, 6.6], aim0: 0,
+  { par: 2, sol: [[19,0.3,0],[340,0.5,0]], tee: [0, 0.5], cup: [-0.9, 6.6], aim0: 0,
     shape: C14_ARC(0, 4.0, 3.7, 192, 528, 26).map(([x, z]) => [+(x * 0.6).toFixed(3), z]),
     bumps: [{ x: -0.9, z: 6.6, r: 0.55, h: 0.05 }], zones: [{ surf: 'felt', poly: C14_POOL(0, 0.6, 0.8, 0.7) }, { surf: 'felt', poly: C14_POOL(0.9, 3.9, 0.8, 0.75) }, { surf: 'felt', poly: C14_POOL(-0.9, 6.5, 0.5, 0.5) },
       { surf: 'water', poly: C14_POOL(-1.2, 4.3, 0.95, 0.45) }, { surf: 'water', poly: C14_POOL(0.1, 5.4, 0.45, 0.35) }, { surf: 'water', poly: C14_POOL(-0.35, 2.9, 0.45, 0.35) }, { surf: 'ice', poly: rect(-2.3, 0, 2.3, 7.8) }] },
