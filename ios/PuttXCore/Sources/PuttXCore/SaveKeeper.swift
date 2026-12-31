@@ -113,9 +113,12 @@ public final class SaveKeeper {
         self.device = device; self.local = local; self.cloud = cloud; self.now = now; self.backup = backup
     }
 
-    /// iCloud has told this device what it holds, now or in an earlier run
-    var answered: Bool { local.data(SaveKeeper.heardKey) != nil }
-    public func heard() { if !answered { local.put(Data([1]), SaveKeeper.heardKey) } }
+    /// when iCloud first told this device what it holds
+    private var heardAt: Int? { local.data(SaveKeeper.heardKey).flatMap { Int(String(decoding: $0, as: UTF8.self)) } }
+    /// that is a day ago or more. What it holds comes down a key at a time, so one that has come is no proof that another is
+    /// not there
+    var answered: Bool { heardAt.map { now() - $0 >= 86_400 } ?? false }
+    public func heard() { if heardAt.map({ $0 > now() }) ?? true { local.put(Data(String(now()).utf8), SaveKeeper.heardKey) } }
 
     /// the app is on another device now, or on another iCloud account: whatever iCloud has told it, that was another
     public static func moved(_ local: SaveStore) { local.put(nil, heardKey) }

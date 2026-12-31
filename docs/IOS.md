@@ -136,8 +136,11 @@ Notes:
     it as it was, under "7-1". Stars, open doors, aces and first-clear payments are of both. An older build is told of the
     hole as it was, and what it writes is of that too. For a third edition: `editions.cjs --shipped <dir> --edition 3`.
   - An erase notes exactly what it saw (each device's stamps), and that is gone everywhere for good. What it had not seen,
-    or came after, stays. No two devices' clocks are ever compared for it, so a wrong clock cannot wipe a profile.
-  - `puttx.save.<slot>` is the copy older builds read and write. It is not made until iCloud has answered, and never on
+    or came after, stays. No two devices' clocks are ever compared for it, so a wrong clock cannot wipe a profile. An older
+    build's save has no stamps, so one that only repeats what was erased and one started afresh with the same or worse
+    scores look alike: both go. That is so only for as long as a device is not updated; what is dropped is in SaveBackups.
+  - `puttx.save.<slot>` is the copy older builds read and write. It is not made until a day after iCloud first answered
+    (keys come down one at a time, so another's arrival proves nothing), and never on
     another device's news alone. An older build keeps one total of everybody's coins, so the copy says which device
     counted what (lines starting "=" in `firsts`, which older builds carry along), and nothing counts twice when that
     phone is updated in its turn.

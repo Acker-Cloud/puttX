@@ -298,6 +298,36 @@ private final class World {
             #expect(last.seen == a.seen, "seed \(seed)")
         }
     }
+    /// coins and birdies since an erase only the new ones know of, for as long as the old one goes on and once it is updated: exact
+    /// while everything is heard at once, and never too many when it is not, or when there is a second erase it has not heard of
+    @Test func whatIsEarnedAfterAnEraseBesideTheAppAsItWas() {
+        for seed in 0..<many {
+            var d = Dice(seed: UInt64(seed)), t = 0
+            let c = FakeCloud(), old = TodaysPhone(c), a = Phone(c, 1) { t += 1; return t }, b = Phone(c, 2) { t += 1; return t }, all: [any Handset] = [old, a, b]
+            var holes = 0, birds = 0, heard = true
+            func play(_ n: Int) { let s = 2 + d.roll(2); holes += 1; birds += s == 2 ? 1 : 0; all[n].finish("\([1, 11, 21][n])-\(holes)", s) }
+            old.finish("1-1", 2)
+            for _ in 0..<d.roll(9) { play(d.roll(3)); settle(c, rounds: 20) }
+            settle(c, rounds: 20)
+            let erases = 1 + d.roll(2)
+            for _ in 0..<erases {
+                a.erase(); settle(c, rounds: 20); holes = 0; birds = 0
+                for _ in 0..<d.roll(14) {
+                    play(d.roll(3))
+                    if seed % 2 == 0 { settle(c, rounds: 20) } else { heard = false; let p = all[d.roll(3)]; if d.roll(2) == 0 { p.link.sendAll() } else { p.link.takeAll() } }
+                }
+                settle(c, rounds: 20)
+            }
+            for p in all { p.launch() }; settle(c, rounds: 20)
+            let last = Phone(c, 3) { t += 1; return t }
+            last.local.held = old.local.held; c.links.removeAll { $0 === old.link }
+            last.link.takeAll(); last.launch(); settle(c, rounds: 20)
+            for p in [a, b, last] {
+                let n = p.seen.tally["birdie"] ?? 0, coins = p.seen.coins
+                #expect(heard && erases == 1 ? coins == 10 * holes && n == birds : coins <= 10 * holes && n <= birds, "seed \(seed): \(coins) of \(10 * holes), \(n) of \(birds)")
+            }
+        }
+    }
     /// erased on the new app while the old one has the whole profile: it stays erased on the new ones, whatever the old one writes,
     /// and what the old one plays from then on still comes over, now and when it is updated
     @Test func anEraseBesideTheAppAsItWas() {

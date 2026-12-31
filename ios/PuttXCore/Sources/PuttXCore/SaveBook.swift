@@ -54,6 +54,8 @@ public struct SaveBook: Sendable, Codable, Equatable {
         clock = try c.decode([String: Int].self, forKey: .clock); runs = try c.decode([String: [Run]].self, forKey: .runs); kept = try c.decode([String: [Mark]].self, forKey: .kept)
         paid = try c.decode([String: Int].self, forKey: .paid); sets = try c.decode([String: [String: Choice]].self, forKey: .sets); counts = try c.decode([String: [Int]].self, forKey: .counts)
         gone = try c.decodeIfPresent(Gone.self, forKey: .gone)
+        // a hole with no run, or a thing nobody has: neither
+        runs = runs.filter { !$0.value.isEmpty }; kept = kept.filter { !$0.value.isEmpty }
         let top = 1 << 50, n = Count.allCases.count
         func ok(_ x: Int) -> Bool { x >= 0 && x < top }
         func tables(_ t: [String: [Int]]) -> Bool { t.values.allSatisfy { $0.count == n && $0.allSatisfy { $0 >= 0 && $0 < 1 << 40 } } }
@@ -169,22 +171,25 @@ public struct SaveBook: Sendable, Codable, Equatable {
             return "=\(id):\(row(n))" + (gone?.counts[id].map { ":" + row($0) } ?? "")
         }.sorted()
     }
-    /// an older build's save read into the book: its lines, and what `totals` has beyond them
+    /// an older build's save read into the book: its lines, and what `totals` has beyond them. Its totals are the most of what it
+    /// had and what it was told, not the two together. So one that has not heard of an erase still stands on what was erased,
+    /// until it has been told of more than that: only what is beyond the greater of the two is new
     mutating func take(_ totals: [Int], shares lines: [String]) {
         let none = [Int](repeating: 0, count: Count.allCases.count)
-        var parts: [String: [Int]] = [:]
+        var rows: [String: [Int]] = [:]
         for s in lines where SaveBook.isShare(s) {
             let p = s.dropFirst().split(separator: ":", omittingEmptySubsequences: false)
-            let rows = p.dropFirst().map { $0.split(separator: ".").compactMap { Int($0) } }
-            guard (1...2).contains(rows.count), !p[0].isEmpty, p[0] != SaveBook.before, rows.allSatisfy({ $0.count == none.count && $0.allSatisfy { $0 >= 0 && $0 < 1 << 40 } }) else { continue }
-            let id = String(p[0]), took = rows.count == 2 ? rows[1] : none
-            counts[id] = SaveBook.most(counts[id] ?? none, rows[0])
-            if took != none { let g = Gone(counts: [id: took]); gone = gone.map { $0.joined(g) } ?? g }
-            // the totals only ever had what was left
-            parts[id] = SaveBook.most(parts[id] ?? none, zip(rows[0], took).map { max(0, $0 - $1) })
+            let own = p.dropFirst().map { $0.split(separator: ".").compactMap { Int($0) } }
+            guard (1...2).contains(own.count), !p[0].isEmpty, p[0] != SaveBook.before, own.allSatisfy({ $0.count == none.count && $0.allSatisfy { $0 >= 0 && $0 < 1 << 40 } }) else { continue }
+            let id = String(p[0])
+            counts[id] = SaveBook.most(counts[id] ?? none, own[0]); rows[id] = SaveBook.most(rows[id] ?? none, own[0])
+            if own.count == 2 { let g = Gone(counts: [id: own[1]]); gone = gone.map { $0.joined(g) } ?? g }
         }
-        let known = parts.values.reduce(none) { zip($0, $1).map(+) }
-        counts[SaveBook.before] = SaveBook.most(counts[SaveBook.before] ?? none, zip(totals, known).map { max(0, $0 - $1) })
+        let old = gone?.counts[SaveBook.before] ?? none
+        counts[SaveBook.before] = SaveBook.most(counts[SaveBook.before] ?? none, none.indices.map { i in
+            let took = rows.keys.reduce(0) { $0 + (gone?.counts[$1]?[i] ?? 0) }, since = rows.reduce(0) { $0 + max(0, $1.value[i] - (gone?.counts[$1.key]?[i] ?? 0)) }
+            return max(0, totals[i] - max(took, since - old[i]))
+        })
     }
 
     // MARK: days
