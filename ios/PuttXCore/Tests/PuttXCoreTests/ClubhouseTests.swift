@@ -286,6 +286,9 @@ import Testing
                 // item has at least a target's height over it
                 #expect(l.stats.height * k >= 63.99 && l.stats.minY - l.view.minY >= 88, "\(s) \(l.view)")
                 #expect(near((l.stats.minX - l.view.minX) * k, 16) && near((l.view.maxX - l.stats.maxX) * k, 16) && l.view.maxY - l.stats.maxY > 7.9, "\(s) \(l.stats)")
+                // the gold switch is a target of its own in the top row, midway between back and the tabs
+                check("gold switch", s, [l.back, l.gold, l.tabs])
+                #expect(near(l.gold.minX - l.back.maxX, l.tabs.minX - l.gold.maxX) && (l.gold.minX - l.back.maxX) * k >= 7.99, "\(s) \(l.gold)")
                 #expect(near(l.grid.maxY, layout.foot) && near(l.action.maxY, layout.foot) && near(l.ticks.maxY, layout.foot), "\(s)")
                 // the picked card's ring (4 px) clears the tabs
                 #expect(l.grid.minY - 4 > l.tabs.maxY, "\(s)")

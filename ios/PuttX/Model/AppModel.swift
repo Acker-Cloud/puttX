@@ -72,9 +72,20 @@ final class AppModel {
     }
     func load(_ n: Int) -> PlayerProgress? { madeUp && n == slot ? progress : saves.load(n) }
     func save() {
+        noteGold()
         if madeUp { return }
         play(on: saves.save(slot, progress))
     }
+    /// what each slot last wore, for the gold market's switch. This device's alone: what is worn syncs, this need not
+    @ObservationIgnored private lazy var rack = loadRack()
+    private var rackKey: String { "puttx.rack.\(slot)" }
+    private func loadRack() -> GoldRack { (madeUp ? nil : store.data(forKey: rackKey)).flatMap { try? JSONDecoder().decode(GoldRack.self, from: $0) } ?? GoldRack() }
+    func noteGold() {
+        let was = rack
+        rack.note(progress, shop: .shared)
+        if !madeUp, rack != was, let d = try? JSONEncoder().encode(rack) { store.set(d, forKey: rackKey) }
+    }
+    func switchGold() { progress.switchGold(&rack, shop: .shared); save() }
     private func play(on p: PlayerProgress) { if p != progress { progress = p } }
     /// the player has just shown that they know it (Coach.swift): it is not taught again
     func learned(_ l: Lesson) { if progress.learn(l) { save() } }
@@ -85,12 +96,14 @@ final class AppModel {
             store.set(n, forKey: "puttx.slot")
             progress = saves.pull(n) ?? PlayerProgress(catalog: catalog)
         }
+        rack = loadRack()
         applySound()
     }
     func erase(_ n: Int) {
         if madeUp { return }
         saves.erase(n)
-        if n == slot { progress = saves.load(n) ?? PlayerProgress(catalog: catalog) }
+        store.removeObject(forKey: "puttx.rack.\(n)")
+        if n == slot { progress = saves.load(n) ?? PlayerProgress(catalog: catalog); rack = GoldRack() }
     }
 
     // MARK: navigation

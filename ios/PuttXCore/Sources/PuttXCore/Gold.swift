@@ -29,9 +29,40 @@ extension PlayerProgress {
         guard let g = shop.gold(id), equipped[g.kind] == id else { return }
         equipped[g.kind] = shop.starter[g.kind]
     }
+    /// any gold is worn
+    public func goldOn(_ shop: Shop) -> Bool { GoldRack.slots.contains { goldWorn($0, shop: shop) != nil } }
+    /// the market's switch. Any gold worn: all of it off, and your own putter and ball back. None worn: every slot you own
+    /// something for is filled, with what it last wore, or the dearest
+    public mutating func switchGold(_ rack: inout GoldRack, shop: Shop) {
+        rack.note(self, shop: shop)
+        let off = goldOn(shop)
+        for slot in GoldRack.slots {
+            if off {
+                guard let g = goldWorn(slot, shop: shop) else { continue }
+                takeOffGold(g.id, shop: shop)
+                if let id = rack.coin[slot], slot == "putter" ? shop.putter(id) != nil : shop.ball(id) != nil { equip(id, shop: shop) }
+            } else {
+                let mine = shop.gold.filter { $0.kind == slot && gold[$0.id] != nil }
+                if let g = mine.first(where: { $0.id == rack.gold[slot] }) ?? mine.max(by: { $0.price < $1.price }) { equip(g.id, shop: shop) }
+            }
+        }
+    }
     public func offer(_ g: ShopGold, shop: Shop, catalog c: Catalog) -> GoldOffer {
         GoldOffer(owned: gold[g.id] != nil, worn: goldWorn(g.kind, shop: shop)?.id == g.id, have: Swift.min(goldLeft(shop, catalog: c), g.price), price: g.price,
                   feat: g.feat.map { f in let d = goldFeat(f, catalog: c); return .init(kind: f.kind, n: d.n, of: d.of, course: d.course) })
+    }
+}
+
+/// what each slot last wore, so the market's switch can put it back: the gold, and the putter and ball bought with coins
+public struct GoldRack: Codable, Sendable, Equatable {
+    static let slots = ["trail", "ace", "sink", "flag", "ball", "putter"]
+    public var gold: [String: String] = [:], coin: [String: String] = [:]
+    public init() {}
+    public mutating func note(_ p: PlayerProgress, shop: Shop) {
+        for slot in GoldRack.slots {
+            if let g = p.goldWorn(slot, shop: shop) { gold[slot] = g.id }
+            else if slot == "putter" || slot == "ball" { coin[slot] = p.coinGear(slot, shop: shop) }
+        }
     }
 }
 

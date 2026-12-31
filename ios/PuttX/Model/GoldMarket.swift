@@ -16,6 +16,7 @@ final class GoldMarket {
     init(_ app: AppModel) { self.app = app }
     /// it opens on something worn, else on the first item. `shot`: on this one, for a screenshot
     func open(_ shot: String?) {
+        app.noteGold()
         let p = app.progress
         picked = shot.flatMap { Shop.shared.gold($0)?.id } ?? items.first { p.goldWorn($0.kind, shop: .shared)?.id == $0.id }?.id ?? items[0].id
     }
@@ -29,6 +30,12 @@ final class GoldMarket {
     /// the ball that rolls in the preview
     var ball: String { app.progress.wornGear("ball", shop: .shared) }
     func offer(_ g: ShopGold) -> GoldOffer { app.progress.offer(g, shop: .shared, catalog: app.catalog) }
+
+    /// the switch over the stage: all the gold you own on, or all of it off. There is none until something is owned
+    var owns: Bool { items.contains { app.progress.gold[$0.id] != nil } }
+    var on: Bool { app.progress.goldOn(.shared) }
+    func wears(_ slot: String) -> Bool { app.progress.goldWorn(slot, shop: .shared) != nil }
+    func flip() { app.switchGold() }
 
     /// a card: pick it, hear it before it is bought, and put it on if it is yours
     func pick(_ id: String) {

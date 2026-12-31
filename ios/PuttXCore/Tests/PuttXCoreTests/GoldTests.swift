@@ -39,6 +39,42 @@ import Testing
         p.equip("p2", shop: shop)
         #expect(p.wornGear("putter", shop: shop) == "p2")
     }
+    /// the market's switch: all of it off, and all of it on again
+    @Test func theSwitchTakesAllGoldOffAndPutsTheSameBack() {
+        var p = save(found: 200), rack = GoldRack()
+        p.coins = 5000
+        let coin = p.buy("p2", shop: shop) && p.buy("b2", shop: shop)
+        #expect(coin && !p.goldOn(shop))
+        rack.note(p, shop: shop)
+        for id in ["g1", "g4", "g3", "g15", "g16"] { let ok = p.buyGold(id, shop: shop, catalog: c); #expect(ok) }
+        p.equip("g1", shop: shop)
+        let worn = p.equipped, bought = p.gold
+        #expect(p.goldOn(shop))
+        p.switchGold(&rack, shop: shop)
+        // your own putter and ball come back, not the starters
+        #expect(!p.goldOn(shop) && p.equipped == ["putter": "p2", "ball": "b2"] && p.gold == bought)
+        p.switchGold(&rack, shop: shop)
+        #expect(p.equipped == worn && p.gold == bought)
+    }
+    @Test func theSwitchFillsEverySlotYouOwnSomethingFor() {
+        var p = save(found: 200), rack = GoldRack()
+        p.switchGold(&rack, shop: shop)
+        #expect(!p.goldOn(shop) && p.equipped == ["putter": "p1", "ball": "b1"])
+        for id in ["g1", "g9", "g4", "g2", "g15"] { p.gold[id] = shop.gold(id)!.price }
+        // never worn: the dearest of each kind
+        p.switchGold(&rack, shop: shop)
+        #expect(p.equipped == ["trail": "g9", "sink": "g2", "putter": "g15", "ball": "b1"])
+    }
+    @Test func theSwitchNeverWearsWhatIsNotYours() {
+        var p = save(found: 0), rack = GoldRack()
+        rack.gold = ["trail": "g12", "flag": "g1", "sink": "g999"]
+        p.gold = ["g1": 3, "g16": 30]
+        p.switchGold(&rack, shop: shop)
+        #expect(p.equipped == ["trail": "g1", "ball": "g16", "putter": "p1"])
+        rack.coin = ["putter": "p9", "ball": "p1"]
+        p.switchGold(&rack, shop: shop)
+        #expect(p.equipped == ["putter": "p1", "ball": "b1"])
+    }
     @Test func wornGoldThatIsNotOwnedIsNeverDrawn() {
         var p = save(found: 0)
         p.equipped["trail"] = "g1"; p.equipped["ball"] = "g16"

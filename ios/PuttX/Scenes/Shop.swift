@@ -53,6 +53,7 @@ struct ShopView: View {
             }
             .glass(st).at(box.tabs, st)
             wallet
+            if tab == .gold && market.owns { GoldSwitch(market: market).at(box.gold, st) }
             stage
             grid
             if pages > 1 { pager }

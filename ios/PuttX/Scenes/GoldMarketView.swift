@@ -37,7 +37,7 @@ private struct GoldPicture: View {
     }
 }
 
-/// which slot the picked item fills, and how far along its feat is while one guards it
+/// which slot the picked item fills, which others wear something (white), and how far along its feat is while one guards it
 struct GoldStats: View {
     @Environment(\.stage) private var st
     let market: GoldMarket
@@ -47,7 +47,7 @@ struct GoldStats: View {
             HStack(spacing: 0) {
                 ForEach(Array(GoldSlot.all.enumerated()), id: \.element) { i, k in
                     if i > 0 { Spacer(minLength: 0) }
-                    Ic(GoldSlot.glyph(k)).foregroundStyle(k == market.item.kind ? Club.accent : Club.faint)
+                    Ic(GoldSlot.glyph(k)).foregroundStyle(k == market.item.kind ? Club.accent : market.wears(k) ? .white : Club.faint)
                 }
             }
             .accessibilityElement(children: .ignore).accessibilityLabel(GoldMarket.spoken[market.item.kind] ?? market.item.kind)
@@ -74,6 +74,23 @@ struct GoldAction: View {
             .buttonStyle(ClubButtonStyle(kind: o.owned || poor ? .glass : .accent))
             .modifier(Shake(n: poor ? shake : 0))
             .tag("shopAction", market.actLabel)
+    }
+}
+
+/// all the gold you own, on or off: a switch whose knob is the gold ball
+struct GoldSwitch: View {
+    @Environment(\.stage) private var st
+    @Environment(\.accessibilityReduceMotion) private var still
+    let market: GoldMarket
+    var body: some View {
+        let on = market.on
+        Button { withAnimation(still ? nil : .spring(duration: 0.28, bounce: 0.25)) { market.flip() }; Haptics.select() } label: {
+            Capsule().fill(on ? Club.accent : Club.ink.opacity(0.7)).overlay(Capsule().strokeBorder(.white.opacity(on ? 0.3 : 0.5), lineWidth: 1.5))
+                .overlay(alignment: on ? .trailing : .leading) { Money(.gold, 36).saturation(on ? 1 : 0).padding(.horizontal, st.s(4)) }
+                .frame(width: st.s(80), height: st.s(44)).frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+        }
+        .buttonStyle(ClubButtonStyle(kind: .clear, glow: false, feel: .toggle))
+        .tag("goldSwitch", "all gold items").accessibilityValue(on ? "on" : "off")
     }
 }
 
