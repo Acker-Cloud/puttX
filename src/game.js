@@ -2309,7 +2309,7 @@ function edgingGroup(h, look) {
 function buildHoleScene(h) {
   if (holeGroup) { scene.remove(holeGroup); disposeGroup(holeGroup); }
   flowTex = [];
-  const look = lookOf(holeWorld(h)), off = (x, z) => Math.hypot(x - h.cup[0], z - h.cup[1]) >= COLLAR_R && h.tubes.every(t => Math.hypot(x - t.a[0], z - t.a[1]) >= TUBE_R * 0.9);
+  const look = lookOf(holeWorld(h)), off = (x, z) => Math.hypot(x - h.cup[0], z - h.cup[1]) >= COLLAR_R && h.tubes.every(t => t.loop || Math.hypot(x - t.a[0], z - t.a[1]) >= TUBE_R * 0.9);
   /* the doors are drawn on their own, so they can open; props keep clear of bridges that are not there yet, and of loops */
   const solid = Object.assign(Object.create(h), { segs: h.segs.slice(0, h.walls.reduce((n, w) => n + w.length - 1, 0)) });
   const busy = Object.assign(Object.create(h), { floors: h.floors.concat((h.def.bridges || []).map(b => b.poly), h.tubes.filter(t => t.loop).map(t => rect(t.a[0] - t.loop - 0.2, t.a[1] - t.loop - 0.2, t.a[0] + t.loop + 0.2, t.a[1] + t.loop + 0.2))) });
@@ -2474,7 +2474,7 @@ function cameraGoal() {
   const cdx = h.cup[0] - b.x, cdz = h.cup[1] - b.z, cd = Math.hypot(cdx, cdz);
   if (cd > 0.05 && (cdx * ux + cdz * uz) / cd > Math.cos(35 * Math.PI / 180)) ahead = cd;
   ahead = clamp(ahead, AHEAD_MIN, AHEAD_MAX);
-  const by = b.tube ? groundH(h, b.tube.def.b[0], b.tube.def.b[1]) : b.y, bx = b.tube ? b.tube.def.b[0] : b.x, bz = b.tube ? b.tube.def.b[1] : b.z;
+  const pipe = b.tube && !b.tube.def.loop, by = b.tube ? groundH(h, b.tube.def.b[0], b.tube.def.b[1]) : b.y, bx = pipe ? b.tube.def.b[0] : b.x, bz = pipe ? b.tube.def.b[1] : b.z;
   const z = play.camZoom || 0;
   let back = (aiming ? 0.62 + 0.2 * ahead : 1.25) * (1 + z * 0.9), high = (aiming ? 0.6 + 0.27 * ahead : 1.0) * (1 + z * 1.3);
   /* something stands between: up and over it, as far from the ball as before */
@@ -3662,7 +3662,7 @@ function repairExtras(p) {
      ever go up). Raise PHYS_VERSION, here and in Progress.swift, whenever either changes. */
   if (p.phys !== PHYS_VERSION) { p.ghosts = {}; p.phys = PHYS_VERSION; }
 }
-const PHYS_VERSION = 6;
+const PHYS_VERSION = 7;
 const addCoins = n => { progress.coins = Math.min(COIN_MAX, (progress.coins || 0) + n); return n; };
 
 /* the mode chip: practice (a target), the daily hole (a calendar), a friend's putt (their score) */

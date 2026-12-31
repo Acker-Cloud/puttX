@@ -103,6 +103,9 @@ function grabHole([key, neon]) {
   }
   /* the flagstick: its own rig (no formula), so the app can lift it out of the cup as a ball nears */
   if (typeof flagGroup !== 'undefined' && flagGroup && flagGroup.parent) { let r = A.objs.get(flagGroup); if (!r) A.objs.set(flagGroup, r = { ch: {} }); r.name = 'flag'; }
+  /* the machinery (gadgetGroup): each part its own rig, which the app raises, sinks and presses by the switches; a well turns */
+  updateGadgets(0, 0, 0);
+  for (const o of gadgets) if (o.userData.gad) { let r = A.objs.get(o); if (!r) A.objs.set(o, r = { ch: {} }); r.name = 'gad:' + o.userData.gad.join(':'); o.visible = true; o.scale.setScalar(1); o.position.y = o.userData.y; o.traverse(c => { if (c.userData.spin) ch(c, 'ry', [0, c.userData.spin]); }); }
   /* neon night (tickNight): lasers sweep, the disco ball turns and wheels its spots over the carpet,
      the shapes tumble, and the cup ring and the wall halos breathe on the beat (`beat`: the channel's
      amplitude times exp(-5 x the beat's phase), 118 to the minute) */
@@ -137,7 +140,7 @@ function grabHole([key, neon]) {
     else if (k === 'spin') { const a = rate * t, c = Math.cos(a), s = Math.sin(a); [x, z] = [x * c + z * s, -x * s + z * c]; }
     return [x, y, z];
   };
-  const tickAll = (dt, t) => { if (lk.tick) lk.tick(G, dt, t); if (night) tickNight(dt, t); };
+  const tickAll = (dt, t) => { if (lk.tick) lk.tick(G, dt, t); if (night) tickNight(dt, t); for (const o of gadgets) o.traverse(c => { if (c.userData.spin) c.rotation.y = c.userData.spin * t; }); };
   if (lk.tick || night) {
     tickAll(0, 0);
     /* the pose at t = 0 is what is exported; step the real tick for 3 s and hold every formula to it */

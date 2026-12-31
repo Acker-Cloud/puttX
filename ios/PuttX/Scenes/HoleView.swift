@@ -196,7 +196,7 @@ struct HoleView: View {
         // tee mat
         let tee = v.pt(h.tee), tm = v.k * 0.14
         ctx.fill(Path(roundedRect: CGRect(x: tee.x - tm, y: tee.y - tm, width: 2 * tm, height: 2 * tm), cornerRadius: tm * 0.3), with: .color(Color.black.opacity(0.25)))
-        for tb in d.tubes {
+        for tb in d.tubes where tb.loop == 0 {
             for (p, a) in [(tb.a, 1.0), (tb.b, 0.6)] {
                 let c = v.pt(p), r = v.k * Sim.TUBE_R
                 ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)), with: .color(look.color(look.tube).opacity(a)))

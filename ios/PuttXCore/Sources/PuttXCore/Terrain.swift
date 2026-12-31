@@ -78,7 +78,7 @@ public enum Terrain {
 
     /// clear of the cup's collar and every tube mouth: where the grid may lay turf
     static func offCup(_ h: Hole, _ x: Double, _ z: Double) -> Bool {
-        hypot(x - h.cup.x, z - h.cup.z) >= COLLAR_R && h.data.tubes.allSatisfy { hypot(x - $0.a.x, z - $0.a.z) >= Sim.TUBE_R * 0.9 }
+        hypot(x - h.cup.x, z - h.cup.z) >= COLLAR_R && h.data.tubes.allSatisfy { $0.loop != 0 || hypot(x - $0.a.x, z - $0.a.z) >= Sim.TUBE_R * 0.9 }
     }
 
     /// a grid over the hole's bounding box keeping cells whose centre passes `keep`; heights follow

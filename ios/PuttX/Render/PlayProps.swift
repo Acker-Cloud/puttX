@@ -90,7 +90,7 @@ final class PlayProps {
     func update(_ play: HolePlay, now: CFTimeInterval) {
         let h = play.hole, b = play.ball
         // the ball, turned by its own spin over the sim time that passed; a resting ball does not turn
-        let visible = b.tube == nil && play.phase != .done && !play.swallowed
+        let visible = (b.tube == nil || b.tube!.def.loop != 0) && play.phase != .done && !play.swallowed
         ball.isEnabled = visible
         // teed up with its face to the player, who looks down at it from behind (src/game.js startHole)
         if lastSimTime == nil || play.time < lastSimTime! {

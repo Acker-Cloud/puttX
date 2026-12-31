@@ -5,8 +5,10 @@ public struct PuttResult: Sendable {
     public let x: Double, z: Double, t: Double
     public let steps: Int
     public let hits: [Hit]
-    public init(end: PuttEnd, x: Double, z: Double, t: Double, steps: Int, hits: [Hit]) {
-        self.end = end; self.x = x; self.z = z; self.t = t; self.steps = steps; self.hits = hits
+    /// the switches pressed by the time it ended
+    public let keys: Int
+    public init(end: PuttEnd, x: Double, z: Double, t: Double, steps: Int, hits: [Hit], keys: Int = 0) {
+        self.end = end; self.x = x; self.z = z; self.t = t; self.steps = steps; self.hits = hits; self.keys = keys
     }
 }
 
@@ -21,11 +23,11 @@ public struct PuttRun: Sendable {
     public private(set) var result: PuttResult?
 
     /// a putt struck at (angle, power) from `from` at hole time t0
-    public init(_ h: Hole, from: Vec2, angle: Double, power: Double, t0: Double) {
-        hole = h; ball = Ball(h, from.x, from.z); ball.launch(angle, power); t = t0
+    public init(_ h: Hole, from: Vec2, angle: Double, power: Double, t0: Double, keys: Int = 0) {
+        hole = h; ball = Ball(h, from.x, from.z, keys: keys); ball.launch(angle, power); t = t0
     }
     /// a resting ball a mover is pushing: no strike, it just runs until it settles again
-    public init(drift h: Hole, at: Vec2, t0: Double) { hole = h; ball = Ball(h, at.x, at.z); t = t0; drift = true }
+    public init(drift h: Hole, at: Vec2, t0: Double, keys: Int = 0) { hole = h; ball = Ball(h, at.x, at.z, keys: keys); t = t0; drift = true }
     /// a drift, and how many steps a mover has gone on leaning on the stopped ball
     private var drift = false, hold = 0
 
@@ -39,21 +41,21 @@ public struct PuttRun: Sendable {
         if end == .stop && drift { hold += 1; if hold < 360 && hole.moverTouch(ball, t, pad: 0.03) { return nil } }
         if end == nil { steps += 1; if Double(steps) * Sim.SIM_DT > Sim.MAX_SIM_T { end = .timeout } }
         guard let e = end else { return nil }
-        let p = e == .stop ? hole.restSpot(ball.x, ball.z) : Vec2(ball.x, ball.z)
-        result = PuttResult(end: e, x: p.x, z: p.z, t: t, steps: steps, hits: ball.hits)
+        let p = e == .stop ? hole.variant(ball.keys).restSpot(ball.x, ball.z) : Vec2(ball.x, ball.z)
+        result = PuttResult(end: e, x: p.x, z: p.z, t: t, steps: steps, hits: ball.hits, keys: ball.keys)
         return result
     }
     /// the ended putt where the ball actually stopped, before the border rule: what `Round.resolvePutt`
     /// and `resolveDrift` take (they apply the rule themselves, once), as the web's live loop does
     public var raw: PuttResult? {
-        result.map { PuttResult(end: $0.end, x: ball.x, z: ball.z, t: $0.t, steps: $0.steps, hits: $0.hits) }
+        result.map { PuttResult(end: $0.end, x: ball.x, z: ball.z, t: $0.t, steps: $0.steps, hits: $0.hits, keys: $0.keys) }
     }
 }
 
 extension Hole {
     /// a putt from `from` at hole time t0, run to the end
-    public func simulatePutt(from: Vec2, angle: Double, power: Double, t0: Double = 0) -> PuttResult {
-        var run = PuttRun(self, from: from, angle: angle, power: power, t0: t0)
+    public func simulatePutt(from: Vec2, angle: Double, power: Double, t0: Double = 0, keys: Int = 0) -> PuttResult {
+        var run = PuttRun(self, from: from, angle: angle, power: power, t0: t0, keys: keys)
         while true { if let r = run.step() { return r } }
     }
 
@@ -176,6 +178,8 @@ public struct Round: Sendable {
     public let hole: Hole
     public private(set) var strokes = 0
     public private(set) var at: Vec2
+    /// the switches pressed so far: they stay pressed from putt to putt
+    public private(set) var keys = 0
     public private(set) var done = false
     public private(set) var score: Int?
     public private(set) var auto = false
@@ -183,16 +187,17 @@ public struct Round: Sendable {
 
     /// a putt finished: count it, move the ball, and finish the hole at the cup or the cap
     public mutating func resolvePutt(_ r: PuttResult, from: Vec2) -> PuttOutcome {
-        strokes += 1
+        strokes += 1; keys = r.keys
         if r.end == .sunk { done = true; score = strokes; at = hole.cup; return .sunk }
-        if r.end == .oob { strokes += 1; at = from } else { at = hole.restSpot(r.x, r.z) }
+        if r.end == .oob { strokes += 1; at = from } else { at = hole.variant(keys).restSpot(r.x, r.z) }
         if strokes >= Scoring.cap(hole) { done = true; auto = true; score = Scoring.cap(hole); return .auto }
         return r.end == .oob ? .oob : .stop
     }
     /// a mover pushed a resting ball: never the player's fault, so no stroke and no penalty
     public mutating func resolveDrift(_ r: PuttResult, from: Vec2) -> PuttOutcome {
+        if r.keys != 0 { keys = r.keys }
         if r.end == .sunk { done = true; score = Swift.max(1, strokes); at = hole.cup; return .sunk }
-        at = r.end == .oob ? from : hole.restSpot(r.x, r.z)
+        at = r.end == .oob ? from : hole.variant(keys).restSpot(r.x, r.z)
         return r.end == .oob ? .oob : .stop
     }
 }

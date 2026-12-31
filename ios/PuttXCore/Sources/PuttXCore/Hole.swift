@@ -74,7 +74,20 @@ public struct Mover: Sendable, Codable {
     public let phase: Double
     public let look: String?
 }
-public struct Tube: Sendable, Codable { public let a, b: Vec2, dir, keep, add: Double, color: String? }
+/// a way out of a sorter: a ball slower than `under` leaves here
+public struct TubeOut: Sendable, Codable { public let under: Double, b: Vec2, dir: Double }
+/// a pipe; with `loop` (its radius) a loop-the-loop that takes `min` m/s to go over; with `outs` a sorter
+public struct Tube: Sendable, Codable {
+    public let a: Vec2
+    public internal(set) var b: Vec2, dir: Double
+    public let keep, add: Double, color: String?, loop, min: Double, outs: [TubeOut]
+}
+/// a launch pad: throws a rolling ball up at `up` m/s, at its own speed and heading unless it has a `v` and a `dir`
+public struct Kick: Sendable, Codable { public let x, z, r, up, v: Double, dir: Double? }
+/// pulls a rolling ball toward its middle (a > 0) or pushes it away, hardest half way out
+public struct Well: Sendable, Codable { public let x, z, r, a: Double }
+/// a switch: pressed by a ball rolling over it, for the rest of the hole
+public struct HoleKey: Sendable, Codable { public let x, z, r: Double }
 
 public struct HoleData: Sendable, Codable {
     public let key: String, par: Int, g, feltMu: Double, open: Bool
@@ -86,6 +99,9 @@ public struct HoleData: Sendable, Codable {
     public let segTop: [[Double]]
     public let bumps: [Bump], drains: [Drain], ramps: [Ramp], tiers: [Tier], zones: [Zone]
     public let posts: [Post], movers: [Mover], tubes: [Tube]
+    public let kicks: [Kick], wells: [Well], keys: [HoleKey], doors: [[Vec2]]
+    /// the hole as it stands with switches pressed: one for each set of them (bit k for switch k), from 1 up
+    public let variants: [HoleData]
 }
 
 public struct Seg: Sendable { public let ax, az, bx, bz: Double }
@@ -94,6 +110,9 @@ public final class Hole: Sendable {
     public let data: HoleData
     public let segs: [Seg]
     public let segBox: [(x0: Double, x1: Double, z0: Double, z1: Double)]
+    private let variants: [Hole]
+    /// the hole as it stands with these switches pressed (bit k for switch k)
+    @inline(__always) public func variant(_ keys: Int) -> Hole { keys == 0 || variants.isEmpty ? self : variants[keys - 1] }
     public var key: String { data.key }
     public var par: Int { data.par }
     public var tee: Vec2 { data.tee }
@@ -102,7 +121,8 @@ public final class Hole: Sendable {
     public init(_ d: HoleData) {
         data = d
         var s: [Seg] = []
-        for w in d.walls where w.count > 1 { for i in 0..<(w.count - 1) { s.append(Seg(ax: w[i].x, az: w[i].z, bx: w[i + 1].x, bz: w[i + 1].z)) } }
+        variants = d.variants.map { Hole($0) }
+        for w in d.walls + d.doors where w.count > 1 { for i in 0..<(w.count - 1) { s.append(Seg(ax: w[i].x, az: w[i].z, bx: w[i + 1].x, bz: w[i + 1].z)) } }
         segs = s
         let R = Sim.BALL_R + Sim.WALL_HALF + 0.01
         segBox = s.map { (Swift.min($0.ax, $0.bx) - R, Swift.max($0.ax, $0.bx) + R, Swift.min($0.az, $0.bz) - R, Swift.max($0.az, $0.bz) + R) }

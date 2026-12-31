@@ -121,6 +121,7 @@ struct CourseView: UIViewRepresentable {
             for m in rig.movers { m.pose(h, t, still: play.reduceMotion) }
             // the scenery's own life: bats, ships, snow, embers, beacons
             if !play.reduceMotion && !rig.anim.isEmpty { rig.anim.update(t) }
+            rig.anim.machinery(keys: play.ball.keys, dt: snap ? 0 : dt, kicked: play.kicked); play.kicked = nil
             // conveyors flow the way their arrows point: RealityKit turns a picture upside down against the web's, so
             // its offset grows where src/game.js's shrinks
             frameDt = max(1.0 / 240, min(0.1, dt))
@@ -224,8 +225,10 @@ struct CourseView: UIViewRepresentable {
             if cd > 0.05 && (cdx * ux + cdz * uz) / cd > cos(35 * Double.pi / 180) { ahead = cd }
             ahead = min(5.5, max(1.4, ahead))
             let d = play.drawBall
-            let bx = b.tube?.def.b.x ?? d.x, bz = b.tube?.def.b.z ?? d.z
-            let by = b.tube.map { h.groundH($0.def.b.x, $0.def.b.z) } ?? d.y
+            // down a pipe the camera waits at its far end; round a loop it stays with the ball, at the loop's foot
+            let pipe = b.tube.flatMap { $0.def.loop == 0 ? $0.def : nil }
+            let bx = pipe?.b.x ?? d.x, bz = pipe?.b.z ?? d.z
+            let by = pipe.map { h.groundH($0.b.x, $0.b.z) } ?? (b.tube == nil ? d.y : h.groundH(b.x, b.z) + 0.2)
             var back = aiming ? 0.62 + 0.2 * ahead : 1.25, high = aiming ? 0.6 + 0.27 * ahead : 1.0
             // something stands between: up and over it, as far from the ball as before
             if b.tube == nil { (back, high) = h.clearOf(back: back, high: high, x: bx, y: by, z: bz, ux: ux, uz: uz) }
