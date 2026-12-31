@@ -183,6 +183,10 @@ private func settle(_ c: FakeCloud, rounds: Int = 12) -> Int? {
         #expect(c.server["puttx.v3.1.1"] == nil && c.server["puttx.v3.1.2"] != nil)
         a.finish("1-5", 3); settle(c)
         #expect(a.seen == b.seen && a.seen.holes.count == 5)
+        // two that were both put aside, opened again at the same time with nothing new: neither clears the other away
+        t += 61 * 86_400
+        a.launch(); b.launch(); a.change { _ in }; b.change { _ in }; settle(c)
+        #expect(c.server["puttx.v3.1.1"] != nil && c.server["puttx.v3.1.2"] != nil)
         // never one that holds something the other lacks
         let d = FakeCloud(); let e = Phone(d, 1) { t }, f = Phone(d, 2) { t }
         e.finish("1-1", 2); e.link.sendAll(); t += 61 * 86_400
@@ -239,6 +243,17 @@ private func settle(_ c: FakeCloud, rounds: Int = 12) -> Int? {
         #expect(a.seen.owned.contains(item) && a.seen.holes.count == 9)
         a.erase(); settle(c)
         #expect(a.seen.owned == ["b1", "p1"] && a.seen.holes.isEmpty && a.seen.coins == 0 && a.seen.tally.isEmpty)
+    }
+
+    /// an older build that had both parts goes on playing after the erase: only what is new since comes back, and all of it
+    @Test func whatAnOlderBuildEarnsAfterAnEraseCounts() {
+        let c = FakeCloud(), old = today(c, 1), a = now(c, 2)
+        old.open(); for n in 1...3 { old.finish("1-\(n)", 2) }; settle(c)
+        for n in 4...5 { a.finish("1-\(n)", 2) }; settle(c)
+        #expect(old.seen.coins == 50)
+        a.erase(); settle(c)
+        old.finish("1-6", 2); settle(c); a.launch(); settle(c)
+        #expect(a.seen.coins == 10 && a.seen.tally == ["birdie": 1] && Set(a.seen.holes.keys) == ["1-6"], "\(a.seen)")
     }
 
     /// both earn while apart

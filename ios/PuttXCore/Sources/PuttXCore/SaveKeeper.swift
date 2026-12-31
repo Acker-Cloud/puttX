@@ -117,7 +117,7 @@ public final class SaveKeeper {
     var answered: Bool { local.data(SaveKeeper.heardKey) != nil }
     public func heard() { if !answered { local.put(Data([1]), SaveKeeper.heardKey) } }
 
-    /// the app is on another device now: whatever iCloud told the last one, it has told this one nothing
+    /// the app is on another device now, or on another iCloud account: whatever iCloud has told it, that was another
     public static func moved(_ local: SaveStore) { local.put(nil, heardKey) }
 
     private func read(_ store: String, _ key: String, _ d: Data, _ how: (Data) -> PlayerProgress?) -> PlayerProgress? {
@@ -189,8 +189,9 @@ public final class SaveKeeper {
     /// goes, once the copy this device wrote earlier has all of it. Should that device come back, it has it all still, and
     /// writes what is missing
     private func tidy(_ slot: Int, _ own: String, was mine: PlayerProgress?) {
-        guard let mine else { return }
         let prefix = SaveKeeper.own(slot), long = now() - SaveKeeper.silent
+        // only a device that is itself heard of clears up: two that come back at once would clear away each other
+        guard let mine, (mine.book?.clock.values.max() ?? 0) >= long else { return }
         for k in cloud.keys where k.hasPrefix(prefix) && k != own {
             guard let d = cloud.data(k), let p = read("cloud ", k, d, SaveCodec.read), (p.book?.clock.values.max() ?? 0) < long else { continue }
             if PlayerProgress.joined([mine, p]).same(as: mine) { cloud.put(nil, k) }

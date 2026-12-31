@@ -28,8 +28,11 @@ enum CloudSave {
         let k = SaveKeeper(device: device, local: DeviceStore(), cloud: CloudStore(), now: now) { slot, d in backups.keep(slot, d, at: now()) }
         NotificationCenter.default.addObserver(forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: NSUbiquitousKeyValueStore.default, queue: .main) { note in
             // over the 1 MB: nothing has come down
-            guard note.userInfo?[NSUbiquitousKeyValueStoreChangeReasonKey] as? Int != NSUbiquitousKeyValueStoreQuotaViolationChange else { return }
+            let why = note.userInfo?[NSUbiquitousKeyValueStoreChangeReasonKey] as? Int
+            guard why != NSUbiquitousKeyValueStoreQuotaViolationChange else { return }
             MainActor.assumeIsolated { changed() }
+            // another account, or none: what it holds may still be on its way
+            if why == NSUbiquitousKeyValueStoreAccountChange { SaveKeeper.moved(DeviceStore()) }
         }
         refresh()
         return k
