@@ -342,11 +342,11 @@ struct SlipCard: View {
             .onAppear { withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeOut(duration: 0.7).delay(0.15)) { gone = true } }
     }
 }
-private struct SlipPicture: View, @MainActor Animatable {
+private struct SlipPicture: View, Animatable {
     @Environment(\.stage) private var st
     let slip: Slip
     var along: Double
-    var animatableData: Double { get { along } set { along = newValue } }
+    nonisolated var animatableData: Double { get { along } set { along = newValue } }
     var body: some View {
         Canvas { ctx, size in
             let k = size.height / 216, x = size.width / 2, foot = 152 * k, full = (slip.kind == .hard ? 92 : 108) * k
