@@ -80,9 +80,9 @@ registerWorld(10, { holes: [
     movers: [{ kind: 'spin', x: 0, z: 2.2, len: 0.46, blades: 2, w: 1.7, phase: 0.3, look: 'sails' }, { kind: 'spin', x: 0, z: 5.0, len: 0.46, blades: 2, w: -2.0, phase: 0, look: 'sails' }, { kind: 'spin', x: 2.2, z: 5.0, len: 0.46, blades: 2, w: 1.9, phase: 0.6, look: 'sails' },
       { kind: 'spin', x: 2.2, z: 2.2, len: 0.46, blades: 2, w: -1.7, phase: 0.2, look: 'sails' }, { kind: 'spin', x: 4.4, z: 3.6, len: 0.46, blades: 2, w: 2.3, phase: 0.5, look: 'sails' }] },
   /* 7. the fountain lawns: four round lawns with a fountain in the middle of each, throwing the ball at the bare edge; rest in its lee, line up the next bridge, go */
-  { par: 5, sol: [[348,0.95,0],[127,0.875,0],[341.5,0.3,0],[259.5,0.72,0]], tee: [0, 0.5], cup: [-0.45, 7.1], aim0: 0,
-    floors: [rect(-0.7, 0, 0.7, 1.3), rect(-0.36, 1.2, 0.36, 2.0), C10_PEN(0, 3.1, 1.3), rect(1.2, 2.76, 2.4, 3.42), C10_PEN(3.6, 3.1, 1.3), rect(3.26, 4.3, 3.92, 5.5), C10_PEN(3.6, 6.7, 1.3), rect(1.2, 6.36, 2.4, 7.02), C10_PEN(0, 6.7, 1.3)],
-    walls: [...C10_RAIL(-0.7, 0, 0.7, 1.3, ['n', -0.36, 0.36]), C10_ARC(0, 3.1, 1.3, 250, 410, 10), C10_ARC(3.6, 3.1, 1.3, 45, 190, 10), C10_ARC(3.6, 6.7, 1.3, -30, 120, 10), C10_ARC(0, 6.7, 1.3, 210, 330, 8)],
+  { par: 5, sol: [[186,1,0],[108,0.965,0],[268.5,0.375,0]], tee: [0, 0.5], cup: [-0.45, 7.1], aim0: 0,
+    floors: [rect(-0.7, 0, 0.7, 1.3), rect(-0.39, 1.2, 0.39, 2.0), C10_PEN(0, 3.1, 1.3), rect(1.2, 2.76, 2.4, 3.42), C10_PEN(3.6, 3.1, 1.3), rect(3.26, 4.3, 3.92, 5.5), C10_PEN(3.6, 6.7, 1.3), rect(1.2, 6.36, 2.4, 7.02), C10_PEN(0, 6.7, 1.3)],
+    walls: [...C10_RAIL(-0.7, 0, 0.7, 1.3, ['n', -0.39, 0.39]), C10_ARC(0, 3.1, 1.3, 240, 416, 12), C10_ARC(3.6, 3.1, 1.3, 35, 195, 11), C10_ARC(3.6, 6.7, 1.3, -35, 122, 11), C10_ARC(0, 6.7, 1.3, 210, 330, 8)],
     wells: [[0, 3.1], [3.6, 3.1], [3.6, 6.7]].map(([x, z]) => ({ x, z, r: 0.8, a: z + x < 4 ? -1.1 : -1.5 })).concat([{ x: 0.35, z: 6.5, r: 0.5, a: -1.4 }]) },
   /* 8. the well stair: ten steps go down round the shaft of a well to the cup at the bottom; there is no climbing back up, and the walls have only one low place for a spring to clear */
   { par: 4, sol: [[113,0.945,0],[307,1,0],[243,0.375,0],[220,0.97,0]], tee: [-1.4, 0.4], cup: [1.3, 2.6], aim0: 90,
