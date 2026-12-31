@@ -40,8 +40,58 @@ function c10Castle(h) {
   for (const x of [x0, x1]) { const s = c10Spire({ r: 0.2, top: 1.25 }); s.position.set(x, y - 0.5, (z0 + z1) / 2); g.add(s); }
   return g;
 }
+/* a brass bell in a white cradle, its lip the post's own width */
+function c10Bell(p) {
+  const g = new THREE.Group(), top = p.top || 0.4, k = top - 0.06, brass = metalOf('#e0a93a', 0.24, { metalness: 0.8 }), prof = [[0, 1], [0.3, 0.97], [0.48, 0.84], [0.56, 0.5], [0.7, 0.22], [0.96, 0.06], [1, 0]].map(([x, y]) => new THREE.Vector2(x * p.r, 0.03 + y * k)).reverse();
+  const bell = new THREE.Mesh(new THREE.LatheGeometry(prof, 28), brass), foot = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.9, p.r, 0.03, 24), mat(C10_CLOUD, { roughness: 0.6 })), knob = new THREE.Mesh(new THREE.SphereGeometry(p.r * 0.2, 14, 10), mat('#ef7d6d', { roughness: 0.4 }));
+  foot.position.y = 0.015; knob.position.y = top - 0.01; bell.castShadow = true; g.add(foot, bell, knob);
+  for (const y of [0.2, 0.62]) { const b = new THREE.Mesh(new THREE.TorusGeometry(p.r * (y < 0.4 ? 0.74 : 0.55), 0.007, 6, 28), brass); b.rotation.x = Math.PI / 2; b.position.y = 0.03 + y * k; g.add(b); }
+  return g;
+}
+/* an hour stone of the great clock: a white drum capped in gold */
+function c10Hour(p) {
+  const g = new THREE.Group(), h = p.top || 0.16, d = new THREE.Mesh(new THREE.CylinderGeometry(p.r, p.r, h, 20), mat(C10_CLOUD, { roughness: 0.5 })), c = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.72, p.r, 0.035, 20), metalOf('#f0bd48', 0.26, { metalness: 0.75 }));
+  d.position.y = h / 2; c.position.y = h + 0.017; d.castShadow = c.castShadow = true; g.add(d, c); return g;
+}
+/* a sprung bumper: a striped drum under a glossy dome with a star on it */
+function c10Bumper(p) {
+  const g = new THREE.Group(), red = paintOf('#e8485a', 0.2), gold = metalOf('#f0bd48', 0.26, { metalness: 0.75 });
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.92, p.r * 0.92, 0.15, 28), mat(C10_CLOUD, { roughness: 0.5 })), band = new THREE.Mesh(new THREE.TorusGeometry(p.r * 0.93, p.r * 0.09, 10, 32), red), dome = new THREE.Mesh(new THREE.SphereGeometry(p.r, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), red), star = new THREE.Mesh(gearPlan(Array.from({ length: 10 }, (_, j) => { const a = j * Math.PI / 5, e = (j % 2 ? 0.24 : 0.52) * p.r; return [Math.sin(a) * e, Math.cos(a) * e]; }), 0.012, 0.002, [], 0, true), gold);
+  drum.position.y = 0.075; band.rotation.x = Math.PI / 2; band.position.y = 0.075; dome.position.y = 0.15; dome.scale.y = 0.55; star.rotation.x = -Math.PI / 2; star.position.y = 0.15 + p.r * 0.55; drum.castShadow = dome.castShadow = true; g.add(drum, band, dome, star); return g;
+}
+/* a fallen star: a crystal of light standing on its point in a ring of gold */
+function c10Star(p) {
+  const g = new THREE.Group(), ring = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.96, p.r, 0.07, 24), metalOf('#f0bd48', 0.3, { metalness: 0.7 })), a = new THREE.Mesh(new THREE.OctahedronGeometry(p.r * 0.86, 0), litOf('#bff3e2', 0.9)), b = a.clone();
+  ring.position.y = 0.035; for (const m of [a, b]) { m.position.y = 0.07 + p.r * 1.1; m.scale.y = 1.35; } b.rotation.y = Math.PI / 4; ring.castShadow = a.castShadow = true; g.add(ring, a, b); return g;
+}
+/* what stands at the end of each course's last hole, on an islet of its own past the cup (h.regalia: what, x, z): the great crown, the grand clock, the sky throne */
+function c10Regalia(h) {
+  const [what, x, z, size] = h.regalia, k = moverKit(), y = groundH(h, h.cup[0], h.cup[1]), g = new THREE.Group();
+  const gold = metalOf('#f0bd48', 0.26, { metalness: 0.75 }), deep = metalOf('#c8892e', 0.3, { metalness: 0.8 }), white = mat(C10_CLOUD, { roughness: 0.5 }), red = paintOf('#c22a4a', 0.35), blue = litOf('#7fd8ff', 0.5), rock = mat('#6e5233', { roughness: 1, flatShading: true }), lawn = mat('#3a8a45', { roughness: 1 });
+  k.add(rock, new THREE.CylinderGeometry(1.5, 0.15, 1.7, 9), [0, -0.97, 0]); k.rod(lawn, 1.5, 1.5, 0.1, [0, -0.07, 0], 'y', 9);
+  if (what === 'crown') {
+    k.rod(red, 0.98, 0.98, 0.1, [0, 0.1, 0], 'y', 40); k.ringed(gold, 1, 0.09, [0, 0.1, 0], [Q90, 0, 0]); k.ringed(deep, 1.02, 0.05, [0, 0.36, 0], [Q90, 0, 0]); k.skin(gold, 2, 48, (v, a) => [Math.sin(a) * 1.0, 0.1 + (1 - v) * 0.3, Math.cos(a) * 1.0]);
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, big = i % 2 === 0, H = big ? 1.15 : 0.8, p = (u, y0) => [Math.sin(a + u) * 1.0, y0, Math.cos(a + u) * 1.0]; k.skin(gold, 6, 6, (v, u) => { const t = 1 - v, w = 0.34 * (1 - t) ** 1.2; return p(u * w, 0.36 + t * (H - 0.36)); }, -1, 1); k.ball(big ? red : white, big ? 0.1 : 0.07, p(0, H + 0.05), undefined, 18); k.ball(i % 2 ? blue : red, 0.07, [Math.sin(a) * 1.02, 0.24, Math.cos(a) * 1.02], undefined, 14); }
+    gold.side = THREE.DoubleSide;
+  }
+  if (what === 'clock') {   /* laid back on a plinth like a sundial, so its face looks at the player */
+    const f = moverKit(); f.rod(deep, 1.2, 1.2, 0.3, [0, 0, 0.1], 'z', 64); f.rod(white, 1.04, 1.04, 0.34, [0, 0, 0.1], 'z', 64); f.ringed(gold, 1.12, 0.09, [0, 0, -0.06]); f.ringed(gold, 0.5, 0.014, [0, 0, -0.075]);
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, q = i % 3; f.box(q ? deep : red, q ? 0.06 : 0.11, q ? 0.14 : 0.22, 0.04, 0.008, [Math.sin(a) * 0.86, Math.cos(a) * 0.86, -0.08], [0, 0, -a]); }
+    for (const [a, l, w] of [[0.1, 0.78, 0.06], [0.5, 0.52, 0.095]]) f.box(paintOf('#1a1420', 0.2), w, l, 0.03, 0.008, [Math.sin(a) * l * 0.42, Math.cos(a) * l * 0.42, -0.11], [0, 0, -a]); f.ball(gold, 0.09, [0, 0, -0.12], [1, 1, 0.5], 18);
+    for (const e of [-1, 1]) { f.ball(deep, 0.3, [e * 0.72, 1.18, 0.1], [1, 0.8, 1], 24); f.ball(gold, 0.06, [e * 0.86, 1.43, 0.1], undefined, 14); }
+    const o = moverPart(g, f, [0, 0.95, 0.25]); o.rotation.x = 0.85; k.box(white, 1.7, 0.5, 1.3, 0.04, [0, 0.2, 0.35]); k.box(gold, 1.8, 0.07, 1.4, 0.02, [0, 0.45, 0.35]); for (const e of [-1, 1]) k.ball(red, 0.12, [e * 0.98, 0.1, -0.5], undefined, 18);
+  }
+  if (what === 'throne') {
+    for (let i = 0; i < 3; i++) k.box(i % 2 ? gold : white, 2.1 - i * 0.34, 0.14, 1.7 - i * 0.3, 0.02, [0, 0.05 + i * 0.14, 0.05 + i * 0.08]);
+    k.box(red, 0.5, 0.012, 1.0, 0.004, [0, 0.41, -0.3]); k.box(gold, 1.1, 0.44, 0.9, 0.03, [0, 0.62, 0.25]); k.box(red, 0.86, 0.13, 0.74, 0.05, [0, 0.89, 0.2]); k.box(gold, 1.1, 1.5, 0.16, 0.03, [0, 1.55, 0.68]); k.box(red, 0.78, 1.16, 0.06, 0.03, [0, 1.5, 0.59]);
+    for (const e of [-1, 1]) { k.box(gold, 0.15, 0.5, 0.86, 0.03, [e * 0.56, 1.02, 0.24]); k.ball(deep, 0.12, [e * 0.56, 1.3, -0.17], undefined, 20); k.rod(gold, 0.08, 0.1, 2.0, [e * 0.6, 1.5, 0.68], 'y', 16); k.ball(blue, 0.13, [e * 0.6, 2.6, 0.68], undefined, 20); k.skin(white, 5, 8, (v, u) => [e * (0.62 + v * 1.0), 1.25 + v * 1.0 + u * 0.36 * (1 - v * 0.55), 0.72 + v * 0.12 + Math.abs(u) * 0.05], -1, 1); for (let i = 0; i < 4; i++) k.strut(gold, [e * 0.62, 1.05 + i * 0.13, 0.7], [e * (1.5 - i * 0.1), 1.95 + i * 0.16, 0.82], 0.014); }
+    for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.42; k.cone(gold, 0.075, 0.42, [Math.sin(a) * 0.46, 2.36 + Math.cos(a) * 0.24, 0.68], [0, 0, -a], 10); k.ball(i % 2 ? white : red, 0.055, [Math.sin(a) * 0.68, 2.36 + Math.cos(a) * 0.5, 0.68], undefined, 14); } k.ball(blue, 0.12, [0, 2.16, 0.58], [1, 1, 0.6], 20); white.side = THREE.DoubleSide;
+  }
+  g.add(k.done()); g.position.set(x, y - 0.15, z); g.scale.setScalar(size); g.name = 'regalia'; return g;
+}
+const C10_POSTS = { spire: c10Spire, bell: c10Bell, hour: c10Hour, bumper: c10Bumper, star: c10Star };
 function c10Post(p) {
-  if (p.look === 'spire') return c10Spire(p);
+  if (C10_POSTS[p.look]) return C10_POSTS[p.look](p);
   if (p.look !== 'cloud') return defaultPost(p, lookOf(10));
   const g = new THREE.Group(), m = mat(C10_CLOUD, { roughness: 1, flatShading: true }), top = p.top || 0.22;
   for (let i = 0; i < 4; i++) {
@@ -102,6 +152,7 @@ WORLD_LOOK[10] = {
       }
     }
     if (h.castle) group.add(c10Castle(h));
+    if (h.regalia) group.add(c10Regalia(h));
     /* keep the drifting clouds out from behind the tee, where they would fill the aim view, and off each other */
     {
       const a0 = (h.aim0 || 0) * Math.PI / 180, fx = Math.sin(a0), fz = Math.cos(a0), kept = [];
@@ -211,6 +262,44 @@ WORLD_LOOK[10] = {
       puff(0.52, 0, 0.5, 0, s); for (let j = 0; j < 7; j++) { const a = j * 0.8976; puff(0.42 + (j % 2) * 0.05, Math.sin(a) * 0.55, 0.44, Math.cos(a) * 0.55, j % 3 ? w : s); } puff(0.56, -0.12, 0.98, -0.05); puff(0.42, 0.42, 0.86, 0.02); puff(0.36, -0.5, 0.82, 0.05); puff(0.38, 0.1, 1.34, -0.1);
       for (const e of [-1, 1]) { k.add(i, new THREE.TorusGeometry(r * 0.1, r * 0.024, 6, 14, Math.PI), [e * r * 0.24, r * 0.62, r * 0.985], [0.1, e * 0.2, Math.PI]); k.ball(soft('#ffb6c4'), r * 0.09, [e * r * 0.42, r * 0.47, r * 0.92], [1.2, 0.7, 0.4], 10); } k.ball(i, r * 0.05, [0, r * 0.44, r * 1.0], [1, 0.9, 0.5], 9);
       const b = moverPart(g, k); b.userData.ch = { py: [0, 0, r * 0.05, 1.7, 0], rz: [0, 0, 0.05, 1.1, 1] }; const z = moverKit(), q = gold(); z.flank(q, Array.from({ length: 10 }, (_, j) => { const a = j * Math.PI / 5, e = j % 2 ? 0.045 : 0.1; return [Math.sin(a) * e * r * 2, Math.cos(a) * e * r * 2]; }), -r * 0.03, r * 0.03, 0.001); const st = moverPart(b, z, [r * 0.52, r * 1.62, 0]); st.userData.ch = { ry: [0, 1.6], py: [r * 1.62, 0, r * 0.08, 2.2, 0] }; return g;
+    },
+    /* the hand of a great clock: a spade at the long end, a crescent at the other, on a brass boss that ticks */
+    hourhand(m) {
+      const k = moverKit(), L = m.len, n = m.blades || 1, b = metalOf('#c8892e', 0.3, { metalness: 0.8 }), g = gold(), w = ivory(), r = petal('#c22a4a');
+      for (let i = 0; i < n; i++) { k.turn(i * Math.PI / n); k.box(b, 0.1, 0.06, L * 2 - 0.02, 0.012, [0, 0.045, 0]); k.box(w, 0.06, 0.012, L * 2 - 0.16, 0.004, [0, 0.078, 0]);
+        const spade = [[0, L], [0.075, L - 0.13], [0.05, L - 0.2], [0.018, L - 0.21], [0.018, L - 0.27], [-0.018, L - 0.27], [-0.018, L - 0.21], [-0.05, L - 0.2], [-0.075, L - 0.13]]; k.add(g, gearPlan(spade, 0.02, 0.003, [], 0, true), [0, 0.094, 0], [Q90, 0, 0]); k.ringed(g, 0.05, 0.014, [0, 0.094, -L + 0.07], [Q90, 0, 0]); }
+      k.turn(0); k.spin(w, [[0.105, 0], [0.105, 0.05], [0.085, 0.1], [0.085, 0.13], [0, 0.13]], undefined, undefined, undefined, 28); for (let i = 0; i < 12; i++) k.box(g, 0.02, 0.05, 0.03, 0.003, [Math.sin(i * 0.5236) * 0.1, 0.1, Math.cos(i * 0.5236) * 0.1], [0, i * 0.5236, 0]); k.ringed(g, 0.07, 0.01, [0, 0.13, 0], [Q90, 0, 0]); k.ball(r, 0.045, [0, 0.14, 0], [1, 0.7, 1], 18); return k.done();
+    },
+    /* the pendulum of a long-case clock, laid down on the grass: brass rod, a sun-faced bob, a finial past it */
+    pendulum(m) {
+      const k = moverKit(), L = m.len, b = metalOf('#c8892e', 0.3, { metalness: 0.8 }), g = gold(), w = ivory(), r = petal('#c22a4a');
+      k.box(w, 0.13, 0.26, 0.11, 0.012, [0, 0.13, 0]); k.add(r, new THREE.ConeGeometry(0.1, 0.1, 4), [0, 0.31, 0], [0, Math.PI / 4, 0]); k.ball(g, 0.022, [0, 0.37, 0], undefined, 12); for (const x of [-0.034, 0, 0.034]) k.rod(x ? g : b, 0.012, 0.012, L - 0.1, [x, 0.07, L / 2], 'z', 12); for (const z of [0.3, 0.55]) k.box(b, 0.1, 0.05, 0.03, 0.006, [0, 0.07, L * z]);
+      const z = L - 0.13; k.rod(g, 0.12, 0.12, 0.09, [0, 0.055, z], 'y', 36); k.rod(b, 0.1, 0.1, 0.1, [0, 0.055, z], 'y', 32); k.ball(g, 0.055, [0, 0.105, z], [1, 0.5, 1], 20); for (let i = 0; i < 10; i++) { const a = i * 0.6283; k.add(g, new THREE.ConeGeometry(0.012, 0.035, 5), [Math.sin(a) * 0.074, 0.106, z + Math.cos(a) * 0.074], [Q90, 0, -a]); } k.ball(r, 0.02, [0, 0.06, L - 0.02], undefined, 12); return k.done();
+    },
+    /* a planet of the orrery: painted bands, a tilted gold ring, a small moon of its own */
+    planet(m) {
+      const g = new THREE.Group(), r = m.r, k = moverKit(), i = Math.floor(Math.abs(m.x * 3 + m.z * 5 + (m.rx || 0) * 7)) % 3, C = [['#e87a4a', '#ffd9a0', '#c2503a'], ['#4a8fd8', '#cfeaff', '#2f62b0'], ['#9a6fd0', '#f0d8ff', '#6f46a8']][i].map(c => paintOf(c, 0.35)), o = gold();
+      for (let b = 0; b < 7; b++) { const v0 = b / 7, v1 = (b + 1) / 7; k.skin(C[[0, 1, 0, 2, 1, 0, 2][b]], 4, 32, (v, a) => { const t = (v0 + (v1 - v0) * v) * Math.PI; return [Math.sin(t) * Math.sin(a) * r, Math.cos(t) * r, Math.sin(t) * Math.cos(a) * r]; }); }
+      const p = moverPart(g, k, [0, r, 0]); p.userData.ch = { ry: [0, 1.4] }; const q = moverKit(); q.add(o, new THREE.TorusGeometry(r * 1.42, r * 0.07, 8, 44), [0, 0, 0], [Q90, 0, 0], [1, 1, 0.5]); q.add(o, new THREE.TorusGeometry(r * 1.22, r * 0.035, 8, 40), [0, 0, 0], [Q90, 0, 0], [1, 1, 0.5]); const t = moverPart(g, q, [0, r * 1.12, 0]); t.rotation.set(0.32, 0, 0.2); t.userData.ch = { rz: [0.2, 0, 0.12, 0.9, 0] }; const u = moverKit(); u.ball(ivory(), r * 0.2, [r * 1.5, 0, 0], undefined, 14); moverPart(g, u, [0, r * 2.05, 0]).userData.ch = { ry: [0, -2.2] }; return g;
+    },
+    /* a thunderhead in a temper: black puffs, a scowl, a bolt that flickers under it */
+    thunder(m) {
+      const g = new THREE.Group(), k = moverKit(), r = m.r, a = soft('#5a6480'), b = soft('#3c4560'), n = lumpNoise(3), y = litOf('#ffe27a', 1.4), puff = (q, s, x, yy, z) => k.lump(q, 8, (X, Y, Z) => s * r * (0.95 + 0.1 * n(X * 3, Y * 3, Z * 3)), [x * r, yy * r, z * r]);
+      puff(b, 0.54, 0, 0.52, 0); for (let j = 0; j < 7; j++) { const t = j * 0.8976; puff(j % 2 ? a : b, 0.44, Math.sin(t) * 0.54, 0.46, Math.cos(t) * 0.54); } puff(a, 0.6, 0, 1.05, -0.05); puff(b, 0.42, 0.48, 0.92, 0); puff(a, 0.42, -0.5, 0.9, 0.02); puff(a, 0.36, 0.1, 1.48, -0.1);
+      for (const e of [-1, 1]) { k.ball(paintOf('#fff6d8', 0.2), r * 0.13, [e * r * 0.26, r * 0.66, r * 0.93], [1, 0.8, 0.6], 14); k.ball(ink(), r * 0.07, [e * r * 0.24, r * 0.64, r * 1.02], undefined, 10); k.box(b, r * 0.3, r * 0.07, r * 0.08, r * 0.02, [e * r * 0.26, r * 0.82, r * 1.0], [0, 0, e * 0.45]); }
+      const c = moverPart(g, k); c.userData.ch = { py: [0, 0, r * 0.04, 2.3, 0], rz: [0, 0, 0.05, 3.1, 1] }; const z = moverKit(); for (const e of [-1, 1]) z.flank(y, [[0.02, 0.5], [0.14, 0.5], [0.07, 0.3], [0.16, 0.3], [-0.06, 0.02], [0.0, 0.22], [-0.08, 0.22]].map(([u, v]) => [u * r * 1.6 + e * r * 0.1, v * r * 1.7]), e * r * 0.9 - 0.006, e * r * 0.9 + 0.006, 0.001); moverPart(c, z, [0, r * 0.1, 0]).userData.ch = { py: [r * 0.1, 0, r * 0.07, 9, 0] }; return g;
+    },
+    /* a shooting star going round on its errand, a tail of sparks behind it */
+    comet(m) {
+      const g = new THREE.Group(), k = moverKit(), r = m.r, y = litOf('#ffe08a', 0.9), t = [litOf('#ffc05a', 0.8), litOf('#ff8fb0', 0.7), litOf('#9fd8ff', 0.7)], star = (q, s) => Array.from({ length: 10 }, (_, j) => { const a = j * Math.PI / 5, e = j % 2 ? 0.5 : 1; return [Math.sin(a) * e * s, Math.cos(a) * e * s]; });
+      k.ball(y, r * 0.72, [0, 0, 0], undefined, 22); for (let i = 0; i < 3; i++) k.add(y, gearPlan(star(0, r * 1.0), r * 0.34, r * 0.06, [], 0, true), [0, 0, 0], [0, i * Math.PI / 3, 0]); const s = moverPart(g, k, [0, r * 0.95, 0]); s.userData.ch = { ry: [0, 2.6] }; const f = moverKit(); moverEyes(f, r * 0.17, r * 1.1, r * 0.78, r * 0.24, { white: '#ffffff' }); f.done && moverPart(g, f);
+      for (let i = 0; i < 3; i++) { const q = moverKit(); q.skin(t[i], 6, 10, (v, a) => { const u = v, w = r * (0.42 - i * 0.07) * (1 - u) ** 0.8; return [Math.sin(a) * w + (i - 1) * r * 0.26, r * (0.95 + (i % 2 ? 0.25 : -0.05)) + Math.cos(a) * w, -r * (0.5 + u * (2.1 - i * 0.3))]; }); moverPart(g, q).userData.ch = { rz: [0, 0, 0.07, 5 + i, i] }; } return g;
+    },
+    /* a wheel of the northern lights: glass vanes of green and violet on a silver hub */
+    starwheel(m) {
+      const k = moverKit(), L = m.len, n = m.blades || 1, s = metalOf('#dfe8f4', 0.2, { metalness: 0.8 }), C = ['#7ee0b5', '#b7a7e0', '#6fc0df', '#ff9ac0'].map(c => litOf(c, 0.55));
+      for (let b = 0; b < n; b++) { k.turn(b * Math.PI / n); k.box(s, 0.1, 0.03, L * 2 - 0.01, 0.01, [0, 0.03, 0]); for (const e of [-1, 1]) { const c = C[(b * 2 + (e > 0 ? 1 : 0)) % 4]; k.flank(c, [[e * 0.09, 0.04], [e * (L - 0.02), 0.04], [e * (L - 0.03), 0.09], [e * L * 0.55, 0.15], [e * 0.09, 0.2]], -0.022, 0.022, 0.003); k.ball(s, 0.048, [0, 0.055, e * (L - 0.05)], [1, 1.05, 1], 16); k.ball(c, 0.026, [0, 0.12, e * (L - 0.05)], undefined, 12); } }
+      k.turn(0); k.spin(s, [[0.095, 0], [0.08, 0.05], [0.07, 0.2], [0.045, 0.235], [0, 0.24]], undefined, undefined, undefined, 28); k.ball(C[0], 0.042, [0, 0.27, 0], undefined, 18); k.ringed(s, 0.082, 0.008, [0, 0.13, 0], [Q90, 0, 0]); return k.done();
     },
   });
 }
