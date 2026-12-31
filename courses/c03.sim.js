@@ -95,9 +95,9 @@ registerWorld(3, { holes: [
     ramps: [{ x0: -1.7, z0: 8.5, x1: 1.7, z1: 9.5, axis: 'z', h0: 0.05, h1: 0.22 }],
     bumps: [{ x: 0.6, z: 4.5, r: 2.0, h: 0.15 }, { x: -1.0, z: 6.6, r: 1.2, h: -0.08 }, { x: 0.8, z: 11.6, r: 1.0, h: 0.08 }] },
   /* 15: the mud bank: the causeway winds over the river, but the brave jump straight for the bank in the middle and let its mud catch them */
-  { par: 4, crazy: true, sol: [[180,1,0],[311.5,0.8,0],[49,0.72,0]], tee: [-0.7, 0.5], cup: [-0.8, 9.2], aim0: 0, shape: rect(-1.5, 0, 1.5, 10),
+  { par: 4, crazy: true, sol: [[183,1,0],[17,0.75,0]], tee: [-0.7, 0.5], cup: [-0.8, 9.2], aim0: 0, shape: rect(-1.5, 0, 1.5, 10),
     kicks: [{ x: -0.7, z: 2.0, r: 0.2, up: 3.2 }],
-    zones: [J3_WATER(rect(-1.5, 2.4, 0.8, 3.6)), J3_WATER(rect(-0.65, 4.6, 1.5, 5.8)), J3_WATER(rect(-1.5, 6.8, -0.4, 7.5)), J3_WATER(rect(0.7, 6.8, 1.5, 7.5)), J3_MUD(rect(-1.5, 3.6, 0.4, 4.6))],
+    zones: [J3_WATER(rect(-1.5, 2.4, 0.8, 3.6)), J3_WATER(rect(-0.5, 4.6, 1.5, 5.8)), J3_WATER(rect(-1.5, 6.8, -0.4, 7.5)), J3_WATER(rect(0.7, 6.8, 1.5, 7.5)), J3_MUD(rect(-1.5, 3.6, 0.4, 4.6))],
     posts: [J3_IDOL(-0.3, 8.6), J3_IDOL(0.5, 9.2)] },
   /* 16: the lost city: over the hill, across the stream, up to the plaza, through the gate tunnel */
   { par: 5, crazy: true, sol: [[324,0.96,0],[122,0.8,0],[68,1,0],[0,0.44,0]], tee: [0, 0.5], cup: [2.6, 1.0], aim0: 0,

@@ -43,7 +43,7 @@ registerWorld(23, { holes: [
     ramps: [{ x0: -0.2, z0: 1.4, x1: 0.2, z1: 2.4, axis: 'z', h0: 0, h1: 0.3 }, { x0: -1.4, z0: 4.0, x1: -0.8, z1: 5.2, axis: 'z', h0: 0, h1: 0.3 }],
     tiers: [{ poly: rect(-0.2, 2.4, 0.2, 5.2), h: 0.3 }, { poly: rect(-1.4, 5.2, 1.4, 8.0), h: 0.3 }],
     zones: [J23_WATER(rect(0.2, 1.4, 1.4, 5.2)), J23_MUD(rect(-0.8, 2.6, -0.2, 3.6))],
-    posts: [J23_IDOL(-0.5, 6.0), J23_IDOL(1.0, 6.2)],
+    posts: [J23_IDOL(-0.5, 6.0), J23_IDOL(1.0, 6.2), J23_IDOL(0.25, 6.55, 0.12)],
     bumps: [{ x: -0.1, z: 6.9, r: 0.55, h: 0.1 }] },
   /* 5: the whispering temple: a perfect oval. Putt from the one stone to the other: whichever way you go, the wall sends the ball home, and only the pace is yours to get right */
   { par: 2, sol: [[300,1,0]], tee: [0, 1.0], cup: [0, 4.4], aim0: 40,
@@ -59,7 +59,7 @@ registerWorld(23, { holes: [
     zones: [{ surf: 'fast', poly: [...J23_ARC(1.2, 4.6, 1.6, -90, 180, 20), [0.4, 3.0], [0.4, 3.8], ...J23_ARC(1.2, 4.6, 0.8, 180, -90, 14)] }, J23_WATER(rect(-2.0, 1.5, -0.75, 3.0))],
     tubes: [{ a: [0.66, 3.4], b: [-0.75, 3.75], dir: 262, keep: 0.6 }], posts: [J23_IDOL(-2.45, 2.65)] },
   /* 7: the three doors: the narrow middle door runs down the chute to the anthill and the cup behind it; the wide left door drops into the mud, the right one into the long gallery round the back */
-  { par: 3, sol: [[17,0.655,0]], tee: [0, 0.5], cup: [1.1, 6.9], aim0: 0,
+  { par: 3, sol: [[1.5,0.55,0],[43.81,0.05,0]], tee: [0, 0.5], cup: [0.3, 7.0], aim0: 0,
     shape: rect(-1.5, 0, 1.5, 7.6),
     tiers: [{ poly: rect(-1.5, 0, 1.5, 3.6), h: 0.3 }],
     ramps: [{ x0: -1.3, z0: 3.6, x1: -0.55, z1: 4.4, axis: 'z', h0: 0.3, h1: 0 }, { x0: -0.16, z0: 3.6, x1: 0.16, z1: 4.4, axis: 'z', h0: 0.3, h1: 0 },

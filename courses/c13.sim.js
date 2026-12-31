@@ -42,7 +42,7 @@ registerWorld(13, { holes: [
     shape: [[-0.6, 0], [0.6, 0], [0.6, 2.7], [2.05, 5.2], [2.05, 6.9], [1.55, 7.6], [1.05, 6.9], [1.05, 5.4], [0, 3.7], [-1.05, 5.4], [-1.05, 6.9], [-1.55, 7.6], [-2.05, 6.9], [-2.05, 5.2], [-0.6, 2.7]],
     tubes: [{ a: [-1.55, 6.8], b: [1.55, 6.95], dir: 180, keep: 0.3, add: 0.4, outs: [{ under: 1.2, b: [0, 2.6], dir: 0 }] }], posts: [J13_IDOL(1.55, 5.7)] },
   /* 2: the orchid: five petals round a stone heart, every petal a hollow with a stamen at its door, and the cup in the far left one */
-  { par: 3, sol: [[12,0.47,0]], tee: [0, 0.5], cup: [1.2, 4.35], aim0: 0,
+  { par: 2, sol: [[12,0.47,0]], tee: [0, 0.5], cup: [1.2, 4.35], aim0: 0,
     shape: J13_FLOWER(0, 2.7, 1.55, 0.85, 5, 180, 60),
     posts: [{ x: 0, z: 2.7, r: 0.26, top: 0.3, look: 'heart' }, ...[36, 108, 252, 324].map(a => ({ x: +(dsin(a * Math.PI / 180) * 0.95).toFixed(3), z: +(2.7 + dcos(a * Math.PI / 180) * 0.95).toFixed(3), r: 0.15, top: 0.3, look: 'stamen' }))],
     bumps: [36, 108, 252, 324].map(a => ({ x: +(dsin(a * Math.PI / 180) * 1.65).toFixed(3), z: +(2.7 + dcos(a * Math.PI / 180) * 1.65).toFixed(3), r: 0.6, h: -0.07 })) },
@@ -60,7 +60,7 @@ registerWorld(13, { holes: [
     tubes: [{ a: [0.7, 2.1], b: [0.6, 5.1], dir: 0, keep: 0, add: 0.6 }],
     posts: [J13_IDOL(-0.3, 6.3), J13_IDOL(0.75, 6.2, 0.11)], bumps: [{ x: -0.5, z: 5.6, r: 0.45, h: 0.14 }] },
   /* 5: two rivers, two bridges, a boulder behind each */
-  { par: 3, sol: [[42,0.925,0],[16.15,0.11,0]], tee: [0, 0.5], cup: [0.3, 6.5], shape: rect(-1, 0, 1, 7.2),
+  { par: 3, sol: [[35,0.82,0],[109,0.2,0]], tee: [0, 0.5], cup: [0.3, 6.5], shape: rect(-1, 0, 1, 7.2),
     zones: [J13_WATER(rect(-1, 2.0, -0.05, 2.6)), J13_WATER(rect(0.85, 2.0, 1, 2.6)), J13_WATER(rect(-1, 4.2, -0.85, 4.8)), J13_WATER(rect(0, 4.2, 1, 4.8))],
     movers: [{ kind: 'slide', ax: -0.6, az: 3.4, bx: 0.6, bz: 3.4, r: 0.17, period: 2.4, phase: 0, look: 'stonehead' }, { kind: 'slide', ax: 0.6, az: 5.5, bx: -0.6, bz: 5.5, r: 0.17, period: 3.9, phase: 1, rest: 0.4, look: 'frog' }], bumps: [{ x: -0.3, z: 1.2, r: 0.4, h: 0.1 }] },
   /* 6: the boulder run: the great stone rolls down the corridor and grinds back up it. Follow it in, wait in a niche, and be round the corner before it comes again */
@@ -130,7 +130,7 @@ registerWorld(13, { holes: [
     posts: [J13_IDOL(0.2, 6.6), J13_IDOL(-0.9, 6.0, 0.11)], bumps: [{ x: 0.5, z: 5.6, r: 0.5, h: 0.18 }],
     movers: [{ kind: 'slide', ax: -0.7, az: 5.2, bx: 0, bz: 5.2, r: 0.15, period: 2.6, phase: 0, look: 'stonehead' }] },
   /* 16: the horseshoe: ride the rail round the curved back wall of the leaning gallery; the pace decides how far down the return lane it runs */
-  { par: 2, sol: [[18, 0.775, 0]], tee: [-0.5, 1.9], cup: [0.5, 1.0], aim0: -8,
+  { par: 2, sol: [[22.5,0.74,0]], tee: [-0.5, 1.9], cup: [0.75, 0.6], aim0: -8,
     shape: [[-1, 1.4], [0, 1.4], [0, -0.4], [1, -0.4], [1, 3.2], [0.966, 3.459], [0.866, 3.7], [0.707, 3.907], [0.5, 4.066], [0.259, 4.166], [0, 4.2], [-0.259, 4.166], [-0.5, 4.066], [-0.707, 3.907], [-0.866, 3.7], [-0.966, 3.459], [-1, 3.2]],
     inner: [[[0, 1.4], [0, 3.2]]],
     tiers: [{ poly: [[-1, 1.4], [0, 1.4], [0, 3.2], [1, 3.2], [0.966, 3.459], [0.866, 3.7], [0.707, 3.907], [0.5, 4.066], [0.259, 4.166], [0, 4.2], [-0.259, 4.166], [-0.5, 4.066], [-0.707, 3.907], [-0.866, 3.7], [-0.966, 3.459], [-1, 3.2]], h: 0.23, sx: -0.05 }],
