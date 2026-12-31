@@ -2446,7 +2446,7 @@ function clearView() {
 }
 const AHEAD_MIN = 1.4, AHEAD_MAX = 5.5;
 /* the castle's gates slide into the walls, and a tower stands there, higher than the wall (c7Gatehouses): is this spot of a wall in one? */
-const TOWER_SEEN = 0.5, castle = h => +h.key.split('-')[0] % 10 === 7;
+const TOWER_SEEN = 0.5, castle = h => !!h.key && +h.key.split('-')[0] % 10 === 7;
 function slidesInto(m, x, z) {
   const a = (m.ang || 0) * Math.PI / 180, ux = Math.sin(a), uz = Math.cos(a), ta = m.ax * ux + m.az * uz, tb = m.bx * ux + m.bz * uz, t = x * ux + z * uz;
   return Math.abs((x - m.ax) * uz - (z - m.az) * ux) < 0.02 && t > Math.min(ta, tb) - m.len - 0.02 && t < Math.max(ta, tb) + m.len + 0.02;
@@ -2615,7 +2615,7 @@ function renderFrame(dt) {
 const HERO_AT = { 1: ['1-3', -1], 2: ['2-15', 0], 3: ['3-4', 2], 4: ['4-4', 2], 5: ['5-1', 2], 6: ['6-15', 1], 7: ['7-9', 2], 8: ['8-2', 0], 9: ['9-10', 0], 10: ['10-8', 1],
   11: ['11-2', 0], 12: ['12-15', 2], 13: ['13-3', 1], 14: ['14-16', 2], 15: ['15-10', 2], 16: ['16-12', 1], 17: ['17-8', 1], 18: ['18-12', 0], 19: ['19-15', -1], 20: ['20-12', 0],
   21: ['21-5', -2], 22: ['22-4', 0], 23: ['23-11', -2], 24: ['24-16', 2], 25: ['25-9', 2], 26: ['26-3', 1], 27: ['27-2', 2], 28: ['28-3', -1], 29: ['29-4', -4], 30: ['30-5', 1],
-  98: ['98-6', 0], 99: ['99-2', -1] };
+  98: ['98-6', 0], 99: ['99-9', 0] };
 /* wide: half the picture's width at one metre. shadow: the sun's map, for a print */
 function heroStart(c, w, h, { n = 24, wide = 0.461, lens = 0.024, shadow = 0, samples = 4 } = {}) {
   const [key, turn] = HERO_AT[c], hole = holeAt(key), look = lookOf(c), [cx, cz] = hole.cup, cy = groundH(hole, cx, cz);
@@ -3737,7 +3737,7 @@ function repairExtras(p) {
      ever go up). Raise PHYS_VERSION, here and in Progress.swift, whenever either changes. */
   if (p.phys !== PHYS_VERSION) { p.ghosts = {}; p.phys = PHYS_VERSION; }
 }
-const PHYS_VERSION = 7;
+const PHYS_VERSION = 8;
 const addCoins = n => { progress.coins = Math.min(COIN_MAX, (progress.coins || 0) + n); return n; };
 
 /* the mode chip: practice (a target), the daily hole (a calendar), a friend's putt (their score) */
@@ -3970,9 +3970,9 @@ function nightDecor(group, h) {
     drift.add(o);
   }
   group.add(drift);
-  /* the scenery turns into black-light silhouettes, each glowing its own neon */
+  /* the scenery turns into black-light silhouettes, each glowing its own neon (what is made for the dark, `lit`, keeps its own lights) */
   let pi = 0;
-  for (const c of group.children) if (c.userData.prop) {
+  for (const c of group.children) if (c.userData.prop && !c.userData.lit) {
     const col = NEON[pi++ % NEON.length];
     c.traverse(o => { if (o.isMesh && o.material && o.material.emissive) { o.material = o.material.clone(); o.material.color.set('#160c33'); o.material.emissive.set(col); o.material.emissiveIntensity = 0.55; } });
   }
@@ -3991,9 +3991,9 @@ function nightDecor(group, h) {
     pivot.userData.phase = i * 0.8; pivot.userData.side = i < 4 ? 1 : -1; pivot.add(beam); lasers.add(pivot);
   }
   group.add(lasers);
-  /* a disco ball high over the green, throwing spots of light that wheel across the carpet */
+  /* a disco ball high up beside the course, clear of the view from above, throwing spots of light that wheel across the carpet */
   const disco = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32, 1), new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: 1, roughness: 0.15, flatShading: true, emissive: '#5a4a90', emissiveIntensity: 0.5 }));
-  disco.position.set(B.cx, 3.4, B.cz); disco.name = 'disco'; group.add(disco);
+  disco.position.set(B.x1 + 1.8, 3.4, B.cz); disco.name = 'disco'; group.add(disco);
   const spots = new THREE.Group(); spots.name = 'spots'; spots.position.set(B.cx, 0, B.cz);
   const spotGeo = new THREE.CircleGeometry(0.045, 14);
   for (let i = 0; i < 46; i++) {
@@ -4030,9 +4030,10 @@ function tickNight(dt, t) {
     const u = t * 0.6 + p.userData.phase;
     p.rotation.set(Math.sin(u) * 0.45, 0, -p.userData.side * (2.5 + Math.sin(u * 0.7) * 0.3));
   }
-  const disco = holeGroup.getObjectByName('disco'); disco.rotation.y += dt * 0.8;
-  for (const m of holeGroup.getObjectByName('spots').children) {
-    const a = m.userData.a + t * 0.35, x = disco.position.x + Math.cos(a) * m.userData.r, z = disco.position.z + Math.sin(a) * m.userData.r;
+  holeGroup.getObjectByName('disco').rotation.y += dt * 0.8;
+  const spots = holeGroup.getObjectByName('spots');
+  for (const m of spots.children) {
+    const a = m.userData.a + t * 0.35, x = spots.position.x + Math.cos(a) * m.userData.r, z = spots.position.z + Math.sin(a) * m.userData.r;
     m.position.set(Math.cos(a) * m.userData.r, groundH(h, x, z) + 0.006, Math.sin(a) * m.userData.r);
     m.visible = onFloor(h, x, z);
   }

@@ -59,7 +59,7 @@ struct ScenePrep: @unchecked Sendable {
         func want(_ j: MeshJob) { if seen.insert(j).inserted { jobs.append(j) } }
         for n in hole.static {
             if n.inst != nil { for (_, j) in CourseBuilder.copies(n) { want(j) }; continue }
-            if CourseBuilder.flat(n, hole), let d = CourseBuilder.draped(try geo(n.g), CourseBuilder.matrix(n.x), h) { drapes.append((CourseBuilder.laid(n), d)); continue }
+            if CourseBuilder.flat(n, hole), let d = CourseBuilder.draped(try geo(n.g), CourseBuilder.matrix(n.x), h, over: CourseBuilder.over(n, hole)) { drapes.append((CourseBuilder.laid(n), d)); continue }
             want(CourseBuilder.job(n, hole))
         }
         let parts = hole.movers.flatMap { $0 } + (hole.rigs ?? []).flatMap(\.parts) + (hole.anims ?? []).flatMap(\.parts)

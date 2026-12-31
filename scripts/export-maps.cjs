@@ -64,6 +64,8 @@ function kit() {
     play.hole = h; play.time = 0.8; buildHoleScene(h); updateMovers(0.8);
     scene.fog = null;
     for (const o of scene.children) if (!o.isLight && o !== holeGroup && o !== sun.target) o.visible = false;
+    /* COSMIC's drifting neon hangs between this camera and the hole */
+    const drift = holeGroup.getObjectByName('neonDrift'); if (drift) drift.visible = false;
     ballMesh.visible = ballShadow.visible = true;
     const y = groundH(h, ...h.tee); ballMesh.position.set(h.tee[0], y + BALL_R, h.tee[1]); ballShadow.position.set(h.tee[0], y + 0.002, h.tee[1]); ballShadow.scale.setScalar(1); ballShadow.material.opacity = 1;
     holeGroup.updateMatrixWorld(true);

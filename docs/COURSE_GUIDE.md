@@ -251,7 +251,7 @@ course's look file (`courses/c01.look.js` to `c10.look.js`, and `c99.look.js`), 
 | 8 space | airlock, laser, satellite, robotarm, ufo, asteroid, martian, rover |
 | 9 candy | wagon, engine, lollipop, donut, cane, press, gumball, jelly, gummy |
 | 10 sky | sails, bee, tulip, wicket, goldgate, swan, balloon, hedge, cloud |
-| bonus nine | neonsign, flipper, popper, fan, dodgem, mallet |
+| bonus nine | neonsign, flipper, popper, fan, dodgem, mallet, raider, mothership |
 
 - **Where it stands:** on y = 0, its middle (or its hinge) at the origin, facing +z.
 - **What the ball meets** is what is drawn at ball height: a bar of half-length `len` and half-width 0.05 along local z (a swing's from the hinge to +z, a

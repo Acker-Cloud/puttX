@@ -171,6 +171,35 @@ public enum Terrain {
         let ha = h.groundH(x0, z0), hb = h.groundH(x0 + C, z0), hc = h.groundH(x0, z0 + C), hd = h.groundH(x0 + C, z0 + C)
         return fx + fz <= 1 ? ha + fx * (hb - ha) + fz * (hc - ha) : hd + (1 - fx) * (hc - hd) + (1 - fz) * (hb - hd)
     }
+    /// a box on the ground, seen from above
+    public struct Patch: Sendable {
+        let x0, z0, x1, z1: Double
+        public func meets(_ ax: Double, _ az: Double, _ bx: Double, _ bz: Double) -> Bool { bx >= x0 && ax <= x1 && bz >= z0 && az <= z1 }
+    }
+    /// where the drawn turf bends or steps: the edges of its ramps, tiers and zones, its bumps, its drains and the dish round
+    /// the cup, each with a cell of the turf's grid round it. What meets none of these has one slope under it
+    public static func folds(_ h: Hole) -> [Patch] {
+        let C = 0.071
+        var out: [Patch] = []
+        func edge(_ a: Vec2, _ b: Vec2) { out.append(Patch(x0: min(a.x, b.x) - C, z0: min(a.z, b.z) - C, x1: max(a.x, b.x) + C, z1: max(a.z, b.z) + C)) }
+        func ring(_ p: [Vec2]) { for i in p.indices { edge(p[i], p[(i + 1) % p.count]) } }
+        func round(_ x: Double, _ z: Double, _ r: Double) { out.append(Patch(x0: x - r - C, z0: z - r - C, x1: x + r + C, z1: z + r + C)) }
+        for r in h.data.ramps { ring([Vec2(r.x0, r.z0), Vec2(r.x1, r.z0), Vec2(r.x1, r.z1), Vec2(r.x0, r.z1)]) }
+        for t in h.data.tiers { ring(t.poly.pts) }
+        for z in h.data.zones { ring(z.poly.pts) }
+        // a bump fades out for ever: as far as it stands a tenth of a millimetre
+        for b in h.data.bumps where abs(b.h) > 0.0001 { round(b.x, b.z, b.r * log(abs(b.h) / 0.0001).squareRoot()) }
+        for d in h.data.drains { round(d.x, d.z, d.r) }
+        round(h.cup.x, h.cup.z, Sim.DISH_R)
+        return out
+    }
+    /// the edges of its floors
+    public static func brinks(_ h: Hole) -> [Patch] {
+        h.data.floors.flatMap { f in f.pts.indices.map { i in
+            let a = f.pts[i], b = f.pts[(i + 1) % f.pts.count]
+            return Patch(x0: min(a.x, b.x), z0: min(a.z, b.z), x1: max(a.x, b.x), z1: max(a.z, b.z))
+        } }
+    }
     public static func floor(_ h: Hole) -> MeshData {
         grid(h, shade: floorShade(h)) { x, z in h.onFloor(x, z) && offCup(h, x, z) }
     }

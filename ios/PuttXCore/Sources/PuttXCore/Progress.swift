@@ -61,7 +61,7 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
     /// finished by then counts as paid)
     public var firsts: [String]?
     public var phys = PlayerProgress.physVersion
-    public static let physVersion = 7
+    public static let physVersion = 8
     /// what the player has been shown how to do (Lessons.swift): once learned it never comes back
     public var taught: [String] = []
     /// where all of this came from, so that saves on several devices can be joined (SaveBook.swift). Nil: read from a save an

@@ -76,7 +76,7 @@ enum CourseBuilder {
             // a flat decal on the turf (the tee mat, the cup's shade, painted marks), draped over the turf
             // as it is drawn: on a slope or by a step the turf's grid rises through a flat piece, which the
             // web's polygon offset hides and RealityKit cannot
-            if flat(n, hole), let mesh = try S.made.drapes[laid(n)] ?? drape(S.geo(n.g), x, h) {
+            if flat(n, hole), let mesh = try S.made.drapes[laid(n)] ?? drape(S.geo(n.g), x, h, over: over(n, hole)) {
                 var mat = mats[n.m.list[0]]
                 if var p = mat as? PhysicallyBasedMaterial { p.faceCulling = .none; mat = p }
                 if var u = mat as? UnlitMaterial { u.faceCulling = .none; mat = u }
@@ -201,6 +201,8 @@ enum CourseBuilder {
     }
     /// a painted piece that lies on the turf and may be draped over it
     nonisolated static func flat(_ n: SceneNode, _ hole: SceneHole) -> Bool { n.inst == nil && hole.mats[n.m.list[0]].polygonOffset != nil && n.m.list.count == 1 }
+    /// in the neon the walls' glow lies where the tee mat does, on a narrow lane: the mat, solid, goes on top
+    nonisolated static func over(_ n: SceneNode, _ hole: SceneHole) -> Float { hole.env.night && hole.mats[n.m.list[0]].transparent != true ? 0.001 : 0 }
     /// that piece where it lies: a drape belongs to its place
     nonisolated static func laid(_ n: SceneNode) -> MeshJob { MeshJob(g: n.g, materials: 1, lift: -1, at: [matrix(n.x)]) }
     /// a surface grown from the sim
@@ -373,11 +375,12 @@ enum CourseBuilder {
         return SceneStore.color([k.x, k.y, k.z])
     }
 
-    /// a flat piece laid in the world by `x`, cut until no edge is longer than 2.5 cm, lying 2 mm over the
+    /// a flat piece laid in the world by `x`, cut until no edge is longer than 2.5 cm wherever the turf bends under it, lying 2 mm over the
     /// turf (6 mm over a zone, which lies 4 mm up) as the turf is drawn; nil for anything not flat
     /// and lying (more than 2 cm of height in it, or tipped up), which is left as it is
-    static func drape(_ g: SceneGeo, _ x: simd_float4x4, _ h: Hole) -> MeshResource? { draped(g, x, h).flatMap { try? MeshResource.generate(from: [$0]) } }
-    nonisolated static func draped(_ g: SceneGeo, _ x: simd_float4x4, _ h: Hole) -> MeshDescriptor? {
+    /// `over`: this much higher again
+    static func drape(_ g: SceneGeo, _ x: simd_float4x4, _ h: Hole, over: Float = 0) -> MeshResource? { draped(g, x, h, over: over).flatMap { try? MeshResource.generate(from: [$0]) } }
+    nonisolated static func draped(_ g: SceneGeo, _ x: simd_float4x4, _ h: Hole, over: Float = 0) -> MeshDescriptor? {
         let w = g.positions.map { p -> SIMD3<Float> in let q = x * SIMD4(p, 1); return SIMD3(q.x, q.y, q.z) }
         guard let lo = w.map(\.y).min(), let hi = w.map(\.y).max(), hi - lo < 0.02, g.indices.count >= 3 else { return nil }
         let up = simd_normalize(SIMD3(x.columns.1.x, x.columns.1.y, x.columns.1.z)), out = simd_normalize(SIMD3(x.columns.2.x, x.columns.2.y, x.columns.2.z))
@@ -385,17 +388,35 @@ enum CourseBuilder {
         guard max(abs(up.y), abs(out.y)) > 0.9 else { return nil }
         let uv0 = g.uvs
         var pos: [SIMD3<Float>] = [], uvs: [SIMD2<Float>] = [], idx: [UInt32] = []
-        func put(_ p: SIMD3<Float>, _ u: SIMD2<Float>) -> UInt32 {
-            let floor = Float(Terrain.floorHeight(h, Double(p.x), Double(p.z)) + (h.zoneAt(Double(p.x), Double(p.z)) != nil ? 0.006 : 0.002))
+        let folds = Terrain.folds(h), brinks = Terrain.brinks(h)
+        func turf(_ p: SIMD3<Float>) -> Float { Float(Terrain.floorHeight(h, Double(p.x), Double(p.z)) + (h.zoneAt(Double(p.x), Double(p.z)) != nil ? 0.006 : 0.002)) + over }
+        /// true all over once its corners are: on one slope, and not half off the floor unless the two halves lie alike
+        func level(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>) -> Bool? {
+            let lo = simd_min(simd_min(a, b), c), hi = simd_max(simd_max(a, b), c)
+            func meets(_ p: Terrain.Patch) -> Bool { p.meets(Double(lo.x), Double(lo.z), Double(hi.x), Double(hi.z)) }
+            let whole = !brinks.contains(where: meets)
+            if whole, !h.onFloor(Double(a.x), Double(a.z)) { return false }
+            if folds.contains(where: meets) { return nil }
+            if whole { return false }
+            return [a, b, c].allSatisfy { abs($0.y - turf($0)) < 0.015 } ? true : nil
+        }
+        /// `on`: as if on the floor, wherever it is. The pieces round a point share it
+        var had: [[SIMD4<Float>: UInt32]] = [[:], [:]]
+        func put(_ p: SIMD3<Float>, _ u: SIMD2<Float>, on: Bool = false) -> UInt32 {
+            let key = SIMD4(p.x, p.z, u.x, u.y)
+            if let i = had[on ? 1 : 0][key] { return i }
+            let floor = turf(p)
             // lying on the turf (within 1.5 cm of it): follows it up and down; held up off it on purpose: kept,
             // only never under it
-            let y = !h.onFloor(Double(p.x), Double(p.z)) ? p.y : abs(p.y - floor) < 0.015 ? floor : max(p.y, floor)
+            let y = !on && !h.onFloor(Double(p.x), Double(p.z)) ? p.y : abs(p.y - floor) < 0.015 ? floor : max(p.y, floor)
             pos.append(SIMD3(p.x, y, p.z)); uvs.append(u)
+            had[on ? 1 : 0][key] = UInt32(pos.count - 1)
             return UInt32(pos.count - 1)
         }
         func tri(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, _ ua: SIMD2<Float>, _ ub: SIMD2<Float>, _ uc: SIMD2<Float>, _ depth: Int) {
             let e = max(simd_distance(SIMD2(a.x, a.z), SIMD2(b.x, b.z)), simd_distance(SIMD2(b.x, b.z), SIMD2(c.x, c.z)), simd_distance(SIMD2(a.x, a.z), SIMD2(c.x, c.z)))
             if e < 0.025 || depth >= 6 { idx += [put(a, ua), put(b, ub), put(c, uc)]; return }
+            if let on = level(a, b, c) { idx += [put(a, ua, on: on), put(b, ub, on: on), put(c, uc, on: on)]; return }
             let ab = (a + b) / 2, bc = (b + c) / 2, ca = (c + a) / 2, uab = (ua + ub) / 2, ubc = (ub + uc) / 2, uca = (uc + ua) / 2
             tri(a, ab, ca, ua, uab, uca, depth + 1); tri(ab, b, bc, uab, ub, ubc, depth + 1); tri(ca, bc, c, uca, ubc, uc, depth + 1); tri(ab, bc, ca, uab, ubc, uca, depth + 1)
         }
