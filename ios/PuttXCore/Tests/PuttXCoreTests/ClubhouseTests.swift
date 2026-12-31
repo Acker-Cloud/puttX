@@ -286,12 +286,6 @@ import Testing
                 // item has at least a target's height over it
                 #expect(l.stats.height * k >= 63.99 && l.stats.minY - l.view.minY >= 88, "\(s) \(l.view)")
                 #expect(near((l.stats.minX - l.view.minX) * k, 16) && near((l.view.maxX - l.stats.maxX) * k, 16) && l.view.maxY - l.stats.maxY > 7.9, "\(s) \(l.stats)")
-                // the gold switch is a target of its own in the top row, midway between back and the tabs
-                check("gold switch", s, [l.back, l.gold, l.tabs])
-                #expect(near(l.gold.minX - l.back.maxX, l.tabs.minX - l.gold.maxX) && (l.gold.minX - l.back.maxX) * k >= 7.99, "\(s) \(l.gold)")
-                // the gold market: six kinds, each a target of its own, over one row of cards
-                check("gold kinds", s, [l.tabs, l.kinds, l.shelf, l.action])
-                #expect((l.kinds.width - 8) / 6 * k >= 63.99 && l.shelfCard >= 119.99 && near(l.shelf.maxY, l.grid.maxY), "\(s) \(l.kinds) \(l.shelfCard)")
                 #expect(near(l.grid.maxY, layout.foot) && near(l.action.maxY, layout.foot) && near(l.ticks.maxY, layout.foot), "\(s)")
                 // the picked card's ring (4 px) clears the tabs
                 #expect(l.grid.minY - 4 > l.tabs.maxY, "\(s)")
@@ -311,6 +305,25 @@ import Testing
         each { s, m, l in #expect(l.shop(tabs: 4).ticks.width * m.scale >= 10 * 36, "\(s)") }
     }
 
+    /// the gold market: all and six named tiles from edge to edge, and under them the picked kind and its choices
+    @Test func goldMarket() {
+        each { s, st, layout in
+            let l = layout.gold, top = layout.shop(tabs: 4), k = st.scale, row = [l.all] + l.slots
+            check("gold", s, [top.back, top.tabs, top.wallet] + row + [l.view, l.shelf]); check("gold's button", s, [l.over, l.buy], targets: false, in: l.view)
+            gaps("gold", s, [top.back, top.tabs, top.wallet] + row + [l.view, l.shelf])
+            #expect(l.slots.count == 6 && near(l.all.minX, layout.m) && near(l.slots[5].maxX, st.w - layout.m) && near(l.shelf.maxX, l.slots[5].maxX), "\(s)")
+            // the two rows share an edge: the item at play ends where a tile over it does
+            #expect(near(l.view.minX, l.all.minX) && row.contains { near($0.maxX, l.view.maxX) } && near(l.view.maxY, layout.foot) && near(l.shelf.maxY, layout.foot), "\(s)")
+            // every name fits its tile, and a target's height of the item is clear of the button
+            for n in ["STREAK", "PUTTER", "ALL", "OFF"] { #expect(FigureWidth.of(n, 27.5) + 16 <= l.all.width, "\(n) at \(s)") }
+            #expect(l.buy.height * k >= 63.99 && l.over.height * k >= 79.99 && near(l.over.maxY + l.gap, l.buy.minY) && l.shelf.height * k >= 143.99, "\(s) \(l.view)")
+            #expect(FigureWidth.of("BUY", 49.5) + 8 + 38.5 + 8 + FigureWidth.of("90", 49.5) + 16 <= l.buy.width, "\(s) \(l.buy.width)")
+            for n in 2...7 {
+                let w = ClubLayout.choice(n, in: l.shelf.size, gap: l.gap), all = CGFloat(n) * w + CGFloat(n - 1) * l.gap
+                #expect(w >= 87.99 && (n > 4 ? all > l.shelf.width + w / 3 : all <= l.shelf.width + 0.01), "\(n) at \(s)")
+            }
+        }
+    }
     /// golf's units: whole feet to the cup, never none while there is a putt left, and whole inches up or down
     @Test func distancesAreFeetAndInches() {
         #expect([7.1, 0.3, 0.08, 1.0, 12.4].map(PuttDistance.feet) == [23, 1, 1, 3, 41])

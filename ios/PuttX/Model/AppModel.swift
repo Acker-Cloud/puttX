@@ -85,6 +85,8 @@ final class AppModel {
         rack.note(progress, shop: .shared)
         if !madeUp, rack != was, let d = try? JSONEncoder().encode(rack) { store.set(d, forKey: rackKey) }
     }
+    /// your own ball or putter, in use or under a gold one
+    func ownGear(_ slot: String) -> String { progress.ownGear(slot, rack, shop: .shared) }
     func toggleGold(_ id: String) { progress.toggleGold(id, &rack, shop: .shared); save() }
     func switchGold() { progress.switchGold(&rack, shop: .shared); save() }
     private func play(on p: PlayerProgress) { if p != progress { progress = p } }

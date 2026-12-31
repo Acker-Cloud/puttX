@@ -43,7 +43,7 @@ character in its six poses.
 Figures: `src/fonts/barlow-figures.woff2` (inlined in the page as base64) and
 `ios/PuttX/Resources/Fonts/BarlowCondensed-ExtraBoldItalic.ttf` (PostScript name `BarlowCondensed-ExtraBoldItalic`).
 Both hold only `0-9 + - / × . , : − –`, a space and the letters of
-`PUTTX` and of golf's labels (`A E F H I L N O P R S T U X`); the app's also `D W Y`, for WORLD and TODAY on home. Line height .8. Columns use `tnum`. Under 20 stage px
+`PUTTX` and of golf's labels (`A E F H I L N O P R S T U X`); the app's also `B C D G K W Y`, for the names on home and in the gold market. Line height .8. Columns use `tnum`. Under 20 stage px
 nothing is set. Thousands take a comma. "of" totals are smaller and at 55%, with no slash.
 
 Players keep their four ball colours. Coins and gold balls keep their gold: they are things, not buttons.

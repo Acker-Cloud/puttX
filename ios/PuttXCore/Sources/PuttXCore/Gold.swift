@@ -29,11 +29,17 @@ extension PlayerProgress {
         guard let g = shop.gold(id), equipped[g.kind] == id else { return }
         equipped[g.kind] = shop.starter[g.kind]
     }
+    /// your own putter or ball: the one in use, or under a gold one the last you used
+    public func ownGear(_ slot: String, _ rack: GoldRack, shop: Shop) -> String {
+        guard goldWorn(slot, shop: shop) != nil, let c = rack.coin[slot], owned.contains(c), slot == "putter" ? shop.putter(c) != nil : shop.ball(c) != nil else { return coinGear(slot, shop: shop) }
+        return c
+    }
     /// off, and your own putter or ball back where the rack knows it
     private mutating func takeOffGold(_ id: String, _ rack: GoldRack, shop: Shop) {
         guard let slot = shop.gold(id)?.kind else { return }
+        let own = slot == "putter" || slot == "ball" ? ownGear(slot, rack, shop: shop) : nil
         takeOffGold(id, shop: shop)
-        if let c = rack.coin[slot], slot == "putter" ? shop.putter(c) != nil : shop.ball(c) != nil { equip(c, shop: shop) }
+        if let own { equip(own, shop: shop) }
     }
     /// one item you own, on or off. On, it takes the place of what its kind wore: there is one of each kind at a time
     public mutating func toggleGold(_ id: String, _ rack: inout GoldRack, shop: Shop) {
@@ -82,12 +88,14 @@ public struct GoldWorn: Sendable, Equatable {
     public var trail: GoldTrail?, sink: GoldFX?, ace: GoldFX?
     /// the flag's item id
     public var flag: String?
-    public var putter = false, ball = false
+    public var putter = false
+    /// the royal ball's crown
+    public var crown = false
     public init() {}
     public init(_ p: PlayerProgress, shop: Shop, party: Bool) {
         func style(_ slot: String) -> String? { p.goldWorn(slot, shop: shop)?.style }
         trail = style("trail").flatMap(GoldTrail.init(rawValue:)); sink = style("sink").flatMap(GoldFX.init(rawValue:)); ace = style("ace").flatMap(GoldFX.init(rawValue:))
         flag = p.goldWorn("flag", shop: shop)?.id
-        putter = p.goldWorn("putter", shop: shop) != nil; ball = !party && p.goldWorn("ball", shop: shop) != nil
+        putter = p.goldWorn("putter", shop: shop) != nil; crown = !party && style("ball") == "royal"
     }
 }

@@ -40,7 +40,7 @@ public struct StageMetrics: Equatable, Sendable {
 /// how wide a figure can get, for the boxes that must hold the largest: the font's own advances, in thousandths
 public enum FigureWidth {
     private static let wide: [Character: CGFloat] = ["1": 449, "4": 493, ",": 216, ".": 228, "+": 424, "\u{2212}": 424,
-        "A": 493, "E": 428, "F": 414, "H": 469, "I": 228, "L": 423, "N": 506, "O": 464, "P": 459, "R": 467, "S": 441, "T": 470, "U": 466, "X": 475, "D": 465, "W": 685, "Y": 477]
+        "A": 493, "E": 428, "F": 414, "H": 469, "I": 228, "L": 423, "N": 506, "O": 464, "P": 459, "R": 467, "S": 441, "T": 470, "U": 466, "X": 475, "D": 465, "W": 685, "Y": 477, "B": 463, "C": 456, "G": 459, "K": 490]
     public static func of(_ s: String, _ size: CGFloat) -> CGFloat { s.reduce(0) { $0 + (wide[$1] ?? 449) } * size / 1000 }
     /// the largest that can happen
     public static let coins = "9,999,999", stars = "1,620", balls = "540", day = "31", strokes = "10", hole = "18"
@@ -246,13 +246,7 @@ public struct ClubLayout: Sendable {
     // MARK: shop
     /// gap: between cards both ways. The page's ticks take the grid's last 16
     public struct Shop: Sendable {
-        /// gold: the switch for all the gold there is to wear, midway between back and the tabs
-        public let back, tabs, wallet, view, stats, action, grid, ticks, gold: CGRect
-        /// the gold market: its six kinds over one row of cards
-        public var kinds: CGRect { CGRect(x: grid.minX, y: grid.minY, width: grid.width, height: tabs.height) }
-        public var shelf: CGRect { CGRect(x: grid.minX, y: kinds.maxY + gap, width: grid.width, height: grid.maxY - kinds.maxY - gap) }
-        public var shelfCard: CGFloat { ticks.minY - gap - shelf.minY }
-        public let gap: CGFloat
+        public let back, tabs, wallet, view, stats, action, grid, ticks: CGRect, gap: CGFloat
         /// how much of their full size the wallet's figures have
         public let k: CGFloat
         /// a page is two rows of four, as on the web, always of this one size, however many items a tab holds. The three
@@ -266,7 +260,22 @@ public struct ClubLayout: Sendable {
         let tw = CGFloat(n) * T, ww: CGFloat = !short ? up(purse(1) + 12) : cw >= 800 ? 240 : cw >= 700 ? 224 : 208, pw = min(456, max(200, cw - 32 - tw - ww)), gx = x0 + pw + 16
         let y = c1 + v, sh: CGFloat = short ? 64 : 112, ay = yf - T, sy = ay - v - near - sh, tx = min(gx, x1 - ww - 16 - tw)
         return Shop(back: left(0), tabs: box(tx, 24, tw, T), wallet: box(x1 - ww, 24, ww, T), view: box(x0, y, pw, ay - v - y), stats: box(x0 + 16, sy, pw - 32, sh), action: box(x0, ay, pw, T),
-                    grid: box(gx, y, x1 - gx, yf - y), ticks: box(gx, yf - 8, x1 - gx, 8), gold: box((x0 + T + tx - T - 8) / 2, 24, T + 8, T), gap: near, k: min(1, (ww - 44) / (purse(1) - 32)))
+                    grid: box(gx, y, x1 - gx, yf - y), ticks: box(gx, yf - 8, x1 - gx, 8), gap: near, k: min(1, (ww - 44) / (purse(1) - 32)))
+    }
+
+    /// the gold market, under the shop's top row: all, then what each of the six kinds wears, in one strip from edge to edge.
+    /// Under it the picked kind: the item at play, as wide as the tiles over it (over: shorter, over the button that buys it),
+    /// and beside it every choice there is
+    public struct Gold: Sendable { public let all: CGRect, slots: [CGRect], view, over, buy, shelf: CGRect, gap: CGFloat }
+    public var gold: Gold {
+        let y = c1 + v, h = yf - y, sh = min(max(down(h * 0.36), 88), short ? 120 : 176), w = (cw - 6 * 8) / 7, low = y + sh + 8, vw = short ? 2 * w + 8 : 3 * w + 16
+        let row = (0..<7).map { box(x0 + CGFloat($0) * (w + 8), y, w, sh) }
+        return Gold(all: row[0], slots: Array(row[1...]), view: box(x0, low, vw, yf - low), over: box(x0, low, vw, yf - T - 8 - low), buy: box(x0, yf - T, vw, T), shelf: box(x0 + vw + 8, low, cw - vw - 8, yf - low), gap: near)
+    }
+    /// how wide each of `n` choices is, in stage px: they fill the shelf where they can, none wider than it is tall. More
+    /// than four run on past the edge, the fifth half in sight, so it shows that there are more
+    public static func choice(_ n: Int, in shelf: CGSize, gap: CGFloat) -> CGFloat {
+        n > 4 ? (shelf.width - 4 * gap) / 4.5 : min((shelf.width - CGFloat(n - 1) * gap) / CGFloat(max(1, n)), shelf.height)
     }
 
     // MARK: the HUD

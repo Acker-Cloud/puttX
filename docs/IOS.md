@@ -74,7 +74,7 @@ buttons, `UI/ClubKit.swift` the parts (`GlassBar`, `Plate`, `Lab`, `Against`, `S
   minus or a plus, the marks round a score (circles under par, squares over), a card's OUT, IN and TOT, a leaderboard's
   places (a T for a tie) and THRU, and `Round.shot`, the shot being played. Spoken labels say it in words. The only
   words on screen are the wordmark, golf's labels, which `Lab` draws (HOLE PAR SHOT OUT IN TOT THRU), and the names of
-  home's buttons: WORLD TODAY SHOP.
+  home's buttons, WORLD TODAY SHOP, and of the gold market's: ALL STREAK CUP FLAG ACE BALL PUTTER OFF BUY.
 - Figures are Barlow Condensed ExtraBold Italic (`Resources/Fonts`, OFL), cut down to digits, signs and the letters of
   PUTTX and those labels: any other letter falls back to the system's face, so nothing else may be set in it. `Fig` draws
   one in a box that is only its ink, so it centres and lines up by eye; `Ic` does the same for a glyph. The app logs
@@ -177,8 +177,9 @@ Notes:
   in PuttXCore, checked against the web's numbers in `goldfx.json`. The app only draws them: `Render/Gold*.swift`
   (sprites, ribbon, shows, flags, crown), `Audio/GoldSounds.swift`, and the shop's tab, whose logic
   (`Model/GoldMarket.swift`) is apart from its looks (`Scenes/GoldMarketView.swift`, `Scenes/GoldPreview.swift`).
-  It shows one kind at a time (trail, ace, sink, flag, ball, putter), and one of each kind is worn: `toggleGold`.
-  A switch in the top row takes all the gold off, or puts on what each slot last wore (`GoldRack`, kept on the device).
+  The tab is a strip of named tiles, ALL and what each of the six kinds has in use, over the open kind's choices. The first
+  choice is OFF (or your own ball or putter) and one is always in use, so no two clash (`toggleGold`). ALL takes all the
+  gold off, or puts on what each kind last wore (`GoldRack`, kept on the device). Only the royal ball wears the crown.
   After changing an effect on the web run `node scripts/export-gear.cjs --only g1,g2 && node scripts/pack-scene.cjs` (the ids that changed), which
   rewrites the meshes, the cards and `goldfx.json`, and match it in `GoldFX.swift`.
 - Renderer is RealityKit, not SceneKit (deprecated in 2025).

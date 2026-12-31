@@ -38,7 +38,7 @@ final class GoldPlay {
                 flame = GoldDress.flag(id, number: h.key.split(separator: "-").last.map(String.init) ?? "", stick: flag, cup: cup, hole: h, look: look)
             }
         }
-        if worn.ball { pieces.append { [weak self] in let c = GoldDress.crown(look); self?.crown = c; self?.root.addChild(c) } }
+        if worn.crown { pieces.append { [weak self] in let c = GoldDress.crown(look); self?.crown = c; self?.root.addChild(c) } }
         // what may play later is made now, not as the ball drops
         for fx in shows { pieces.append { [weak self] in guard let self else { return }; v.prepare(fx, at: GoldPlay.top(h), calm: play.reduceMotion) } }
     }

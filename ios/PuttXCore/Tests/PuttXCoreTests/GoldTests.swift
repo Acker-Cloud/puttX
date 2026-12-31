@@ -70,6 +70,10 @@ import Testing
             #expect(shop.gold.filter { p.offer($0, shop: shop, catalog: c).worn && $0.kind == g.kind }.count == 1)
         }
         let flag = p.equipped["flag"]
+        // the choice that is not gold: your own ball and putter, never one you do not have
+        #expect(p.ownGear("ball", rack, shop: shop) == "b2" && p.ownGear("putter", rack, shop: shop) == "p1")
+        var odd = rack; odd.coin = ["ball": "b9", "putter": "b2"]
+        #expect(p.ownGear("ball", odd, shop: shop) == "b1" && p.ownGear("putter", odd, shop: shop) == "p1")
         p.toggleGold(p.equipped["ball"]!, &rack, shop: shop)
         #expect(p.equipped["ball"] == "b2" && p.equipped["flag"] == flag)
         p.toggleGold(flag!, &rack, shop: shop)
@@ -112,11 +116,19 @@ import Testing
         for id in ["g12", "g13"] { p.gold[id] = shop.gold(id)!.price; p.equip(id, shop: shop) }
         for id in ["g3", "g7", "g15", "g16"] { let ok = p.buyGold(id, shop: shop, catalog: c); #expect(ok) }
         let alone = GoldWorn(p, shop: shop, party: false), party = GoldWorn(p, shop: shop, party: true)
-        #expect(alone.trail == .fire && alone.sink == .treasure && alone.ace == .fireworks && alone.flag == "g3" && alone.putter && alone.ball)
-        #expect(party.trail == .fire && party.sink == .treasure && party.ace == .fireworks && party.flag == "g3" && party.putter && !party.ball)
+        #expect(alone.trail == .fire && alone.sink == .treasure && alone.ace == .fireworks && alone.flag == "g3" && alone.putter && alone.crown)
+        #expect(party.trail == .fire && party.sink == .treasure && party.ace == .fireworks && party.flag == "g3" && party.putter && !party.crown)
         #expect(p.wornGear("ball", shop: shop) == "g16")
     }
 
+    /// the crown is the royal ball's alone: no other gold ball wears it, on a hole or in the shop
+    @Test func onlyTheRoyalBallWearsTheCrown() {
+        for g in shop.gold where g.kind == "ball" {
+            var p = save(found: 0); p.gold[g.id] = g.price; p.equip(g.id, shop: shop)
+            let st = GoldStage(kind: g.kind, style: g.style, calm: false); st.step(0.02)
+            #expect(GoldWorn(p, shop: shop, party: false).crown == (g.style == "royal") && (st.crown != nil) == (g.style == "royal"), "\(g.id)")
+        }
+    }
     @Test func offersFollowTheWallet() {
         var p = save(found: 4)
         let g1 = shop.gold("g1")!, g2 = shop.gold("g2")!

@@ -33,14 +33,11 @@ struct ShopView: View {
     private var tabs: [Tab] { [.putter, .ball, .mull, .gold] }
     private var box: ClubLayout.Shop { ClubLayout(st).shop(tabs: tabs.count) }
     private func perOf(_ t: Tab) -> Int { t == .mull ? ClubLayout.Shop.packs : ClubLayout.Shop.page }
-    private var ids: [String] { tab == .putter ? shop.putters.map(\.id) : tab == .ball ? shop.balls.map(\.id) : tab == .gold ? market.shelf.map(\.id) : shop.packs.map(\.id) }
-    private var strip: ShopStrip { tab == .mull ? ShopStrip(count: ids.count, cols: ClubLayout.Shop.packs, rows: 1) : tab == .gold ? ShopStrip(count: ids.count, cols: ClubLayout.Shop.cols, rows: 1) : ShopStrip(count: ids.count, cols: ClubLayout.Shop.cols, rows: ClubLayout.Shop.rows) }
+    private var ids: [String] { tab == .putter ? shop.putters.map(\.id) : tab == .ball ? shop.balls.map(\.id) : shop.packs.map(\.id) }
+    private var strip: ShopStrip { tab == .mull ? ShopStrip(count: ids.count, cols: ClubLayout.Shop.packs, rows: 1) : ShopStrip(count: ids.count, cols: ClubLayout.Shop.cols, rows: ClubLayout.Shop.rows) }
     private var pages: Int { strip.pages }
-    /// where the cards lie, and how tall one is: the gold market's stand in one row under its kinds
-    private var shelf: CGRect { tab == .gold ? box.shelf : box.grid }
-    private var tall: CGFloat { tab == .gold ? box.shelfCard : box.card(rows: strip.rows) }
     private var current: String {
-        tab == .gold ? market.picked : sel[tab] ?? (tab == .mull ? "m10" : app.progress.coinGear(tab == .putter ? "putter" : "ball", shop: shop))
+        sel[tab] ?? (tab == .mull ? "m10" : app.progress.coinGear(tab == .putter ? "putter" : "ball", shop: shop))
     }
 
     var body: some View {
@@ -56,12 +53,14 @@ struct ShopView: View {
             }
             .glass(st).at(box.tabs, st)
             wallet
-            if tab == .gold && market.owns { GoldSwitch(market: market).at(box.gold, st) }
-            stage
-            if tab == .gold { GoldKinds(market: market) { market.show($0); page[.gold] = shelfPage(); SFX.tick() }.glass(st).at(box.kinds, st) }
-            grid
-            if pages > 1 { pager }
-            CoinFlight(kind: tab == .gold ? .gold : .coin, n: lifts, from: purse, to: CGPoint(x: box.view.midX, y: box.view.minY + (box.stats.minY - box.view.minY) * 0.62))
+            if tab == .gold {
+                GoldMarketView(market: market, shake: shake, lifts: lifts, lands: lands, tries: tries, nudge: nudge, buy: buyGold) { tries += 1 }
+            } else {
+                stage
+                grid
+                if pages > 1 { pager }
+            }
+            CoinFlight(kind: tab == .gold ? .gold : .coin, n: lifts, from: purse, to: paid)
         }
         // the shop belongs to no world: what is picked is ringed in the accent
         .environment(\.worldTint, Club.accent)
@@ -70,6 +69,12 @@ struct ShopView: View {
             if app.marketShot != nil { pick(.gold) }
             for (t, k) in [(Tab.putter, "putter"), (.ball, "ball")] { let id = app.progress.coinGear(k, shop: shop); sel[t] = id; page[t] = pageOf(t, id) }
         }
+    }
+
+    /// where the coins land: on the item
+    private var paid: CGPoint {
+        if tab == .gold { let g = ClubLayout(st).gold; return CGPoint(x: g.view.midX, y: g.over.midY) }
+        return CGPoint(x: box.view.midX, y: box.view.minY + (box.stats.minY - box.view.minY) * 0.62)
     }
 
     // MARK: pieces
@@ -104,7 +109,6 @@ struct ShopView: View {
             let shape = RoundedRectangle(cornerRadius: st.s(Club.rBar), style: .continuous), clear = box.view.maxY - box.stats.minY
             Group {
                 if tab == .mull, let pk = shop.packs.first(where: { $0.id == current }) { PackArt(n: pk.n, token: min(110, (box.view.height - clear) * 0.42)).frame(maxWidth: .infinity, maxHeight: .infinity).padding(.bottom, st.s(clear)).background(RadialGradient(colors: [Color(hex: "#3A3F48"), Club.stage], center: UnitPoint(x: 0.46, y: 0.34), startRadius: 0, endRadius: st.s(box.view.height * 0.8))) }
-                else if tab == .gold && market.item.kind != "putter" { GoldPreview(id: current, ball: market.ball, held: app.marketHeld, foot: Double(clear / box.view.height)).id(current + market.ball) }
                 else {
                     Studio(id: current, ball: app.progress.coinGear("ball", shop: shop), wide: Float(box.view.width / box.view.height), lifts: lifts, lands: lands, tries: tries)
                         .accessibilityElement().accessibilityAddTraits(.isButton).tag("shopStage", "try it").accessibilityAction { tries += 1 }
@@ -137,10 +141,10 @@ struct ShopView: View {
             Snug {
                 HStack(spacing: 16) { Amount(.token, now); Ic(.fwd, 33).foregroundStyle(Club.quiet); HStack(spacing: 8) { Money(.token); Fig(min(9999, now + pk.n), Club.fig).foregroundStyle(Club.earned) } }
             }
-        } else if tab == .gold { GoldStats(market: market) }
+        }
     }
     @ViewBuilder private var action: some View {
-        if tab == .gold { GoldAction(market: market, shake: shake, pay: pay) { switch $0 { case .bought: bought(market.picked); case .short: poor(); case .worn, .takenOff: break } } } else { coinAction }
+        coinAction
     }
     private var coinAction: some View {
         let id = current, own = app.progress.owned.contains(id), eq = app.progress.equipped.values.contains(id)
@@ -155,7 +159,7 @@ struct ShopView: View {
     /// the cards in one strip, a page of it in the grid at a time. It runs 8 past the grid on every side, so a ring is
     /// never cut
     private var grid: some View {
-        let box = box, strip = strip, ids = ids, out: CGFloat = 8, area = shelf, tall = tall, w = st.s(area.width), gap = st.s(box.gap)
+        let box = box, strip = strip, ids = ids, out: CGFloat = 8, w = st.s(box.grid.width), gap = st.s(box.gap)
         let one = (w - gap * CGFloat(strip.cols - 1)) / CGFloat(strip.cols), step = one + gap, stops = (0..<strip.pages).map { CGFloat(strip.start($0)) * step }
         return ScrollView(.horizontal) {
             LazyHStack(alignment: .top, spacing: gap) {
@@ -165,7 +169,7 @@ struct ShopView: View {
                             HStack(spacing: gap) {
                                 ForEach(row, id: \.self) { i in
                                     let id = ids[i]
-                                    Group { if tab == .gold, let g = shop.gold(id) { GoldCard(market: market, item: g, height: tall) } else { card(id) } }.frame(width: one, height: st.s(tall))
+                                    card(id).frame(width: one, height: st.s(box.card(rows: strip.rows)))
                                 }
                             }
                         }
@@ -175,9 +179,9 @@ struct ShopView: View {
             .padding(out).frame(maxHeight: .infinity, alignment: .top)
         }
         // the pages either side are ready before they are turned to
-        .task(id: "\(tab)\(market.kind)\(page[tab] ?? 0)") {
+        .task(id: "\(tab)\(page[tab] ?? 0)") {
             guard tab != .mull else { return }
-            let at = page[tab] ?? 0, wide = ShopArt.width(on: CGSize(width: one, height: st.s(tall)), foot: st.s(44), tab)
+            let at = page[tab] ?? 0, wide = ShopArt.width(on: CGSize(width: one, height: st.s(box.card(rows: strip.rows))), foot: st.s(44), tab)
             for pg in [at, at + 1, at - 1] where strip.blocks.indices.contains(pg) { for i in strip.blocks[pg].joined() { await ShopArt.load(ids[i], wide * scale) } }
         }
         .scrollTargetBehavior(PageStops(stops: stops)).scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
@@ -192,10 +196,10 @@ struct ShopView: View {
             withAnimation(turning ? .easeOut(duration: 0.2) : nil) { place.scrollTo(x: stops[min(to, stops.count - 1)]) }
             turning = false
         }
-        .id(tab == .gold ? "gold" + market.kind : "\(tab)")
+        .id(tab)
         // and no further: a page beyond the edge would show under the screen's side
-        .frame(width: w + 2 * out, height: st.s(area.height) + 2 * out).clipped()
-        .position(x: st.s(area.midX), y: st.s(area.midY))
+        .frame(width: w + 2 * out, height: st.s(box.grid.height) + 2 * out).clipped()
+        .position(x: st.s(box.grid.midX), y: st.s(box.grid.midY))
     }
     @ViewBuilder private func card(_ id: String) -> some View {
         let selected = id == current, box = box
@@ -234,12 +238,10 @@ struct ShopView: View {
         let list = t == .putter ? shop.putters.map(\.id) : shop.balls.map(\.id), n = perOf(t)
         return max(0, (list.firstIndex(of: id) ?? 0) / n)
     }
-    private func shelfPage() -> Int { (market.shelf.firstIndex { $0.id == market.picked } ?? 0) / ClubLayout.Shop.cols }
     private func pick(_ t: Tab) {
         guard t != tab else { return }
         tab = t
-        if t == .gold { page[t] = shelfPage() }
-        else if t != .mull { let id = app.progress.coinGear(t == .putter ? "putter" : "ball", shop: shop); sel[t] = id; page[t] = pageOf(t, id) }
+        if t == .putter || t == .ball { let id = app.progress.coinGear(t == .putter ? "putter" : "ball", shop: shop); sel[t] = id; page[t] = pageOf(t, id) }
     }
     private func turn(_ d: Int) {
         let to = min(max((page[tab] ?? 0) + d, 0), pages - 1)
@@ -260,16 +262,20 @@ struct ShopView: View {
         guard !app.progress.owned.contains(id) else { tries += 1; return }
         if pay({ app.progress.buy(id, shop: shop) }) { app.save(); bought(id) } else { poor() }
     }
+    private func buyGold() {
+        guard let g = market.looking else { return }
+        if pay({ market.buy() }) { bought(g.id, falls: g.kind == "putter") } else { poor() }
+    }
     /// the wallet counts down while the coins leave it
     private func pay(_ buy: () -> Bool) -> Bool { withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeOut(duration: CoinFlight.whole)) { buy() } }
-    private func bought(_ id: String) {
+    private func bought(_ id: String, falls: Bool? = nil) {
         guard !UIAccessibility.isReduceMotionEnabled else { lands += 1; SFX.coin(); SFX.star(2); Haptics.knock(1); return }
         lifts += 1; paying = id
         DispatchQueue.main.asyncAfter(deadline: .now() + CoinFlight.whole) {
             withAnimation(.spring(duration: 0.3, bounce: 0.35)) { if paying == id { paying = nil } }
             lands += 1
             // a pack and an effect have no fall of their own
-            guard tab == .mull || (tab == .gold && market.item.kind != "putter") else { return }
+            guard !(falls ?? (tab != .mull)) else { return }
             SFX.star(2); Haptics.knock(1)
             withAnimation(Club.ease(0.1)) { nudge += 1 }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { withAnimation(.spring(duration: 0.4, bounce: 0.5)) { nudge += 1 } }
