@@ -202,6 +202,8 @@ private final class World {
         for p in w.phones { p.link.dropsFirst = seed % 3 != 0 }
         for _ in 0..<40 {
             let i = d.roll(w.phones.count), l = w.phones[i].link
+            // two months go by: copies of phones that are silent are cleared away, and the phones come back
+            if seed % 4 == 1, d.roll(8) == 0 { w.t += 61 * 86_400; w.story.append("two months") }
             switch d.roll(10) {
             case 0...3:
                 w.step(i, kinds[d.roll(kinds.count)], d.roll(60))
@@ -234,13 +236,14 @@ private final class World {
             var d = Dice(seed: UInt64(seed)), t = 0
             let c = FakeCloud(), old = TodaysPhone(c), a = Phone(c, 1) { t += 1; return t }, b = Phone(c, 2) { t += 1; return t }
             let all: [any Handset] = [old, a, b]
-            var best: [String: HoleRecord] = [:], items: Set<String> = []
+            var best: [String: HoleRecord] = [:], items: Set<String> = [], birdies = [0, 0, 0]
             for _ in 0..<40 {
-                let p = all[d.roll(3)]
+                let n = d.roll(3), p = all[n]
                 switch d.roll(8) {
                 case 0...2:
                     let k = "1-\(1 + d.roll(6))", s = 1 + d.roll(5), r = best[k]
                     best[k] = HoleRecord(best: min(r?.best ?? s, s), stars: max(r?.stars ?? 0, Scoring.stars(s, 3))); p.finish(k, s)
+                    if s == 2 { birdies[n] += 1 }
                 case 3: let id = ["p2", "b2"][d.roll(2)]; p.buy(id); if p.seen.owned.contains(id) { items.insert(id) }
                 case 4: p.change { $0.sound.toggle() }
                 case 5: p.link.sendAll()
@@ -253,6 +256,14 @@ private final class World {
             #expect(settle(c, rounds: 20) != nil, "seed \(seed) never went quiet")
             for (n, p) in all.enumerated() { #expect(p.seen.holes == best && p.seen.owned.isSuperset(of: items) && p.seen.coins >= 0, "seed \(seed) phone \(n)") }
             #expect(a.seen == b.seen && a.seen.coins >= old.seen.coins)
+            // nothing counts twice, not even once the old one is updated too, and what the new ones earned is all there
+            let last = Phone(c, 3) { t += 1; return t }
+            last.local.held = old.local.held; c.links.removeAll { $0 === old.link }
+            if d.roll(2) == 0 { last.link.takeAll() }
+            last.launch()
+            #expect(settle(c, rounds: 20) != nil, "seed \(seed) never went quiet")
+            for p in [a, b, last] { let n = p.seen.tally["birdie"] ?? 0; #expect(n <= birdies.reduce(0, +) && n >= birdies[1] + birdies[2], "seed \(seed): \(n) of \(birdies)") }
+            #expect(last.seen == a.seen, "seed \(seed)")
         }
     }
     /// erased on the new app while the old one has the whole profile: it stays erased on the new ones, whatever the old one writes,

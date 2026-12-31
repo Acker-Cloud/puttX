@@ -135,6 +135,36 @@ public struct SaveBook: Sendable, Codable, Equatable {
     /// a setting's last word: nil when nobody has changed it
     func choice(_ name: String) -> Choice? { sets[name].flatMap { all in all.values.reduce(nil) { a, b in a.map { SaveBook.later($0, b) ? b : $0 } ?? b } } }
 
+    // MARK: what an older build is told
+    // It keeps one total of all it has heard of, a new device's part and its own alike, and hands it on when it is updated. So
+    // its copy says whose is what, a line a device ("=", its number, its counts, and what an erase took of them), among
+    // the holes that have paid: a list of names that older builds keep and join as it is. Read back, each line is that
+    // device's count, and only what the totals have beyond them all is from before.
+    static func isShare(_ s: String) -> Bool { s.first == "=" }
+    var shares: [String] {
+        counts.filter { $0.key != SaveBook.before }.map { id, n in
+            func row(_ n: [Int]) -> String { n.map(String.init).joined(separator: ".") }
+            return "=\(id):\(row(n))" + (gone?.counts[id].map { ":" + row($0) } ?? "")
+        }.sorted()
+    }
+    /// an older build's save read into the book: its lines, and what `totals` has beyond them
+    mutating func take(_ totals: [Int], shares lines: [String]) {
+        let none = [Int](repeating: 0, count: Count.allCases.count)
+        var parts: [String: [Int]] = [:]
+        for s in lines where SaveBook.isShare(s) {
+            let p = s.dropFirst().split(separator: ":", omittingEmptySubsequences: false)
+            let rows = p.dropFirst().map { $0.split(separator: ".").compactMap { Int($0) } }
+            guard (1...2).contains(rows.count), !p[0].isEmpty, p[0] != SaveBook.before, rows.allSatisfy({ $0.count == none.count && $0.allSatisfy { $0 >= 0 && $0 < 1 << 40 } }) else { continue }
+            let id = String(p[0]), took = rows.count == 2 ? rows[1] : none
+            counts[id] = SaveBook.most(counts[id] ?? none, rows[0])
+            if took != none { let g = Gone(counts: [id: took]); gone = gone.map { $0.joined(g) } ?? g }
+            // the totals only ever had what was left
+            parts[id] = SaveBook.most(parts[id] ?? none, zip(rows[0], took).map { max(0, $0 - $1) })
+        }
+        let known = parts.values.reduce(none) { zip($0, $1).map(+) }
+        counts[SaveBook.before] = SaveBook.most(counts[SaveBook.before] ?? none, zip(totals, known).map { max(0, $0 - $1) })
+    }
+
     // MARK: days
     /// a "yyyy-mm-dd" day as a number, one more each day
     static func day(_ s: String) -> Int? {
@@ -151,7 +181,7 @@ public struct SaveBook: Sendable, Codable, Equatable {
     }
     /// the last daily played, and the days in a row up to it
     var daily: DailyRecord? {
-        let days = runs.keys.compactMap { $0.first == "d" ? Int($0.dropFirst()) : nil }
+        let days = runs.keys.compactMap { $0.first == "d" ? Int($0.dropFirst()) : nil }.filter { (0..<3_652_060).contains($0) }
         guard let last = days.max(), let r = record("d\(last)") else { return nil }
         var n = 1
         while runs["d\(last - n)"] != nil { n += 1 }
@@ -214,11 +244,10 @@ extension PlayerProgress {
     }
 
     /// any number of saves of one profile as one, in any order. A save without a book was written by an older build: what it has
-    /// is had, and what it counts beyond what the devices' own counts explain is from before they were counted
+    /// is had, and what it counts beyond the parts of the devices it names is from before they were counted
     public static func joined(_ all: [PlayerProgress]) -> PlayerProgress {
         var book = SaveBook()
         for p in all { if let b = p.book { book.join(b) } }
-        var old = [Int](repeating: 0, count: SaveBook.Count.allCases.count)
         for raw in all where raw.book == nil {
             var p = raw; p.repairGear(Shop.shared)
             for (k, r) in p.holes { book.runs[k, default: []].append(.init(best: r.best, stars: r.stars, at: 0, by: 0)) }
@@ -234,12 +263,7 @@ extension PlayerProgress {
                 let c = SaveBook.Choice(v: v, at: 0), was = book.sets[k]?[SaveBook.before]
                 book.sets[k, default: [:]][SaveBook.before] = was.map { SaveBook.later($0, c) ? c : $0 } ?? c
             }
-            old = SaveBook.most(old, p.totals)
-        }
-        if all.contains(where: { $0.book == nil }) {
-            let known = book.counts.filter { $0.key != SaveBook.before }.values.reduce([Int](repeating: 0, count: old.count)) { zip($0, $1).map(+) }
-            let base = zip(old, known).map { max(0, $0 - $1) }
-            book.counts[SaveBook.before] = SaveBook.most(book.counts[SaveBook.before] ?? base, base)
+            book.take(p.totals, shares: p.firsts ?? [])
         }
         book.settle()
         var m = PlayerProgress(book)
@@ -251,7 +275,7 @@ extension PlayerProgress {
             }
         }
         // no list: from before the shop, when every hole finished had paid
-        let paid = Set(all.flatMap { p in p.firsts ?? Array(p.holes.keys) })
+        let paid = Set(all.flatMap { p in p.firsts ?? Array(p.holes.keys) }).filter { !SaveBook.isShare($0) }
         m.firsts = paid.filter { book.gone == nil || m.holes[$0] != nil }.sorted()
         return m
     }
@@ -332,16 +356,23 @@ extension PlayerProgress {
     public func merged(with o: PlayerProgress) -> PlayerProgress { PlayerProgress.joined([signed(by: 0, at: 0), o.signed(by: 0, at: 0)]) }
 
     /// what an older build is given. It reads the plain fields, and drops the book when it writes; ghosts are left out, for room
-    func forOlderBuilds() -> PlayerProgress { var p = self; p.ghosts = [:]; p.finishes = [:]; p.v = 2; return p }
+    func forOlderBuilds() -> PlayerProgress {
+        var p = self
+        p.ghosts = [:]; p.finishes = [:]; p.v = 2
+        if let b = book { p.firsts = (firsts ?? []) + b.shares }
+        return p
+    }
     /// the same save, whatever order its lists are in
     func same(as o: PlayerProgress) -> Bool { book == o.book && ghosts == o.ghosts && firsts == o.firsts }
     /// everything an older build would find in `o` is here too, at least as good (its settings are its own)
     func covers(_ o: PlayerProgress) -> Bool {
-        for (k, r) in o.holes { guard let a = holes[k], a.best <= r.best, a.stars >= r.stars else { return false } }
+        let me = PlayerProgress.joined([self])
+        for (k, r) in o.holes { guard let a = me.holes[k], a.best <= r.best, a.stars >= r.stars else { return false } }
         if let d = o.daily {
-            guard let a = daily, a.d > d.d || a.d == d.d && a.best <= d.best && a.streak >= d.streak else { return false }
+            guard let a = me.daily, a.d > d.d || a.d == d.d && a.best <= d.best && a.streak >= d.streak else { return false }
         }
+        // the totals as they stand in it, other devices' parts and all
         let t = zip(totals, o.totals).allSatisfy { $0 >= $1 }
-        return t && things.isSuperset(of: o.things.filter { !$0.hasPrefix("k:") })
+        return t && me.things.isSuperset(of: o.things.filter { !$0.hasPrefix("k:") })
     }
 }

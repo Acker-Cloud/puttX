@@ -37,14 +37,19 @@ enum CloudSave {
     /// asks for what other devices have written: at launch, and back in front
     static func refresh() { NSUbiquitousKeyValueStore.default.synchronize() }
 
-    /// this device's number in the saves. A new one when the app is put on another device from this one's backup, so that
-    /// no two devices ever count as one
+    /// this device's number in the saves. It counts its own changes under it, so no two devices may share one, and nor may this
+    /// one and an older self: the number is in a file that no backup takes along, and is good on this device only. After
+    /// a restore, or on a new phone set up from this one, there is a new number
     private static var device: Int {
-        let store = UserDefaults.standard, vendor = UIDevice.current.identifierForVendor?.uuidString
-        let had = store.dictionary(forKey: "puttx.device")
-        if let n = had?["n"] as? Int, vendor == nil || had?["vendor"] as? String == vendor { return n }
+        let vendor = UIDevice.current.identifierForVendor?.uuidString ?? ""
+        var file = URL.applicationSupportDirectory.appendingPathComponent("device")
+        let had = (try? String(contentsOf: file, encoding: .utf8))?.split(separator: " ", omittingEmptySubsequences: false) ?? []
+        if had.count == 2, let n = Int(had[0]), n > 0, vendor.isEmpty || had[1] == vendor { return n }
         let n = Int.random(in: 1..<1 << 31)
-        store.set(["n": n, "vendor": vendor ?? ""], forKey: "puttx.device")
+        try? FileManager.default.createDirectory(at: .applicationSupportDirectory, withIntermediateDirectories: true)
+        try? "\(n) \(vendor)".write(to: file, atomically: true, encoding: .utf8)
+        var stay = URLResourceValues(); stay.isExcludedFromBackup = true
+        try? file.setResourceValues(stay)
         SaveKeeper.moved(DeviceStore())
         return n
     }

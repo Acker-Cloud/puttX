@@ -42,7 +42,19 @@ public enum SaveCodec {
     /// what can be read of a save on this device that is broken or a newer build's: the plain fields
     static func salvage(_ d: Data) -> PlayerProgress? {
         let j = JSONDecoder(); j.userInfo[PlayerProgress.bookless] = true
-        return try? j.decode(PlayerProgress.self, from: d)
+        guard var p = try? j.decode(PlayerProgress.self, from: d) else { return nil }
+        // whose counts are whose, if that much can be read: else what came from other devices would count twice
+        if let b = (try? j.decode(Tally.self, from: d))?.book {
+            var t = SaveBook(); t.counts = b.counts
+            if let g = b.gone { t.gone = .init(counts: g.counts) }
+            p.firsts = (p.firsts ?? Array(p.holes.keys)) + t.shares
+        }
+        return p
+    }
+    private struct Tally: Decodable {
+        struct Gone: Decodable { let counts: [String: [Int]] }
+        struct Book: Decodable { let counts: [String: [Int]], gone: Gone? }
+        let book: Book?
     }
 }
 
@@ -71,14 +83,15 @@ public struct SaveVerdict: Sendable {
         let cloud = PlayerProgress.joined(there), all = PlayerProgress.joined(there + (mine.map { [$0] } ?? []))
         keep = all
         news = mine.map { !$0.same(as: all) } ?? true
-        writeOwn = !all.unplayed && !all.same(as: cloud)
+        // nothing for a profile nobody has played, unless iCloud holds something for it: even back to nothing is news then
+        writeOwn = !(all.unplayed && cloud.unplayed) && !all.same(as: cloud)
         // by a device that has done something itself, not by a new one that is still hearing the others
         let did = all.book?.clock[String(device)] != nil && !all.unplayed
         writeOld = switch old {
         case .unreadable: false
         // never on another device's news: that comes a key at a time, and the old copy may be the next
         case .none: did && answered && saving && all.started && writeOwn
-        case .save(let p): did && !PlayerProgress.joined([p]).covers(all)
+        case .save(let p): did && !p.covers(all)
         }
     }
 }
@@ -146,7 +159,7 @@ public final class SaveKeeper {
     public func pull(_ slot: Int) -> PlayerProgress? { sync(slot, load(slot), saving: false) }
 
     /// what iCloud holds of a slot, as far as this build can read it, and the key this device may write
-    private func holds(_ slot: Int) -> (copies: [PlayerProgress], old: SaveVerdict.OldCopy, own: String) {
+    private func holds(_ slot: Int) -> (copies: [PlayerProgress], old: SaveVerdict.OldCopy, own: String, mine: PlayerProgress?) {
         let prefix = SaveKeeper.own(slot)
         var copies: [PlayerProgress] = [], shut: Set<String> = []
         for k in cloud.keys.sorted() where k.hasPrefix(prefix) {
@@ -157,7 +170,7 @@ public final class SaveKeeper {
         var own = prefix + String(device)
         while shut.contains(own) { own += "x" }
         let old = cloud.data(SaveKeeper.key(slot)).map { d in read("cloud ", SaveKeeper.key(slot), d, SaveCodec.read).map { SaveVerdict.OldCopy.save($0) } ?? .unreadable } ?? .none
-        return (copies, old, own)
+        return (copies, old, own, cloud.data(own).flatMap { read("cloud ", own, $0, SaveCodec.read) })
     }
     private func sync(_ slot: Int, _ mine: PlayerProgress?, saving: Bool) -> PlayerProgress? {
         let there = holds(slot), v = SaveVerdict(device: device, local: mine, copies: there.copies, old: there.old, answered: answered, saving: saving)
@@ -167,9 +180,23 @@ public final class SaveKeeper {
             store(slot, keep)
         }
         if v.writeOwn, let d = SaveCodec.packed(keep) { cloud.put(d, there.own) }
+        if saving { tidy(slot, there.own, was: there.mine) }
         if v.writeOld, let d = SaveCodec.plain(keep.forOlderBuilds()) { cloud.put(d, SaveKeeper.key(slot)) }
         return keep
     }
+
+    /// A device that is gone never takes its copy away, and iCloud has 1 MB for everything. So one not heard of for two months
+    /// goes, once the copy this device wrote earlier has all of it. Should that device come back, it has it all still, and
+    /// writes what is missing
+    private func tidy(_ slot: Int, _ own: String, was mine: PlayerProgress?) {
+        guard let mine else { return }
+        let prefix = SaveKeeper.own(slot), long = now() - SaveKeeper.silent
+        for k in cloud.keys where k.hasPrefix(prefix) && k != own {
+            guard let d = cloud.data(k), let p = read("cloud ", k, d, SaveCodec.read), (p.book?.clock.values.max() ?? 0) < long else { continue }
+            if PlayerProgress.joined([mine, p]).same(as: mine) { cloud.put(nil, k) }
+        }
+    }
+    static let silent = 60 * 86_400
 
     /// the player erased a slot: empty from here on, and its things stay gone wherever a copy of them turns up
     public func erase(_ slot: Int) {

@@ -127,6 +127,68 @@ private func settle(_ c: FakeCloud, rounds: Int = 12) -> Int? {
         #expect(b.seen.holes.count == 9 && a.seen == b.seen)
     }
 
+    /// two devices with the app as it was, level; one is updated and plays, the other hears of it as it is, and is updated in its
+    /// turn. What the first earned is in both of the second's saves, and counts once
+    @Test func updatingOneDeviceAfterTheOtherCountsNothingTwice() {
+        for late in [false, true] {
+            let c = FakeCloud(), pad = TodaysPhone(c), phone = TodaysPhone(c)
+            pad.open(); for n in 1...9 { pad.finish("1-\(n)", 2) }
+            settle(c); phone.launch(); settle(c)
+            func update(_ p: TodaysPhone, _ n: Int) -> Phone {
+                c.links.removeAll { $0 === p.link }
+                var t = 1000 * n; let q = Phone(c, n) { t += 5; return t }
+                q.local.held = p.local.held; if !late { q.link.takeAll() }
+                q.launch(); return q
+            }
+            let a = update(pad, 1); settle(c)
+            for n in 10...14 { a.finish("1-\(n)", 2) }
+            a.buy("p2"); settle(c)
+            // and it earns some of its own before its turn
+            phone.finish("1-15", 2); settle(c)
+            #expect(phone.seen.coins + 40 == 150, "the old app hears of them all")
+            let b = update(phone, 2); b.finish("1-16", 2)
+            settle(c); a.launch(); b.launch(); settle(c)
+            #expect(a.seen == b.seen && a.seen.coins == 120 && a.seen.tally == ["birdie": 16] && a.seen.tokens == 5 && a.seen.owned.contains("p2"), "\(a.seen)")
+        }
+    }
+    /// a newer build was on this phone and is gone again: its save is played on with as far as it can be read, and what it says of
+    /// other devices is not counted on top of their own copies
+    @Test func aNewerBuildsSaveIsNotCountedOnTop() throws {
+        let c = FakeCloud(), a = now(c, 1) as! Phone, b = now(c, 2) as! Phone
+        a.open(); b.open(); a.finish("1-1", 2); b.finish("1-2", 2); settle(c)
+        var j = try #require(try JSONSerialization.jsonObject(with: a.local.held["puttx.save.1"]!) as? [String: Any]), book = j["book"] as! [String: Any]
+        j["v"] = 4; book["runs"] = "written another way"; j["book"] = book
+        let newer = try JSONSerialization.data(withJSONObject: j)
+        a.local.held["puttx.save.1"] = newer
+        a.launch(); settle(c)
+        #expect(a.seen.coins == 20 && a.seen.tally == ["birdie": 2] && a.seen.holes.count == 2 && a.seen == b.seen && a.backups.contains(newer))
+    }
+    /// players set to three and back to one before a hole is finished: the other device hears of both
+    @Test func backToOnePlayerIsHeardOf() {
+        let c = FakeCloud(), a = now(c, 1), b = now(c, 2)
+        a.open(); a.change { $0.players = 3 }; settle(c)
+        #expect(b.seen.players == 3)
+        a.change { $0.players = 1 }
+        #expect(settle(c) != nil && b.seen.players == 1 && a.seen == b.seen)
+    }
+    /// a phone that is put aside, or was wiped, leaves its copy in iCloud: once another has all of it and it has been silent for two
+    /// months it goes, so a megabyte is enough for ever. Should the phone come back, nothing is missing
+    @Test func copiesOfDevicesLongGoneAreClearedAway() {
+        let c = FakeCloud(); var t = 1000
+        let a = Phone(c, 1) { t }, b = Phone(c, 2) { t }
+        a.open(); a.finish("1-1", 2); settle(c)
+        t += 1000; b.finish("1-2", 2); settle(c)
+        #expect(c.server.keys.filter { $0.hasPrefix("puttx.v3.1.") && c.server[$0] != nil }.count == 2)
+        t += 61 * 86_400; b.finish("1-3", 2); settle(c); b.finish("1-4", 2); settle(c)
+        #expect(c.server["puttx.v3.1.1"] == nil && c.server["puttx.v3.1.2"] != nil)
+        a.finish("1-5", 3); settle(c)
+        #expect(a.seen == b.seen && a.seen.holes.count == 5)
+        // never one that holds something the other lacks
+        let d = FakeCloud(); let e = Phone(d, 1) { t }, f = Phone(d, 2) { t }
+        e.finish("1-1", 2); e.link.sendAll(); t += 61 * 86_400
+        f.finish("1-2", 2); f.link.sendAll()
+        #expect(d.server["puttx.v3.1.1"] != nil)
+    }
     /// played on before iCloud has said a word, and what is written then is not thrown away: the older app's copy is all there
     /// is of nine holes, so nothing is put in its place unseen
     @Test func whatHasNotArrivedIsNotReplaced() {
@@ -332,6 +394,8 @@ private func settle(_ c: FakeCloud, rounds: Int = 12) -> Int? {
     @Test func odditiesNeverCrash() throws {
         let odd = [#"{"holes":{"x":{"best":-4,"stars":99},"d5":{"best":1,"stars":1},"-":{"best":9223372036854775807,"stars":-9223372036854775808}},"coins":9223372036854775807,"coinsSpent":9223372036854775807,"mulligans":-3,"mulligansSpent":9223372036854775807,"tally":{"ace":9223372036854775807}}"#,
                    #"{"daily":{"d":"tomorrow","best":3,"streak":4},"worlds":[0,-7,1,999],"obj":{"1-1":4611686018427387904},"counted":{"1":[1]},"gold":{"g1":-9223372036854775808}}"#,
+                   #"{"holes":{"d9223372036854775807":{"best":2,"stars":3},"d-9223372036854775808":{"best":2,"stars":3}},"firsts":["=","=1:","=1:9223372036854775807.0.0.0.0.0.0.0","=0:1.1.1.1.1.1.1.1","=1:-5.0.0.0.0.0.0.0"]}"#,
+                   #"{"book":{"clock":{},"runs":{"d9223372036854775807":[[2,3,1,1]],"d-9223372036854775807":[[2,3,1,1]]},"kept":{},"paid":{},"sets":{},"counts":{}}}"#,
                    #"{"daily":{"d":"2026-02-31","best":3,"streak":9223372036854775807},"hand":"","players":-9223372036854775808,"equipped":{"":"","ball":"p1"}}"#]
         for j in odd {
             let p = try #require(SaveCodec.read(Data(j.utf8))), c = FakeCloud(), a = Phone(c, 1) { 1 }

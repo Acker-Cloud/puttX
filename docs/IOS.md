@@ -115,7 +115,11 @@ Notes:
   - An erase notes exactly what it saw (each device's stamps), and that is gone everywhere for good. What it had not seen,
     or came after, stays. No two devices' clocks are ever compared for it, so a wrong clock cannot wipe a profile.
   - `puttx.save.<slot>` is the copy older builds read and write. It is not made until iCloud has answered, and never on
-    another device's news alone.
+    another device's news alone. An older build keeps one total of everybody's coins, so the copy says which device
+    counted what (lines starting "=" in `firsts`, which older builds carry along), and nothing counts twice when that
+    phone is updated in its turn.
+  - A device's number is in Application Support/device, which no backup takes along. A device silent for two months loses its
+    copy in iCloud once another has all of it.
   - A save this build cannot read (`v` above 3, or broken) is never written over. The local save a join or an erase
     replaces is kept in Application Support/SaveBackups: the newest five, and the first of each of the last seven days.
 - The gold market (docs/GOLD_BALLS.md): the rules (`Shop`, `Progress`, `Gold`) and every effect's motion (`GoldFX`) are
