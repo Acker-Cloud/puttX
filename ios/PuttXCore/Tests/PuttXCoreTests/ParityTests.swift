@@ -10,11 +10,12 @@ private struct GHit: Decodable {
     init(from d: Decoder) throws { var c = try d.unkeyedContainer(); kind = try c.decode(String.self); v = try c.decode(Double.self) }
 }
 private struct GPutt: Decodable {
-    let from: Vec2?, a: Double, p: Double, t0: Double
+    let from: Vec2?, a: Double, p: Double, t0: Double, k0: Int?, keys: Int?
     let end: String, x: Double, z: Double, t: Double, steps: Int, hits: [GHit]
 }
 private struct GHole: Decodable { let key: String, sol: [GPutt], fan: [GPutt] }
 private struct GFile: Decodable { let v: Int, putts: [GHole] }
+private struct GMech: Decodable { struct One: Decodable { let hole: HoleData, putts: [GPutt] }; let mech: [One] }
 
 private let golden: GFile = {
     let url = Bundle.module.url(forResource: "golden", withExtension: "json")!
@@ -24,6 +25,7 @@ private let golden: GFile = {
 /// the first way a Swift putt differs from its golden twin, or nil
 private func diff(_ r: PuttResult, _ g: GPutt) -> String? {
     if r.end.rawValue != g.end { return "end \(r.end) != \(g.end)" }
+    if let k = g.keys, r.keys != k { return "switches \(r.keys) != \(k)" }
     if r.steps != g.steps { return "steps \(r.steps) != \(g.steps)" }
     if r.hits.count != g.hits.count { return "hits \(r.hits.count) != \(g.hits.count)" }
     for (i, (a, b)) in zip(r.hits, g.hits).enumerated() where a.kind.rawValue != b.kind || a.v.bitPattern != b.v.bitPattern {
@@ -54,7 +56,7 @@ private func diff(_ r: PuttResult, _ g: GPutt) -> String? {
             guard let h = Catalog.shared.hole(gh.key) else { bad.append("\(gh.key): missing"); continue }
             for g in fan ? gh.fan : gh.sol {
                 n += 1
-                let r = h.simulatePutt(from: g.from ?? h.tee, angle: g.a, power: g.p, t0: g.t0)
+                let r = h.simulatePutt(from: g.from ?? h.tee, angle: g.a, power: g.p, t0: g.t0, keys: g.k0 ?? 0)
                 if let d = diff(r, g) { bad.append("\(gh.key) a=\(g.a) p=\(g.p) t0=\(g.t0): \(d)") }
             }
         }
@@ -63,13 +65,30 @@ private func diff(_ r: PuttResult, _ g: GPutt) -> String? {
         #expect(same, Comment(rawValue: report))
     }
 
+    /// launch pads, wells, loops, sorters, switches, doors and bridges, on holes made of nothing else
+    @Test func machinery() throws {
+        let file = try JSONDecoder().decode(GMech.self, from: Data(contentsOf: Bundle.module.url(forResource: "mech", withExtension: "json")!))
+        var bad: [String] = [], seen = Set<HitKind>(), n = 0
+        for one in file.mech {
+            let h = Hole(one.hole)
+            for g in one.putts {
+                n += 1
+                let r = h.simulatePutt(from: g.from!, angle: g.a, power: g.p, t0: g.t0, keys: g.k0 ?? 0)
+                seen.formUnion(r.hits.map(\.kind))
+                if let d = diff(r, g) { bad.append("\(h.key) a=\(g.a) p=\(g.p) k=\(g.k0 ?? 0): \(d)") }
+            }
+        }
+        #expect(bad.isEmpty, Comment(rawValue: "\(bad.count) of \(n):\n" + bad.prefix(12).joined(separator: "\n")))
+        #expect(seen.isSuperset(of: [.kick, .key, .loop, .tubeIn, .tubeOut]))
+    }
+
     @Test func everySolSinksWithinPar() {
         for c in Catalog.shared.allCourses {
             for h in Catalog.shared.holes(course: c) {
                 var round = Round(h), last: PuttOutcome?
                 for s in h.data.sol where !round.done {
                     let from = round.at
-                    var run = PuttRun(h, from: from, angle: s[0], power: s[1], t0: s.count > 2 ? s[2] : 0)
+                    var run = PuttRun(h, from: from, angle: s[0], power: s[1], t0: s.count > 2 ? s[2] : 0, keys: round.keys)
                     while run.step() == nil {}
                     last = round.resolvePutt(run.raw!, from: from)
                 }

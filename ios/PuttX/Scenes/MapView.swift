@@ -1,5 +1,5 @@
-// A course (docs/design/glass/7-map.jpg): a cell a hole, with its number, par, layout, best and stars, and the whole
-// cell tees it off; the bar has the strokes so far, the holes done, and the way on. Boxes from ClubLayout.map.
+// A course (docs/design/glass/spec.md, 7): a cell a hole, its picture from above with its number, par, best and stars, and
+// the whole cell tees it off; the bar has the strokes so far, the holes done, and the way on. Boxes from ClubLayout.map.
 import SwiftUI
 import PuttXCore
 
@@ -15,7 +15,7 @@ struct MapView: View {
         let next = holes.first { app.progress.holes[$0.key] == nil } ?? holes[0], tee = many ? holes[0] : next
         let done = holes.filter { app.progress.holes[$0.key] != nil }, spent = done.reduce(0) { $0 + app.progress.holes[$1.key]!.best }, diff = spent - done.reduce(0) { $0 + $1.par }
         ZStack(alignment: .topLeading) {
-            RoomBackground(course: course)
+            Backdrop(course: course, dim: 0.34)
             ClubButton(glyph: .back, id: "mapBack", label: "back") { app.go(app.catalog.isExtra(course) ? .worlds : .world(app.catalog.world(of: course))) }.at(box.back, st)
             badge(holes, box, many: many).foregroundStyle(.white)
             if open {
@@ -58,48 +58,44 @@ struct MapView: View {
         }
     }
 
+    /// a hole: its picture from above, its number and par over it, what you have made of it under it. The next one has the
+    /// accent's edge and foot; a wild one has a flame; a closed one is in shade
     private func cell(_ h: Hole, _ i: Int, _ r: CGRect, many: Bool, plain: Bool, now: Bool) -> some View {
         let rec = plain ? nil : app.progress.holes[h.key], open = many || app.unlocked(h.key) || (app.practice && app.open(course: course)), next = open && !plain && rec == nil && now
-        // a phone's cells keep the pictures' sizes; a tall one lets the layout grow
-        let small = r.width < 100, foot: CGFloat = plain && open ? 11 : 47, lay = min(r.width - 24, r.height - 42 - foot, 130)
+        let small = r.width < 112, shape = RoundedRectangle(cornerRadius: st.s(Club.rCell), style: .continuous), pad: CGFloat = small ? 6 : 8
         return Button { if open { play(h, many: many) } } label: {
-            ZStack(alignment: .top) {
-                HStack(alignment: .bottom, spacing: 0) { Fig(i + 1, small ? 30 : 36); Spacer(minLength: 0); Labelled(.par, h.par, small ? 24 : 28) }.padding(.horizontal, small ? 6 : 8).padding(.top, 8)
-                HoleMap(h, lay, next ? .accent : .glass).padding(.top, st.s(38 + (r.height - 38 - foot - lay) / 2))
-                HStack(spacing: 4) {
-                    if !open { Ic(.lock, 26) } else if let rec {
-                        ScoreCell(score: rec.best, par: h.par, size: small ? 31 : 36)
-                        HStack(spacing: 1) { ForEach(0..<3) { Star(small ? 12 : 16.5, $0 < rec.stars ? Club.earned : Club.unearned) } }
-                    } else if next { PlayMark(33, alone: true) }
+            HolePicture(hole: h, far: !open)
+                // dark enough at its head and its foot to read white on
+                .overlay(LinearGradient(stops: [.init(color: Club.ink.opacity(0.78), location: 0), .init(color: Club.ink.opacity(0.42), location: 0.2), .init(color: .clear, location: 0.4)], startPoint: .top, endPoint: .bottom))
+                .overlay { if !next && (rec != nil || !open) { LinearGradient(stops: [.init(color: .clear, location: 0.52), .init(color: Club.ink.opacity(0.84), location: 0.86)], startPoint: .top, endPoint: .bottom) } }
+                .overlay(alignment: .top) {
+                    HStack(alignment: .top, spacing: 0) {
+                        HStack(alignment: .bottom, spacing: 3) { Fig(i + 1, small ? 32 : 40); if h.data.crazy { Ic(.flame, small ? 22 : 28) } }
+                        Spacer(minLength: 0)
+                        Labelled(.par, h.par, small ? 25 : 30)
+                    }
+                    .padding(.horizontal, pad).padding(.top, 8).shadow(color: .black.opacity(0.6), radius: 2, y: 1)
                 }
-                .frame(height: st.s(small ? 31 : 36)).padding(.bottom, 6).frame(maxHeight: .infinity, alignment: .bottom)
-            }
-            .foregroundStyle(next ? Club.onAccent : .white).opacity(open ? 1 : 0.5)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background {
-                let shape = RoundedRectangle(cornerRadius: st.s(Club.rCell), style: .continuous)
-                if next { shape.fill(Club.accent) } else { shape.fill(Club.ink.opacity(open ? 0.5 : 0.25)); shape.strokeBorder(.white.opacity(open ? 0.10 : 0.05), lineWidth: 1) }
-            }
-        }
-        .buttonStyle(CellPress(locked: !open))
-        .tag("node\(i + 1)", "hole \(i + 1), par \(h.par)" + (rec.map { ", best \($0.best), \(ScoreText.spoken($0.best - h.par)), \($0.stars) stars" } ?? "") + (open ? "" : ", locked")).at(r, st)
-    }
-}
-
-/// a cell lights under the finger; a locked one shakes
-struct CellPress: ButtonStyle {
-    var locked = false
-    func makeBody(configuration: Configuration) -> some View { Face(locked: locked, configuration: configuration) }
-    private struct Face: View {
-        @Environment(\.stage) private var st
-        let locked: Bool, configuration: ButtonStyle.Configuration
-        @State private var shakes = 0
-        var body: some View {
-            configuration.label.overlay(RoundedRectangle(cornerRadius: st.s(Club.rCell), style: .continuous).fill(.white.opacity(configuration.isPressed && !locked ? 0.12 : 0)).allowsHitTesting(false)).modifier(Shake(n: shakes)).contentShape(Rectangle())
-                .onChange(of: configuration.isPressed) { _, down in
-                    guard down else { return }
-                    if locked { SFX.boink(); withAnimation(.linear(duration: 0.35)) { shakes += 1 } } else { SFX.tap(); Haptics.tap() }
+                .overlay(alignment: .bottom) {
+                    Group {
+                        if !open { Ic(.lock, 26).opacity(0.85) }
+                        else if let rec {
+                            HStack(spacing: 0) {
+                                ScoreCell(score: rec.best, par: h.par, size: small ? 32 : 40)
+                                Spacer(minLength: 2)
+                                HStack(spacing: 1) { ForEach(0..<3) { Star(small ? 15 : 20, $0 < rec.stars ? Club.earned : Club.unearned) } }
+                            }
+                        } else if next {
+                            PlayMark(26, alone: true).foregroundStyle(Club.onAccent).keyed().frame(maxWidth: .infinity, maxHeight: .infinity).background(GoldKey(shape: Rectangle())).padding(.horizontal, -pad).padding(.bottom, -pad)
+                        }
+                    }
+                    .frame(height: st.s(small ? 34 : 42)).padding(.horizontal, pad).padding(.bottom, pad)
                 }
+                .foregroundStyle(.white).clipShape(shape)
+                .overlay(shape.strokeBorder(next ? Club.accent : .white.opacity(open ? 0.22 : 0.1), lineWidth: next ? 2.5 : 1))
+                .background(shape.fill(.black.opacity(0.01)).shadow(color: .black.opacity(0.35), radius: 6, y: 4))
         }
+        .buttonStyle(ClubButtonStyle(kind: .clear, locked: !open, feel: .card))
+        .tag("node\(i + 1)", "hole \(i + 1), par \(h.par)" + (h.data.crazy ? ", wild" : "") + (rec.map { ", best \($0.best), \(ScoreText.spoken($0.best - h.par)), \($0.stars) stars" } ?? "") + (open ? "" : ", locked")).at(r, st)
     }
 }

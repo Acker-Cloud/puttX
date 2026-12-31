@@ -21,7 +21,7 @@ final class HoleDirector: Director {
     private var course: LoadedCourse?
     /// the camera on its way somewhere: from the flag down to the tee, or from the cup round to the flag. How far along
     /// it is, and what the lens does meanwhile
-    private struct Way { let flight: Flight, from: Shot; var u = 0.0; var fast = false }
+    private struct Way { let flight: CameraFlight, from: Shot; var u = 0.0; var fast = false }
     private var way: Way?
     private var yaw: Double = 0
     /// this frame's length, for the chase camera's turn (the same at 60 or 120 Hz)
@@ -59,13 +59,13 @@ final class HoleDirector: Director {
         // in from the flag: where the camera stands already, or where it would stand
         if !play.reduceMotion, !play.skipIntroFlight, play.round.strokes == 0 {
             let start = from ?? hero(c), v = AimView.of(hole, x: hole.tee.x, z: hole.tee.z, yaw: yaw)
-            way = Way(flight: Flight(HoleDirector.end(start), Flight.End(eye: v.eye, look: v.look), over: hole, c.line), from: start)
+            way = Way(flight: CameraFlight(HoleDirector.end(start), CameraFlight.End(eye: v.eye, look: v.look), over: hole, c.line), from: start)
             camPos = start.pos; camLook = start.look
         }
         update(0, snap: true)
         prepare()
     }
-    private static func end(_ s: Shot) -> Flight.End { Flight.End(eye: SIMD3<Double>(s.pos), look: SIMD3<Double>(s.look)) }
+    private static func end(_ s: Shot) -> CameraFlight.End { CameraFlight.End(eye: SIMD3<Double>(s.pos), look: SIMD3<Double>(s.look)) }
     /// home's own view of the flag
     private func hero(_ c: LoadedCourse) -> Shot { Shot(pos: SIMD3<Float>(c.hero.eye), look: SIMD3<Float>(c.hero.look), fov: theatre!.heroFov, lens: [theatre!.centre, 0]) }
     func end(_ t: Theatre) {
@@ -100,6 +100,7 @@ final class HoleDirector: Director {
         for m in rig.movers { m.pose(h, t, still: play.reduceMotion) }
         // the scenery's own life: bats, ships, snow, embers, beacons
         if !play.reduceMotion && !rig.anim.isEmpty { rig.anim.update(t) }
+        rig.anim.machinery(keys: play.ball.keys, dt: snap ? 0 : dt, kicked: play.kicked); play.kicked = nil
         frameDt = max(1.0 / 240, min(0.1, dt))
         if !play.reduceMotion { rig.flow(dt) }
         ending(dt)
@@ -155,7 +156,7 @@ final class HoleDirector: Director {
         if !done, play.phase == .done || (sunk && dropped > 0.85 && play.plainDrop) {
             done = true; since = 0
             if play.reduceMotion { return }
-            way = Way(flight: Flight(HoleDirector.end(t.shot), Flight.End(eye: c.hero.eye, look: c.hero.look), over: hole, c.line), from: t.shot)
+            way = Way(flight: CameraFlight(HoleDirector.end(t.shot), CameraFlight.End(eye: c.hero.eye, look: c.hero.look), over: hole, c.line), from: t.shot)
         }
         guard done else { return }
         since += dt; play.resultAge = since
@@ -284,13 +285,15 @@ final class HoleDirector: Director {
             d = atan2(sin(d), cos(d))
             yaw += d * (1 - exp(-2.2 * frameDt))
         }
-        let ux = sin(yaw), uz = cos(yaw), d = play.drawBall
-        let bx = b.tube?.def.b.x ?? d.x, bz = b.tube?.def.b.z ?? d.z
-        let by = b.tube.map { h.groundH($0.def.b.x, $0.def.b.z) } ?? d.y
-        if aiming { let v = AimView.of(h, SIMD3(bx, by, bz), yaw: yaw); return (SIMD3<Float>(v.eye), SIMD3<Float>(v.look)) }
+        let ux = sin(yaw), uz = cos(yaw), d = play.drawBall, now = h.variant(b.keys)
+        // down a pipe the camera waits at its far end; round a loop it stays with the ball, at the loop's foot
+        let pipe = b.tube.flatMap { $0.def.loop == 0 ? $0.def : nil }
+        let bx = pipe?.b.x ?? d.x, bz = pipe?.b.z ?? d.z
+        let by = pipe.map { h.groundH($0.b.x, $0.b.z) } ?? (b.tube == nil ? d.y : h.groundH(b.x, b.z) + 0.2)
+        if aiming { let v = AimView.of(now, SIMD3(bx, by, bz), yaw: yaw); return (SIMD3<Float>(v.eye), SIMD3<Float>(v.look)) }
         var back = 1.25, high = 1.0
         // something stands between: up and over it, as far from the ball as before
-        if b.tube == nil { (back, high) = h.clearOf(back: back, high: high, x: bx, y: by, z: bz, ux: ux, uz: uz) }
+        if b.tube == nil { (back, high) = now.clearOf(back: back, high: high, x: bx, y: by, z: bz, ux: ux, uz: uz) }
         var pos = SIMD3(bx - ux * back, by + high, bz - uz * back)
         pos.y = max(pos.y, h.groundH(pos.x, pos.z) + 0.45)
         return (SIMD3<Float>(pos), SIMD3<Float>(SIMD3(bx, by, bz)))

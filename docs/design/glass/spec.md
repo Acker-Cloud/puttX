@@ -98,10 +98,23 @@ Where this disagrees with the pictures, this wins.
   strokes stand left of the flag, the chip above them at the left edge, the stars over the character. Under par three
   characters leap and confetti flies; par, one waves; over par, one slumps. Bar: the three challenges, coins, map, again,
   and next with its layout and number. Everything today's card can do stays (replay, mulligan, daily, the lost gold ball).
-- **Worlds**: ten tiles, each the course's picture with the world's number and character standing in it; locked ones grey.
-- **World**: its three courses, the numbers made of the world; the character stands in the chosen one.
+- **Worlds**: one way up (iOS; the web still has ten tiles). Each world is a slice of its first course's ground under its
+  own sky, higher than the last by how hard it is, and a ball's flight in dots joins flag to tee: gold as far as it is
+  played. You swipe along it and the lens climbs. The bar: the way up from the side (ten steps, gold as played; a finger
+  on it goes there), the world's stars, how hard it is, and the way in. A gold pin stands on the flag of the world you are
+  on. A closed world is its shape in the haze with a lock, and on the next one the holes until it opens.
+- **How hard**: five slanted bars going up, white, as many as are filled. World 10 has a sixth that stands past the end.
+- **World**: its three courses as three steps up through its sky, each over a plate: stars, the strokes against par (what
+  it asks before it is played), how hard, and a tick a hole. The one with the next hole is larger and has the gold end.
+- **Map**: every hole's picture from above fills its cell, with its number and par over it and its best and stars under it.
+  A flame marks a wild hole, a gold edge and foot the next one; a closed one is in shade.
+- **Scorecard**: the course, its number and its character stand behind the card's top edge under their own sky.
+- **Shop**: the picked item stands on a round of turf with a gold edge, under a softbox. A finger turns it, a tap tries it.
+  Buying: the coins leave the wallet as it counts down, the item rises, and it lands with a ring and a first stroke.
+- **Between screens**: the lens goes in to what was touched and out of it again, .32 s, and a touch on the way is taken.
+  What two screens share (a world's ground) stays one thing in one place all the way. Reduce Motion: a fade.
 - **Playing**: as `4-play`. The swing pad's contact line is gold. Every tool that exists today stays, in glass.
-- **Map, shop, scorecard, options**: as pictured. The shop's stage and cards are dark (`#1B1D22`,
+- **Options**: as pictured. The shop's stage and cards are dark (`#1B1D22`,
   `#23262C`), so gear is lit like a product photo.
 - **Profiles, pass, party board, party card, tracker, gold market, hole intro, banners**: the same parts. Pass: the
   player's ball large over the dimmed course, one row of glass beneath. Boards and cards: rows like `9-card`.

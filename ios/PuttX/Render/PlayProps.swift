@@ -90,7 +90,7 @@ final class PlayProps {
     func update(_ play: HolePlay, now: CFTimeInterval) {
         let h = play.hole, b = play.ball
         // the ball, turned by its own spin over the sim time that passed; a resting ball does not turn
-        let visible = b.tube == nil && (play.phase != .done || (play.again != nil && !play.againHidden)) && !play.swallowed
+        let visible = (b.tube == nil || b.tube!.def.loop != 0) && (play.phase != .done || (play.again != nil && !play.againHidden)) && !play.swallowed
         ball.isEnabled = visible
         // teed up with its face to the player, who looks down at it from behind (src/game.js startHole)
         if lastSimTime == nil || play.time < lastSimTime! {
@@ -222,7 +222,7 @@ final class PlayProps {
         }
         guard play.phase == .aim, !play.overview, b.tube == nil else { putter.isEnabled = false; return }
         let key = "\(b.x),\(b.z),\(jsFixed(play.aim, 2))"
-        let room = roomCache?.key == key ? roomCache!.room : PlayProps.room(h, b, play.aim)
+        let room = roomCache?.key == key ? roomCache!.room : PlayProps.room(h.variant(b.keys), b, play.aim)
         roomCache = (key, room)
         putter.isEnabled = room >= 0
         guard room >= 0 else { return }

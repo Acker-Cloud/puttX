@@ -63,19 +63,19 @@ function walkField(h) {
   };
 }
 
-/* every putt from one spot: returns a sinking putt, or the outcomes ranked by distance */
-function sweep(h, at, far, fine, angles = ANGLES, powers = POWERS) {
+/* every putt from one spot (`keys`: the switches pressed by then): returns a sinking putt, or the outcomes ranked by distance */
+function sweep(h, at, far, fine, angles = ANGLES, powers = POWERS, keys = 0) {
   const t0s = h.movers.length ? T0S : [0], out = [];
   for (const t0 of t0s) for (let a = 0; a < angles; a++) for (let p = 1; p <= powers; p++) {
-    const ang = a * 360 / angles, pw = p / powers, r = S.simulatePutt(h, at, ang, pw, t0);
+    const ang = a * 360 / angles, pw = p / powers, r = S.simulatePutt(h, at, ang, pw, t0, keys);
     if (r.end === 'sunk') return { sink: [ang, pw, t0] };
-    if (r.end === 'stop') out.push({ putt: [ang, pw, t0], at: [r.x, r.z], d: far(r.x, r.z), e: Math.hypot(r.x - h.cup[0], r.z - h.cup[1]) });
+    if (r.end === 'stop') out.push({ putt: [ang, pw, t0], at: [r.x, r.z], keys: r.keys, d: far(r.x, r.z), e: Math.hypot(r.x - h.cup[0], r.z - h.cup[1]) });
   }
   if (fine) {
     /* refine around the putts that stopped closest to the cup */
     const near = out.slice().sort((u, v) => u.e - v.e).slice(0, 10);
     for (const n of near) for (let da = -1; da <= 1.0001; da += 0.25) for (let dp = -0.03; dp <= 0.0301; dp += 0.01) {
-      const ang = n.putt[0] + da, pw = Math.min(1, Math.max(0, n.putt[1] + dp)), r = S.simulatePutt(h, at, ang, pw, n.putt[2]);
+      const ang = n.putt[0] + da, pw = Math.min(1, Math.max(0, n.putt[1] + dp)), r = S.simulatePutt(h, at, ang, pw, n.putt[2], keys);
       if (r.end === 'sunk') return { sink: [+ang.toFixed(2), +pw.toFixed(2), n.putt[2]] };
     }
   }
@@ -84,13 +84,13 @@ function sweep(h, at, far, fine, angles = ANGLES, powers = POWERS) {
 }
 function solve(h, maxDepth = h.par + 1) {
   const far = walkField(h);
-  let layer = [{ at: h.tee, sol: [] }];
+  let layer = [{ at: h.tee, sol: [], keys: 0 }];
   for (let depth = 1; depth <= maxDepth && layer.length; depth++) {
     const next = [];
     for (const node of layer) {
-      const r = sweep(h, node.at, far, true);
+      const r = sweep(h, node.at, far, true, ANGLES, POWERS, node.keys);
       if (r.sink) return node.sol.concat([r.sink]);
-      for (const o of r.out) next.push({ at: o.at, sol: node.sol.concat([o.putt]), d: o.d });
+      for (const o of r.out) next.push({ at: o.at, keys: o.keys, sol: node.sol.concat([o.putt]), d: o.d });
     }
     next.sort((u, v) => u.d - v.d);
     layer = [];
@@ -110,16 +110,17 @@ function bot(h) {
   const gauss = () => { const u = Math.max(1e-9, rnd()), v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
   const plans = new Map(), scores = [];
   /* its plan from a spot: a sinking putt if there is one, else the putt that ends nearest by walking distance */
-  const plan = at => {
-    const k = at.map(v => v.toFixed(2)).join();
+  const plan = (at, keys) => {
+    const k = at.map(v => v.toFixed(2)).join() + ',' + keys;
     /* the bot plans on a coarser grid than the par proof: it needs a human plan, not the optimum, and it is 2x faster */
-    if (!plans.has(k)) { const r = sweep(h, at, far, true, 120, 20); plans.set(k, r.sink || (r.out[0] && r.out[0].putt) || [0, 0.5, 0]); }
+    if (!plans.has(k)) { const r = sweep(h, at, far, true, 120, 20, keys); plans.set(k, r.sink || (r.out[0] && r.out[0].putt) || [0, 0.5, 0]); }
     return plans.get(k);
   };
   for (let run = 0; run < BOT_RUNS; run++) {
-    let at = h.tee.slice(), strokes = 0, t = 0;
+    let at = h.tee.slice(), strokes = 0, t = 0, keys = 0;
     for (;;) {
-      const [a, p] = plan(at), r = S.simulatePutt(h, at, a + gauss() * AIM_SD, Math.min(1, Math.max(0, p * (1 + gauss() * PACE_SD))), t);
+      const [a, p] = plan(at, keys), r = S.simulatePutt(h, at, a + gauss() * AIM_SD, Math.min(1, Math.max(0, p * (1 + gauss() * PACE_SD))), t, keys);
+      keys = r.keys;
       strokes++; t = (t + 2.3) % 5;
       if (r.end === 'sunk') break;
       if (r.end === 'oob') strokes++; else at = [r.x, r.z];

@@ -31,7 +31,7 @@ struct TitleView: View {
             }
             .slides(.top)
             GlassBar(bar: box.bar, id: "titleGo", label: many ? "play, \(app.progress.players) players" : "play hole \(n)", live: true, leading: true, action: { app.playOn() }) {
-                BarButton(id: "homeCourses", label: "worlds, \(stars) stars", action: { app.go(.worlds) }) { ClimbSteps(climb: Climb(app.progress, world: app.catalog.world(of: c), catalog: app.catalog)) }.at(box.bar.segs[0], st)
+                BarButton(id: "homeCourses", label: "worlds, \(stars) stars", action: { app.go(.worlds) }) { ClimbSteps(climb: Ascent(app.progress, world: app.catalog.world(of: c), catalog: app.catalog)) }.at(box.bar.segs[0], st)
                 DailyButton().at(box.bar.segs[1], st)
                 BarButton(id: "homeShop", label: "pro shop, \(app.progress.coins) coins, \(app.goldBalls) gold balls" + (prize.map { $0.ready ? "" : ", \($0.price - $0.have) short of the next" } ?? ""), action: { app.go(.shop) }) { PrizeFace(prize: prize, coins: app.progress.coins) }.at(box.bar.segs[2], st)
             } end: {
@@ -62,16 +62,16 @@ private struct Wordmark: View {
     }
 }
 
-/// ten worlds, ten steps, each higher than the last: gold as far as you have come, and a flag where you are
+/// ten worlds, ten steps, as high as they stand on the way up (Climb): gold as far as you have come, and a flag where you are
 private struct ClimbSteps: View {
     @Environment(\.stage) private var st
     @Environment(\.figScale) private var k
-    let climb: Climb
+    let climb: Ascent
     var body: some View {
         let w = st.s(17 * k), gap = st.s(5.5 * k), low = st.s(15 * k), high = st.s(63 * k), n = climb.done.count, flag = st.s(25 * k)
         HStack(alignment: .bottom, spacing: gap) {
             ForEach(climb.done.indices, id: \.self) { i in
-                let h = low + (high - low) * CGFloat(i) / CGFloat(max(1, n - 1)), d = climb.done[i], here = i == climb.at
+                let h = low + (high - low) * CGFloat(Climb.height(i + 1) / Climb.height(n)), d = climb.done[i], here = i == climb.at
                 Step().fill(.white.opacity(here ? 0.34 : 0.2)).frame(width: w, height: h)
                     .overlay(alignment: .bottom) { if d > 0 { Step().fill(Club.earned).mask(alignment: .bottom) { Rectangle().frame(height: h * max(0.12, d)) } } }
                     .overlay(alignment: .top) {

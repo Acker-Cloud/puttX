@@ -35,6 +35,41 @@ public enum Hurry {
     public static func may(_ b: Ball, already: Bool) -> Bool { b.tube == nil && hypot(b.vx, b.vz) < (already ? over : under) }
 }
 
+// MARK: the ball on its way
+/// a putt as it is drawn, every sixtieth of a second: round a loop the ball is there to be seen, down a pipe it is not
+struct Trail: Sendable {
+    /// x, y, z, and 1 down a pipe or 2 round a loop
+    private(set) var path: [SIMD4<Double>], speed: [SIMD2<Double>], keys: [Int]
+    /// the launch pads that threw it, and when
+    private(set) var pads: [(t: Double, x: Double, z: Double)] = []
+    private var steps = 0, heard = 0
+    init(_ r: PuttRun, _ h: Hole) { path = [Trail.at(r.ball, h)]; speed = [Trail.speed(r.ball)]; keys = [r.ball.keys] }
+    mutating func step(_ r: PuttRun, _ h: Hole) {
+        steps += 1
+        while heard < r.ball.hits.count { if r.ball.hits[heard].kind == .kick { pads.append((r.t, r.ball.x, r.ball.z)) }; heard += 1 }
+        if steps % 4 == 0 { path.append(Trail.at(r.ball, h)); speed.append(Trail.speed(r.ball)); keys.append(r.ball.keys) }
+    }
+    mutating func end(_ r: PuttRun) { path.append(SIMD4(r.ball.x, r.ball.y, r.ball.z, 0)); speed.append(.zero); keys.append(r.ball.keys) }
+    private static func at(_ b: Ball, _ h: Hole) -> SIMD4<Double> {
+        if let q = h.variant(b.keys).loopSpot(b) { return SIMD4(q.x, q.y, q.z, 2) }
+        return SIMD4(b.x, b.y, b.z, b.tube == nil ? 0 : 1)
+    }
+    private static func speed(_ b: Ball) -> SIMD2<Double> {
+        guard let t = b.tube, t.def.loop != 0 else { return SIMD2(b.vx, b.vz) }
+        let a = t.def.dir * .pi / 180
+        return SIMD2(sin(a), cos(a)) * t.v
+    }
+    /// `f` sixtieths in. The last piece is shorter than the others, and out of a pipe the ball does not slide across the green
+    func spot(_ f: Double, over: Bool) -> (at: SIMD4<Double>, k: Int) {
+        let last = path.count - 1, k = min(last, Int(f)), a = path[k], b = path[min(last, k + 1)]
+        var q = hypot(b.x - a.x, b.z - a.z) > 0.2 ? a : a + (b - a) * (over ? 1 : min(1, f - Double(k)))
+        q.w = a.w
+        return (q, k)
+    }
+    /// a pad that threw it between two moments
+    func pad(_ a: Double, _ b: Double) -> (x: Double, z: Double)? { pads.first { $0.t > a && $0.t <= b }.map { ($0.x, $0.z) } }
+}
+
 // MARK: the putt again
 /// the putt that went in, over and over: the hole runs backwards to the moment it was struck, the ball out of the cup and
 /// back along its line, and then it is played as it was. The movers' own time goes with it and never jumps
@@ -46,6 +81,8 @@ public struct PuttReplay: Sendable {
         /// how far down the cup it is, 0 to 1
         public let down: Double
         public let hidden: Bool
+        /// the switches pressed by then
+        public let keys: Int
         /// the way it is going: back to the start, or played
         public let back: Bool
     }
@@ -53,25 +90,23 @@ public struct PuttReplay: Sendable {
     public let start: Double, end: Double
     /// a long putt is over in three and a half seconds
     public let rate: Double
-    private let path: [SIMD4<Double>], speed: [SIMD2<Double>], begin: Double
+    private let trail: Trail, begin: Double
 
     /// `begin`: the hole's time now. nil when the putt does not go in
-    public init?(_ h: Hole, from: Vec2, angle: Double, power: Double, t0: Double, begin: Double) {
-        var run = PuttRun(h, from: from, angle: angle, power: power, t0: t0), n = 0
-        var path = [SIMD4(from.x, run.ball.y, from.z, 0)], speed = [SIMD2(run.ball.vx, run.ball.vz)]
-        while run.result == nil {
-            run.step(); n += 1
-            if n % 4 == 0 { let b = run.ball; path.append(SIMD4(b.x, b.y, b.z, b.tube == nil ? 0 : 1)); speed.append(SIMD2(b.vx, b.vz)) }
-        }
+    public init?(_ h: Hole, from: Vec2, angle: Double, power: Double, t0: Double, begin: Double, keys: Int = 0) {
+        var run = PuttRun(h, from: from, angle: angle, power: power, t0: t0, keys: keys), trail = Trail(run, h)
+        while run.result == nil { run.step(); trail.step(run, h) }
         guard let r = run.result, r.end == .sunk else { return nil }
-        path.append(SIMD4(run.ball.x, run.ball.y, run.ball.z, 0)); speed.append(.zero)
-        self.path = path; self.speed = speed; self.begin = max(begin, r.t)
+        trail.end(run)
+        self.trail = trail; self.begin = max(begin, r.t)
         start = t0; end = r.t; rate = max(1, (r.t - t0) / 3.5)
     }
     private var play: Double { (end - start) / rate + PuttReplay.drop }
     /// one time round
     public var lap: Double { PuttReplay.rewind + play + PuttReplay.wait }
 
+    /// the launch pad that threw it between two of the hole's times
+    public func pad(_ a: Double, _ b: Double) -> (x: Double, z: Double)? { trail.pad(a, b) }
     /// `s` seconds after it was asked for
     public func at(_ s: Double) -> Now {
         let n = (max(0, s) / lap).rounded(.down), x = max(0, s) - n * lap, tail = PuttReplay.drop * rate
@@ -83,10 +118,8 @@ public struct PuttReplay: Sendable {
         return now(end + tail + x - PuttReplay.rewind - play, back: false)
     }
     private func now(_ t: Double, back: Bool) -> Now {
-        let last = path.count - 1, f = max(0, min(t, end) - start) * 60, k = min(last, Int(f)), m = min(last, k + 1), a = path[k], b = path[m]
-        // the last piece is shorter than the others, and out of a tube the ball does not slide across the green
-        let u = t >= end ? 1 : min(1, f - Double(k)), q = hypot(b.x - a.x, b.z - a.z) > 0.2 ? a : a + (b - a) * u
-        return Now(time: t, ball: SIMD3(q.x, q.y, q.z), v: t >= end || t < start ? .zero : back ? -speed[k] : speed[k], down: min(1, max(0, (t - end) / (PuttReplay.drop * rate))), hidden: a.w > 0, back: back)
+        let (q, k) = trail.spot(max(0, min(t, end) - start) * 60, over: t >= end), v = trail.speed[k]
+        return Now(time: t, ball: SIMD3(q.x, q.y, q.z), v: t >= end || t < start ? .zero : back ? -v : v, down: min(1, max(0, (t - end) / (PuttReplay.drop * rate))), hidden: q.w == 1, keys: trail.keys[k], back: back)
     }
 }
 
@@ -125,7 +158,7 @@ public enum Finish: String, Sendable, CaseIterable {
 
 // MARK: the climb
 /// how far up the ten worlds a player has come
-public struct Climb: Sendable, Equatable {
+public struct Ascent: Sendable, Equatable {
     /// how much of each world's holes is done, 0 to 1, in the worlds' order
     public let done: [Double]
     /// the world they are on

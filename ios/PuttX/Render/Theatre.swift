@@ -132,6 +132,8 @@ final class Theatre {
             take(d, c, from: nil)
         }
     }
+    /// how many screens hold the stage: two for a moment, when someone comes back before it has quite gone
+    @ObservationIgnored fileprivate var held = 0
     /// the route has gone somewhere without a course: nothing to show until the next `open`
     func leave() {
         asked += 1
@@ -293,7 +295,8 @@ struct TheatreStage: View {
             if !theatre.live, theatre.cover == nil { HeroPicture(course: course, bare: true).transition(.opacity) }
         }
         .ignoresSafeArea().accessibilityHidden(true)
-        .onDisappear { theatre.leave() }
+        .onAppear { theatre.held += 1 }
+        .onDisappear { theatre.held -= 1; if theatre.held == 0 { theatre.leave() } }
     }
 
     private struct Host: UIViewRepresentable {

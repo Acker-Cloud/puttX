@@ -15,15 +15,15 @@ const names = ['BALL_R', 'WALL_HALF', 'TUBE_R', 'groundH', 'onFloor', 'zoneAt', 
 const { LOST_SHOTS, LOST_R, lostScore } = new Function(...names, lib + '\nreturn { LOST_SHOTS, LOST_R, lostScore };')(...names.map(n => S[n]));
 
 /* a putt's path as the pick-up sees it: rolling on the green, not in the air or a tube */
-function roll(h, at, a, p, t0) {
-  const b = S.launch(S.newBall(h, at[0], at[1]), a, p), pts = [];
+function roll(h, at, a, p, t0, keys = 0) {
+  const b = S.launch(S.newBall(h, at[0], at[1], keys), a, p), pts = [];
   let t = t0, n = 0, end = null;   /* 40 s: MAX_SIM_T, as simulatePutt gives up */
   while (!end) {
     end = S.stepBall(h, b, t); t += S.SIM_DT;
     if (!b.air && !b.tube && n % 4 === 0) pts.push(b.x, b.z);
     if (!end && ++n * S.SIM_DT > 40) end = 'timeout';
   }
-  return { end, at: end === 'stop' ? S.restSpot(h, b.x, b.z) : [b.x, b.z], pts };
+  return { end, keys: b.keys, at: end === 'stop' ? S.restSpot(S.variantOf(h, b.keys), b.x, b.z) : [b.x, b.z], pts };
 }
 const passes = (pts, s) => { for (let i = 0; i < pts.length; i += 2) if (Math.hypot(pts[i] - s[0], pts[i + 1] - s[1]) < LOST_R) return true; return false; };
 
@@ -38,8 +38,8 @@ for (const c of S.allCourses()) {
     if (!spot) { out.none.push(h.key); continue; }
     n++;
     out.tee += rolls.filter(r => passes(r.pts, spot)).length / rolls.length;
-    let at = h.tee, hit = false;
-    for (const [a, p, t0] of h.sol || []) { const r = roll(h, at, a, p, t0 || 0); hit = hit || passes(r.pts, spot); at = r.at; }
+    let at = h.tee, hit = false, keys = 0;
+    for (const [a, p, t0] of h.sol || []) { const r = roll(h, at, a, p, t0 || 0, keys); keys = r.keys; hit = hit || passes(r.pts, spot); at = r.at; }
     if (hit) out.sol++;
   }
   out.courses[c] = n; out.total += n;

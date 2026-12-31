@@ -107,13 +107,45 @@ import Testing
         }
     }
 
+    /// what a putt is drawn from: round a loop the ball climbs it, down a pipe it is out of sight, and the switches it has
+    /// pressed and the pads that threw it are there at the moment they happened
+    @Test func theTrailOfAPutt() throws {
+        struct One: Decodable { let hole: HoleData, putts: [Shot] }
+        struct Shot: Decodable { let from: Vec2, a: Double, p: Double, t0: Double, k0: Int? }
+        struct File: Decodable { let mech: [One] }
+        let file = try JSONDecoder().decode(File.self, from: Data(contentsOf: Bundle.module.url(forResource: "mech", withExtension: "json")!))
+        var loops = 0, pipes = 0, thrown = 0, pressed = 0
+        for one in file.mech {
+            let h = Hole(one.hole)
+            for s in one.putts {
+                var run = PuttRun(h, from: s.from, angle: s.a, power: s.p, t0: s.t0, keys: s.k0 ?? 0), trail = Trail(run, h)
+                while run.result == nil { run.step(); trail.step(run, h) }
+                trail.end(run)
+                let r = run.result!, name = "\(h.key) \(s.a) \(s.p)"
+                #expect(trail.path.count == trail.speed.count && trail.path.count == trail.keys.count)
+                #expect(trail.keys.first == s.k0 ?? 0 && trail.keys.last == r.keys, "\(name)")
+                #expect(zip(trail.keys, trail.keys.dropFirst()).allSatisfy { $0 & $1 == $0 }, "a switch stays pressed: \(name)")
+                pressed += trail.keys.last! != trail.keys.first! ? 1 : 0
+                let kicks = r.hits.count { $0.kind == .kick }
+                #expect(trail.pads.count == kicks, "\(name)"); thrown += kicks
+                for q in trail.pads { #expect(trail.pad(q.t - 0.001, q.t) != nil && h.variant(r.keys).data.kicks.contains { hypot($0.x - q.x, $0.z - q.z) < $0.r + 0.05 }, "\(name)") }
+                let round = trail.path.filter { $0.w == 2 }, down = trail.path.filter { $0.w == 1 }
+                #expect(round.isEmpty == !r.hits.contains { $0.kind == .loop } && down.isEmpty == !r.hits.contains { $0.kind == .tubeIn }, "\(name)")
+                // a slow ball climbs a little of it and slides back; a fast one goes over the top
+                if let y = round.map(\.y).max(), h.data.tubes.contains(where: { $0.loop != 0 && y > $0.loop * 1.9 }) { loops += 1 }
+                #expect(round.allSatisfy { $0.y > -0.001 }, "\(name)")
+                pipes += down.isEmpty ? 0 : 1
+            }
+        }
+        #expect(loops > 0 && pipes > 0 && thrown > 0 && pressed > 0)
+    }
     @Test func theClimb() {
         let c = Catalog.shared
         var p = PlayerProgress(catalog: c)
-        #expect(Climb(p, world: 1, catalog: c).done == [Double](repeating: 0, count: 10) && Climb(p, world: 1, catalog: c).at == 0)
+        #expect(Ascent(p, world: 1, catalog: c).done == [Double](repeating: 0, count: 10) && Ascent(p, world: 1, catalog: c).at == 0)
         for k in c.courses(ofWorld: 1) { for h in c.holes(course: k) { p.holes[h.key] = HoleRecord(best: 3, stars: 2) } }
         for h in c.holes(course: 2) { p.holes[h.key] = HoleRecord(best: 3, stars: 2) }
-        let k = Climb(p, world: 2, catalog: c)
+        let k = Ascent(p, world: 2, catalog: c)
         #expect(k.at == 1 && k.done[0] == 1 && k.done[1] > 0.3 && k.done[1] < 0.4 && k.done[2] == 0)
     }
     @Test func thePrizeIsTheNextOneOutOfReach() {

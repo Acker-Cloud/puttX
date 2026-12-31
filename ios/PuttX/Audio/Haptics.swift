@@ -113,6 +113,28 @@ enum Haptics {
         guard enabled else { return }
         if supported { play([tap(0.45, 0.5)]) } else { light.impactOccurred(intensity: 0.5) }
     }
+    /// a control goes down, by what it is made of
+    static func press(_ k: PressKind) {
+        guard enabled else { return }
+        if supported {
+            switch k {
+            case .glass: play([tap(0.5, 0.75)])
+            case .key: play([tap(0.95, 0.42), hum(0.35, 0.1, at: 0.005, for: 0.035)])
+            case .card: play([tap(0.6, 0.35)])
+            case .toggle: play([tap(0.35, 0.8)])   // `select` is its other half
+            }
+        } else { (k == .key ? rigid : light).impactOccurred(intensity: k == .key ? 0.9 : 0.55) }
+    }
+    /// the gold key comes back up
+    static func release() {
+        guard enabled else { return }
+        if supported { play([tap(0.3, 0.7)]) } else { light.impactOccurred(intensity: 0.3) }
+    }
+    /// it will not go
+    static func locked() {
+        guard enabled else { return }
+        if supported { play([tap(0.7, 0.1), tap(0.45, 0.05, at: 0.08)]) } else { soft.impactOccurred(intensity: 0.8) }
+    }
     /// the ball rolling: a low rumble that follows its speed (0 stops it); rougher on sand and mud
     static func roll(_ speed: Double, rough: Bool = false) {
         guard supported else { return }

@@ -23,9 +23,9 @@ final class HomeDirector: Director {
     var pace: Pace.Rate { if case .flag = scene, opening == nil, (theatre?.live ?? false) { return .idle }; return .smooth }
 
     // the demo putt
-    private enum Scene { case flag(until: Double), out(Flight, from: Double, to: Double), putt, back(Flight, from: Double, to: Double) }
+    private enum Scene { case flag(until: Double), out(CameraFlight, from: Double, to: Double), putt, back(CameraFlight, from: Double, to: Double) }
     private var scene = Scene.flag(until: .infinity)
-    private var line: DemoLine?, planning: Task<Void, Never>?, turn = 0.0, chase: Flight.End?, holed: Double?, glad = false, lastAt: SIMD3<Double>?
+    private var line: DemoLine?, planning: Task<Void, Never>?, turn = 0.0, chase: CameraFlight.End?, holed: Double?, glad = false, lastAt: SIMD3<Double>?
     static let glide = 5.0, rest = (first: 9.0, then: 20.0)
 
     init(hole: Hole, night: Bool, flag: String?, ball id: String, look: String) {
@@ -91,6 +91,7 @@ final class HomeDirector: Director {
         for m in c.rig.movers { m.pose(hole, time, still: calm) }
         if !calm { if !c.rig.anim.isEmpty { c.rig.anim.update(time) }; c.rig.flow(dt) }
         play(dt)
+        c.rig.anim.machinery(keys: keys, dt: dt, kicked: line?.pad(time - dt, time))
         var shot = camera(dt, c.hero)
         if let (from, at, length) = opening {
             let k = min(1, at / length), e = Float(k * k * (3 - 2 * k))
@@ -125,9 +126,9 @@ final class HomeDirector: Director {
         case .putt: return shot(chase ?? end(home), 1)
         }
     }
-    private func end(_ s: Shot) -> Flight.End { Flight.End(eye: SIMD3<Double>(s.pos), look: SIMD3<Double>(s.look)) }
+    private func end(_ s: Shot) -> CameraFlight.End { CameraFlight.End(eye: SIMD3<Double>(s.pos), look: SIMD3<Double>(s.look)) }
     /// a view from the course: `away` 0 is the flag's own lens, 1 the one a hole is played through
-    private func shot(_ e: Flight.End, _ away: Double) -> Shot {
+    private func shot(_ e: CameraFlight.End, _ away: Double) -> Shot {
         let v = theatre!.heroFov
         return Shot(pos: SIMD3<Float>(e.eye), look: SIMD3<Float>(e.look), fov: v + (Theatre.fov - v) * Float(away), lens: [theatre!.centre * Float(1 - away), 0])
     }
@@ -150,10 +151,12 @@ final class HomeDirector: Director {
             scene = .flag(until: d.map { $0.start - HomeDirector.glide } ?? .infinity)
         }
     }
-    private func put(_ p: Vec2) { place(SIMD3(p.x, hole.groundH(p.x, p.z), p.z)) }
+    private func put(_ p: Vec2) { keys = 0; place(SIMD3(p.x, hole.groundH(p.x, p.z), p.z)) }
+    /// the switches the ball has pressed on its way
+    private var keys = 0
     private func place(_ p: SIMD3<Double>) {
         ball.position = SIMD3(Float(p.x), Float(p.y + Sim.BALL_R), Float(p.z))
-        let g = hole.groundH(p.x, p.z), up = max(0, p.y - g)
+        let g = hole.variant(keys).groundH(p.x, p.z), up = max(0, p.y - g)
         shade.position = SIMD3(Float(p.x), Float(g + 0.002), Float(p.z)); shade.scale = SIMD3(repeating: Float(1 + up * 6))
         shade.isEnabled = up < 0.4 && hypot(p.x - hole.cup.x, p.z - hole.cup.z) >= Sim.CUP_R
     }
@@ -170,7 +173,7 @@ final class HomeDirector: Director {
         case .flag(let until):
             guard let line, time >= until, holed == nil else { return }
             let p = line.putts[0]; turn = p.angle * .pi / 180
-            scene = .out(Flight(end(home(c.hero)), low(tee, turn), over: hole, c.line), from: time, to: line.start - 0.35)
+            scene = .out(CameraFlight(end(home(c.hero)), low(tee, turn), over: hole, c.line), from: time, to: line.start - 0.35)
             put(hole.tee); lastAt = nil
         case .out(_, _, let to):
             if time >= to { scene = .putt; chase = low(tee, turn) }
@@ -181,15 +184,16 @@ final class HomeDirector: Director {
             if case .putt = scene {
                 follow(b, line, dt)
                 // home for the end of it
-                if time > line.end - 2.4 { scene = .back(Flight(chase!, end(home(c.hero)), over: hole, c.line), from: time, to: max(line.end + 0.1, time + 2.2)) }
+                if time > line.end - 2.4 { scene = .back(CameraFlight(chase!, end(home(c.hero)), over: hole, c.line), from: time, to: max(line.end + 0.1, time + 2.2)) }
             } else if case .back(_, _, let to) = scene, time >= to {
                 self.line = nil; scene = .flag(until: .infinity); chase = nil; plan(HomeDirector.rest.then)
             }
         }
     }
     /// the ball along its line, turning as it goes; over the lip it drops, and someone is glad
-    private func roll(_ b: (at: SIMD3<Double>, v: SIMD2<Double>, hidden: Bool, putt: Int), _ dt: Double) {
+    private func roll(_ b: DemoLine.Now, _ dt: Double) {
         guard let line else { return }
+        keys = b.keys
         ball.isEnabled = !b.hidden; shade.isEnabled = !b.hidden
         if let was = lastAt {
             let d = SIMD3(b.at.x - was.x, 0, b.at.z - was.z), l = hypot(d.x, d.z)
@@ -216,18 +220,19 @@ final class HomeDirector: Director {
     private var tee: SIMD3<Double> { SIMD3(hole.tee.x, hole.groundH(hole.tee.x, hole.tee.z), hole.tee.z) }
     /// from close behind and low, looking past the ball to where it is going: the ground runs away to the horizon, and the
     /// ball rolls above the bar. Higher only where something stands between
-    private func low(_ p: SIMD3<Double>, _ yaw: Double) -> Flight.End {
-        let ux = sin(yaw), uz = cos(yaw), (back, high) = hole.clearOf(back: 1.65, high: 0.64, x: p.x, y: p.y, z: p.z, ux: ux, uz: uz)
+    private func low(_ p: SIMD3<Double>, _ yaw: Double) -> CameraFlight.End {
+        let ux = sin(yaw), uz = cos(yaw), (back, high) = hole.variant(keys).clearOf(back: 1.65, high: 0.64, x: p.x, y: p.y, z: p.z, ux: ux, uz: uz)
         var eye = p + SIMD3(-ux * back, high, -uz * back)
         eye.y = max(eye.y, hole.groundH(eye.x, eye.z) + 0.4)
-        return Flight.End(eye: eye, look: p + SIMD3(ux * 0.9, 0.12, uz * 0.9))
+        return CameraFlight.End(eye: eye, look: p + SIMD3(ux * 0.9, 0.12, uz * 0.9))
     }
     /// behind the ball as it rolls
-    private func follow(_ b: (at: SIMD3<Double>, v: SIMD2<Double>, hidden: Bool, putt: Int), _ line: DemoLine, _ dt: Double) {
+    private func follow(_ b: DemoLine.Now, _ line: DemoLine, _ dt: Double) {
         let still = b.v == .zero, next = still && time < line.end ? line.putts.first { $0.start > time } : nil
         let want = still ? (next ?? line.putts[b.putt]).angle * .pi / 180 : hypot(b.v.x, b.v.y) > 0.3 ? atan2(b.v.x, b.v.y) : turn
         var d = want - turn; d = atan2(sin(d), cos(d)); turn += d * (1 - exp(-2.0 * dt))
-        let goal = low(b.at, turn)
+        // round a loop it stays at the loop's foot
+        let goal = low(b.loop ? SIMD3(b.at.x, hole.groundH(b.at.x, b.at.z) + 0.2, b.at.z) : b.at, turn)
         guard var e = chase else { chase = goal; return }
         let k = 1 - exp(-3.2 * dt); e.eye += (goal.eye - e.eye) * k; e.look += (goal.look - e.look) * k; chase = e
     }

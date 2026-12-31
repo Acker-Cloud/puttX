@@ -105,6 +105,13 @@ public struct HeroShot: Sendable, Equatable {
         for m in h.data.movers { let s = m.state(at: 0); sights.append((SIMD3(m.x ?? s.x, 0.1, m.z ?? s.z), 6)) }
         let all = max(1, sights.reduce(0) { $0 + $1.1 })
 
+        // a switch, a launch pad, a pull or a loop is there, or comes up once a switch is pressed
+        let states = [h.data] + h.data.variants
+        func busy(_ x: Double, _ z: Double) -> Bool { states.contains { d in
+            let near = { (px: Double, pz: Double, r: Double) in hypot(x - px, z - pz) < r }
+            return d.keys.contains { near($0.x, $0.z, $0.r + 0.03) } || d.kicks.contains { near($0.x, $0.z, $0.r + 0.03) } || d.wells.contains { near($0.x, $0.z, $0.r) }
+                || d.tubes.contains { $0.loop != 0 && (near($0.a.x, $0.a.z, $0.loop + 0.1) || near($0.b.x, $0.b.z, $0.loop + 0.1)) }
+        } }
         /// level, clear ground for something this wide and deep, its middle at (x, z) and its front to the camera; its height
         func stand(_ x: Double, _ z: Double, _ yaw: Double, half: Double, deep: Double, tall: Double) -> Double? {
             let r = Vec2(cos(yaw), -sin(yaw)), f = Vec2(sin(yaw), cos(yaw)), on = h.onFloor(x, z)
@@ -120,7 +127,7 @@ public struct HeroShot: Sendable, Equatable {
                 if on && abs(h.groundH(px, pz) - y) > 0.025 { return nil }
                 if hypot(px - h.cup.x, pz - h.cup.z) < Sim.CUP_R + 0.06 { return nil }
                 if let z = h.zoneAt(px, pz), on, z.surf == .water || z.push != nil { return nil }
-                if h.inSweep(px, pz, 0.04) { return nil }
+                if h.inSweep(px, pz, 0.04) || busy(px, pz) { return nil }
                 if sky.blocked(px, pz, y + 0.02, y + tall) { return nil }
             } }
             return y
@@ -211,46 +218,47 @@ public struct HeroShot: Sendable, Equatable {
 public struct DemoLine: Sendable {
     public struct Putt: Sendable {
         public let start: Double, end: Double, angle: Double, power: Double
-        /// the ball every sixtieth of a second: x, y, z, and 1 while it is in a tube
-        public let path: [SIMD4<Double>]
-        /// the ball's speed at each of them, x and z
-        public let speed: [SIMD2<Double>]
+        let trail: Trail
+        /// the ball every sixtieth of a second: x, y, z, and 1 down a pipe or 2 round a loop
+        public var path: [SIMD4<Double>] { trail.path }
     }
     public let putts: [Putt]
     public var start: Double { putts[0].start }
     public var end: Double { putts[putts.count - 1].end }
 
-    /// where the ball is at a moment, how it moves, and whether a tube has it
-    public func ball(at t: Double) -> (at: SIMD3<Double>, v: SIMD2<Double>, hidden: Bool, putt: Int) {
+    public struct Now: Sendable { public let at: SIMD3<Double>, v: SIMD2<Double>, hidden: Bool, loop: Bool, keys: Int, putt: Int }
+    /// where the ball is at a moment, how it moves, whether a pipe has it or a loop, and the switches it has pressed
+    public func ball(at t: Double) -> Now {
         let i = putts.lastIndex { $0.start <= t } ?? 0, p = putts[i]
-        let f = max(0, (min(t, p.end) - p.start) * 60), k = min(p.path.count - 1, Int(f)), n = min(p.path.count - 1, k + 1), u = t >= p.end ? 1 : f - Double(k), a = p.path[k], b = p.path[n]
-        let q = hypot(b.x - a.x, b.z - a.z) > 0.2 ? a : a + (b - a) * min(1, u), rest = t >= p.end || t < p.start
-        return (SIMD3(q.x, q.y, q.z), rest ? .zero : p.speed[k], a.w > 0, i)
+        let (q, k) = p.trail.spot(max(0, min(t, p.end) - p.start) * 60, over: t >= p.end), rest = t >= p.end || t < p.start
+        return Now(at: SIMD3(q.x, q.y, q.z), v: rest ? .zero : p.trail.speed[k], hidden: q.w == 1, loop: q.w == 2, keys: p.trail.keys[k], putt: i)
     }
+    /// the launch pad that threw it between two moments
+    public func pad(_ a: Double, _ b: Double) -> (x: Double, z: Double)? { putts.lazy.compactMap { $0.trail.pad(a, b) }.first }
 
     /// from `after` on, waiting no more than `within` seconds for each putt's moment. The movers turn the first one away
     /// now and then, so it is tried a tenth of a second later, and so on; nil when none goes in
     public static func plan(_ h: Hole, after: Double, within: Double = 25) -> DemoLine? {
-        var out: [Putt] = [], at = h.tee, t = after
+        var out: [Putt] = [], at = h.tee, t = after, keys = 0
         for (i, s) in h.data.sol.enumerated() {
             let last = i == h.data.sol.count - 1
             // where the solver's own ball ended: the next putt leaves from near it, or it is a different line
-            let proof = h.simulatePutt(from: at, angle: s[0], power: s[1], t0: s.count > 2 ? s[2] : 0)
-            var found: Putt?, stopped = at
+            let proof = h.simulatePutt(from: at, angle: s[0], power: s[1], t0: s.count > 2 ? s[2] : 0, keys: keys)
+            var found: Putt?, stopped = at, pressed = keys
             let tries = h.data.movers.isEmpty ? 1 : Int(within * 10)
             for k in 0..<tries where found == nil && !Task.isCancelled {
                 let t0 = t + Double(k) * 0.1
-                var run = PuttRun(h, from: at, angle: s[0], power: s[1], t0: t0), path = [SIMD4(at.x, h.groundH(at.x, at.z), at.z, 0)], speed = [SIMD2(run.ball.vx, run.ball.vz)], n = 0
-                while run.result == nil { run.step(); n += 1; if n % 4 == 0 { let b = run.ball; path.append(SIMD4(b.x, b.y, b.z, b.tube == nil ? 0 : 1)); speed.append(SIMD2(b.vx, b.vz)) } }
+                var run = PuttRun(h, from: at, angle: s[0], power: s[1], t0: t0, keys: keys), trail = Trail(run, h)
+                while run.result == nil { run.step(); trail.step(run, h) }
                 guard let r = run.result else { continue }
                 if last ? r.end == .sunk : r.end == .stop && hypot(r.x - proof.x, r.z - proof.z) < 0.04 {
-                    path.append(SIMD4(run.ball.x, run.ball.y, run.ball.z, 0)); speed.append(.zero)
-                    found = Putt(start: t0, end: r.t, angle: s[0], power: s[1], path: path, speed: speed)
-                    stopped = Vec2(r.x, r.z)
+                    trail.end(run)
+                    found = Putt(start: t0, end: r.t, angle: s[0], power: s[1], trail: trail)
+                    stopped = Vec2(r.x, r.z); pressed = r.keys
                 }
             }
             guard let f = found else { return nil }
-            out.append(f); at = stopped; t = f.end + 1.1
+            out.append(f); at = stopped; keys = pressed; t = f.end + 1.1
         }
         return out.isEmpty ? nil : DemoLine(putts: out)
     }

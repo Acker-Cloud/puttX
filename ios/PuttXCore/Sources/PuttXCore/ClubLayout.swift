@@ -175,38 +175,53 @@ public struct ClubLayout: Sendable {
         return Profiles(back: left(0), cards: (0..<3).map { box(x0 + CGFloat($0) * (w + 16), y, w, h) }, plates: (0..<3).map { box(x0 + CGFloat($0) * (w + 16), yf - T, w, T) }, unit: T * u, many: hold("4", pad: 12) * u)
     }
 
-    // MARK: worlds
-    public struct Worlds: Sendable { public let home, stars, classic, bonus, shop: CGRect, cards: [CGRect]
-        /// the world's number and its character in a tile, from the tile's own corner
-        /// (two digits stay clear of its edge)
-        public func stand(_ r: CGRect, wide: CGFloat = 0.7) -> (unit: CGFloat, ground: CGFloat, number: CGFloat, buddy: CGFloat) {
-            let unit = min(r.width * 0.575, r.height * 0.605)
-            return (unit, r.height * 0.79, max(r.width * 0.3, near / 2 + unit * wide / 2), r.width * 0.706)
+    // MARK: the climb
+    /// a course's slice of ground: how wide its picture is drawn, and where the middle of its ground stands
+    public struct Slab: Equatable, Sendable { public let mid: CGPoint, width: CGFloat }
+    /// the ten worlds on one way up. The one in the middle stands on `slab`; the next is `pitch` along and `Climb.height` up
+    public struct Worlds: Sendable {
+        public let home, stars, classic, bonus, shop: CGRect, slab: Slab, pitch: CGFloat
+        /// segments: the way up from the side, the world's stars, and how hard it is
+        public let bar: ClubBar
+        /// how far over the bottom of the bar's first segment a world stands on the way up, drawn small
+        public func step(_ world: Int) -> CGRect {
+            let r = bar.segs[0].insetBy(dx: 12 * u, dy: 12 * u), w = r.width / 10, h = (0.24 + 0.76 * Climb.height(world) / Climb.height(10)) * r.height
+            return CGRect(x: r.minX + CGFloat(world - 1) * w, y: r.maxY - h, width: w, height: h)
         }
-        let near: CGFloat
+        /// the world under a finger on it
+        public func world(at x: CGFloat) -> Int { let r = bar.segs[0].insetBy(dx: 12 * u, dy: 0); return min(10, max(1, Int((x - r.minX) / r.width * 10) + 1)) }
+        let u: CGFloat
     }
     public var worlds: Worlds {
-        let e = hold(FigureWidth.hole), w = (cw - 32) / 5, y = c1 + v, h = (yf - y - 8) / 2
+        let e = hold(FigureWidth.hole), room = yb - c1, w = min(cw * 0.52, room * 1.8)
+        let b = dock([10 * 16 + 24, hold("162", "162", k: k, pad: 20), marks], grow: [1, 0, 0], go: next)
         return Worlds(home: left(0), stars: left(T + 16, hold(FigureWidth.stars, FigureWidth.stars)), classic: right(T + 16 + e, e), bonus: right(T + 16, e), shop: right(0),
-                      cards: (0..<10).map { box(x0 + CGFloat($0 % 5) * (w + 8), y + CGFloat($0 / 5) * (h + 8), w, h) }, near: near)
+                      slab: Slab(mid: CGPoint(x: (x0 + x1) / 2 * u, y: (c1 + room * 0.69) * u), width: w * u), pitch: w * 0.97 * u, bar: b, u: u)
     }
+    /// room for the marks of how hard a thing is
+    private var marks: CGFloat { up(68 * q * k + 24) }
 
     // MARK: a world
-    /// mark and stars share a plate, and so do night and trophy
-    public struct World: Sendable { public let back, mark, stars, night, trophy: CGRect, cards: [CGRect]
-        /// the play plate in the chosen card's corner
-        public let corner: CGSize
-        /// the course's number, and the character in the chosen card, from the card's own corner. One ground line for all three
-        public func stand(_ r: CGRect, now: Bool) -> (unit: CGFloat, ground: CGFloat, number: CGFloat, buddy: CGFloat) {
-            (now ? min(r.width * 0.575, r.height * 0.62) : min(r.width * 0.75, r.height * 0.56), min(r.height * 0.723, r.height - corner.height - 11), r.width * (now ? 0.307 : 0.5), r.width * 0.69)
-        }
+    /// its three courses as three steps up, each on a slab over a plate of its own. Mark and stars share a plate, and so do
+    /// night and trophy
+    public struct World: Sendable { public let back, mark, stars, night, trophy: CGRect, plates: [CGRect], slabs: [Slab]
+        /// the way on, at the right end of the current course's plate, and how wide that end is on any
+        public let end: CGFloat
+        public func go(_ i: Int) -> CGRect { let p = plates[i]; return CGRect(x: p.maxX - end, y: p.minY, width: end, height: p.height) }
+        /// a course's whole column: the slab and its plate
+        public func column(_ i: Int, top: CGFloat) -> CGRect { let p = plates[i]; return CGRect(x: p.minX, y: top, width: p.width, height: p.maxY - top) }
     }
     /// current: which of the three holds the next hole; it stands wider
     public func world(current: Int?) -> World {
-        let y = c1 + v, side = current == nil ? (cw - 32) / 3 : down((cw - 32) * 0.29), mw = hold("3")
-        var x = x0
-        let cards = (0..<3).map { i in let w = i == current ? cw - 32 - 2 * side : side, r = box(x, y, w, yf - y); x += w + 16; return r }
-        return World(back: left(0), mark: left(T + 16, mw), stars: left(T + 16 + mw, hold("162", "162")), night: right(T), trophy: right(0), cards: cards, corner: CGSize(width: up(120 * q) * u, height: up(72 * q) * u))
+        let side = current == nil ? (cw - 32) / 3 : down((cw - 32) * 0.29), mw = hold("3"), room = yb - c1
+        var x = x0, plates: [CGRect] = [], slabs: [Slab] = []
+        for i in 0..<3 {
+            let w = i == current ? cw - 32 - 2 * side : side, pic = min(w * 1.13, w + 40, room * (i == current ? 1.62 : 1.3))
+            plates.append(box(x, yb, w, B))
+            slabs.append(Slab(mid: CGPoint(x: (x + w / 2) * u, y: (yb - room * (0.32 + 0.115 * CGFloat(i))) * u), width: pic * u))
+            x += w + 16
+        }
+        return World(back: left(0), mark: left(T + 16, mw), stars: left(T + 16 + mw, hold("162", "162")), night: right(T), trophy: right(0), plates: plates, slabs: slabs, end: up(104 * q) * u)
     }
 
     // MARK: the map
@@ -243,8 +258,8 @@ public struct ClubLayout: Sendable {
     public func shop(tabs n: Int) -> Shop {
         // the tabs and the wallet together are as wide as the grid under them; the narrowest phone cannot
         let tw = CGFloat(n) * T, ww: CGFloat = !short ? up(purse(1) + 12) : cw >= 800 ? 240 : cw >= 700 ? 224 : 208, pw = min(456, max(200, cw - 32 - tw - ww)), gx = x0 + pw + 16
-        let y = c1 + v, sh: CGFloat = short ? 64 : 112, ay = yf - T, sy = ay - v - sh, tx = min(gx, x1 - ww - 16 - tw)
-        return Shop(back: left(0), tabs: box(tx, 24, tw, T), wallet: box(x1 - ww, 24, ww, T), view: box(x0, y, pw, sy - v - y), stats: box(x0, sy, pw, sh), action: box(x0, ay, pw, T),
+        let y = c1 + v, sh: CGFloat = short ? 64 : 112, ay = yf - T, sy = ay - v - near - sh, tx = min(gx, x1 - ww - 16 - tw)
+        return Shop(back: left(0), tabs: box(tx, 24, tw, T), wallet: box(x1 - ww, 24, ww, T), view: box(x0, y, pw, ay - v - y), stats: box(x0 + 16, sy, pw - 32, sh), action: box(x0, ay, pw, T),
                     grid: box(gx, y, x1 - gx, yf - y), ticks: box(gx, yf - 8, x1 - gx, 8), gap: near, k: min(1, (ww - 44) / (purse(1) - 32)))
     }
 

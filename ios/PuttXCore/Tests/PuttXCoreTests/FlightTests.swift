@@ -2,20 +2,20 @@ import XCTest
 @testable import PuttXCore
 
 final class FlightTests: XCTestCase {
-    private func ends(_ h: Hole) -> (Flight.End, Flight.End) {
+    private func ends(_ h: Hole) -> (CameraFlight.End, CameraFlight.End) {
         let s = HeroShot.find(h, wide: 0.6), v = AimView.of(h, x: h.tee.x, z: h.tee.z, yaw: atan2(h.cup.x - h.tee.x, h.cup.z - h.tee.z))
-        return (Flight.End(eye: s.eye, look: s.look), Flight.End(eye: v.eye, look: v.look))
+        return (CameraFlight.End(eye: s.eye, look: s.look), CameraFlight.End(eye: v.eye, look: v.look))
     }
     /// a flight leaves from where the camera is and lands where it was going
     func testItStartsAndEndsWhereItSays() {
-        let h = Catalog.shared.hole("3-7")!, (a, b) = ends(h), f = Flight(a, b, over: h, Skyline(h))
+        let h = Catalog.shared.hole("3-7")!, (a, b) = ends(h), f = CameraFlight(a, b, over: h, Skyline(h))
         XCTAssertLessThan(f.at(0).eye.distance(a.eye) + f.at(0).look.distance(a.look), 1e-6)
         XCTAssertLessThan(f.at(1).eye.distance(b.eye) + f.at(1).look.distance(b.look), 1e-6)
     }
     /// on every hole: no jump, never through a wall or under the ground, and the picture never whips round
     func testItIsSmoothAndClearOnEveryHole() {
         for h in Catalog.shared.allCourses.flatMap(Catalog.shared.holes(course:)) {
-            let (a, b) = ends(h), sky = Skyline(h), f = Flight(a, b, over: h, sky), n = 240
+            let (a, b) = ends(h), sky = Skyline(h), f = CameraFlight(a, b, over: h, sky), n = 240
             var was = f.at(0), inside = 0
             for i in 1...n {
                 let q = f.at(Double(i) / Double(n)), step = q.eye.distance(was.eye)

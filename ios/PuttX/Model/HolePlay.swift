@@ -59,7 +59,7 @@ final class HolePlay {
         guard var g = ghost, k < g.log.count, !g.done else { return }
         let e = g.log[k]
         g.from = Vec2(g.ball.x, g.ball.z)
-        var b = Ball(hole, g.ball.x, g.ball.z); b.launch(e[0], e[1])
+        var b = Ball(hole, g.ball.x, g.ball.z, keys: g.ball.keys); b.launch(e[0], e[1])
         g.ball = b; g.t = e[2]; g.live = true; g.k = k + 1
         ghost = g
     }
@@ -75,8 +75,8 @@ final class HolePlay {
         if let end {
             g.live = false; g.wait = 0.6
             if end == .sunk { g.done = true }
-            if end == .oob { let f = g.from ?? Vec2(g.ball.x, g.ball.z); g.ball = Ball(hole, f.x, f.z) }
-            else if end == .stop { let r = hole.restSpot(g.ball.x, g.ball.z); g.ball = Ball(hole, r.x, r.z) }
+            if end == .oob { let f = g.from ?? Vec2(g.ball.x, g.ball.z); g.ball = Ball(hole, f.x, f.z, keys: g.ball.keys) }
+            else if end == .stop { let r = hole.variant(g.ball.keys).restSpot(g.ball.x, g.ball.z); g.ball = Ball(hole, r.x, r.z, keys: g.ball.keys) }
         }
         ghost = g
     }
@@ -94,6 +94,8 @@ final class HolePlay {
     /// the lost ball was just picked up (the HUD's pop)
     private(set) var lostPop = false
     @ObservationIgnored var onLost: (() -> Void)?
+    /// a launch pad just threw the ball: where (the pad springs)
+    @ObservationIgnored var kicked: (x: Double, z: Double)?
     /// what the effects layer should show (PlayFX drains it each frame)
     enum Fx { case squash, puff(kind: String, at: SIMD3<Double>, n: Int), shake(Double), sinkRing, burst(at: SIMD3<Double>, n: Int) }
     @ObservationIgnored var fx: [Fx] = [] { didSet { if fx.count > 64 { fx.removeFirst(fx.count - 64) } } }
@@ -134,7 +136,9 @@ final class HolePlay {
     }
     /// a mover knocked it in, so there is no putt to show again
     @ObservationIgnored private var drifted = false
-    private func lastPutt() -> PuttReplay? { log.last.flatMap { PuttReplay(hole, from: from, angle: $0[0], power: $0[1], t0: $0[2], begin: time) } }
+    private func lastPutt() -> PuttReplay? { log.last.flatMap { PuttReplay(hole, from: from, angle: $0[0], power: $0[1], t0: $0[2], begin: time, keys: struckWith) } }
+    /// the switches that were pressed when the last putt was struck
+    @ObservationIgnored private var struckWith = 0
     /// the putter is still moving on after a hit
     var followingThrough: Bool { struckAt.map { CACurrentMediaTime() - $0 < 0.7 } ?? false }
     /// the last hole has swallowed the ball while the celebration goes on
@@ -185,8 +189,9 @@ final class HolePlay {
         guard let again, showAgain else { time += dt; return }
         // its own first moment is now: the movers have gone on since the ball dropped
         if againT == 0 { self.again = lastPutt() }
-        let n = (self.again ?? again).at(againT); againT += dt
-        var b = Ball(hole, n.ball.x, n.ball.z)
+        let r = self.again ?? again, n = r.at(againT); againT += dt
+        if !n.back, let p = r.pad(time, n.time) { kicked = p }
+        var b = Ball(hole, n.ball.x, n.ball.z, keys: n.keys)
         b.y = n.ball.y; b.vx = n.v.x; b.vz = n.v.y; b.wx = n.v.y / Sim.BALL_R; b.wz = -n.v.x / Sim.BALL_R
         if n.down > 0 {
             let dx = b.x - hole.cup.x, dz = b.z - hole.cup.z, d = max(1e-9, hypot(dx, dz)), lim = min(d, Sim.CUP_R - Sim.BALL_R - 0.006), k = n.down
@@ -334,6 +339,7 @@ final class HolePlay {
     /// where to draw the ball: between the last two sim steps by the time left over, so the 240 Hz sim
     /// reads smooth whatever the frame rate (the sim itself is untouched)
     var drawBall: SIMD3<Double> {
+        if let q = hole.variant(ball.keys).loopSpot(ball) { return SIMD3(q.x, q.y, q.z) }
         let now = SIMD3(ball.x, ball.y, ball.z)
         guard let p = prevBall, phase == .roll || phase == .drift, ball.tube == nil, p.tube == nil else { return now }
         let was = SIMD3(p.x, p.y, p.z)
@@ -370,9 +376,9 @@ final class HolePlay {
     @ObservationIgnored private var aimCache: (key: String, pts: [SIMD3<Double>])?
     func aimPath() -> [SIMD3<Double>] {
         let moving = !hole.data.movers.isEmpty
-        let key = "\(ball.x),\(ball.z),\(jsFixed(aim, 3)),\(moving ? Int((time * 8).rounded(.down)) : 0)"
+        let key = "\(ball.x),\(ball.z),\(jsFixed(aim, 3)),\(ball.keys),\(moving ? Int((time * 8).rounded(.down)) : 0)"
         if let c = aimCache, c.key == key { return c.pts }
-        var s = Ball(hole, ball.x, ball.z)
+        var s = Ball(hole, ball.x, ball.z, keys: ball.keys)
         s.launch(aim, 0.5)
         var pts: [SIMD3<Double>] = [], t = time, went = 0.0, next = Sim.BALL_R * 3, px = s.x, pz = s.z
         for _ in 0..<2400 {
@@ -394,7 +400,7 @@ final class HolePlay {
         time = jsFixed(time, 6)
         from = round.at
         log.append([a, p, time])
-        run = PuttRun(hole, from: from, angle: a, power: p, t0: time); prevBall = nil
+        run = PuttRun(hole, from: from, angle: a, power: p, t0: time, keys: round.keys); prevBall = nil; struckWith = round.keys
         if ghost?.auto != true { ghostPutt(log.count - 1) }
         trace = []; traceShown = false; recordTrace()
         hitsHeard = 0
@@ -448,7 +454,7 @@ final class HolePlay {
             } else {
                 if phase == .aim && !hole.data.movers.isEmpty && hole.moverTouch(ball, time) {
                     from = round.at
-                    run = PuttRun(drift: hole, at: from, t0: time); prevBall = nil
+                    run = PuttRun(drift: hole, at: from, t0: time, keys: round.keys); prevBall = nil
                     phase = .drift; swing = nil
                     continue
                 }
@@ -486,7 +492,9 @@ final class HolePlay {
                 if h.v > 0.8 { fx.append(.squash); fx.append(.puff(kind: "dust", at: ballAt, n: min(14, Int(4 + h.v * 4)))) }
                 if h.v > 1.6 { fx.append(.shake(min(1, h.v / 4))) }
             case .splash: SFX.splash(); fx.append(.puff(kind: "water", at: ballAt, n: 22))
-            case .tubeIn: SFX.tube()
+            case .tubeIn, .loop: SFX.tube()
+            case .kick: SFX.boing(min(3, h.v)); Haptics.knock(h.v); fx.append(.puff(kind: "dust", at: ballAt, n: 6)); kicked = (ball.x, ball.z)
+            case .key: SFX.place(); Haptics.knock(1.5)
             case .tubeOut: SFX.tubeOut(); fx.append(.puff(kind: "dust", at: ballAt, n: 8))
             }
         }
@@ -539,7 +547,7 @@ final class HolePlay {
         default: break
         }
         if round.done {
-            ball = Ball(hole, hole.cup.x, hole.cup.z)
+            ball = Ball(hole, hole.cup.x, hole.cup.z, keys: round.keys)
             if end.leave() { bank() }
         } else {
             // the border rule moved it out from a rail: lift it and set it down there, as a player would
@@ -547,7 +555,7 @@ final class HolePlay {
                 placeFrom = Vec2(res.x, res.z); placeT = 0; SFX.place()
             } else { placeFrom = nil }
             phase = .aim
-            ball = Ball(hole, round.at.x, round.at.z)
+            ball = Ball(hole, round.at.x, round.at.z, keys: round.keys)
             // with the cup in sight, the next putt starts aimed at it
             if cupInSight(round.at) { aim = atan2(hole.cup.x - round.at.x, hole.cup.z - round.at.z) * 180 / .pi }
             canTakeBack = undo != nil && round.strokes > 0 && daily == nil && !party
@@ -561,7 +569,7 @@ final class HolePlay {
     private func cupInSight(_ p: Vec2) -> Bool {
         let cx = hole.cup.x, cz = hole.cup.z
         func cr(_ ax: Double, _ az: Double, _ bx: Double, _ bz: Double, _ px: Double, _ pz: Double) -> Double { (bx - ax) * (pz - az) - (bz - az) * (px - ax) }
-        return hole.segs.allSatisfy { s in
+        return hole.variant(round.keys).segs.allSatisfy { s in
             !(cr(p.x, p.z, cx, cz, s.ax, s.az) * cr(p.x, p.z, cx, cz, s.bx, s.bz) < 0 && cr(s.ax, s.az, s.bx, s.bz, p.x, p.z) * cr(s.ax, s.az, s.bx, s.bz, cx, cz) < 0)
         }
     }
@@ -594,7 +602,7 @@ final class HolePlay {
         guard phase == .aim, canTakeBack, let u = undo else { return }
         round = u.round; aim = u.aim; touched = u.touched; ghost = u.ghost
         if log.count > u.logCount { log.removeLast(log.count - u.logCount) }
-        ball = Ball(hole, round.at.x, round.at.z)
+        ball = Ball(hole, round.at.x, round.at.z, keys: round.keys)
         undo = nil; canTakeBack = false
         lastStroke = nil; placeFrom = nil
         trace = []; traceShown = false
@@ -667,7 +675,7 @@ final class HolePlay {
         }
         sink = k
         let cy = hole.groundH(hole.cup.x, hole.cup.z)
-        var b = Ball(hole, hole.cup.x + k.x, hole.cup.z + k.z)
+        var b = Ball(hole, hole.cup.x + k.x, hole.cup.z + k.z, keys: round.keys)
         b.y = cy + k.y; b.vx = k.vx; b.vz = k.vz; b.vy = k.vy
         ball = b
         switch end.step(dt) {
@@ -682,7 +690,7 @@ final class HolePlay {
         autoT += dt
         let t = min(1, autoT / 0.9), e = t * t * (3 - 2 * t)
         let x = f.x + (hole.cup.x - f.x) * e, z = f.z + (hole.cup.z - f.z) * e
-        var b = Ball(hole, x, z)
+        var b = Ball(hole, x, z, keys: round.keys)
         b.y = hole.groundH(x, z) + sin(t * .pi) * 0.12
         ball = b
         if t >= 1 {

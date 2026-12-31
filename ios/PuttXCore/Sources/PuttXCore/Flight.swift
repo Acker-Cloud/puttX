@@ -26,7 +26,7 @@ public enum AimView {
     }
 }
 
-public struct Flight: Sendable {
+public struct CameraFlight: Sendable {
     /// the camera at one end: where it is and a point it looks at
     public struct End: Sendable { public var eye: SIMD3<Double>, look: SIMD3<Double>; public init(eye: SIMD3<Double>, look: SIMD3<Double>) { self.eye = eye; self.look = look } }
     public let from: End, to: End
@@ -45,7 +45,7 @@ public struct Flight: Sendable {
         var up = min(1.1, far * 0.1 + abs(turn) * 0.12)
         for _ in 0..<14 {
             let hit = (1..<60).contains { i in
-                let e = Flight.eye(from, to, a, turn, r1, y1, up, Double(i) / 60), floor = h.onFloor(e.x, e.z) ? h.groundH(e.x, e.z) : -0.03
+                let e = CameraFlight.eye(from, to, a, turn, r1, y1, up, Double(i) / 60), floor = h.onFloor(e.x, e.z) ? h.groundH(e.x, e.z) : -0.03
                 return e.y < floor + 0.2 || sky.blocked(e.x, e.z, e.y - 0.12, e.y + 0.12)
             }
             if !hit { break }
@@ -60,6 +60,6 @@ public struct Flight: Sendable {
     /// the camera a share of the way along, 0 to 1. It eases in and out
     public func at(_ u: Double) -> End {
         let t = min(1, max(0, u)), k = t * t * t * (t * (t * 6 - 15) + 10)
-        return End(eye: Flight.eye(from, to, a, turn, r1, y1, rise, k), look: from.look + (to.look - from.look) * k)
+        return End(eye: CameraFlight.eye(from, to, a, turn, r1, y1, rise, k), look: from.look + (to.look - from.look) * k)
     }
 }
