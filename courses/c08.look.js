@@ -42,7 +42,7 @@
   WORLD_LOOK[8] = {
     /* white ball against this felt and the push zones stays above 3:1 */
     felt: '#5e5394', wall: '#ef7d6d', ground: null, fog: false, sky: ['#0b0820', '#2a1f4a'], flag: '#ffd66e', icon: PLANET_SVG,
-    skirt: '#3b3366', push: '#4f8fb8', tube: '#6fc0df',
+    skirt: '#3b3366', fast: '#26305f', sand: '#8f88ad', push: '#4f8fb8', tube: '#6fc0df',
     jingle: [392, 587, 784, 587, 1175],
     prop,
     post: p => p.look === 'alien' ? alien(p) : p.look === 'planet' ? planetPost(p) : defaultPost(p, lookOf(8)),
