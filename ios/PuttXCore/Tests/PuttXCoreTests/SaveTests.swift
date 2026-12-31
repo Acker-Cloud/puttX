@@ -8,17 +8,6 @@ private func today(_ c: FakeCloud, _ n: Int) -> any Handset { TodaysPhone(c) }
 private func now(_ c: FakeCloud, _ n: Int) -> any Handset { var t = 1000 * n; return Phone(c, n) { t += 5; return t } }
 private typealias Make = (FakeCloud, Int) -> any Handset
 
-/// everything written gets where it is going, in rounds: how many it took, or nil if it never stopped
-@discardableResult
-private func settle(_ c: FakeCloud, rounds: Int = 12) -> Int? {
-    for n in 0..<rounds {
-        if c.links.allSatisfy({ $0.out.isEmpty && $0.due.isEmpty }) { return n }
-        for l in c.links { l.sendAll() }
-        for l in c.links { l.takeAll() }
-    }
-    return nil
-}
-
 @Suite struct SavesOnTwoDevices {
     // each scene is played by the app as it was, which fails it, and by the app now
 
@@ -216,8 +205,32 @@ private func settle(_ c: FakeCloud, rounds: Int = 12) -> Int? {
         a.open(); a.finish("1-11", 3)
         a.link.take(a.link.due.firstIndex { $0 != TodaysPhone.key }!)
         #expect(a.seen.holes.count == 2 && !a.link.out.contains { $0.key == TodaysPhone.key })
+        // and it plays on before that comes
+        a.finish("1-12", 3)
+        #expect(!a.link.out.contains { $0.key == TodaysPhone.key })
         a.link.sendAll(); settle(c)
+        #expect(a.seen.holes.count == 12)
+    }
+    /// nor is another profile's
+    @Test func anotherProfilesCopyIsNoAnswerForThisOne() {
+        let c = FakeCloud(), old = TodaysPhone(c)
+        old.open(); for n in 1...9 { old.finish("1-\(n)", 2) }
+        old.link.sendAll(); c.links = []
+        c.server["puttx.save.2"] = c.server[TodaysPhone.key]
+        let a = now(c, 3)
+        a.link.take(a.link.due.firstIndex(of: "puttx.save.2")!)
+        a.open(); a.finish("1-10", 3); a.finish("1-11", 3); a.link.sendAll(); settle(c)
         #expect(a.seen.holes.count == 11)
+    }
+    /// a profile begun on this app reaches an older one once iCloud has long said that it holds none
+    @Test func aNewProfileReachesTheOldAppInTheEnd() {
+        let c = FakeCloud(); var t = 1000
+        c.server["puttx.save.2"] = Data("{}".utf8)
+        let a = Phone(c, 1) { t }, old = TodaysPhone(c)
+        a.link.takeAll(); a.open(); a.finish("1-1", 2); settle(c)
+        #expect(old.seen.holes.isEmpty)
+        t += 86_400; a.finish("1-2", 2); settle(c)
+        #expect(old.seen.holes.count == 2)
     }
     /// two devices finished the same hole; a third has heard of one of them only, the better run, and erases that
     @Test func anEraseDoesNotTakeWhatABetterRunHid() {
@@ -254,6 +267,23 @@ private func settle(_ c: FakeCloud, rounds: Int = 12) -> Int? {
         a.erase(); settle(c)
         old.finish("1-6", 2); settle(c); a.launch(); settle(c)
         #expect(a.seen.coins == 10 && a.seen.tally == ["birdie": 1] && Set(a.seen.holes.keys) == ["1-6"], "\(a.seen)")
+    }
+
+    /// and what it earns counts in full, however much has been earned here since the erase
+    @Test func bothEarnAfterAnEraseOnlyOneHasHeardOf() {
+        for first in [2, 7] {
+            let c = FakeCloud(), old = today(c, 1), a = now(c, 2)
+            old.open(); for n in 1...3 { old.finish("1-\(n)", 2) }; settle(c)
+            for n in 4...5 { a.finish("1-\(n)", 2) }; settle(c)
+            a.erase(); settle(c)
+            for n in 0..<first { a.finish("11-\(n + 1)", 2); settle(c) }
+            for n in 1...4 { old.finish("21-\(n)", 2); settle(c) }
+            #expect(a.seen.coins == 10 * (first + 4) && a.seen.tally == ["birdie": first + 4], "\(first): \(a.seen)")
+            let b = now(c, 3) as! Phone
+            b.local.held = (old as! TodaysPhone).local.held; c.links.removeAll { $0 === old.link }
+            b.link.takeAll(); b.launch(); settle(c)
+            #expect(b.seen == a.seen, "\(b.seen)")
+        }
     }
 
     /// both earn while apart
@@ -412,10 +442,12 @@ private func settle(_ c: FakeCloud, rounds: Int = 12) -> Int? {
         let odd = [#"{"holes":{"x":{"best":-4,"stars":99},"d5":{"best":1,"stars":1},"-":{"best":9223372036854775807,"stars":-9223372036854775808}},"coins":9223372036854775807,"coinsSpent":9223372036854775807,"mulligans":-3,"mulligansSpent":9223372036854775807,"tally":{"ace":9223372036854775807}}"#,
                    #"{"daily":{"d":"tomorrow","best":3,"streak":4},"worlds":[0,-7,1,999],"obj":{"1-1":4611686018427387904},"counted":{"1":[1]},"gold":{"g1":-9223372036854775808}}"#,
                    #"{"holes":{"d9223372036854775807":{"best":2,"stars":3},"d-9223372036854775808":{"best":2,"stars":3}},"firsts":["=","=1:","=1:9223372036854775807.0.0.0.0.0.0.0","=0:1.1.1.1.1.1.1.1","=1:-5.0.0.0.0.0.0.0"]}"#,
+                   #"{"v":3,"worlds":[1],"book":{"clock":{},"runs":{"1-1":[],"7-1@2":[],"d9":[]},"kept":{"w:2":[],"i:p2":[]},"paid":{},"sets":{"hand":{}},"counts":{}}}"#,
                    #"{"book":{"clock":{},"runs":{"d9223372036854775807":[[2,3,1,1]],"d-9223372036854775807":[[2,3,1,1]]},"kept":{},"paid":{},"sets":{},"counts":{}}}"#,
                    #"{"daily":{"d":"2026-02-31","best":3,"streak":9223372036854775807},"hand":"","players":-9223372036854775808,"equipped":{"":"","ball":"p1"}}"#]
         for j in odd {
             let p = try #require(SaveCodec.read(Data(j.utf8))), c = FakeCloud(), a = Phone(c, 1) { 1 }
+            if j.contains(":[]") { #expect(p.holes.isEmpty && PlayerProgress.joined([p]).worlds == [1] && PlayerProgress.joined([p]).unplayed) }
             c.server["puttx.save.1"] = Data(j.utf8); a.link.due = ["puttx.save.1"]
             settle(c); a.open(); a.finish("1-1", 2); a.erase(); a.finish("1-1", 3); a.launch()
             #expect(a.seen.holes["1-1"]?.best == 3 && PlayerProgress.joined([p, a.progress]).holes["1-1"] != nil)

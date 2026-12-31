@@ -4,6 +4,7 @@ import Foundation
 @testable import PuttXCore
 
 struct TodaysSave: Sendable, Codable, Equatable {
+    struct HoleRecord: Sendable, Codable, Equatable { var best: Int, stars: Int }
     var v = 2
     var holes: [String: HoleRecord] = [:]
     var worlds: [Int]

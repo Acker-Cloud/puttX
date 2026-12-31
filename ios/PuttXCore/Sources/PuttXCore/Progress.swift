@@ -1,9 +1,32 @@
 // PlayerProgress (src/game.js 2g): bests and stars only ever go up; finishing a course opens the next
 // course of its world, and finishing every hole of a world opens the next world.
 
-public struct HoleRecord: Sendable, Codable, Equatable {
-    public var best: Int, stars: Int
-    public init(best: Int, stars: Int) { self.best = best; self.stars = stars }
+/// strokes on a hole, and the stars they were worth
+struct Score: Sendable, Codable, Equatable {
+    var best: Int, stars: Int
+    /// the better of each, of two runs or of many
+    func and(_ o: Score) -> Score { Score(best: min(best, o.best), stars: max(stars, o.stars)) }
+}
+
+/// what a player has made of a hole, for one they have finished at all
+public struct HoleRecord: Sendable, Equatable {
+    /// the fewest strokes on the hole as it is now: none when it was last finished before it was rebuilt
+    public var best: Int?
+    /// the most stars won on it, before it was rebuilt or since
+    public var stars: Int
+    /// the best run on it as it was
+    var before: Score?
+    public init(best: Int?, stars: Int) { self.best = best; self.stars = stars }
+    /// a hole in one, before it was rebuilt or since
+    public var aced: Bool { best == 1 || before?.best == 1 }
+    /// the best an older build is told of: it has the hole as it was, and reads no save with a hole that has none
+    var told: Int { before?.best ?? best ?? 99 }
+}
+/// as every build reads and writes it (SaveBook has the rest)
+extension HoleRecord: Codable {
+    private enum Keys: String, CodingKey { case best, stars }
+    public init(from d: Decoder) throws { let c = try d.container(keyedBy: Keys.self); self.init(best: try c.decode(Int.self, forKey: .best), stars: try c.decode(Int.self, forKey: .stars)) }
+    public func encode(to e: Encoder) throws { var c = e.container(keyedBy: Keys.self); try c.encode(told, forKey: .best); try c.encode(stars, forKey: .stars) }
 }
 
 public struct PlayerProgress: Sendable, Codable, Equatable {
@@ -44,8 +67,8 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
     /// where all of this came from, so that saves on several devices can be joined (SaveBook.swift). Nil: read from a save an
     /// older build wrote
     var book: SaveBook?
-    /// holes finished since the save was last signed, better or not than before
-    var finishes: [String: HoleRecord] = [:]
+    /// holes finished since the save was last signed, better or not than before, by what their runs are filed under
+    var finishes: [String: Score] = [:]
 
     public static let coinMax = 999_999
 
@@ -67,7 +90,12 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         v = try c.decodeIfPresent(Int.self, forKey: .v) ?? 2
-        holes = (try c.decodeIfPresent([String: HoleRecord].self, forKey: .holes) ?? [:]).mapValues { HoleRecord(best: Swift.max(1, Swift.min(999, $0.best)), stars: Swift.max(0, Swift.min(3, $0.stars))) }
+        for (k, s) in try c.decodeIfPresent([String: Score].self, forKey: .holes) ?? [:] {
+            let s = Score(best: Swift.max(1, Swift.min(999, s.best)), stars: Swift.max(0, Swift.min(3, s.stars))), rebuilt = Catalog.shared.runs(k) != k
+            // these are of the hole as it was
+            holes[k] = HoleRecord(best: rebuilt ? nil : s.best, stars: s.stars)
+            if rebuilt { holes[k]!.before = s }
+        }
         worlds = try c.decodeIfPresent([Int].self, forKey: .worlds) ?? [1]
         sound = try c.decodeIfPresent(Bool.self, forKey: .sound) ?? true
         hand = try c.decodeIfPresent(String.self, forKey: .hand) ?? "R"
@@ -101,6 +129,7 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
         taught = (try? c.decodeIfPresent([String].self, forKey: .taught)) ?? []
         // a book that cannot be read makes the whole save unreadable, so it is left alone (SaveKeeper)
         if d.userInfo[PlayerProgress.bookless] == nil { book = try c.decodeIfPresent(SaveBook.self, forKey: .book) }
+        if let book { holes = book.holes }
     }
 
     private struct Receipt: Decodable {
@@ -115,6 +144,10 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
 
     /// stars won on a course
     public func stars(course c: Int, catalog: Catalog) -> Int { catalog.holes(course: c).reduce(0) { $0 + (holes[$1.key]?.stars ?? 0) } }
+    /// a course's strokes and how they stand against par, over its holes with a score as they are now, and how many those are
+    public func card(course c: Int, catalog: Catalog) -> (total: Int, against: Int, holes: Int) {
+        catalog.holes(course: c).reduce((0, 0, 0)) { t, h in holes[h.key]?.best.map { (t.0 + $0, t.1 + $0 - h.par, t.2 + 1) } ?? t }
+    }
     /// the first hole open but not yet finished, course by course
     public func nextHole(catalog: Catalog) -> String? {
         for w in catalog.worldOrder { for c in catalog.courses(ofWorld: w) where worlds.contains(c) {
@@ -125,13 +158,12 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
 
     @discardableResult
     public mutating func record(_ key: String, score: Int, par: Int, maxStars: Int = 3, catalog: Catalog) -> HoleRecord {
-        let prev = holes[key]
-        let rec = HoleRecord(best: prev.map { Swift.min($0.best, score) } ?? score,
-                             stars: Swift.max(prev?.stars ?? 0, Swift.min(maxStars, Scoring.stars(score, par))))
+        let now = Score(best: score, stars: Swift.min(maxStars, Scoring.stars(score, par))), run = Catalog.shared.runs(key)
+        var rec = holes[key] ?? HoleRecord(best: nil, stars: 0)
+        rec.best = Swift.min(rec.best ?? score, score); rec.stars = Swift.max(rec.stars, now.stars)
         holes[key] = rec
         // this finish itself, better or not: it may outlive an erase made on another device that the old best does not
-        let now = HoleRecord(best: score, stars: Swift.min(maxStars, Scoring.stars(score, par))), was = finishes[key] ?? now
-        finishes[key] = HoleRecord(best: Swift.min(was.best, now.best), stars: Swift.max(was.stars, now.stars))
+        finishes[run] = finishes[run]?.and(now) ?? now
         let w = Catalog.course(of: key), n = Catalog.number(of: key), list = catalog.playableWorlds
         func open(_ c: Int) { if catalog.has(course: c) && !worlds.contains(c) { worlds.append(c) } }
         if catalog.has(course: w) && n == catalog.holes(course: w).count
@@ -175,9 +207,11 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
         mulligans += 1
         return addCoins(25)
     }
+    /// the best run on a hole as it is now, to play against
+    public func ghost(_ key: String) -> [[Double]]? { ghosts[Catalog.shared.runs(key)] }
     /// a new best (or a first finish) becomes the hole's ghost, unless the cap rolled it in
     public mutating func keepGhost(_ key: String, log: [[Double]], score: Int, previousBest: Int?, auto: Bool) {
-        if !auto && (previousBest == nil || score <= previousBest!) && log.count == score { ghosts[key] = log }
+        if !auto && (previousBest == nil || score <= previousBest!) && log.count == score { ghosts[Catalog.shared.runs(key)] = log }
     }
     /// the bird a score earns against par: birdie (1 under), eagle (2), albatross (3 or more)
     public static func bird(score: Int, par: Int) -> String? { par - score >= 3 ? "alb" : par - score == 2 ? "eagle" : par - score == 1 ? "birdie" : nil }

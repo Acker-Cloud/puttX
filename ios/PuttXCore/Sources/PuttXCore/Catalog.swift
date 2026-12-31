@@ -40,6 +40,9 @@ public final class Catalog: Sendable {
     public static func number(of key: String) -> Int { Int(key.split(separator: "-")[1])! }
     public func hole(_ key: String) -> Hole? { byKey[key] }
     public func holes(course c: Int) -> [Hole] { byCourse[c] ?? [] }
+    /// what a hole's runs, and its ghost, are filed under: "7-1", and "7-1@2" once it has been rebuilt, so that a score on the
+    /// hole as it was is never one on the hole as it is
+    func runs(_ key: String) -> String { let ed = byKey[key]?.data.ed ?? 1; return ed > 1 ? "\(key)@\(ed)" : key }
     public func has(course c: Int) -> Bool { byCourse[c] != nil }
     public func nextKey(_ key: String) -> String? {
         let c = Catalog.course(of: key), n = Catalog.number(of: key)

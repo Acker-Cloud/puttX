@@ -7,7 +7,7 @@ import Testing
 
 /// what happened, one line each
 private struct Deed {
-    enum What: Equatable { case finish(String, Int), coins(Int), spend(Int), item(String), lost(String), goal(String, Int), day(Int, Int), token, usedToken, lesson(String), sound(Bool), hand(String), players(Int), wear(String), erase }
+    enum What: Equatable { case finish(String, Int), before(String, Int), coins(Int), spend(Int), item(String), lost(String), goal(String, Int), day(Int, Int), token, usedToken, lesson(String), sound(Bool), hand(String), players(Int), wear(String), erase }
     let what: What
     /// for an erase: everything the phone had heard of
     var saw: Set<Int> = []
@@ -40,7 +40,8 @@ private final class World {
     }
     func did(_ i: Int, _ w: Deed.What...) { for x in w { deeds.append(Deed(what: x, saw: x == .erase ? knows[i]! : [])); knows[i]!.insert(deeds.count - 1) } }
 
-    static let holes = ["1-1", "1-2", "11-1"], items = ["p2": 40, "b2": Shop.shared.price("b2")!]
+    /// 7-1 has been rebuilt since it shipped
+    static let holes = ["1-1", "7-1", "11-1"], items = ["p2": 40, "b2": Shop.shared.price("b2")!]
     /// one thing a player does
     func act(_ i: Int, _ kind: Int, _ x: Int) {
         let p = phones[i], hole = World.holes[x % 3]
@@ -71,6 +72,11 @@ private final class World {
             if p.progress.owned.contains(id), p.progress.equipped["putter"] != id { did(i, .wear(id)); p.progress.equip(id, shop: .shared); p.save() }
         case 10: if p.progress.mulligans > 0 { did(i, .usedToken); _ = p.progress.spendMulligan(); p.save() }
         case 11: let id = ["swing", "aim"][x % 2]; if !p.progress.taught.contains(id) { did(i, .lesson(id)); p.progress.taught.append(id); p.save() }
+        // a phone whose build still has 7-1 as it was finishes that
+        case 13:
+            let score = 1 + x % 5, r = Score(best: score, stars: Scoring.stars(score, 3))
+            did(i, .before("7-1", score), .coins(10))
+            p.progress.finishes["7-1"] = p.progress.finishes["7-1"]?.and(r) ?? r; p.progress.coins += 10; p.progress.tallyHole(score: score, par: 3); p.save()
         // the bin is only on a profile in use, and an erase of nothing is no news
         default: if !p.progress.unplayed, !knows[i]!.subtracting(goneFor(i)).isEmpty { did(i, .erase); p.erase() }
         }
@@ -86,7 +92,12 @@ private final class World {
         var p = PlayerProgress(catalog: .shared), days: [Int: Int] = [:], earned = 0, spent = 0, got = 5, used = 0, worn = "p1", ball = "b1"
         for n in known.subtracting(gone).sorted() {
             switch deeds[n].what {
-            case .finish(let k, let s): let r = p.holes[k]; p.holes[k] = HoleRecord(best: min(r?.best ?? s, s), stars: max(r?.stars ?? 0, Scoring.stars(s, 3))); if let b = PlayerProgress.bird(score: s, par: 3) { p.tally[b, default: 0] += 1 }; if s == 1 { p.tally["ace", default: 0] += 1 }
+            case .finish(let k, let s), .before(let k, let s):
+                var r = p.holes[k] ?? HoleRecord(best: nil, stars: 0)
+                r.stars = max(r.stars, Scoring.stars(s, 3))
+                // the best is only ever of the hole as it is now
+                if deeds[n].what == .finish(k, s) { r.best = min(r.best ?? s, s) } else if s < r.before?.best ?? 99 { r.before = Score(best: s, stars: Scoring.stars(s, 3)) }
+                p.holes[k] = r; p.tallyHole(score: s, par: 3)
             case .coins(let c): earned += c
             case .spend(let c): spent += c
             case .item(let id): p.owned.append(id)
@@ -168,6 +179,8 @@ private final class World {
         [[(6, 0), (0, 3)], [(6, 0), (6, 0)]],               // sound off and on
         [[(2, 0), (10, 0)], [(2, 0), (3, 0)]],              // the same lost ball on both
         [[(5, 0), (5, 2)], [(5, 1), (12, 0)]],              // days in a row on two phones, and an erase
+        [[(0, 4), (0, 1)], [(13, 0), (12, 0)]],             // a rebuilt hole, and an ace on it as it was
+        [[(13, 1), (12, 0)], [(13, 2), (0, 4)]],            // the same with the erase on the other phone
     ]) func everyOrder(_ deeds: [[(Int, Int)]]) {
         var runs = 0, bad: String?
         func play(_ path: [Int]) -> (World, Int) {
@@ -226,29 +239,31 @@ private final class World {
     /// PUTTX_SEEDS=5000 tries that many of each
     private let many = ProcessInfo.processInfo.environment["PUTTX_SEEDS"].flatMap { Int($0) } ?? 200
     @Test func anythingInAnyOrder() {
-        for s in 0..<many { if let x = chance(s, kinds: [0, 1, 2, 3, 5, 6, 7, 8, 11], twice: false) { Issue.record(Comment(rawValue: x)); return } }
+        for s in 0..<many { if let x = chance(s, kinds: [0, 1, 2, 3, 5, 6, 7, 8, 11, 13], twice: false) { Issue.record(Comment(rawValue: x)); return } }
     }
     @Test func anythingWithErases() {
-        for s in 100_000..<100_000 + many { if let x = chance(s, kinds: [0, 1, 2, 3, 5, 6, 7, 8, 11, 12], twice: false) { Issue.record(Comment(rawValue: x)); return } }
+        for s in 100_000..<100_000 + many { if let x = chance(s, kinds: [0, 1, 2, 3, 5, 6, 7, 8, 11, 12, 13], twice: false) { Issue.record(Comment(rawValue: x)); return } }
     }
     @Test func anythingWithSpendingAndErases() {
-        for s in 200_000..<200_000 + many { if let x = chance(s, kinds: [0, 1, 2, 3, 4, 4, 5, 6, 8, 9, 9, 10, 10, 12], twice: true) { Issue.record(Comment(rawValue: x)); return } }
+        for s in 200_000..<200_000 + many { if let x = chance(s, kinds: [0, 1, 2, 3, 4, 4, 5, 6, 8, 9, 9, 10, 10, 12, 13], twice: true) { Issue.record(Comment(rawValue: x)); return } }
     }
 
     /// a phone that still has the app as it was among two that have this one: every hole, star and item gets to all three, and
-    /// the new ones do not keep answering it
+    /// the new ones do not keep answering it. On a hole rebuilt since, what the old one makes is stars and an open door here,
+    /// never the best score
     @Test func besideTheAppAsItWas() {
         for seed in 0..<many {
             var d = Dice(seed: UInt64(seed)), t = 0
             let c = FakeCloud(), old = TodaysPhone(c), a = Phone(c, 1) { t += 1; return t }, b = Phone(c, 2) { t += 1; return t }
             let all: [any Handset] = [old, a, b]
-            var best: [String: HoleRecord] = [:], items: Set<String> = [], birdies = [0, 0, 0]
+            var best: [String: HoleRecord] = [:], old7: [String: Int] = [:], new7: [String: Set<Int>] = [:], items: Set<String> = [], birdies = [0, 0, 0]
             for _ in 0..<40 {
                 let n = d.roll(3), p = all[n]
                 switch d.roll(8) {
                 case 0...2:
-                    let k = "1-\(1 + d.roll(6))", s = 1 + d.roll(5), r = best[k]
-                    best[k] = HoleRecord(best: min(r?.best ?? s, s), stars: max(r?.stars ?? 0, Scoring.stars(s, 3))); p.finish(k, s)
+                    let k = ["1-1", "1-2", "1-3", "7-1", "7-2", "7-3"][d.roll(6)], s = 1 + d.roll(5), r = best[k], was = n == 0 && k.first == "7"
+                    best[k] = HoleRecord(best: was ? r?.best : min(r?.best ?? s, s), stars: max(r?.stars ?? 0, Scoring.stars(s, 3))); p.finish(k, s)
+                    if was { old7[k] = min(old7[k] ?? s, s) } else { new7[k, default: []].insert(s) }
                     if s == 2 { birdies[n] += 1 }
                 case 3: let id = ["p2", "b2"][d.roll(2)]; p.buy(id); if p.seen.owned.contains(id) { items.insert(id) }
                 case 4: p.change { $0.sound.toggle() }
@@ -260,7 +275,18 @@ private final class World {
             #expect(settle(c, rounds: 20) != nil, "seed \(seed) never went quiet")
             for p in all { p.launch() }
             #expect(settle(c, rounds: 20) != nil, "seed \(seed) never went quiet")
-            for (n, p) in all.enumerated() { #expect(p.seen.holes == best && p.seen.owned.isSuperset(of: items) && p.seen.coins >= 0, "seed \(seed) phone \(n)") }
+            for (n, p) in all.enumerated() {
+                // the old one finds every hole finished with all its stars; on one rebuilt its own best, or a score it was told of
+                if n == 0 {
+                    for (k, r) in best {
+                        let s = p.seen.holes[k], told = s?.best.map { b in b == old7[k] || new7[k]?.contains(b) == true && b < old7[k] ?? 99 } ?? false
+                        #expect(k.first == "1" ? s == r : told && s?.stars == r.stars, "seed \(seed) \(k)")
+                    }
+                    #expect(p.seen.holes.count == best.count)
+                }
+                else { #expect(p.seen.holes.mapValues { HoleRecord(best: $0.best, stars: $0.stars) } == best, "seed \(seed) phone \(n)") }
+                #expect(p.seen.owned.isSuperset(of: items) && p.seen.coins >= 0, "seed \(seed) phone \(n)")
+            }
             #expect(a.seen == b.seen && a.seen.coins >= old.seen.coins)
             // nothing counts twice, not even once the old one is updated too, and what the new ones earned is all there
             let last = Phone(c, 3) { t += 1; return t }
@@ -270,6 +296,36 @@ private final class World {
             #expect(settle(c, rounds: 20) != nil, "seed \(seed) never went quiet")
             for p in [a, b, last] { let n = p.seen.tally["birdie"] ?? 0; #expect(n <= birdies.reduce(0, +) && n >= birdies[1] + birdies[2], "seed \(seed): \(n) of \(birdies)") }
             #expect(last.seen == a.seen, "seed \(seed)")
+        }
+    }
+    /// coins and birdies since an erase only the new ones know of, for as long as the old one goes on and once it is updated: exact
+    /// while everything is heard at once, and never too many when it is not, or when there is a second erase it has not heard of
+    @Test func whatIsEarnedAfterAnEraseBesideTheAppAsItWas() {
+        for seed in 0..<many {
+            var d = Dice(seed: UInt64(seed)), t = 0
+            let c = FakeCloud(), old = TodaysPhone(c), a = Phone(c, 1) { t += 1; return t }, b = Phone(c, 2) { t += 1; return t }, all: [any Handset] = [old, a, b]
+            var holes = 0, birds = 0, heard = true
+            func play(_ n: Int) { let s = 2 + d.roll(2); holes += 1; birds += s == 2 ? 1 : 0; all[n].finish("\([1, 11, 21][n])-\(holes)", s) }
+            old.finish("1-1", 2)
+            for _ in 0..<d.roll(9) { play(d.roll(3)); settle(c, rounds: 20) }
+            settle(c, rounds: 20)
+            let erases = 1 + d.roll(2)
+            for _ in 0..<erases {
+                a.erase(); settle(c, rounds: 20); holes = 0; birds = 0
+                for _ in 0..<d.roll(14) {
+                    play(d.roll(3))
+                    if seed % 2 == 0 { settle(c, rounds: 20) } else { heard = false; let p = all[d.roll(3)]; if d.roll(2) == 0 { p.link.sendAll() } else { p.link.takeAll() } }
+                }
+                settle(c, rounds: 20)
+            }
+            for p in all { p.launch() }; settle(c, rounds: 20)
+            let last = Phone(c, 3) { t += 1; return t }
+            last.local.held = old.local.held; c.links.removeAll { $0 === old.link }
+            last.link.takeAll(); last.launch(); settle(c, rounds: 20)
+            for p in [a, b, last] {
+                let n = p.seen.tally["birdie"] ?? 0, coins = p.seen.coins
+                #expect(heard && erases == 1 ? coins == 10 * holes && n == birds : coins <= 10 * holes && n <= birds, "seed \(seed): \(coins) of \(10 * holes), \(n) of \(birds)")
+            }
         }
     }
     /// erased on the new app while the old one has the whole profile: it stays erased on the new ones, whatever the old one writes,
@@ -291,14 +347,4 @@ private final class World {
         updated.link.takeAll(); updated.launch(); settle(c)
         #expect(updated.seen == a.seen && a.seen.holes.count == 3)
     }
-}
-
-@discardableResult
-private func settle(_ c: FakeCloud, rounds: Int = 12) -> Int? {
-    for n in 0..<rounds {
-        if c.links.allSatisfy({ $0.out.isEmpty && $0.due.isEmpty }) { return n }
-        for l in c.links { l.sendAll() }
-        for l in c.links { l.takeAll() }
-    }
-    return nil
 }

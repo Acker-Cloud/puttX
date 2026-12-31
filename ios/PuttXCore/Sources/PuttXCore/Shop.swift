@@ -142,7 +142,7 @@ extension PlayerProgress {
     /// how far along a feat is; for a course or a world, the best one's count and which it is
     public func goldFeat(_ feat: ShopGold.Feat, catalog c: Catalog) -> (n: Int, of: Int, course: Int?) {
         let want = feat.n ?? 0
-        if feat.kind == "ace" { return (Swift.min(want, holes.filter { $0.value.best == 1 && c.hole($0.key) != nil }.count), want, nil) }
+        if feat.kind == "ace" { return (Swift.min(want, holes.filter { $0.value.aced && c.hole($0.key) != nil }.count), want, nil) }
         if feat.kind == "goals" { return (Swift.min(want, obj.filter { $0.value == 7 && c.hole($0.key) != nil }.count), want, nil) }
         var best: (n: Int, of: Int, course: Int?)?
         for w in c.playableWorlds {
