@@ -6,7 +6,9 @@
 'use strict';
 const { check, done, open, fresh, visibleLetters, smallTargets } = require('./lib.cjs');
 const sinkHere = `(() => { loopPaused = true; const h = play.hole, x = h.cup[0], z = h.cup[1] - 0.2; play.ball = newBall(h, x, z);
-  beginPutt(Math.atan2(h.cup[0] - x, h.cup[1] - z) * 180 / Math.PI, 0); for (let i = 0; i < 400 && play.phase !== 'done'; i++) advance(1 / 60); })()`;
+  /* the lightest tap that drops from here: slow felt or a slope needs a little more than none */
+  const tap = [0, 0.03, 0.06, 0.1, 0.15].find(p => simulatePutt(h, [x, z], 0, p).end === 'sunk') || 0;
+  beginPutt(Math.atan2(h.cup[0] - x, h.cup[1] - z) * 180 / Math.PI, tap); for (let i = 0; i < 400 && play.phase !== 'done'; i++) advance(1 / 60); })()`;
 const SHOTS = process.env.PUTTX_SHOTS;
 
 (async () => {
