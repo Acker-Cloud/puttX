@@ -275,12 +275,15 @@ import Testing
             for tabs in [3, 4] {
                 let l = layout.shop(tabs: tabs), k = st.scale
                 check("shop", s, [l.back, l.tabs, l.wallet, l.action, l.grid])
-                check("shop's left", s, [l.back, l.view, l.stats, l.action, l.grid], targets: false)
+                check("shop's left", s, [l.back, l.view, l.action, l.grid], targets: false)
                 grid("shop", s, [l.back, l.tabs, l.wallet, l.view, l.action, l.grid, l.ticks]); topRow("shop", s, [l.back, l.tabs, l.wallet])
-                gaps("shop", s, [l.back, l.tabs, l.wallet, l.view, l.stats, l.action, l.grid])
+                gaps("shop", s, [l.back, l.tabs, l.wallet, l.view, l.action, l.grid])
                 // the tabs stand on one plate, each a target of its own
                 #expect(near(l.tabs.width / CGFloat(tabs), 88), "\(s)")
-                #expect(l.view.height * k >= 87.99 && l.stats.height * k >= 63.99, "\(s) \(l.view)")
+                // the stage is the whole column over the button; what the item does stands at its foot, 16 in from the sides, and the
+                // item has at least a target's height over it
+                #expect(l.stats.height * k >= 63.99 && l.stats.minY - l.view.minY >= 88, "\(s) \(l.view)")
+                #expect(near((l.stats.minX - l.view.minX) * k, 16) && near((l.view.maxX - l.stats.maxX) * k, 16) && l.view.maxY - l.stats.maxY > 7.9, "\(s) \(l.stats)")
                 #expect(near(l.grid.maxY, layout.foot) && near(l.action.maxY, layout.foot) && near(l.ticks.maxY, layout.foot), "\(s)")
                 // the picked card's ring (4 px) clears the tabs
                 #expect(l.grid.minY - 4 > l.tabs.maxY, "\(s)")

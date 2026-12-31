@@ -67,10 +67,10 @@ struct GoldStats: View {
 
 /// the big button: buy, put on, or (an accent tick) take off
 struct GoldAction: View {
-    let market: GoldMarket, shake: Int, done: (GoldMarket.Outcome) -> Void
+    let market: GoldMarket, shake: Int, pay: (() -> Bool) -> Bool, done: (GoldMarket.Outcome) -> Void
     var body: some View {
         let o = market.offer(market.item), poor = o.act == .short
-        Button { done(market.act()) } label: { ShopFace(own: o.owned, worn: o.worn, poor: poor, money: .gold, price: o.price) }
+        Button { var o = GoldMarket.Outcome.short; _ = pay { o = market.act(); return true }; done(o) } label: { ShopFace(own: o.owned, worn: o.worn, poor: poor, money: .gold, price: o.price) }
             .buttonStyle(ClubButtonStyle(kind: o.owned || poor ? .glass : .accent))
             .modifier(Shake(n: poor ? shake : 0))
             .tag("shopAction", market.actLabel)

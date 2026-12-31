@@ -258,8 +258,8 @@ public struct ClubLayout: Sendable {
     public func shop(tabs n: Int) -> Shop {
         // the tabs and the wallet together are as wide as the grid under them; the narrowest phone cannot
         let tw = CGFloat(n) * T, ww: CGFloat = !short ? up(purse(1) + 12) : cw >= 800 ? 240 : cw >= 700 ? 224 : 208, pw = min(456, max(200, cw - 32 - tw - ww)), gx = x0 + pw + 16
-        let y = c1 + v, sh: CGFloat = short ? 64 : 112, ay = yf - T, sy = ay - v - sh, tx = min(gx, x1 - ww - 16 - tw)
-        return Shop(back: left(0), tabs: box(tx, 24, tw, T), wallet: box(x1 - ww, 24, ww, T), view: box(x0, y, pw, sy - v - y), stats: box(x0, sy, pw, sh), action: box(x0, ay, pw, T),
+        let y = c1 + v, sh: CGFloat = short ? 64 : 112, ay = yf - T, sy = ay - v - near - sh, tx = min(gx, x1 - ww - 16 - tw)
+        return Shop(back: left(0), tabs: box(tx, 24, tw, T), wallet: box(x1 - ww, 24, ww, T), view: box(x0, y, pw, ay - v - y), stats: box(x0 + 16, sy, pw - 32, sh), action: box(x0, ay, pw, T),
                     grid: box(gx, y, x1 - gx, yf - y), ticks: box(gx, yf - 8, x1 - gx, 8), gap: near, k: min(1, (ww - 44) / (purse(1) - 32)))
     }
 
