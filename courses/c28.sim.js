@@ -49,7 +49,7 @@
       tiers: [{ poly: rect(-3, -1, 3, 4), h: 0.35 }, { poly: rect(-3, 5.2, 3, 8), h: 0.05 }, { poly: rect(-3, 9, 3, 13.5), h: 0.3 }],
       ramps: [{ x0: -3, z0: 4, x1: 3, z1: 5.2, axis: 'z', h0: 0.35, h1: 0.05 }, { x0: -3, z0: 8, x1: 3, z1: 9, axis: 'z', h0: 0.05, h1: 0.3 }],
       bumps: [{ x: 1.0, z: 6.6, r: 1.3, h: -0.2 }, { x: 0.9, z: 2.2, r: 1.2, h: 0.2 }, { x: -0.5, z: 11.0, r: 1.2, h: 0.18 }],
-      zones: [{ surf: 'sand', poly: CIRC(-0.1, 9.5, 0.55) }, { surf: 'sand', poly: CIRC(1.6, 9.6, 0.55) }] },
+      zones: [{ surf: 'sand', poly: CIRC(0.8, 9.4, 0.5) }] },
     /* 4. the tokamak: plasma runs round the ring and carries the ball with it. The hatch to the core is shut, and its
        switch is just upstream of where you come in: ride all the way round for it, then round again to the hatch */
     { par: 5, crazy: true, sol: [[48,1,0],[293,1,0],[350,0.95,0],[58.5,0.26,0]], tee: [0, 0.4], cup: [0.3, 3.95], aim0: 0,
@@ -83,13 +83,14 @@
       drains: [{ x: 3, z: 3.7, r: 1.2, depth: 0.3, flat: 0.125 }, { x: 1.2, z: 7.6, r: 1.7, depth: 0.3, flat: 0.125 }, { x: 4.6, z: 7.6, r: 1.7, depth: 0.3 }],
       zones: [{ push: [0.8, 0], poly: rect(0.6, 3.2, 2.2, 4.2) }],
       tubes: [{ a: [3, 3.7], b: [0.2, 5.6], dir: 0, keep: 0, add: 1.2 }, { a: [1.2, 7.6], b: [3.6, 5.6], dir: 0, keep: 0, add: 1.7 }] },
-    /* 7. the centrifuge: two arms whirl in the drum, and the way out is round the side. Slip in, slip past, then down
-       the shaft and through the last lock to the cup, which has the void behind it */
-    { par: 5, sol: [[327,0.845,0],[290,0.25,0],[230,0.8,0],[129.34,0.08,0]], tee: [0, 0.5], cup: [4.1, 0.5], aim0: 0,
-      floors: [[[-0.6, 0], [0.6, 0]].concat(ARC(0, 4.2, 2, 162.5, 105, 5), [[3.6, 3.68], [3.6, -0.2], [5.4, -0.2], [5.4, 5.2], [2.4, 5.2]], ARC(0, 4.2, 2, 72, -162.5, 20))],
-      walls: [[[5.4, -0.2], [5.4, 5.2], [2.4, 5.2]].concat(ARC(0, 4.2, 2, 72, -162.5, 20), [[-0.6, 0], [0.6, 0]], ARC(0, 4.2, 2, 162.5, 105, 5), [[3.6, 3.68], [3.6, -0.2]]),
-        [[2.6, 3.68], [2.6, 4.5]], [[5.4, 3.2], [4.25, 3.2]], [[3.6, 1.9], [4.6, 1.9]], [[5.2, 1.9], [5.4, 1.9]]],
-      movers: [{ kind: 'spin', x: 0, z: 4.2, len: 1.45, w: 1.5, blades: 2, phase: 0, look: 'satellite' }, { kind: 'gate', ax: 4.9, az: 1.9, bx: 4.25, bz: 1.9, len: 0.34, ang: 90, period: 3, phase: 0, rest: 0.3, look: 'airlock' }] },
+    /* 7. the centrifuge: two arms whirl in the drum, and the way out is round the side. Slip in, slip past, stop
+       short of the open corner, then down the shaft, through the last lock and round the baffle to the
+       cup, which has the void on two sides */
+    { par: 5, sol: [[179,1,1],[38.5,0.45,0],[230,0.8,0],[218.5,0.47,0]], tee: [0, 0.5], cup: [4.8, -1.0], aim0: 0,
+      floors: [[[-0.6, 0], [0.6, 0]].concat(ARC(0, 4.2, 2, 162.5, 105, 5), [[3.6, 3.68], [3.6, -1.7], [5.4, -1.7], [5.4, 5.2], [2.4, 5.2]], ARC(0, 4.2, 2, 72, -162.5, 20))],
+      walls: [[[5.4, 0.3], [5.4, 3.6]], [[4.9, 5.2], [2.4, 5.2]].concat(ARC(0, 4.2, 2, 72, -162.5, 20), [[-0.6, 0], [0.6, 0]], ARC(0, 4.2, 2, 162.5, 105, 5), [[3.6, 3.68], [3.6, -1.7]]),
+        [[2.6, 3.68], [2.6, 4.6]], [[5.4, 3.2], [4.15, 3.2]], [[3.6, 1.9], [4.6, 1.9]], [[5.2, 1.9], [5.4, 1.9]], [[5.4, 0.3], [4.2, 0.3]]],
+      movers: [{ kind: 'spin', x: 0, z: 4.2, len: 1.45, w: 1.8, blades: 2, phase: 0, look: 'satellite' }, { kind: 'gate', ax: 4.9, az: 1.9, bx: 4.25, bz: 1.9, len: 0.34, ang: 90, period: 3, phase: 0, rest: 0.3, look: 'airlock' }] },
     /* 8. the wormhole relay: three rooms and no doors. Past the spinning dish into the first hole; round the bulkhead to
        the second; and out into the last room facing away from the cup */
     { par: 5, sol: [[180,0.875,0],[130,1,0],[238.5,0.95,0],[311.5,0.49,0]], tee: [0, 0.4], cup: [-0.3, 5.0], aim0: 0,
@@ -128,8 +129,8 @@
       walls: [[[-2.4, 1.2], [-2.4, 0], [2.4, 0], [2.4, 1.2]]],
       zones: [{ surf: 'sand', poly: CIRC(1.5, 3.9, 0.7) }, { surf: 'sand', poly: CIRC(-1.5, 6.4, 0.7) }, { surf: 'ice', poly: CIRC(0.3, 9.1, 0.8).reverse().concat([[0.3, 10.4], [2.4, 10.4], [2.4, 1.3], [-2.4, 1.3], [-2.4, 10.4], [0.3, 10.4]]) }],
       posts: [PLANET(0, 2.5, 0.44), PLANET(-1.15, 2.9, 0.4), PLANET(-0.7, 4.3, 0.36), PLANET(0.7, 5.7, 0.4), PLANET(-0.9, 7.8, 0.36), PLANET(1.1, 7.7, 0.36)] },
-    /* 13. power up: the cup is on a rock across the gap and the launch pad is dead. The switch in the control room
-       charges the pad and raises the net behind the rock; then come back out, and leap */
+    /* 13. power up: the cup is on a rock across the gap and nothing to leap from. The switch in the control room
+       brings up the launch pad, and the net behind the rock; then come back out, and leap */
     { par: 5, sol: [[210,0.925,0],[220,0.825,0],[240,0.825,0],[-0.49,0.62,0]], tee: [0.7, 0.5], cup: [0.3, 9.6], aim0: 0,
       floors: [rect(-1.3, 0, 1.3, 4.6), rect(-3.8, 2.6, -1.3, 4.6), rect(-0.6, 4.6, 0.6, 7.4), rect(-1.3, 8.1, 1.3, 10.6)],
       walls: [[[-0.6, 7.4], [-0.6, 4.6], [-3.8, 4.6], [-3.8, 2.6], [-1.3, 2.6], [-1.3, 0], [1.3, 0], [1.3, 4.6], [0.6, 4.6], [0.6, 7.4]], [[1.3, 1.9], [0.2, 1.9]], [[-1.3, 2.6], [-1.3, 3.2]], [[-1.3, 3.85], [-1.3, 4.6]], [[-2.5, 4.6], [-2.5, 3.4]],
@@ -137,10 +138,10 @@
       kicks: [{ x: 0, z: 6.85, r: 0.5, up: 1.6, on: 0 }],
       keys: [{ x: -3.4, z: 4.1, r: 0.18 }], doors: [{ line: [[-1.15, 10.6], [1.15, 10.6]], on: 0 }] },
     /* 14. the terraced green: three broad terraces climbing to the back, joined by full-width ramps, nothing at the
-       sides, and the cup on the crown of the last one, which sheds a careless ball */
+       sides or the back, and the cup on the crown of the last one, which sheds a careless ball */
     { par: 2, sol: [[0.85,0.87,0]], tee: [0, 0.5], cup: [-0.3, 11.7],
       floors: [[[-1.6, 0], [1.6, 0], [2.2, 1], [2.2, 12.6], [1.2, 13.6], [-1.2, 13.6], [-2.2, 12.6], [-2.2, 1]]],
-      walls: [[[2.2, 3.4], [2.2, 1], [1.6, 0], [-1.6, 0], [-2.2, 1], [-2.2, 3.4]], [[-2.2, 10.2], [-2.2, 12.6], [-1.2, 13.6], [1.2, 13.6], [2.2, 12.6], [2.2, 10.2]]],
+      walls: [[[2.2, 3.4], [2.2, 1], [1.6, 0], [-1.6, 0], [-2.2, 1], [-2.2, 3.4]], [[-2.2, 10.2], [-2.2, 12.6]], [[2.2, 12.6], [2.2, 10.2]]],
       tiers: [{ poly: rect(-3, 4.6, 3, 9), h: 0.2 }, { poly: rect(-3, 9.8, 3, 14), h: 0.4 }],
       ramps: [{ x0: -2.6, z0: 3.6, x1: 2.6, z1: 4.6, axis: 'z', h0: 0, h1: 0.2 }, { x0: -2.6, z0: 9, x1: 2.6, z1: 9.8, axis: 'z', h0: 0.2, h1: 0.4 }],
       bumps: [{ x: 0.6, z: 6.8, r: 1.3, h: 0.24 }, { x: -1.2, z: 7.6, r: 1.1, h: -0.2 }, { x: -0.3, z: 11.7, r: 1.4, h: 0.14 }, { x: -0.4, z: 2.4, r: 1.2, h: 0.16 }],
