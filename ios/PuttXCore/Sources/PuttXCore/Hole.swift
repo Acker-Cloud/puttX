@@ -90,6 +90,8 @@ public struct Well: Sendable, Codable { public let x, z, r, a: Double }
 public struct HoleKey: Sendable, Codable { public let x, z, r: Double }
 
 public struct HoleData: Sendable, Codable {
+    /// 2 once the hole has been rebuilt since it shipped, and so on (courses/editions.json); none is the first
+    public let ed: Int?
     public let key: String, par: Int, g, feltMu: Double, open: Bool
     public let tee: Vec2, cup: Vec2, aim0: Double?, crazy: Bool, auto: Bool
     /// the solver's proof: (angle degrees, power 0...1, start time) per putt

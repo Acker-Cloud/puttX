@@ -106,9 +106,12 @@ function imageSet(name, svg) {
 /* defaults are resolved here, with the sim's own `||` and `!== undefined` rules, so Swift never
    has to know them; render-only keys (look, color) ride along */
 const num = (v, d) => (v !== undefined ? v : d);
+/* which edition of a hole this is: 2 once it has been rebuilt since it shipped (scripts/editions.cjs), when its best score starts again */
+const EDITIONS = path.join(ROOT, 'courses/editions.json'), editions = fs.existsSync(EDITIONS) ? Object.entries(JSON.parse(fs.readFileSync(EDITIONS, 'utf8'))) : [];
+const edition = key => Math.max(1, ...editions.filter(([, keys]) => keys.includes(key)).map(([n]) => +n));
 function hole(h, bare = false) {
   return {
-    key: h.key, par: h.par, g: h.g, feltMu: h.feltMu, open: h.open,
+    key: h.key, ed: bare ? undefined : edition(h.key), par: h.par, g: h.g, feltMu: h.feltMu, open: h.open,
     tee: h.tee, cup: h.cup, aim0: num(h.aim0, null), crazy: !!h.crazy, auto: !!h.auto, sol: bare ? [] : h.sol || [],
     floors: h.floors, walls: h.walls, segTop: h.segTop,
     bumps: h.bumps.map(b => ({ x: b.x, z: b.z, r: b.r, h: b.h })),
