@@ -66,7 +66,7 @@ registerWorld(27, { holes: [
   /* 8: the vortex crypt: up the tower stair, round the landing, off the battlement edge onto the
      ghost wind, into the secret passage, then three spectral vortices in a row, each one's drain
      dropping into the passage to the next, the last spinning the ball into the cup. */
-  { par: 4, auto: true, sol: [[16,1,0]], tee: [0.4, 0.5], cup: [-8.6, 3.3], aim0: 0,
+  { par: 2, auto: true, sol: [[16,1,0]], tee: [0.4, 0.5], cup: [-8.6, 3.3], aim0: 0,
     floors: [rect(-0.8, 0, 0.8, 4.6), C7_VORTEX(-2.6, 3.3, 2), C7_VORTEX(-5.6, 3.3, 2), C7_VORTEX(-8.6, 3.3, 2)],
     walls: [ring(rect(-0.8, 0, 0.8, 4.6)), ring(C7_VORTEX(-2.6, 3.3, 2)), ring(C7_VORTEX(-5.6, 3.3, 2)), ring(C7_VORTEX(-8.6, 3.3, 2)), [[0, 0], [0, 3.8]],
       [[0.8, 4.0], [0.4, 4.6]], [[-0.8, 4.0], [-0.4, 4.6]], [[-0.8, 1.3], [-0.6, 0.6], [-0.6, 0]], [[0, 1.3], [-0.2, 0.6], [-0.2, 0]]],
@@ -85,7 +85,7 @@ registerWorld(27, { holes: [
   /* 10: the revolving bookcases: two round rooms, each with a wall that turns in the middle of it, one each way. Go in behind it and
      out ahead of it, twice, and the way out is round the side and
      down the back stair */
-  { par: 4, sol: [[204,0.875,1],[109.5,0.955,0]], tee: [0, 0.5], cup: [2.4, 2.6], aim0: 0,
+  { par: 3, sol: [[204,0.875,1],[109.5,0.955,0]], tee: [0, 0.5], cup: [2.4, 2.6], aim0: 0,
     shape: [[-0.45, 0], [0.45, 0]].concat(C7_ARC(0, 2.6, 1, 153.3, 17.5, 12), C7_ARC(0, 5, 1, 162.5, 107.5, 5), [[1.3, 4.7], [1.3, 1.9], [2.9, 1.9], [2.9, 6.0], [1.3, 6.0], [1.3, 5.3]], C7_ARC(0, 5, 1, 72.5, -162.5, 20), C7_ARC(0, 2.6, 1, -17.5, -153.3, 12)),
     inner: [[[1.3, 4.2], [2.3, 4.2]]],
     posts: [C27_GARG(2.15, 3.4)],

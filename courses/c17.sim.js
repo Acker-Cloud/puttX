@@ -63,7 +63,7 @@ registerWorld(17, { holes: [
   /* 9: the banister slide: up the stair, round the landing, down the banister on the ghost wind,
      into the secret passage, round and round the first spectral vortex, down its drain into the
      second passage and round the second vortex into the cup. A decent putt rides it all. */
-  { par: 3, auto: true, sol: [[1.5,0.86,0]], tee: [0.4, 0.5], cup: [-5.6, 3.3], aim0: 0,
+  { par: 2, auto: true, sol: [[1.5,0.86,0]], tee: [0.4, 0.5], cup: [-5.6, 3.3], aim0: 0,
     floors: [rect(-0.8, 0, 0.8, 4.6), C7_VORTEX(-2.6, 3.3), C7_VORTEX(-5.6, 3.3)],
     walls: [ring(rect(-0.8, 0, 0.8, 4.6)), ring(C7_VORTEX(-2.6, 3.3)), ring(C7_VORTEX(-5.6, 3.3)), [[0, 0], [0, 3.8]],
       [[0.8, 4.0], [0.4, 4.6]], [[-0.8, 4.0], [-0.4, 4.6]], [[-0.8, 1.3], [-0.6, 0.6], [-0.6, 0]], [[0, 1.3], [-0.2, 0.6], [-0.2, 0]]],
@@ -118,7 +118,7 @@ registerWorld(17, { holes: [
   /* 15: the wyvern's coil: its tail lies in a loop across the front way and its gold is in the corner beyond the
      causeway; only a real hit goes over the coil. Take the gold and come home, under the coil from behind if you like: the treasury
      by the tee stands open, and the cup is behind its far wall */
-  { par: 6, crazy: true, sol: [[183,1,0],[67,0.875,0],[193,0.5,0],[232,0.685,0]], tee: [0, 0.5], cup: [-3.2, 3.0], aim0: 0, shape: [[-3.6, 0], [1.6, 0], [1.6, 6.4], [-1.6, 6.4], [-1.6, 3.4], [-3.6, 3.4]],
+  { par: 5, crazy: true, sol: [[183,1,0],[67,0.875,0],[193,0.5,0],[232,0.685,0]], tee: [0, 0.5], cup: [-3.2, 3.0], aim0: 0, shape: [[-3.6, 0], [1.6, 0], [1.6, 6.4], [-1.6, 6.4], [-1.6, 3.4], [-3.6, 3.4]],
     inner: [[[-1.6, 0], [-1.6, 0.75]], [[-1.6, 1.2], [-1.6, 3.4]], [[-0.35, 1.7], [-0.35, 3.0], [-0.95, 3.0]], [[0.45, 1.7], [0.45, 3.0], [1.6, 3.0]], [[-3.6, 1.75], [-2.4, 1.75]]],
     tubes: [{ a: [-0.05, 2.4], b: [0.22, 2.4], dir: 0, loop: 0.4, min: 2.6, keep: 0.8 }],
     keys: [{ x: 1.25, z: 5.85, r: 0.13 }], doors: [{ line: [[-1.6, 0.75], [-1.6, 1.2]], off: 0 }],

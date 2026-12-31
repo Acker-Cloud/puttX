@@ -47,7 +47,7 @@ registerWorld(7, { holes: [
     movers: [{ kind: 'spin', x: 0, z: 3.2, len: 0.4, blades: 2, w: 1.9, phase: 0, look: 'windmill' }] },
   /* 4: the secret knock: two walls, two knocking stones. The first opens to a soft knock, the second to a firm
      one; the wrong knock and the wall hands the ball back */
-  { par: 4, sol: [[55.5,0.675,0],[51.5,0.55,0],[57.68,0.04,0]], tee: [0, 0.5], cup: [-0.4, 7.7], aim0: 0, shape: rect(-1.3, 0, 1.3, 8.5),
+  { par: 3, sol: [[55.5,0.675,0],[51.5,0.55,0],[57.68,0.04,0]], tee: [0, 0.5], cup: [-0.4, 7.7], aim0: 0, shape: rect(-1.3, 0, 1.3, 8.5),
     inner: [[[-1.3, 3.2], [1.3, 3.2]], [[-1.3, 5.8], [1.3, 5.8]]],
     tubes: [{ a: [0, 2.6], b: [-0.9, 0.6], dir: 20, keep: 0.3, add: 0.5, outs: [{ under: 1.3, b: [-0.7, 3.65], dir: 20 }, { under: 2.4, b: [0.9, 0.6], dir: -20 }] },
       { a: [0.5, 5.2], b: [1.0, 8.0], dir: 180, keep: 0.3, add: 0.5, outs: [{ under: 1.2, b: [0.95, 3.6], dir: -40 }, { under: 2.4, b: [-0.7, 6.25], dir: 0 }] }],
@@ -58,7 +58,7 @@ registerWorld(7, { holes: [
     posts: [C7_GARG(0, 6.9)] },
   /* 6: the library: the book that moves the bookcases is behind you. Turn round for it and four cases slide aside
      in one slanting line to the cup; or walk the aisles, left, right, left and right */
-  { par: 4, sol: [[226.5,0.825,0],[24.68,0.57,0]], tee: [-0.6, 0.75], cup: [1.6, 7.25], aim0: 90, shape: rect(-1.9, 0, 1.9, 7.8),
+  { par: 3, sol: [[226.5,0.825,0],[24.68,0.57,0]], tee: [-0.6, 0.75], cup: [1.6, 7.25], aim0: 90, shape: rect(-1.9, 0, 1.9, 7.8),
     inner: [[[-1.9, 1.5], [-1.31, 1.5]], [[-0.89, 1.5], [1.25, 1.5]], [[-1.25, 3], [-0.56, 3]], [[-0.14, 3], [1.9, 3]], [[-1.9, 4.5], [0.19, 4.5]], [[0.61, 4.5], [1.25, 4.5]], [[-1.25, 6], [0.94, 6]], [[1.36, 6], [1.9, 6]]],
     keys: [{ x: -1.62, z: 0.75, r: 0.13 }],
     doors: [{ line: [[-1.31, 1.5], [-0.89, 1.5]], off: 0 }, { line: [[-0.56, 3], [-0.14, 3]], off: 0 }, { line: [[0.19, 4.5], [0.61, 4.5]], off: 0 }, { line: [[0.94, 6], [1.36, 6]], off: 0 }] },
@@ -108,7 +108,7 @@ registerWorld(7, { holes: [
     movers: [{ kind: 'pop', x: -0.8, z: 3.9, r: 0.17, period: 3, phase: 0, look: 'zombie' }] },
   /* 13: the siege ramp: run at the castle wall, off the ramp, over the moat and the battlements, past the
      ghost in the bailey and up the stair into the keep in one go; or the long way in by the postern door */
-  { par: 4, crazy: true, sol: [[0,1,0],[18.5,0.72,0]], tee: [-0.6, 0.5], cup: [1.05, 7.65], aim0: 0,
+  { par: 3, crazy: true, sol: [[0,1,0],[18.5,0.72,0]], tee: [-0.6, 0.5], cup: [1.05, 7.65], aim0: 0,
     floors: [[[-1.6, 0], [1.6, 0], [1.6, 9], [-0.4, 9], [-1.6, 7.8]]],
     walls: [[[-1.6, 7.8], [-1.6, 6.9], [-1.6, 0], [1.6, 0], [1.6, 6.9], [1.6, 9], [-0.4, 9], [-1.6, 7.8]], [[-1.6, 4.3], [0.65, 4.3]], [[1.15, 4.3], [1.6, 4.3]], [[-1.6, 6.9], [-0.85, 6.9]], [[-0.35, 6.9], [1.6, 6.9]]],
     ramps: [{ x0: -0.97, z0: 2.4, x1: -0.23, z1: 3.5, axis: 'z', h0: 0, h1: 0.3 }, { x0: -0.85, z0: 6.3, x1: -0.35, z1: 6.9, axis: 'z', h0: 0, h1: 0.15 }],
