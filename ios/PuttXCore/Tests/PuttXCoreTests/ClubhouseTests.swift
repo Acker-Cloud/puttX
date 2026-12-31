@@ -421,7 +421,9 @@ import Testing
             // the whole cell is the target
             check("map", s, l.bar, with: top + l.cells)
             topRow("map", s, top); grid("map", s, top + [l.bar.frame, l.bar.go]); gaps("map", s, top + l.cells + [l.bar.frame]); equal("map", s, l.cells); equal("counts", s, [l.stars, l.lost])
-            #expect(l.cells.count == holes && near(l.cells[0].minX, layout.m) && near(l.cells[8].maxX, st.w - layout.m), "\(s)")
+            #expect(l.cells.count == holes && near(l.cells[0].minX, layout.m) && near(l.cells[holes > 9 && !layout.short ? 5 : 8].maxX, st.w - layout.m), "\(s)")
+            // most of a hole's picture shows in its cell (it is 360 by 436 and fills it)
+            if holes == 18 { let shown = l.cells[0].width / l.cells[0].height * 436 / 360; #expect(min(shown, 1 / shown) > 0.6, "\(l.cells[0].size) at \(s)") }
             // TOT, the strokes, and how they stand on a chip
             line("strokes", s, l.bar.segs[0].insetBy(dx: layout.near, dy: 0), [[("TOT", 20), ("180", 36), ("+99", 26 * 1.6)]], k: l.bar.k)
         } } }

@@ -233,14 +233,14 @@ public struct ClubLayout: Sendable {
         /// segments: the strokes so far, the holes done
         public let bar: ClubBar
     }
-    /// neon: a moon stands beside the course's number
+    /// neon: a moon stands beside the course's number. Two rows of nine on a phone, three of six where there is the height
     public func map(holes n: Int, neon: Bool = false) -> Map {
-        let rows = CGFloat((n + 8) / 9), mw = hold("3") + (neon ? up(28 * q + 8) : 0), cnt = hold("54", "54"), pw = hold("4")
+        let cols = n > 9 && !short ? 6 : 9, rows = CGFloat((n + cols - 1) / cols), mw = hold("3") + (neon ? up(28 * q + 8) : 0), cnt = hold("54", "54"), pw = hold("4")
         let b = dock([up((FigureWidth.of("TOT", 20) + FigureWidth.of("180", 36) + FigureWidth.of("+99", 26 * 1.6)) * q * k + 32), 0], grow: [0, 1], go: next)
         // nine holes keep two rows' height, standing in the middle
-        let y = c1 + v, h = (yb - v - y - 8) / 2, w = (cw - 64) / 9, off = rows == 1 ? (h + 8) / 2 : 0
+        let y = c1 + v, deep = max(2, rows), h = (yb - v - y - 8 * (deep - 1)) / deep, w = (cw - 8 * CGFloat(cols - 1)) / CGFloat(cols), off = rows == 1 ? (h + 8) / 2 : 0
         return Map(back: left(0), mark: left(T + 16, mw), stars: left(T + 16 + mw, cnt), lost: left(T + 16 + mw + cnt, cnt), practice: right(pw), players: right(0, pw),
-                   cells: (0..<n).map { box(x0 + CGFloat($0 % 9) * (w + 8), y + off + CGFloat($0 / 9) * (h + 8), w, h) }, bar: b)
+                   cells: (0..<n).map { box(x0 + CGFloat($0 % cols) * (w + 8), y + off + CGFloat($0 / cols) * (h + 8), w, h) }, bar: b)
     }
 
     // MARK: shop
