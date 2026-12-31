@@ -48,13 +48,18 @@ Also from the web, so the app never re-authors what the web already draws:
 - `scripts/export-gear.cjs` builds every pro shop item with `src/gear.js`'s builders and the gold market's meshes with `src/shop.js`'s, and photographs it for its card
   (`ios/PuttX/Resources/Gear/shop-<id>.webp`): a coin putter or ball cut out, so the card shows through, and a gold item
   in the market's dusk. `--only p1,g3` does those alone, and `--out <dir>` writes elsewhere.
-- `scripts/export-stills.cjs` photographs a hole of every course with the web's renderer: `still-<course>` for the
-  windows on the worlds and courses and the blurred rooms behind them, `home-<course>` for the picture behind home
+- `scripts/export-stills.cjs` photographs a hole of every course with the web's renderer: `home-<course>` for the
+  picture behind home, and `still-<course>` for `Still` and `RoomBackground`, which no screen uses since the climb
   (`ios/PuttX/Assets.xcassets/Stills`). Rerun it when a course's look or the hole it shows changes.
 - `export-ios` also writes `shop.json` (stock and coin table) and golden values for the extras (lost-ball
   spots, daily keys) and the shop (coins per finish, every putter's feel), held bit-exact by `swift test`.
 - `scripts/export-cast.cjs` photographs each world's character and its numbers 1 to 18 (`ios/PuttX/Resources/Cast`, with
   their sizes in `cast.json`).
+
+- `scripts/export-maps.cjs` photographs every hole from above and cuts a slice of every course's ground, with three clouds
+  (`ios/PuttX/Resources/Maps`, with where the flag, the tee and the figures stand in `maps.json`). It takes again only what
+  changed (a hole, its course's look, or the script), so run it after any course change: `--only h12-8,i2` and `--all`
+  force it, `--out <dir>` writes elsewhere. A hole with no picture is drawn as a plan.
 
 The UI is glass and broadcast (`docs/design/glass/spec.md`, with ten pictures, and `geometry.md`): the course fills the
 screen, one bar of glass stands at its foot with a coloured end, and every number is a heavy slanted figure.
@@ -77,13 +82,22 @@ buttons, `UI/ClubKit.swift` the parts (`GlassBar`, `Plate`, `Lab`, `Against`, `S
 - The cast (`UI/Cast.swift`): numbers made of the world's stuff and its character, on home, the worlds, a world and a
   finished hole. How they move is `CastMotion` in PuttXCore, the same curves as `src/cast.js`; `CastStage` plays it on
   layers, and holds the last pose under Reduce Motion. Pictures are decoded off the main thread, a hole's while it is played.
-- Glass blurs what is behind it only over the live course and home's picture. Menus stand on a room, a course's
-  picture blurred once and kept, so their plates are plain ink. Under Reduce Transparency every plate is 88% ink.
+- Glass is a real blur over the live course, home's picture and the skies (`live`), and plain ink on a cell or a plate that
+  stands on one. A menu stands under its course's sky, darkened (`Backdrop`). Under Reduce Transparency every plate is 88% ink.
+- Every control is pressed in one way (`UI/Press.swift`): it goes down at once with a click and a knock, stays down long
+  enough to be seen (`PressGate` in PuttXCore), and comes up on a spring. `ClubButtonStyle` is the only button style, and
+  `GoldKey` the only gold.
+- The worlds are a climb (`Scenes/Climb.swift`): `Climb` in PuttXCore says how high and how hard each world is, and
+  everything on the way is placed by where the scroll view is. `UI/Maps.swift` has the pictures (`MapStore`), a course on
+  its ground (`SliceView`), its sky (`SkyView`, and `Backdrop` behind a menu) and the difficulty bars (`Steep`).
+- Screens change in one way (`UI/Passing.swift`, its sums `Passage` in PuttXCore). A new route needs a depth there, and a
+  pair of spots if it shares something with its neighbour.
+- The shop's stage (`Scenes/Studio.swift`) is one RealityKit scene for the whole visit.
 - A shop picture is a file in the bundle (`Resources/Gear`), drawn by `ShopImage` in `Scenes/Shop.swift`. `ShopArt` decodes
   it off the main thread at about the size it is shown and keeps it; the pages either side of the open one are readied too.
 - The shop's cards are one strip, two rows deep, turned four columns at a time (`ShopStrip` in PuttXCore). A last page
   that is not full keeps only the columns it needs and the strip stops at the grid's edge, so any number of items fills
-  the view. The putter on the stage is framed as `gearStage` in `src/gear.js` frames it.
+  the view.
 - One row, one height: 64 pt for a button and 80 for the bar on a phone, 88 and 104 on an iPad, 24 from the top and the
   foot, and 8 or 16 between. A new control takes its box from `ClubLayout` and joins the tests' lists, never a loose offset.
 

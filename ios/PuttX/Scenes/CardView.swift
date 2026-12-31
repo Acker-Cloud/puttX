@@ -1,6 +1,7 @@
 // The scorecard (docs/design/glass/9-card.jpg), as a paper one: a label column, 1 to 9 and OUT, 10 to 18, IN and TOT;
-// lines for HOLE, PAR and the score, a line a player for a party, with golf's marks. Over it the total large, under it
-// a bar with the feats or the places, and the way on. Boxes from ClubLayout.card.
+// lines for HOLE, PAR and the score, a line a player for a party, with golf's marks. Over it the total large, and the
+// course itself, its number and its character standing behind the card's edge under their own sky; under it a bar with the
+// feats or the places, and the way on. Boxes from ClubLayout.card.
 import SwiftUI
 import PuttXCore
 
@@ -12,10 +13,17 @@ struct CardView: View {
     var body: some View {
         let party = app.party.flatMap { $0.course == course ? $0 : nil }, holes = app.catalog.holes(course: course)
         ZStack(alignment: .topLeading) {
-            RoomBackground(course: course)
+            Backdrop(course: course, dim: 0.3)
             Group { if let party { standings(party, holes) } else { solo(holes) } }.modifier(RiseIn(t: Club.sheet))
         }
         .onAppear { SFX.fanfare() }
+    }
+    /// the course on its ground, its near side behind the card
+    private func place(_ box: ClubLayout.Card, glad: Bool) -> some View {
+        let w: CGFloat = st.scale < 0.9 ? 370 : 480, edge = box.tables[0].frame
+        // the character leans on the card's edge
+        return SliceView(course: course, number: app.catalog.badge(course), at: st.pt(edge.maxX - w * 0.58, edge.minY + w * 0.02), width: st.s(w), hops: glad, delay: 0.1, stands: st.pt(edge.maxX - 62, edge.minY + 9))
+            .accessibilityHidden(true)
     }
 
     // MARK: one player
@@ -25,21 +33,20 @@ struct CardView: View {
         let feats = holes.compactMap { h in app.progress.holes[h.key].map { ($0.best, h.par) } }
         let tally = [("ace", feats.filter { $0.0 == 1 }.count), ("eagle", feats.filter { $0.0 > 1 && $0.0 <= $0.1 - 2 }.count), ("birdie", feats.filter { $0.0 > 1 && $0.0 == $0.1 - 1 }.count)]
         return ZStack(alignment: .topLeading) {
-            HStack(spacing: 16) {
-                Labelled(.tot, line.total, 88, label: 33).accessibilityElement(children: .ignore).tag("cardTotal", "total \(line.total)")
-                Against(diff: line.against, size: 60).accessibilityElement(children: .ignore).tag("cardDiff", ScoreText.spoken(line.against))
-            }
-            .foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading).at(box.total, st)
-            HStack(spacing: 16) {
-                CourseMark(c: course)
+            place(box, glad: line.against <= 0)
+            HStack(spacing: 24) {
+                HStack(spacing: 16) {
+                    Labelled(.tot, line.total, 88, label: 33).accessibilityElement(children: .ignore).tag("cardTotal", "total \(line.total)")
+                    Against(diff: line.against, size: 60).accessibilityElement(children: .ignore).tag("cardDiff", ScoreText.spoken(line.against))
+                }
                 StarCount(n: stars, of: holes.count * 3).accessibilityElement(children: .ignore).tag("cardStars", "\(stars) of \(holes.count * 3) stars")
             }
-            .foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .trailing).at(box.info, st)
+            .foregroundStyle(.white).shadow(color: .black.opacity(0.35), radius: 6, y: 2).frame(maxWidth: .infinity, alignment: .leading).at(box.total, st)
             ForEach(box.tables.indices, id: \.self) { k in
                 CardTable(table: box.tables[k], holes: holes, lines: [(nil, scores)]).at(box.tables[k].frame, st)
             }
             let ids = (id: next == nil ? "cardMap" : "cardNext", label: next == nil ? "course map" : "next course")
-            GlassBar(bar: box.bar, id: ids.id, label: ids.label, action: { app.go(next.map { .world(app.catalog.world(of: $0)) } ?? .map(course)) }) {
+            GlassBar(bar: box.bar, id: ids.id, label: ids.label, live: true, action: { app.go(next.map { .world(app.catalog.world(of: $0)) } ?? .map(course)) }) {
                 Snug { HStack(spacing: 16) { ForEach(tally, id: \.0) { FeatCount(kind: $0.0, n: $0.1, size: 44) } } }.foregroundStyle(.white).padding(.horizontal, 8).at(segs[0], st)
                 if next != nil { BarButton(id: "cardMap", label: "course map", action: { app.go(.map(course)) }) { Ic(.map) }.at(segs[1], st) }
             } end: {
@@ -64,6 +71,7 @@ struct CardView: View {
         let box = ClubLayout(st).card(holes: holes.count, players: party.n), segs = box.bar.segs
         let rows = party.leaderboard(holes), lead = rows.filter { $0.place == rows[0].place }
         return ZStack(alignment: .topLeading) {
+            place(box, glad: party.winner != nil)
             Snug {
                 HStack(spacing: 16) {
                     if party.winner != nil { Ic(.trophy, 77).foregroundStyle(Club.earned).accessibilityIdentifier("crown") }
@@ -72,17 +80,13 @@ struct CardView: View {
                     Against(diff: rows[0].against, size: 60)
                 }
             }
-            .foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading).at(box.total, st).accessibilityHidden(true)
-            HStack(spacing: 16) {
-                CourseMark(c: course)
-                HStack(spacing: 8) { Ic(.users); Fig(party.n, Club.fig) }.accessibilityElement(children: .ignore).tag("cardCount", "\(party.n) players")
-            }
-            .foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .trailing).at(box.info, st)
+            .foregroundStyle(.white).shadow(color: .black.opacity(0.35), radius: 6, y: 2).frame(maxWidth: .infinity, alignment: .leading).at(box.total, st).accessibilityHidden(true)
+            Color.clear.accessibilityElement().tag("cardCount", "\(party.n) players").allowsHitTesting(false).at(box.info, st)
             ForEach(box.tables.indices, id: \.self) { k in
                 CardTable(table: box.tables[k], holes: holes, lines: rows.map { ($0.player, party.card($0.player, holes)) }).at(box.tables[k].frame, st)
             }
             // the same players, the same course, again
-            GlassBar(bar: box.bar, id: "cardRetry", label: "play again, same players", action: { app.startParty(party.n, course: party.course) }) {
+            GlassBar(bar: box.bar, id: "cardRetry", label: "play again, same players", live: true, action: { app.startParty(party.n, course: party.course) }) {
                 Snug {
                     HStack(spacing: 24) { ForEach(rows, id: \.player) { r in HStack(spacing: 8) { Fig(r.place, Club.fig); PartyBall(p: r.player, size: Club.icon); Against(diff: r.against, size: 38.5) } } }
                 }
@@ -105,7 +109,7 @@ private struct CardTable: View {
         let pars = holes.map(\.par), sums = lines.map { CardSums(pars: pars, scores: $0.scores) }, cell = table.cols[1].w
         // one size a line, the hole and its par alike, two digits clear of the cell's edges
         let head = min(44, cell * 0.62, max(20, table.lines[1] * 0.8)), lab = max(20, min(28, table.lines[1] * 0.42)), mark = min(cell * 0.86, table.lines[2] - 11, 96)
-        ScoreTable(table: table) { col, line, size in
+        ScoreTable(table: table, live: true) { col, line, size in
             switch line {
             case 0:
                 switch col {

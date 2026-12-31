@@ -23,6 +23,10 @@ final class AppModel {
     static let slots = 3
 
     private(set) var route: Route = .title
+    /// the last change of screen (UI/Passing.swift)
+    @ObservationIgnored private(set) var trip: (from: Route, to: Route) = (.title, .title)
+    /// the world in the middle of the climb when it was left
+    @ObservationIgnored var climbAt: Int?
     /// where the shop's way out leads: home when home opened it, else the worlds
     private(set) var shopFrom: Route = .worlds
     private(set) var slot: Int
@@ -131,8 +135,11 @@ final class AppModel {
             SFX.jingle(lk.jingle)
             play = p
             if soak { p.autoSol = true; soakWatch(key) }
-        } else if case .hole = route { play?.stop(); play = nil; Synth.shared.bed(water: false, wind: false); Synth.shared.roll(speed: 0, surface: "felt") }
-        withAnimation(.easeInOut(duration: 0.25)) { route = r }
+        } else if case .hole = route { play?.stop(); Synth.shared.bed(water: false, wind: false); Synth.shared.roll(speed: 0, surface: "felt") }
+        trip = (route, r)
+        withAnimation(Passing.animation(UIAccessibility.isReduceMotionEnabled)) { route = r }
+        // its screen leaves with it still there
+        if case .hole = r {} else { play = nil }
     }
     /// how the equipped putter turns a gesture into a putt
     var feel: Feel { Shop.shared.feel(progress.equipped["putter"] ?? "p1") }
@@ -336,7 +343,7 @@ final class AppModel {
         let arg = parts.count > 1 ? parts[1] : ""
         switch parts[0] {
         case "profiles": go(.profiles)
-        case "worlds": go(.worlds)
+        case "worlds": climbAt = Int(arg); go(.worlds)
         case "world": go(.world(Int(arg) ?? 1))
         case "map": go(.map(Int(arg) ?? 1))
         case "hole": go(.hole(arg.isEmpty ? "1-1" : arg))
