@@ -127,7 +127,7 @@ registerWorld(1, { holes: [
   /* 16: the long pour (long green). An uphill slab that winds left and back right again: over two low dirt ridges, through a wide
      swale, past the bunker on the bend and a crown that kicks a short lag away from the cup */
   { par: 3, sol: [[0,0.95,0],[40,0.655,0]], tee: [0, 0.5], cup: [-0.9, 12.6], aim0: 6, shape: c01Road([[0, 0, 2], [0.1, 3, 2.8], [1.5, 6.6, 3], [0.6, 10.2, 3.2], [-0.8, 13.6, 2.6]], 6),
-    tiers: [{ poly: rect(-3, -0.2, 3.6, 14), h: 0, sz: 0.012 }],
+    tiers: [{ poly: rect(-3, -0.2, 3.6, 14.4), h: 0, sz: 0.012 }],
     bumps: [{ x: -0.6, z: 4.6, r: 1.4, h: 0.13 }, { x: 2, z: 5.6, r: 1.5, h: 0.14 }, { x: 0.9, z: 9.4, r: 1.5, h: -0.08 }, { x: 0.2, z: 12.2, r: 1.1, h: 0.09 }],
     zones: [{ surf: 'sand', poly: rect(-0.8, 8.4, -0.35, 9.8) }] },
   /* 17: the quarry (3 parts). Drop two gravel benches into the pit, past the crane, and straight up the haul ramp;

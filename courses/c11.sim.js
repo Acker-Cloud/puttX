@@ -129,13 +129,13 @@ registerWorld(11, { holes: [
     tiers: [{ poly: rect(-1.6, 0, 3.4, 14), h: 0, sx: 0.01, sz: 0.006 }],
     bumps: [{ x: -0.8, z: 4, r: 1.8, h: 0.16 }, { x: 1.2, z: 9, r: 1.5, h: -0.08 }, { x: 0.4, z: 11.5, r: 1.2, h: 0.1 }] },
   /* 16: skywalk (3 parts, open). Walk the bare plank over the drop, or take the walled catwalk through the dirt */
-  { par: 3, crazy: true, sol: [[-1.5,0.99,0]], tee: [0, 0.5], cup: [0.8, 8.2], aim0: 0,
+  { par: 3, crazy: true, sol: [[-0.5,1,0.5],[-128.91,0.02,0]], tee: [0, 0.5], cup: [-0.7, 8.3], aim0: 0,
     floors: [rect(-0.8, 0, 0.8, 2.5), rect(-0.3, 2.45, 0.3, 6), rect(-1.2, 5.95, 1.35, 9), rect(0.75, 1.5, 1.35, 6)],
     walls: [[[-0.3, 5.95], [-1.2, 5.95], [-1.2, 9], [1.35, 9], [1.35, 1.5], [0.8, 1.5], [0.8, 0], [-0.8, 0], [-0.8, 2.5], [-0.3, 2.5]],
             [[0.3, 2.5], [0.75, 2.5], [0.75, 5.95], [0.3, 5.95]]],
     zones: [{ push: [0.5, 0], poly: rect(-0.3, 3.2, 0.3, 4.6) }, { surf: 'sand', poly: rect(0.8, 3.2, 1.35, 4.4) }],
     movers: [{ kind: 'swing', x: -0.2, z: 7.4, len: 0.5, ang: 90, amp: 60, period: 3, phase: 0, look: 'barrier' }],
-    bumps: [{ x: 0.8, z: 8.2, r: 0.4, h: -0.05 }] },
+    bumps: [{ x: -0.7, z: 8.3, r: 0.4, h: -0.05 }] },
   /* 17: the big dipper. Off the high deck and down the long slide, over the loop at the bottom and up the bank to the green on
      the other side. The slide finds the speed for the loop; the putt only decides how far up the green it carries */
   { par: 2, crazy: true, sol: [[-7.15,0.77,0]], tee: [0, 0.5], cup: [-0.6, 9.9], aim0: 0,

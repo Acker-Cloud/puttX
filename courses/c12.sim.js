@@ -145,7 +145,7 @@ registerWorld(12, { holes: [
     zones: [{ surf: 'sand', poly: rect(-2.6, 11.3, -1.4, 12) }],
     posts: [C12_CACTUS(-2.1, 4.6), C12_CACTUS(2.2, 11.5)] },
   /* 16. the switchback climb: three lanes, two ramps, each shelf higher than the last */
-  { par: 4, crazy: true, sol: [[4,1,0],[192,0.95,0],[-1.5,0.47,0]], tee: [0, 0.5], cup: [2.05, 3.2], aim0: 0,
+  { par: 4, crazy: true, sol: [[4,1,0],[196,0.93,0],[9.5,0.48,0]], tee: [0, 0.5], cup: [2.2, 3.4], aim0: 0,
     shape: rect(-0.5, 0, 2.5, 7.2),
     inner: [[[0.5, 0], [0.5, 6]], [[1.5, 1.2], [1.5, 7.2]]],
     ramps: [{ x0: -0.6, z0: 4.8, x1: 0.5, z1: 6, axis: 'z', h0: 0, h1: 0.14 }, { x0: 0.5, z0: 2.4, x1: 1.5, z1: 3.6, axis: 'z', h0: 0.28, h1: 0.14 },
@@ -153,8 +153,8 @@ registerWorld(12, { holes: [
     tiers: [{ poly: rect(-0.6, 6, 1.5, 7.3), h: 0.14 }, { poly: rect(0.5, 3.6, 1.5, 6), h: 0.14 }, { poly: rect(0.5, -0.1, 2.6, 1.2), h: 0.28 },
       { poly: rect(0.5, 1.2, 1.5, 2.4), h: 0.28 }, { poly: rect(1.5, 2.4, 2.6, 7.3), h: 0.42 }],
     zones: [{ surf: 'sand', poly: rect(0.5, 6.6, 1.0, 7.2) }],
-    movers: [{ kind: 'pop', x: 0, z: 2.8, r: 0.12, period: 2.6, phase: 0, look: 'rattler' }, { kind: 'slide', ax: 1, az: 4.4, bx: 1, bz: 5.4, r: 0.12, period: 2.2, phase: 0.8, look: 'armadillo' }],
-    posts: [C12_CACTUS(2.2, 4.2), C12_CACTUS(1.75, 5.2)] },
+    movers: [{ kind: 'pop', x: 0, z: 2.8, r: 0.12, period: 2.6, phase: 0, look: 'rattler' }, { kind: 'slide', ax: 1, az: 4.4, bx: 1, bz: 5.4, r: 0.12, period: 3, phase: 0.8, rest: 0.3, look: 'armadillo' }],
+    posts: [C12_CACTUS(1.8, 4.6)] },
   /* 17. the rope bridges: three planks over the gorge. The thinnest one runs straight at the ramp up the mesa; the middling
      one on the left ends in a blind yard, the broad one on the right goes round by the side ramp. The cup is behind the spur */
   { par: 3, sol: [[0,0.92,0],[22,0.88,0]], crazy: true, tee: [0, 0.5], cup: [1.5, 8.75], aim0: 0,

@@ -38,8 +38,8 @@ registerWorld(2, { holes: [
      right, a broad step up to the back tier that falls away from you; the cup sits on the high left of the back tier */
   { par: 3, sol: [[-9.8,0.87,0]], tee: [0, 0.5], cup: [-0.9, 10.2],
     shape: c02Road([[0, 0, 2.4], [0.3, 3, 3.4], [0.5, 6.6, 3.2], [-0.3, 9.6, 3.8], [-0.5, 12, 3]], 6),
-    ramps: [{ x0: -2, z0: 6, x1: 2, z1: 7.2, axis: 'z', h0: 0.072, h1: 0.2 }],
-    tiers: [{ poly: rect(-2, -0.1, 2, 6), h: 0, sz: 0.012 }, { poly: rect(-2, 7.2, 2, 11.6), h: 0.308, sz: -0.015 }],
+    ramps: [{ x0: -2.6, z0: 6, x1: 2.6, z1: 7.2, axis: 'z', h0: 0.072, h1: 0.2 }],
+    tiers: [{ poly: rect(-2.6, -0.1, 2.6, 6), h: 0, sz: 0.012 }, { poly: rect(-2.6, 7.2, 2.6, 12.6), h: 0.308, sz: -0.015 }],
     bumps: [{ x: -1.1, z: 3.2, r: 1.3, h: 0.1 }, { x: 0.9, z: 4.6, r: 1.5, h: -0.08 }, { x: 0.8, z: 9.0, r: 1.3, h: 0.12 }],
     zones: [{ surf: 'sand', poly: [[0.4, 10.6], [1.4, 10.6], [1.05, 11.9], [0.4, 11.9]] }],
     posts: [C2_CACTUS(-0.95, 1.6), C2_ROCK(-0.8, 6.6, 0.13)] },
@@ -153,7 +153,7 @@ registerWorld(2, { holes: [
     posts: [C2_CACTUS(1.2, 4.75), C2_CACTUS(3.35, 8.4)] },
   /* 17. the giant's stairs: three mesas, each a step higher than the last, with a launch pad at the foot of every step. One hop
      for each stroke, or find the pace that skips straight from pad to pad to the top */
-  { par: 3, crazy: true, sol: [[318,1,0],[154.62,0.11,0]], tee: [0, 0.5], cup: [-0.6, 8.4], aim0: 0,
+  { par: 4, crazy: true, sol: [[318,1,0],[154.62,0.11,0]], tee: [0, 0.5], cup: [-0.6, 8.4], aim0: 0,
     floors: [rect(-1, 0, 1, 9.6)],
     walls: [[[-1, 0], [1, 0], [1, 3.14], [1, 3.26], [1, 5.94], [1, 6.06], [1, 9.6], [-1, 9.6], [-1, 6.06], [-1, 5.94], [-1, 3.26], [-1, 3.14], [-1, 0]]],
     tiers: [{ poly: rect(-1.1, 3.2, 1.1, 6), h: 0.3 }, { poly: rect(-1.1, 6, 1.1, 9.7), h: 0.6 }],
