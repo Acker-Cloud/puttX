@@ -66,6 +66,8 @@ final class AppModel {
         play(on: saves.save(slot, progress))
     }
     private func play(on p: PlayerProgress) { if p != progress { progress = p } }
+    /// the player has just shown that they know it (Coach.swift): it is not taught again
+    func learned(_ l: Lesson) { if progress.learn(l) { save() } }
     func slotUsed(_ n: Int) -> Bool { load(n)?.started ?? false }
     func useSlot(_ n: Int) {
         slot = n

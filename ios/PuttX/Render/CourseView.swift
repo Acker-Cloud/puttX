@@ -212,7 +212,7 @@ struct CourseView: UIViewRepresentable {
                 return (SIMD3(Float(x), Float(y), Float(z)), SIMD3(Float(h.cup.x), Float(cy - 0.08 + g.up), Float(h.cup.z)))
             }
             let aiming = play.phase == .aim
-            if aiming { yaw = play.aim * .pi / 180 }
+            if aiming { yaw = play.facing * .pi / 180 }
             else if hypot(b.vx, b.vz) > 0.5 {
                 var d = atan2(b.vx, b.vz) - yaw
                 d = atan2(sin(d), cos(d))

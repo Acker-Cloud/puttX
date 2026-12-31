@@ -76,6 +76,7 @@ struct HoleView: View {
                 if padUp, let shot = play.lastStroke {
                     ShotPanel(stroke: shot, width: box.panel.width).at(box.panel, st).allowsHitTesting(false)
                 }
+                CoachView(play: play, box: box)
                 // the top bar: home, the bug, the mulligan beside it; the mode or the party on the right. Gone
                 // under the dock, which has its own way home
                 if play.phase != .done && !boarding {
