@@ -289,6 +289,9 @@ import Testing
                 // the gold switch is a target of its own in the top row, midway between back and the tabs
                 check("gold switch", s, [l.back, l.gold, l.tabs])
                 #expect(near(l.gold.minX - l.back.maxX, l.tabs.minX - l.gold.maxX) && (l.gold.minX - l.back.maxX) * k >= 7.99, "\(s) \(l.gold)")
+                // the gold market: six kinds, each a target of its own, over one row of cards
+                check("gold kinds", s, [l.tabs, l.kinds, l.shelf, l.action])
+                #expect((l.kinds.width - 8) / 6 * k >= 63.99 && l.shelfCard >= 119.99 && near(l.shelf.maxY, l.grid.maxY), "\(s) \(l.kinds) \(l.shelfCard)")
                 #expect(near(l.grid.maxY, layout.foot) && near(l.action.maxY, layout.foot) && near(l.ticks.maxY, layout.foot), "\(s)")
                 // the picked card's ring (4 px) clears the tabs
                 #expect(l.grid.minY - 4 > l.tabs.maxY, "\(s)")

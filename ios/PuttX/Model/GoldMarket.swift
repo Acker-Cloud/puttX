@@ -37,19 +37,28 @@ final class GoldMarket {
     func wears(_ slot: String) -> Bool { app.progress.goldWorn(slot, shop: .shared) != nil }
     func flip() { app.switchGold() }
 
-    /// a card: pick it, hear it before it is bought, and put it on if it is yours
+    /// the market shows one kind at a time
+    var kind: String { item.kind }
+    var shelf: [ShopGold] { items.filter { $0.kind == kind } }
+    /// a kind: what it wears, else the first you own, else its first
+    func show(_ kind: String) {
+        let all = items.filter { $0.kind == kind }
+        picked = (app.progress.goldWorn(kind, shop: .shared) ?? all.first { app.progress.gold[$0.id] != nil } ?? all.first)?.id ?? picked
+    }
+
+    /// a card: pick it, hear it before it is bought, and put it on if it is yours. The picked one again: off, or on
     func pick(_ id: String) {
         guard let g = Shop.shared.gold(id) else { return }
+        let again = picked == id, o = offer(g)
         picked = id
-        let o = offer(g)
-        if !o.owned { GoldSounds.play(g.style) } else if !o.worn { app.progress.equip(id, shop: .shared); app.save() }
+        if !o.owned { GoldSounds.play(g.style) } else if !o.worn || again { app.toggleGold(id) }
     }
     /// the big button: buy it, put it on, or take it off
     func act() -> Outcome {
         let g = item
         switch offer(g).act {
-        case .takeOff: app.progress.takeOffGold(g.id, shop: .shared); app.save(); return .takenOff
-        case .wear: app.progress.equip(g.id, shop: .shared); app.save(); return .worn
+        case .takeOff: app.toggleGold(g.id); return .takenOff
+        case .wear: app.toggleGold(g.id); return .worn
         case .buy, .short:
             guard app.progress.buyGold(g.id, shop: .shared, catalog: app.catalog) else { return .short }
             app.save(); GoldSounds.play(g.style)

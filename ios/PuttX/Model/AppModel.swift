@@ -85,6 +85,7 @@ final class AppModel {
         rack.note(progress, shop: .shared)
         if !madeUp, rack != was, let d = try? JSONEncoder().encode(rack) { store.set(d, forKey: rackKey) }
     }
+    func toggleGold(_ id: String) { progress.toggleGold(id, &rack, shop: .shared); save() }
     func switchGold() { progress.switchGold(&rack, shop: .shared); save() }
     private func play(on p: PlayerProgress) { if p != progress { progress = p } }
     /// the player has just shown that they know it (Coach.swift): it is not taught again

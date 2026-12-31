@@ -56,6 +56,29 @@ import Testing
         p.switchGold(&rack, shop: shop)
         #expect(p.equipped == worn && p.gold == bought)
     }
+    /// one item on or off: it takes the place of what its kind wore, and leaves every other kind alone
+    @Test func oneOfAKindIsWornAndEachGoesOnAndOffAlone() {
+        var p = save(found: 0), rack = GoldRack()
+        p.coins = 5000
+        let coin = p.buy("b2", shop: shop); #expect(coin)
+        for g in shop.gold { p.gold[g.id] = g.price }
+        for g in shop.gold {
+            let before = p.equipped
+            p.toggleGold(g.id, &rack, shop: shop)
+            #expect(p.goldWorn(g.kind, shop: shop)?.id == g.id)
+            #expect(p.equipped.filter { $0.key != g.kind } == before.filter { $0.key != g.kind })
+            #expect(shop.gold.filter { p.offer($0, shop: shop, catalog: c).worn && $0.kind == g.kind }.count == 1)
+        }
+        let flag = p.equipped["flag"]
+        p.toggleGold(p.equipped["ball"]!, &rack, shop: shop)
+        #expect(p.equipped["ball"] == "b2" && p.equipped["flag"] == flag)
+        p.toggleGold(flag!, &rack, shop: shop)
+        #expect(p.equipped["flag"] == nil && p.goldOn(shop))
+        // not yours: nothing happens
+        p.gold["g1"] = nil; let was = p.equipped
+        p.toggleGold("g1", &rack, shop: shop)
+        #expect(p.equipped == was)
+    }
     @Test func theSwitchFillsEverySlotYouOwnSomethingFor() {
         var p = save(found: 200), rack = GoldRack()
         p.switchGold(&rack, shop: shop)

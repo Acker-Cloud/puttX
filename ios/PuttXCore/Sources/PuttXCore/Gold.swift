@@ -29,6 +29,18 @@ extension PlayerProgress {
         guard let g = shop.gold(id), equipped[g.kind] == id else { return }
         equipped[g.kind] = shop.starter[g.kind]
     }
+    /// off, and your own putter or ball back where the rack knows it
+    private mutating func takeOffGold(_ id: String, _ rack: GoldRack, shop: Shop) {
+        guard let slot = shop.gold(id)?.kind else { return }
+        takeOffGold(id, shop: shop)
+        if let c = rack.coin[slot], slot == "putter" ? shop.putter(c) != nil : shop.ball(c) != nil { equip(c, shop: shop) }
+    }
+    /// one item you own, on or off. On, it takes the place of what its kind wore: there is one of each kind at a time
+    public mutating func toggleGold(_ id: String, _ rack: inout GoldRack, shop: Shop) {
+        guard let g = shop.gold(id), gold[id] != nil else { return }
+        rack.note(self, shop: shop)
+        if goldWorn(g.kind, shop: shop)?.id == id { takeOffGold(id, rack, shop: shop) } else { equip(id, shop: shop) }
+    }
     /// any gold is worn
     public func goldOn(_ shop: Shop) -> Bool { GoldRack.slots.contains { goldWorn($0, shop: shop) != nil } }
     /// the market's switch. Any gold worn: all of it off, and your own putter and ball back. None worn: every slot you own
@@ -38,9 +50,7 @@ extension PlayerProgress {
         let off = goldOn(shop)
         for slot in GoldRack.slots {
             if off {
-                guard let g = goldWorn(slot, shop: shop) else { continue }
-                takeOffGold(g.id, shop: shop)
-                if let id = rack.coin[slot], slot == "putter" ? shop.putter(id) != nil : shop.ball(id) != nil { equip(id, shop: shop) }
+                if let g = goldWorn(slot, shop: shop) { takeOffGold(g.id, rack, shop: shop) }
             } else {
                 let mine = shop.gold.filter { $0.kind == slot && gold[$0.id] != nil }
                 if let g = mine.first(where: { $0.id == rack.gold[slot] }) ?? mine.max(by: { $0.price < $1.price }) { equip(g.id, shop: shop) }

@@ -247,7 +247,12 @@ public struct ClubLayout: Sendable {
     /// gap: between cards both ways. The page's ticks take the grid's last 16
     public struct Shop: Sendable {
         /// gold: the switch for all the gold there is to wear, midway between back and the tabs
-        public let back, tabs, wallet, view, stats, action, grid, ticks, gold: CGRect, gap: CGFloat
+        public let back, tabs, wallet, view, stats, action, grid, ticks, gold: CGRect
+        /// the gold market: its six kinds over one row of cards
+        public var kinds: CGRect { CGRect(x: grid.minX, y: grid.minY, width: grid.width, height: tabs.height) }
+        public var shelf: CGRect { CGRect(x: grid.minX, y: kinds.maxY + gap, width: grid.width, height: grid.maxY - kinds.maxY - gap) }
+        public var shelfCard: CGFloat { ticks.minY - gap - shelf.minY }
+        public let gap: CGFloat
         /// how much of their full size the wallet's figures have
         public let k: CGFloat
         /// a page is two rows of four, as on the web, always of this one size, however many items a tab holds. The three
