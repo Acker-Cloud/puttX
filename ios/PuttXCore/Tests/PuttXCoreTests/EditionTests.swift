@@ -175,14 +175,14 @@ import Testing
         var was = shipped()
         for h in cat.holes(course: 7) { was.holes[h.key] = .init(best: 1, stars: 3) }
         let a = updated(FakeCloud(), 1, was), holes = cat.holes(course: 7), done = holes.filter { $0.data.ed == 2 }
-        // the one hole of the course that is as it was keeps its score
-        let kept = holes.count - done.count
+        // any hole of the course that is as it was keeps its score
+        let same = holes.filter { $0.data.ed != 2 }, kept = same.count
         var card = a.progress.card(course: 7, catalog: cat)
-        #expect(kept == 1 && card.holes == kept && card.total == kept && a.progress.stars(course: 7, catalog: cat) == 54)
+        #expect(done.count > 3 && card.holes == kept && card.total == kept && a.progress.stars(course: 7, catalog: cat) == 54)
         for h in done.prefix(3) { a.finish(h.key, h.par + 1) }
         card = a.progress.card(course: 7, catalog: cat)
-        #expect(card.holes == 4 && card.total == 1 + done.prefix(3).reduce(0) { $0 + $1.par + 1 })
-        #expect(card.against == 3 + 1 - holes.first { $0.data.ed != 2 }!.par)
+        #expect(card.holes == kept + 3 && card.total == kept + done.prefix(3).reduce(0) { $0 + $1.par + 1 })
+        #expect(card.against == 3 + same.reduce(0) { $0 + 1 - $1.par })
         for h in done { a.finish(h.key, h.par) }
         #expect(a.progress.card(course: 7, catalog: cat).holes == 18)
         #expect(a.progress.card(course: 8, catalog: cat) == (0, 0, 0))
