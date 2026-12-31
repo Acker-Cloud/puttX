@@ -134,6 +134,7 @@ enum CourseBuilder {
         }
 
         light(rig, hole.env)
+        if let e = cupDepth(rig) { e.position = SIMD3(Float(h.cup.x), Float(h.groundH(h.cup.x, h.cup.z)), Float(h.cup.z)); rig.root.addChild(e) }
         // the night's lamp over the cup (three's candela to RealityKit's lumens, 4 pi, at the scene's scale)
         for l in hole.lights ?? [] {
             let p = PointLight()
@@ -144,6 +145,36 @@ enum CourseBuilder {
             rig.root.addChild(p)
         }
         return rig
+    }
+
+    /// the dark inside the cup, on its liner: the sun comes over the rim and lights the far side only so far down, and the
+    /// rest falls away to nothing. (RealityKit lights the liner as evenly as if there were no green round it)
+    private static func cupDepth(_ rig: CourseRig) -> ModelEntity? {
+        let sun = rig.sunDirection, flat = hypot(sun.x, sun.z), steep = sun.y / max(0.05, flat), W = 64, H = 64
+        let r = Float(Sim.CUP_R) - 0.004, top: Float = -0.004, foot = -Float(Sim.CUP_SINK) + 0.002
+        var px = [UInt8](repeating: 0, count: W * H * 4)
+        for j in 0..<H { for i in 0..<W {
+            let a = (Float(i) + 0.5) / Float(W) * 2 * .pi, d = -(top + (foot - top) * (Float(j) + 0.5) / Float(H))
+            // how deep the light reaches here: as far as the rim across from it lets it
+            let lit = rig.night ? 0.05 : 2 * r * max(0, -(cos(a) * sun.x + sin(a) * sun.z) / max(0.05, flat)) * steep
+            let shade = min(1, max(0, (d - lit) / 0.02 + 0.5)), deep = min(1, d / -foot)
+            px[(j * W + i) * 4 + 3] = UInt8(255 * min(0.94, 0.42 * shade + 0.62 * deep * deep))
+        } }
+        let make = px.withUnsafeMutableBytes { CGContext(data: $0.baseAddress, width: W, height: H, bitsPerComponent: 8, bytesPerRow: W * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?.makeImage() }
+        guard let image = make, let t = try? TextureResource(image: image, options: .init(semantic: .color)) else { return nil }
+        let N = 48
+        var d = MeshDescriptor(), pos: [SIMD3<Float>] = [], uv: [SIMD2<Float>] = [], idx: [UInt32] = []
+        for i in 0...N {
+            let u = Float(i) / Float(N), a = u * 2 * .pi
+            for (y, v) in [(top, Float(1)), (foot, 0)] { pos.append([cos(a) * r, y, sin(a) * r]); uv.append([u, v]) }
+            if i < N { let k = UInt32(i * 2); idx += [k, k + 1, k + 2, k + 2, k + 1, k + 3] }
+        }
+        d.positions = .init(pos); d.textureCoordinates = .init(uv); d.primitives = .triangles(idx)
+        guard let mesh = try? MeshResource.generate(from: [d]) else { return nil }
+        var m = UnlitMaterial(applyPostProcessToneMap: false)
+        m.color = .init(tint: .white, texture: .init(t)); m.blending = .transparent(opacity: .init(scale: 1, texture: .init(t))); m.faceCulling = .none
+        let e = ModelEntity(mesh: mesh, materials: [m]); e.name = "cupDepth"
+        return e
     }
 
     // MARK: what each piece is made from, worked out the same way ahead (ScenePrep) and here

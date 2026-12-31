@@ -56,6 +56,14 @@ struct ScreenChange: Transition {
             let (from, to) = app.trip, other = phase == .willAppear ? from : to, course = app.staged(from) && app.staged(to), m = course ? Passage.Move(scale: 1, offset: .zero) : move(from, to)
             let whole = course ? me == .title : me.depth < other.depth && !still && !Passing.share(me, other)
             content.environment(\.away, course && !phase.isIdentity ? 1 : 0).scaleEffect(m.scale).offset(m.offset).opacity(phase.isIdentity || whole ? 1 : 0)
+                .modifier(Stay(k: phase.isIdentity ? 0 : 1))
+        }
+        /// a screen that leaves without changing at all is taken away at once: this is what changes on one that stays whole,
+        /// for as long as the other is on its way over it
+        private struct Stay: ViewModifier, Animatable {
+            var k: Double
+            var animatableData: Double { get { k } set { k = newValue } }
+            func body(content: Content) -> some View { content }
         }
         private func move(_ from: Route, _ to: Route) -> Passage.Move {
             // a hole takes a moment to build: it grows out of its cell over a map that stays as it is

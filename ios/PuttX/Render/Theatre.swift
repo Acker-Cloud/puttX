@@ -58,7 +58,7 @@ final class Theatre {
     /// how far the view is hung off the screen, points: left of it or right of it (TheatreStage)
     @ObservationIgnored fileprivate(set) var hung: CGFloat = 0
     /// the middle of the screen in the view, -1 to 1
-    var centre: Float { Float(hung / max(1, view.bounds.width)) }
+    var centre: Float { let w = view.bounds.width; return w > abs(hung) ? Float(hung / w) : 0 }
     /// the hero's lens on this screen: as wide as on a phone, so a squarer screen sees more above and below
     var heroFov: Float {
         let w = view.bounds.width - abs(hung), h = max(1, view.bounds.height)
@@ -305,6 +305,9 @@ struct TheatreStage: View {
         func updateUIView(_ h: Holder, context: Context) { theatre.hung = hung; if theatre.view.superview !== h { h.hold(theatre.view) } }
     }
     private final class Holder: UIView {
-        func hold(_ v: UIView) { v.frame = bounds; v.autoresizingMask = [.flexibleWidth, .flexibleHeight]; addSubview(v) }
+        private weak var held: UIView?
+        func hold(_ v: UIView) { held = v; addSubview(v); setNeedsLayout() }
+        // it keeps the size it had until this has one: the camera's lens is worked out from it
+        override func layoutSubviews() { super.layoutSubviews(); if bounds.width > 0, let v = held, v.superview === self { v.frame = bounds } }
     }
 }

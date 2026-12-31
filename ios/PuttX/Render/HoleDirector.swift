@@ -270,12 +270,12 @@ final class HoleDirector: Director {
             let B = Terrain.bounds(h), hi = max(B.x1 - B.x0, (B.z1 - B.z0) * 1.7) * 0.75 + 2
             return (SIMD3(Float(B.cx), Float(hi), Float(B.cz - hi * 0.3)), SIMD3(Float(B.cx), 0, Float(B.cz)))
         }
-        // the drop: swoop in low over the lip and look down into the cup
+        // the drop: swoop in over the lip and look down into the cup, steeply enough to see the ball come to rest in it
         if play.phase == .sinking && !play.reduceMotion, let f = play.sinkFrom {
             let dx = h.cup.x - f.x, dz = h.cup.z - f.z, d = max(1e-6, hypot(dx, dz)), cy = h.groundH(h.cup.x, h.cup.z)
-            // a worn celebration is seen from further back, and higher up
-            let g = GoldFX.view(ace: play.goldAce, sink: play.worn.sink != nil), x = h.cup.x - dx / d * 0.42 * g.k, z = h.cup.z - dz / d * 0.42 * g.k
-            let y = g.k > 1 ? max(cy + 0.36 * g.k, h.groundH(x, z) + 0.3) : cy + 0.36
+            // a worn celebration is seen from further back, and lower down
+            let g = GoldFX.view(ace: play.goldAce, sink: play.worn.sink != nil), back = g.k > 1 ? 0.42 * g.k : 0.25, x = h.cup.x - dx / d * back, z = h.cup.z - dz / d * back
+            let y = g.k > 1 ? max(cy + 0.36 * g.k, h.groundH(x, z) + 0.3) : cy + 0.46
             return (SIMD3(Float(x), Float(y), Float(z)), SIMD3(Float(h.cup.x), Float(cy - 0.08 + g.up), Float(h.cup.z)))
         }
         let aiming = play.phase == .aim
