@@ -78,7 +78,7 @@ registerWorld(19, { holes: [
     posts: [C19_GUM(0.36, 4.75), C19_GUM(-0.35, 5.25)],
     tubes: [[0.1, 3.1], [-0.6, 3.6], [0.75, 3.8], [0.1, 4.3], [-0.95, 4.8], [0.8, 4.9], [0.05, 5.5], [-0.55, 6.0], [0.6, 6.1], [0.05, 7.25]].map((a, i) => ({ a, b: [i % 2 ? 0.45 : -0.45, 1.2], dir: 180, keep: 0, add: 0.4 })) },
   /* 11: skee-ball: off the wafer ramp, over the gutter, onto the tilted deck; the caramel ring holds a ball by the cup, the gutter rolls the rest back to you */
-  { par: 2, crazy: true, sol: [[2.5,0.94,0]], tee: [0, 0.5], cup: [0.35, 5.0], aim0: 0,
+  { par: 3, crazy: true, sol: [[2.5,0.94,0]], tee: [0, 0.5], cup: [0.35, 5.0], aim0: 0,
     shape: [[-0.8, 0], [0.8, 0], [0.8, 3.4], [1.3, 3.4], [1.3, 6.2], [-1.3, 6.2], [-1.3, 3.4], [-0.8, 3.4]],
     ramps: [{ x0: -0.8, z0: 2.4, x1: 0.8, z1: 3.4, axis: 'z', h0: 0, h1: 0.22 }],
     tiers: [{ poly: rect(-1.3, 3.9, 1.3, 6.2), h: -0.059, sz: 0.045 }, { poly: rect(0.03, 4.68, 0.67, 5.32), h: 0.166 }],
