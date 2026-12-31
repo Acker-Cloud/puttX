@@ -308,13 +308,15 @@ struct TheatreStage: View {
     let lefty: Bool
     var body: some View {
         GeometryReader { full in
-            let shift = st.s(120), wide = full.size.width + shift
+            let shift = st.s(120), wide = full.size.width + shift, bare = !theatre.live && theatre.cover == nil
             ZStack(alignment: .topLeading) {
-                if theatre.awake { Host(theatre: theatre, hung: lefty ? -shift : shift).frame(width: wide, height: full.size.height) } else { Club.ink }
+                // what was on last is still on it until the next course is, and must not be seen through the picture as both
+                // fade in. (Not quite nothing: a view that cannot be seen at all might not be drawn)
+                if theatre.awake { Host(theatre: theatre, hung: lefty ? -shift : shift).frame(width: wide, height: full.size.height).opacity(bare ? 0.01 : 1).animation(nil, value: bare) } else { Club.ink }
                 if let c = theatre.cover { Image(uiImage: c).resizable().frame(width: wide, height: full.size.height).transition(.opacity) }
             }
             .offset(x: lefty ? 0 : -shift)
-            if !theatre.live, theatre.cover == nil { HeroPicture(course: course, bare: true).transition(.opacity) }
+            if bare { HeroPicture(course: course, bare: true).transition(.opacity) }
         }
         .accessibilityHidden(true)
     }
