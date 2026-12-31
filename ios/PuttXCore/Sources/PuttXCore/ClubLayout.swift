@@ -194,7 +194,7 @@ public struct ClubLayout: Sendable {
     }
     public var worlds: Worlds {
         let e = hold(FigureWidth.hole), room = yb - c1, w = min(cw * 0.52, room * 1.8)
-        let b = dock([10 * 16 + 24, hold("162", "162", k: k, pad: 20), marks], grow: [1, 0, 0], go: next)
+        let b = dock([CGFloat(10 * 16 + 24), hold("162", "162", k: k, pad: 20), marks], grow: [1, 0, 0], go: next)
         return Worlds(home: left(0), stars: left(T + 16, hold(FigureWidth.stars, FigureWidth.stars)), classic: right(T + 16 + e, e), bonus: right(T + 16, e), shop: right(0),
                       slab: Slab(mid: CGPoint(x: (x0 + x1) / 2 * u, y: (c1 + room * 0.69) * u), width: w * u), pitch: w * 0.97 * u, bar: b, u: u)
     }
