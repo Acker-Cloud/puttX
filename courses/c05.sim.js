@@ -12,7 +12,7 @@ registerWorld(5, (() => {
   /* points on a circle, from angle a0 to a1 in degrees (0 is +z, 90 is +x), for round greens and bunkers */
   const arc = (cx, cz, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + dsin(a) * r, cz + dcos(a) * r]; });
   /* a strip w wide from one point to another; X marks the spot with two, and the trail on a treasure map is a dash at each point */
-  const strip = (ax, az, bx, bz, w) => { const k = w / 2 / Math.sqrt((bx - ax) ** 2 + (bz - az) ** 2), nx = (bz - az) * k, nz = (ax - bx) * k; return [[ax + nx, az + nz], [bx + nx, bz + nz], [bx - nx, bz - nz], [ax - nx, az - nz]]; };
+  const strip = (ax, az, bx, bz, w) => { const k = w / 2 / Math.sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az)), nx = (bz - az) * k, nz = (ax - bx) * k; return [[ax + nx, az + nz], [bx + nx, bz + nz], [bx - nx, bz - nz], [ax - nx, az - nz]]; };
   const X_MARK = (x, z, k = 0.42) => [sand(strip(x - k, z - k, x + k, z + k, 0.17)), sand(strip(x - k, z + k, x + k, z - k, 0.17))];
   const TRAIL = pts => pts.slice(1).map((p, i) => { const q = pts[i]; return { surf: 'fast', poly: strip(q[0], q[1], q[0] + (p[0] - q[0]) * 0.6, q[1] + (p[1] - q[1]) * 0.6, 0.1) }; });
   return { holes: [

@@ -18,7 +18,7 @@ registerWorld(17, { holes: [
   { par: 2, sol: [[342,0.95,0],[-184.1,0.15,0]], tee: [0, 0.5], cup: [1.1, 7.4],
     shape: [[-0.8, 0], [0.8, 0], [0.8, 7.0], [1.4, 7.0], [1.4, 9.2], [-1.4, 9.2], [-1.4, 7.0], [-0.8, 7.0]],
     ramps: [...C17_HUMP(1.8, 0.12), ...C17_HUMP(3.8, 0.16), ...C17_HUMP(5.8, 0.28)] },
-  /* 3: the draughty gallery: three screens across a long gallery and a broken window before each one. The wind blows away from
+  /* 3: the draughty gallery: three screens across a long gallery and a broken pane before each one. The wind blows away from
      every way round, so aim off into it, and keep the pace up */
   { par: 4, sol: [[159,0.75,0],[201.5,1,0],[151.5,0.925,0],[198.5,0.72,0]], tee: [0, 0.5], cup: [-0.55, 9.3], aim0: 0, shape: rect(-1.1, 0, 1.1, 10),
     inner: [[[-1.1, 3.0], [0.55, 3.0]], [[-0.55, 5.6], [1.1, 5.6]], [[-1.1, 8.2], [0.55, 8.2]]],
