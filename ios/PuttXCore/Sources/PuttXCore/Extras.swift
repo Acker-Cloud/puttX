@@ -53,17 +53,19 @@ public enum Goals {
 }
 
 public enum Daily {
+    /// the web's calendar, at the time where the player is: the phone may be set to another (Buddhist, Hebrew, Islamic)
+    public static var calendar: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = .current; return c }
     /// the local date as the web writes it
-    public static func day(_ d: Date = Date(), calendar: Calendar = .current) -> String {
+    public static func day(_ d: Date = Date(), calendar: Calendar = Daily.calendar) -> String {
         let c = calendar.dateComponents([.year, .month, .day], from: d)
         return String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
     }
     /// the day before, as the web's setDate(getDate() - 1)
-    public static func yesterday(_ d: Date = Date(), calendar: Calendar = .current) -> String {
+    public static func yesterday(_ d: Date = Date(), calendar: Calendar = Daily.calendar) -> String {
         day(calendar.date(byAdding: .day, value: -1, to: d) ?? d.addingTimeInterval(-86_400), calendar: calendar)
     }
     /// the day before a "yyyy-mm-dd" day, in the same calendar
-    public static func dayBefore(_ s: String, calendar: Calendar = .current) -> String {
+    public static func dayBefore(_ s: String, calendar: Calendar = Daily.calendar) -> String {
         let p = s.split(separator: "-").compactMap { Int($0) }
         guard p.count == 3, let d = calendar.date(from: DateComponents(year: p[0], month: p[1], day: p[2], hour: 12)) else { return yesterday() }
         return yesterday(d, calendar: calendar)

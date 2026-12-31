@@ -74,7 +74,7 @@ registerWorld(99, { holes: [
   /* 6. stunt run (ten parts): 1 the neon ramp, 2 the windmill deck, 3 the drop, 4 the ice chute,
      5 the crosswind fan, 6 the whirlwind, 7 the red tube out of its eye, 8 the sliding gate,
      9 the kicker over the gap, 10 the crater green with its patrolling puck */
-  { par: 5, crazy: true, sol: [[4,0.9,0],[177.25,0.77,0]], tee: [0, 0.5], cup: [3.3, 4.3], aim0: 0,
+  { par: 5, crazy: true, sol: [[4,0.9,0],[177.5,0.77,0]], tee: [0, 0.5], cup: [3.3, 4.3], aim0: 0,
     floors: [rect(-0.7, 0, 0.7, 2.0), rect(-0.5, 2.0, 0.5, 3.0), rect(-1.0, 3.0, 1.0, 5.0), rect(-0.5, 5.0, 0.5, 10.1), C99_PEN(0, 11.2, 1.3),
       rect(1.9, 9.6, 4.1, 12.0), rect(2.7, 7.0, 3.3, 9.6), rect(2.0, 3.0, 4.0, 6.4)],
     walls: [[[-0.5, 2.0], [-0.7, 2.0], [-0.7, 0], [0.7, 0], [0.7, 2.0], [0.5, 2.0]], [[-0.5, 2.0], [-0.5, 3.0], [-1.0, 3.0], [-1.0, 5.0], [-0.5, 5.0]],

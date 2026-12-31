@@ -23,6 +23,7 @@ final class GoldLook {
     /// what goldPaint (Shaders.metal) draws
     enum Paint: Float { case sprite, corners, picture, plain }
     private init() async throws {
+        await CourseBuilder.warm()
         guard let lib = CourseBuilder.library else { throw CocoaError(.featureUnsupported) }
         let surface = CustomMaterial.SurfaceShader(named: "goldPaint", in: lib)
         func program(_ b: MaterialParameterTypes.BlendMode) async throws -> CustomMaterial {

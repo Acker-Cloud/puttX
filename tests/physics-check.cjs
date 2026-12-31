@@ -35,14 +35,17 @@ check('soft putt stops on the felt', soft.end === 'stop' && soft.z > 0.55 && sof
 const longCup = S.makeHole({ tee: [0, 0.5], cup: [0, 3.5], shape: S.rect(-0.6, 0, 0.6, 12) });
 const over = (x, v) => { const b = S.newBall(longCup, x, 3.5 - S.CUP_R - 0.012); b.vz = v; b.wx = v / S.BALL_R; let t = 0, end = null; for (let i = 0; i < 2400 && !end; i++) { end = S.stepBall(longCup, b, t); t += S.SIM_DT; } return { end, hits: b.hits.map(h => h[0]) }; };
 const capV = x => { let v = 0; for (let u = 0.05; u <= 4.0001; u += 0.05) { if (over(x, u).end === 'sunk') v = u; else if (v) break; } return +v.toFixed(2); };
-const caps = [0, 0.04, 0.07, 0.09].map(capV);
+/* Holmes (1991): the fastest putt a hole of radius R catches dead centre, (2R - r) sqrt(g / 2r). Offsets are shares of the cup, so the test follows its size */
+const HOLMES = (2 * S.CUP_R - S.BALL_R) * Math.sqrt(S.G / (2 * S.BALL_R)), edge = k => k * S.CUP_R;
+const caps = [0, 0.4, 0.7, 0.9].map(k => capV(edge(k)));
 check('a slow ball over the cup is sunk', over(0, 0.5).end === 'sunk');
-check('dead centre catches up to 2.2-3.1 m/s (Holmes, for this ball and cup)', caps[0] >= 2.2 && caps[0] <= 3.1, JSON.stringify(caps));
+check('the cup is 2.5 to 3.2 balls across, near a real one', S.CUP_R / S.BALL_R > 2.5 && S.CUP_R / S.BALL_R < 3.2, String(S.CUP_R));
+check('dead centre catches what Holmes says it should, or up to 30% more', caps[0] >= HOLMES * 0.92 && caps[0] <= HOLMES * 1.3, JSON.stringify([HOLMES, caps]));
 check('the further off centre, the slower it must be to drop', caps.every((c, i) => i === 0 || c < caps[i - 1]), JSON.stringify(caps));
 check('dead centre at 3.6 m/s strikes the far lip and hops out', over(0, 3.6).end !== 'sunk' && over(0, 3.6).hits.includes('lip'), JSON.stringify(over(0, 3.6)));
-check('1.9 m/s along the edge lips out', over(0.085, 1.9).end !== 'sunk' && over(0.085, 1.9).hits.includes('lip'), JSON.stringify(over(0.085, 1.9)));
-check('a firm putt can rattle the liner and still drop', [1.8, 2, 2.2, 2.4, 2.6, 2.8].some(v => { const r = over(0, v); return r.end === 'sunk' && r.hits.includes('rattle'); }));
-check('a crawling ball at the very edge still drops', over(0.1, 0.15).end === 'sunk');
+check('1.9 m/s along the edge lips out', over(edge(0.86), 1.9).end !== 'sunk' && over(edge(0.86), 1.9).hits.includes('lip'), JSON.stringify(over(edge(0.86), 1.9)));
+check('a firm putt can rattle the liner and still drop', [0.75, 0.84, 0.92, 1, 1.09, 1.17].map(k => k * HOLMES).some(v => { const r = over(0, v); return r.end === 'sunk' && r.hits.includes('rattle'); }));
+check('a crawling ball at the very edge still drops', over(edge(1.01), 0.15).end === 'sunk');
 check('the turf dips a few mm toward the cup, flat at the bottom', Math.abs(S.groundH(longCup, 0, 3.5) + S.DISH_D) < 1e-9 && S.groundH(longCup, 0, 3.5 + S.DISH_R) === 0 && S.groundH(longCup, 0, 3.6) < S.groundH(longCup, 0, 3.65));
 
 /* 3. some straight power from the tee sinks it */

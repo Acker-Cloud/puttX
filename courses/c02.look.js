@@ -96,8 +96,11 @@ WORLD_LOOK[2] = {
     const floor = new THREE.Mesh(new THREE.CircleGeometry(70, 40), mat('#d99a5f', { roughness: 1 }));
     floor.rotation.x = -Math.PI / 2; floor.position.set(B.cx, C2_CANYON_Y, B.cz); floor.receiveShadow = true; group.add(floor);
     /* each playing floor stands on its own mesa: striped sandstone from the skirt down to the canyon */
-    const top = -0.47, bands = C2_STRATA.length, band = (top - C2_CANYON_Y) / bands;
+    const bands = C2_STRATA.length;
     for (const f of h.floors) {
+      /* a floor sunk below the mesa tops (a pit, a kiva) starts its own rock lower, so the rock never pokes through it */
+      const low = Math.min(0, ...f.map(([x, z]) => groundH(h, x, z)), ...h.drains.filter(d => inPoly(f, d.x, d.z)).map(d => groundH(h, d.x, d.z) + 0.3));
+      const band = (low - 0.47 - C2_CANYON_Y) / bands;
       const shape = new THREE.Shape(f.map(([x, z]) => new THREE.Vector2(x, -z)));
       for (let i = 0; i < bands; i++) {
         const geo = new THREE.ExtrudeGeometry(shape, { depth: band + 0.01, bevelEnabled: false });

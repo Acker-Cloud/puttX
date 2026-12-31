@@ -20,7 +20,7 @@ struct GoldCard: View {
             .overlay(alignment: .topLeading) { Ic(GoldSlot.glyph(item.kind), 27.5).foregroundStyle(.white).padding(8).shadow(color: .black.opacity(0.6), radius: st.s(5)) }
             .overlay(alignment: .topTrailing) { if o.locked { Ic(.lock, 27.5).foregroundStyle(.white).padding(8) } }
         }
-        .buttonStyle(CardPress()).tag(item.id, market.label(item)).accessibilityAddTraits(selected ? .isSelected : [])
+        .buttonStyle(ClubButtonStyle(kind: .clear, feel: .card)).tag(item.id, market.label(item)).accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -67,10 +67,10 @@ struct GoldStats: View {
 
 /// the big button: buy, put on, or (an accent tick) take off
 struct GoldAction: View {
-    let market: GoldMarket, shake: Int, done: (GoldMarket.Outcome) -> Void
+    let market: GoldMarket, shake: Int, pay: (() -> Bool) -> Bool, done: (GoldMarket.Outcome) -> Void
     var body: some View {
         let o = market.offer(market.item), poor = o.act == .short
-        Button { done(market.act()) } label: { ShopFace(own: o.owned, worn: o.worn, poor: poor, money: .gold, price: o.price) }
+        Button { var o = GoldMarket.Outcome.short; _ = pay { o = market.act(); return true }; done(o) } label: { ShopFace(own: o.owned, worn: o.worn, poor: poor, money: .gold, price: o.price) }
             .buttonStyle(ClubButtonStyle(kind: o.owned || poor ? .glass : .accent))
             .modifier(Shake(n: poor ? shake : 0))
             .tag("shopAction", market.actLabel)

@@ -102,6 +102,47 @@ final class SceneAnimator {
             for n in a.parts { o.addChild(try mesh(n)) }
             rigs.append(Rig(e: o, a: a))
             pose(rigs.count - 1, 0)
+            // "gad:kind:on:off:index": a part of the course machinery (src/game.js gadgetGroup)
+            if let n = a.name, n.hasPrefix("gad:") {
+                let p = n.split(separator: ":").map(String.init)
+                if p.count == 5, let on = Int(p[2]), let off = Int(p[3]), let i = Int(p[4]) { gads.append(Gadget(e: o, kind: p[1], on: on, off: off, i: i, base: o.position, up: -1)) }
+            }
+        }
+    }
+    /// what the switches turn (src/game.js updateGadgets): doors and bridges come up out of the ground and sink back
+    /// into it, a switch goes down as it is pressed, a launch pad springs as it throws the ball
+    private struct Gadget { let e: Entity, kind: String, on, off, i: Int, base: SIMD3<Float>; var up: Float; var spring: Float = 0 }
+    private var gads: [Gadget] = []
+    func machinery(keys: Int, dt: Double, kicked: (x: Double, z: Double)?) {
+        for j in gads.indices {
+            var g = gads[j]
+            func on(_ k: Int) -> Bool { keys >> k & 1 == 1 }
+            if g.kind == "key" {
+                let to: Float = on(g.i) ? 1 : 0
+                g.up = g.up < 0 || dt == 0 ? to : g.up + (to - g.up) * Float(min(1, dt * 18))
+                g.e.position.y = g.base.y - 0.017 * g.up
+                if on(g.i) != (g.spring > 0) { g.spring = on(g.i) ? 1 : 0; glow(g.e, lit: on(g.i)) }
+            } else {
+                let to: Float = (g.on < 0 || on(g.on)) && (g.off < 0 || !on(g.off)) ? 1 : 0
+                g.up = g.up < 0 || dt == 0 ? to : g.up + max(-Float(dt) * 3, min(Float(dt) * 3, to - g.up))
+                let e = g.up * g.up * (3 - 2 * g.up), sink: Float = g.kind == "door" ? 0.24 : g.kind == "bridge" ? 0.35 : g.kind == "pad" ? 0.03 : 0
+                if g.e.isEnabled != (g.up > 0.001) { g.e.isEnabled = g.up > 0.001 }
+                if g.kind == "pad" {
+                    if let k = kicked, hypot(Float(k.x) - g.base.x, Float(k.z) - g.base.z) < 0.4 { g.spring = 1 }
+                    g.spring = max(0, g.spring - Float(dt) * 3.5)
+                }
+                g.e.position.y = g.base.y - sink * (1 - e) + 0.05 * g.spring * g.spring
+                if g.kind == "well" { g.e.scale = SIMD3(repeating: max(0.001, e)) }
+            }
+            gads[j] = g
+        }
+    }
+    /// a pressed switch lights up
+    private func glow(_ e: Entity, lit: Bool) {
+        for c in [e] + Array(e.children) {
+            guard let m = c as? ModelEntity, var list = m.model?.materials else { continue }
+            for i in list.indices { if var p = list[i] as? PhysicallyBasedMaterial { p.emissiveIntensity = lit ? 2.2 : 0.35; list[i] = p } }
+            m.model?.materials = list
         }
     }
     /// every entity drawn with an animated material

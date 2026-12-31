@@ -106,10 +106,13 @@ function imageSet(name, svg) {
 /* defaults are resolved here, with the sim's own `||` and `!== undefined` rules, so Swift never
    has to know them; render-only keys (look, color) ride along */
 const num = (v, d) => (v !== undefined ? v : d);
-function hole(h) {
+/* which edition of a hole this is: 2 once it has been rebuilt since it shipped (scripts/editions.cjs), when its best score starts again */
+const EDITIONS = path.join(ROOT, 'courses/editions.json'), editions = fs.existsSync(EDITIONS) ? Object.entries(JSON.parse(fs.readFileSync(EDITIONS, 'utf8'))) : [];
+const edition = key => Math.max(1, ...editions.filter(([, keys]) => keys.includes(key)).map(([n]) => +n));
+function hole(h, bare = false) {
   return {
-    key: h.key, par: h.par, g: h.g, feltMu: h.feltMu, open: h.open,
-    tee: h.tee, cup: h.cup, aim0: num(h.aim0, null), crazy: !!h.crazy, auto: !!h.auto, sol: h.sol || [],
+    key: h.key, ed: bare ? undefined : edition(h.key), par: h.par, g: h.g, feltMu: h.feltMu, open: h.open,
+    tee: h.tee, cup: h.cup, aim0: num(h.aim0, null), crazy: !!h.crazy, auto: !!h.auto, sol: bare ? [] : h.sol || [],
     floors: h.floors, walls: h.walls, segTop: h.segTop,
     bumps: h.bumps.map(b => ({ x: b.x, z: b.z, r: b.r, h: b.h })),
     drains: h.drains.map(d => ({ x: d.x, z: d.z, r: d.r, depth: d.depth, flat: d.flat || 0 })),
@@ -122,18 +125,22 @@ function hole(h) {
       : m.kind === 'orbit' || m.kind === 'swing' || m.kind === 'pop'
       ? { kind: m.kind, x: m.x, z: m.z, w: num(m.w, 0), rx: num(m.rx, 0), rz: m.rz || m.rx || 0, r: num(m.r, 0), len: num(m.len, 0), ang: m.ang || 0, amp: num(m.amp, 0), both: !!m.both, up: m.up || 0, period: num(m.period, 0), phase: m.phase || 0, foot: m.foot === undefined ? null : m.foot, look: m.look || null }
       : { kind: m.kind, ax: m.ax, az: m.az, bx: m.bx, bz: m.bz, period: m.period, phase: m.phase || 0, r: num(m.r, 0), len: num(m.len, 0), ang: m.ang || 0, rest: m.rest || 0, rise: m.rise || 0, foot: m.foot === undefined ? null : m.foot, look: m.look || null }),
-    tubes: h.tubes.map(t => ({ a: t.a, b: t.b, dir: t.dir, keep: num(t.keep, 0.7), add: t.add || 0.3, color: t.color || null })),
+    tubes: h.tubes.map(t => ({ a: t.a, b: t.b, dir: t.dir, keep: num(t.keep, 0.7), add: t.add || 0.3, color: t.color || null, loop: t.loop || 0, min: t.min || 0, outs: (t.outs || []).map(o => ({ under: o.under, b: o.b, dir: o.dir })) })),
+    kicks: h.kicks.map(k => ({ x: k.x, z: k.z, r: k.r, up: k.up, v: k.v || 0, dir: num(k.dir, null) })), wells: h.wells.map(w => ({ x: w.x, z: w.z, r: w.r, a: w.a })),
+    keys: h.keys.map(k => ({ x: k.x, z: k.z, r: k.r })), doors: h.doors.map(d => d.line),
+    /* one whole hole for each set of pressed switches, from 1 up: what variantOf makes in JS */
+    variants: bare || !h.keys.length ? [] : Array.from({ length: (1 << h.keys.length) - 1 }, (_, i) => hole(S.variantOf(h, i + 1), true)),
   };
 }
 
 /* a putt, recorded to the bit: JSON numbers from V8 round-trip exactly */
-const rec = r => ({ end: r.end, x: r.x, z: r.z, t: r.t, steps: r.steps, hits: r.hits.map(([k, v]) => [k, v]) });
+const rec = r => ({ end: r.end, x: r.x, z: r.z, t: r.t, steps: r.steps, keys: r.keys, hits: r.hits.map(([k, v]) => [k, v]) });
 function golden(h) {
   const out = { key: h.key, sol: [], fan: [] };
-  let at = h.tee.slice();
+  let at = h.tee.slice(), keys = 0;
   for (const [a, p, t0] of h.sol || []) {
-    const r = S.simulatePutt(h, at, a, p, t0 || 0);
-    out.sol.push({ from: at, a, p, t0: t0 || 0, ...rec(r) });
+    const r = S.simulatePutt(h, at, a, p, t0 || 0, keys);
+    out.sol.push({ from: at, a, p, t0: t0 || 0, k0: keys, ...rec(r) }); keys = r.keys;
     if (r.end === 'stop') at = [r.x, r.z]; else if (r.end !== 'oob') break;
   }
   /* the fan: toward the cup and either side of it, soft to firm, at two mover phases */
@@ -143,8 +150,14 @@ function golden(h) {
     const r = S.simulatePutt(h, h.tee, base + da, p, t0);
     out.fan.push({ a: base + da, p, t0, ...rec(r) });
   }
+  /* and with every switch pressed */
+  if (h.keys.length) for (const da of [-17, 0, 23]) for (const p of [0.45, 0.9]) { const k0 = (1 << h.keys.length) - 1; out.fan.push({ a: base + da, p, t0: 0, k0, ...rec(S.simulatePutt(h, h.tee, base + da, p, 0, k0)) }); }
   return out;
 }
+
+/* the machinery's own test holes (tests/mech-holes.cjs): every pad, well, loop, sorter and switch, whatever the courses use */
+const mech = require('../tests/mech-holes.cjs')(S).map(({ h, putts }) => ({ hole: hole(h), putts: putts.map(([from, a, p, t0, k0]) => ({ from, a, p, t0, k0, ...rec(S.simulatePutt(h, from, a, p, t0, k0)) })) }));
+const MECH_OUT = path.join(ROOT, 'ios/PuttXCore/Tests/PuttXCoreTests/Resources/mech.json');
 
 const holes = [], gold = [];
 for (const c of S.allCourses()) for (const h of S.WORLDS[c].holes) { holes.push(hole(h)); gold.push(golden(h)); }
@@ -212,7 +225,7 @@ const shopGolden = () => JSON.stringify({ v: 1, gold: goldCases(), goldFeel: Obj
 const SHOP_OUT = path.join(ROOT, 'ios/PuttXCore/Sources/PuttXCore/Resources/shop.json');
 const SHOP_GOLD = path.join(ROOT, 'ios/PuttXCore/Tests/PuttXCoreTests/Resources/shopgold.json');
 const EXTRAS_OUT = path.join(ROOT, 'ios/PuttXCore/Tests/PuttXCoreTests/Resources/extras.json');
-const files = [[SHOP_OUT, shopJson], [SHOP_GOLD, shopGolden()], [EXTRAS_OUT, extrasGolden()], [HOLES_OUT, holesJson], [GOLDEN_OUT, goldenJson], [LOOKS_OUT, looksJson], [PLAY_OUT, playGolden()], ...Object.entries(art).map(([f, s]) => [path.join(ART_DIR, f), s])];
+const files = [[SHOP_OUT, shopJson], [SHOP_GOLD, shopGolden()], [EXTRAS_OUT, extrasGolden()], [HOLES_OUT, holesJson], [GOLDEN_OUT, goldenJson], [MECH_OUT, JSON.stringify({ v: 1, mech }) + '\n'], [LOOKS_OUT, looksJson], [PLAY_OUT, playGolden()], ...Object.entries(art).map(([f, s]) => [path.join(ART_DIR, f), s])];
 if (process.argv.includes('--check')) {
   /* play.json's outputs come from log2 and atan2, which engines may round differently in the last
      bit: fresh means the same gestures and the same strokes to 1e-12 (the Swift test's own tolerance) */

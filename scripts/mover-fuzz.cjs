@@ -60,16 +60,16 @@ for (const w of courses) for (const h of S.WORLDS[w].holes) {
     if (end === 'oob' && !h.open && !h.zones.some(z => z.surf === 'water')) flag('escapedWalls', h.key, { ang, power, t0, x: b.x, z: b.z });
     if (end === 'stop') {
       /* does it rest where a mover will hit it? simulate drift loop */
-      let at = S.restSpot(h, b.x, b.z), drifts = 0, tt = t;
+      let at = S.restSpot(S.variantOf(h, b.keys), b.x, b.z), drifts = 0, tt = t;
       for (let k = 0; k < 240 * 30 && drifts < 12; k++) {
-        const rb = S.newBall(h, at[0], at[1]);
+        const rb = S.newBall(h, at[0], at[1], b.keys);
         if (S.moverTouch(h, rb, tt)) {
           drifts++;
           let e2 = null, n2 = 0; const from2 = at.slice();
           while (!e2 && n2 < 240 * 40) { e2 = S.stepBall(h, rb, tt); tt += S.SIM_DT; n2++; }
           if (e2 === 'oob') { if (!h.open && !h.zones.some(z => z.surf === 'water')) flag('driftEscaped', h.key, { ang, power, t0, at: from2 }); at = from2; }
           else if (e2 === 'sunk') break;
-          else { const moved = hyp(rb.x - from2[0], rb.z - from2[1]); at = S.restSpot(h, rb.x, rb.z); if (moved < 0.02) flag('driftNoMove', h.key, { ang, power, t0, at: from2, moved, n2 }); }
+          else { const moved = hyp(rb.x - from2[0], rb.z - from2[1]); at = S.restSpot(S.variantOf(h, rb.keys), rb.x, rb.z); if (moved < 0.02) flag('driftNoMove', h.key, { ang, power, t0, at: from2, moved, n2 }); }
         } else tt += S.SIM_DT;
       }
       if (drifts >= 3) flag('driftLoop>=3in30s', h.key, { ang, power, t0, drifts, at });

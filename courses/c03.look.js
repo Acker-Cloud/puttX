@@ -51,6 +51,21 @@ function j3Idol(p) {
   }
   return g;
 }
+/* a crocodile's tooth: ivory, a little hooked, its root in the turf */
+function j3Tooth(p) {
+  const pts = [[1, 0], [0.98, 0.06], [0.84, 0.13], [0.62, 0.2], [0.36, 0.265], [0.1, 0.31], [0, 0.315]].map(([r, y]) => new THREE.Vector2(r * p.r, y)), geo = new THREE.LatheGeometry(pts, 20), at = geo.attributes.position, s = p.x < 0 ? 1 : -1;
+  for (let i = 0; i < at.count; i++) at.setX(i, at.getX(i) + s * at.getY(i) * at.getY(i) * 0.7);
+  geo.computeVertexNormals();
+  const tooth = new THREE.Mesh(geo, mat('#f6ecd2', { roughness: 0.28 })); tooth.castShadow = true;
+  return tooth;
+}
+/* a snake's eye: amber, a slit for a pupil, a heavy green lid */
+function j3Eye(p) {
+  const g = new THREE.Group(), r = p.r, amber = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), mat('#ffb52e', { roughness: 0.15, emissive: 0x7a4a08 })), slit = new THREE.Mesh(new THREE.SphereGeometry(r * 0.52, 16, 12), mat('#15110c', { roughness: 0.2 }));
+  const lid = new THREE.Mesh(new THREE.SphereGeometry(r * 1.05, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), mat('#3f7a34', { roughness: 0.7, side: THREE.DoubleSide }));
+  amber.position.y = 0.05; amber.castShadow = true; slit.position.set(0, 0.075, -r * 0.62); slit.scale.set(0.24, 0.9, 0.8); lid.position.y = 0.052; lid.rotation.x = 0.55; g.add(amber, slit, lid);
+  return g;
+}
 /* a stepped temple far beyond the far end of the hole, and a few drifting fireflies */
 function j3Temple() {
   const g = new THREE.Group(), stone = mat('#9aa089', { roughness: 0.95 }), moss = mat('#5f9a4e', { roughness: 1 });
@@ -106,14 +121,86 @@ function j3Kerbs(group, h) {
   for (let i = 0, n = g.attributes.normal; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
   const m = new THREE.Mesh(g, stone); m.receiveShadow = true; group.add(m);
 }
+/* the heart of an orchid: a rosy dome with a golden throat */
+function j3Heart(p) {
+  const g = new THREE.Group(), base = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.94, p.r, 0.1, 28), mat('#a8345e', { roughness: 0.5 })), dome = new THREE.Mesh(new THREE.SphereGeometry(p.r * 0.92, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), mat('#d9527f', { roughness: 0.45 })), throat = new THREE.Mesh(new THREE.SphereGeometry(p.r * 0.36, 18, 10), mat('#ffcf5a', { roughness: 0.4, emissive: 0x5a3a00 }));
+  base.position.y = 0.05; dome.position.y = 0.1; dome.scale.y = 0.62; throat.position.y = 0.1 + p.r * 0.5; dome.castShadow = base.castShadow = true; g.add(base, dome, throat);
+  return g;
+}
+/* a stamen: a stubby pale stalk with a head of gold pollen */
+function j3Stamen(p) {
+  const g = new THREE.Group(), stalk = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.72, p.r, 0.16, 20), mat('#f3dfe0', { roughness: 0.6 })), head = new THREE.Mesh(new THREE.SphereGeometry(p.r * 0.98, 20, 14), mat('#ffc23d', { roughness: 0.8, emissive: 0x4a2c00 }));
+  stalk.position.y = 0.08; head.position.y = 0.19; head.scale.y = 0.8; stalk.castShadow = head.castShadow = true; g.add(stalk, head);
+  return g;
+}
+/* paint on the turf: a ribbon w wide along a line of points, following the ground, left open round the cup, the tubes and wherever there is no floor */
+function j3Paint(group, h, lines, w, col) {
+  const pos = [], ok = (x, z) => onFloor(h, x, z) && Math.hypot(x - h.cup[0], z - h.cup[1]) > 0.17 && h.tubes.every(t => [t.a, t.b, ...(t.outs || []).map(o => o.b)].every(q => Math.hypot(x - q[0], z - q[1]) > 0.16)) && !(zoneAt(h, x, z) || {}).surf;
+  for (const L of lines) for (let i = 0; i + 1 < L.length; i++) {
+    const [ax, az] = L[i], [bx, bz] = L[i + 1], d = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(d / 0.06)), nx = (bz - az) / d * w / 2, nz = -(bx - ax) / d * w / 2;
+    for (let k = 0; k < n; k++) {
+      const p = t => [ax + (bx - ax) * t / n, az + (bz - az) * t / n], a = p(k), b = p(k + 1), v = [[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]];
+      if (!v.every(q => ok(q[0], q[1]))) continue;
+      const u = v.map(q => [q[0], groundH(h, q[0], q[1]) + 0.006, q[1]]);
+      for (const j of [0, 2, 1, 0, 3, 2]) pos.push(...u[j]);
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  for (let i = 0, n = g.attributes.normal; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
+  const m = new THREE.Mesh(g, mat(col, { roughness: 0.85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })); m.receiveShadow = true; group.add(m);
+}
+/* an arc of points round (cx, cz), headings in degrees; rz makes an oval of it */
+const j3Arc = (cx, cz, r, a0, a1, n = 40, rz = r) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + Math.sin(a) * r, cz + Math.cos(a) * rz]; });
+/* what is painted on the greens that are shaped like something */
+const J3_PAINT = {
+  /* the python's diamonds */
+  '3-3': (g, h) => { const c = s => Array.from({ length: 28 }, (_, i) => { const t = 5 + i * 0.94, k = Math.PI / 10, dx = -0.8 * k * Math.sin(t * k), L = Math.hypot(dx, 0.2), o = (i % 2 ? 1 : -1) * s * 0.15; return [0.8 * Math.cos(t * k) + 0.2 / L * o, t * 0.2 - dx / L * o]; }); j3Paint(g, h, [c(1), c(-1)], 0.03, '#e2b84c'); },
+  /* the crocodile's eyes, and the scutes down its back */
+  '3-8': (g, h) => { j3Paint(g, h, [-1, 1].map(s => j3Arc(s * 0.62, 2.05, 0.15, 0, 360)), 0.05, '#ffcf4a'); j3Paint(g, h, [-1, 1].map(s => j3Arc(s * 0.62, 2.05, 0.03, 0, 360, 12)), 0.06, '#1c2416'); j3Paint(g, h, [...[3.0, 3.4, 3.8, 4.2, 4.7, 5.9, 6.3].map(z => [[-0.13, z - 0.09], [0, z + 0.05], [0.13, z - 0.09]]), ...[-60, -35, -10, 15, 40, 65, 90].map(a => [[0.72, a - 5], [0.85, a + 4], [0.98, a - 5]].map(([r, b]) => [1 + Math.sin(b * Math.PI / 180) * r, 7.2 + Math.cos(b * Math.PI / 180) * r]))], 0.035, '#8fb35a'); },
+  /* the serpent's tongue */
+  '13-1': (g, h) => j3Paint(g, h, [[[0, 0.9], [0, 2.9], [1.5, 5.4], [1.55, 7.3]], [[0, 2.9], [-1.5, 5.4], [-1.55, 7.3]]], 0.14, '#b8433f'),
+  /* the orchid's veins */
+  '13-2': (g, h) => { const v = [], e = []; for (let k = 0; k < 5; k++) for (const o of [-9, 0, 9]) { const a = Math.PI * (1 + k * 0.4), b = o * Math.PI / 180, q = o ? 1.95 : 2.2; (o ? v : e).push([[Math.sin(a + b * 0.6) * 0.75, 2.7 + Math.cos(a + b * 0.6) * 0.75], [Math.sin(a + b) * 1.35, 2.7 + Math.cos(a + b) * 1.35], [Math.sin(a + b * 0.7) * q, 2.7 + Math.cos(a + b * 0.7) * q]]); } j3Paint(g, h, v, 0.03, '#e79ab8'); j3Paint(g, h, e, 0.045, '#c94f80'); },
+  /* the sun's ring and its rays */
+  '13-18': (g, h) => { j3Paint(g, h, [j3Arc(0, 7.7, 2.18, 0, 360, 72)], 0.05, '#f2c14e'); j3Paint(g, h, [45, 90, 135, 225, 270, 315, 0].map(a => [[Math.sin(a * Math.PI / 180) * 2.24, 7.7 + Math.cos(a * Math.PI / 180) * 2.24], [Math.sin(a * Math.PI / 180) * 2.85, 7.7 + Math.cos(a * Math.PI / 180) * 2.85]]), 0.07, '#f2c14e'); },
+  /* the jaguar's pads */
+  '23-1': (g, h) => { j3Paint(g, h, [...[72, 24, -24, -72].map(a => j3Arc(Math.sin(a * Math.PI / 180) * 1.72, 3.2 + Math.cos(a * Math.PI / 180) * 1.72, 0.3, 0, 360, 32)), j3Arc(0, 3.1, 0.92, 0, 360, 56, 0.76)], 0.07, '#5a3b2a'); },
+  /* the two whispering stones, and the oval that joins them */
+  '23-5': (g, h) => { j3Paint(g, h, [j3Arc(0, 2.7, 1.72, 0, 360, 80, 2.35)], 0.04, '#e8c865'); j3Paint(g, h, [1.0, 4.4].map(z => j3Arc(0, z, 0.34, 0, 360, 40)), 0.05, '#e8c865'); },
+  /* the monkey's muzzle, its smile and its brows */
+  '23-13': (g, h) => { j3Paint(g, h, [j3Arc(0, 3.3, 0.95, 0, 360, 56, 0.72)], 0.05, '#c99a63'); j3Paint(g, h, [j3Arc(0, 3.35, 0.62, 118, 242, 26, 0.5)], 0.05, '#4a2c1e'); j3Paint(g, h, [-1, 1].map(s => j3Arc(s * 0.62, 4.6, 0.46, -50, 50, 18)), 0.06, '#4a2c1e'); j3Paint(g, h, [-1, 1].map(s => j3Arc(s * 1.97, 4.35, 0.5, 0, 360, 40)), 0.05, '#c99a63'); },
+  /* the bark of the world tree, and its leaves */
+  '23-15': (g, h) => { j3Paint(g, h, [-0.24, 0, 0.24].map((x, i) => Array.from({ length: 26 }, (_, k) => [x + Math.sin(k * 0.7 + i * 2) * 0.05, 0.9 + k * 0.17])), 0.03, '#7a5534'); j3Paint(g, h, [j3Arc(0, 6.6, 1.05, 0, 360, 60), j3Arc(2.0, 3.7, 0.45, 0, 360, 32), j3Arc(-2.0, 3.6, 0.45, 0, 360, 32)], 0.05, '#9ccf5a'); },
+};
+/* a course of pale stone along the brim of a temple's terraces, broken where a stair comes up through it */
+function j3Brims(group, h) {
+  const pos = [], W = 0.07, stone = mat('#c3c6a8', { roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide });
+  for (const t of h.tiers) {
+    const P = t.poly, area = P.reduce((a, p, i) => { const q = P[(i + 1) % P.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0), s = area > 0 ? 1 : -1;
+    P.forEach((p, i) => {
+      const q = P[(i + 1) % P.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0]) / L, uz = (q[1] - p[1]) / L, nx = -uz * s, nz = ux * s, n = Math.max(1, Math.round(L / 0.16));
+      for (let k = 0; k < n; k++) {
+        const a = (k + 0.06) / n * L, b = (k + 0.94) / n * L, at = (d, o) => [p[0] + ux * d + nx * o, p[1] + uz * d + nz * o], m = at((a + b) / 2, -0.03), c = at((a + b) / 2, W / 2);
+        if (Math.abs(groundH(h, c[0], c[1]) - t.h) > 0.02 || t.h - groundH(h, m[0], m[1]) < 0.05) continue;
+        const v = [at(a, 0), at(b, 0), at(b, W), at(a, W)].map(([x, z]) => [x, t.h + 0.007, z]);
+        for (const j of s > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) pos.push(...v[j]);
+      }
+    });
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  for (let i = 0, n = g.attributes.normal; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
+  const m = new THREE.Mesh(g, stone); m.receiveShadow = true; group.add(m);
+}
 WORLD_LOOK[3] = {
   felt: '#2f6e3a', wall: '#9aa089', ground: '#4a5e2e', sky: ['#8fcfc2', '#f4f0cc'], fog: true, flag: '#ffd66e', icon: J3_LEAF_SVG,
   mud: '#5b4630', water: '#2f86c8', push: '#2f8f88', skirt: '#6f6f5c', tube: '#ffd66e', sand: '#8a6236',
   jingle: [392, 523, 659, 587, 784],
   prop: r => { const k = r(), o = k < 0.4 ? j3Palm(r) : k < 0.8 ? j3Fern(r) : j3Ruin(r); o.userData.prop = true; return o; },
-  post: p => p.look === 'idol' ? j3Idol(p) : defaultPost(p, lookOf(3)),
+  post: p => p.look === 'idol' ? j3Idol(p) : p.look === 'tooth' ? j3Tooth(p) : p.look === 'eye' ? j3Eye(p) : p.look === 'heart' ? j3Heart(p) : p.look === 'stamen' ? j3Stamen(p) : defaultPost(p, lookOf(3)),
   decor(group, h) {
     j3Tidy(group, h, lookOf(3).prop); j3Kerbs(group, h);
+    if (['3-18', '13-18', '23-18'].includes(h.key)) j3Brims(group, h);
+    if (J3_PAINT[h.key]) J3_PAINT[h.key](group, h);
     const B = holeBounds(h), t = j3Temple();
     t.position.set(B.cx, -0.05, B.z1 + 7); t.rotation.y = Math.PI; group.add(t);
     const n = 40, pos = new Float32Array(n * 3), r = rng32(33);

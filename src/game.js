@@ -28,7 +28,7 @@ function showScene(id) {
 /* ---- 2a. constants ---- */
 const SIM_DT = 1 / 240;          /* fixed physics step */
 const BALL_R = 0.0255;           /* a small, quick ball: about 1.2x a real one (0.021) */
-const CUP_R = 0.099;
+const CUP_R = 0.075;             /* 2.9 balls across: a real hole is 2.5, and the first one here (3.9) looked like a bucket */
 const CUP_SINK = 0.2;             /* how deep the cup is drawn: the drop is longer than the physics needs, for the plunk */
 /* The ball is a rigid sphere with a spin vector (wx, wy, wz) in rad/s. Every contact (the turf, a
    wall, a post, a mover, the cup's rim and liner) is an impulse at the contact point with a normal
@@ -76,6 +76,7 @@ const OOB_Y = -1;
 const RIM_E = 0, RIM_MU = 1, RIM_RHO = 0.008, LINER_E = 0.35, LINER_MU = 0.2, SUNK_DEPTH = 0.5;
 const DISH_R = 0.22, DISH_D = 0.006;
 const LIP_PULL_R = DISH_R;       /* the renderer's soft shade round the cup covers the dish */
+const LOOP_BACK_T = 0.7;         /* up the loop and back down it, for a ball too slow to go over */
 const TUBE_R = 0.12, TUBE_T = 0.45;   /* a tube mouth swallows a rolling ball whose centre comes this close; transit time */
 
 /* sin, cos and exp to the bit, the same in every engine: fdlibm (the library V8 and Node use) in
@@ -161,14 +162,40 @@ const ring = pts => pts.concat([pts[0]]);
    are gaussian hills (h > 0) and bowls (h < 0) added on top of everything.
    `tubes` { a, b, dir, keep?, add? } swallow a ball at mouth a and spit it out at b heading
    `dir` degrees. `aim0` sets the tee's opening aim (degrees) when the cup is not the way to go. */
-function makeHole(def) {
-  const h = Object.assign({ par: 3, g: 1, feltMu: SURF.felt.mu, bumps: [], drains: [], ramps: [], tiers: [], zones: [], posts: [], movers: [], inner: [], tubes: [] }, def);
+/* `kicks` { x, z, r, up, v?, dir? } are launch pads: a ball rolling onto one is thrown up at `up` m/s, at its own
+   speed and heading unless the pad gives it one. `wells` { x, z, r, a } pull a rolling ball toward the middle (a > 0)
+   or push it away (a < 0), hardest halfway out. A tube with `loop` (a radius) is a loop-the-loop: a ball that
+   enters along `dir` at `min` m/s or more rides over the top and leaves at b, a slower one slides back out.
+   A tube with `outs` [{ under, b, dir }] sorts by speed: a ball slower than `under` leaves by that exit.
+   `keys` { x, z, r } are switches: a ball that rolls over one presses it for the rest of the hole. `doors`
+   { line: [[x, z], ...] } are walls and `bridges` { poly } are floor over a gap; these, kicks and wells may carry
+   `on: k` (there only once switch k is pressed; a bridge always does) or `off: k` (gone once it is). A hole with
+   switches is one plain hole per set of pressed switches (`variantOf`), so nothing else in the sim knows about them. */
+const KEYED = ['kicks', 'wells', 'doors', 'bridges'];
+const there = (e, keys) => (e.on === undefined || !!(keys >> e.on & 1)) && (e.off === undefined || !(keys >> e.off & 1));
+function keyedDef(def, keys) {
+  const d = Object.assign({}, def);
+  for (const k of KEYED) if (def[k]) d[k] = def[k].filter(e => there(e, keys));
+  return d;
+}
+/* the hole as it stands with these switches pressed (bit k for switch k) */
+function variantOf(h, keys) {
+  if (!keys || !h.keys.length) return h;
+  if (!h.variants[keys]) h.variants[keys] = Object.assign(makeHole(h.def, keys), { key: h.key });
+  return h.variants[keys];
+}
+function makeHole(def0, keys = 0) {
+  const def = def0.keys ? keyedDef(def0, keys) : def0;
+  const h = Object.assign({ par: 3, g: 1, feltMu: SURF.felt.mu, bumps: [], drains: [], ramps: [], tiers: [], zones: [], posts: [], movers: [], inner: [], tubes: [], kicks: [], wells: [], keys: [], doors: [], bridges: [] }, def);
+  Object.defineProperty(h, 'def', { value: def0, enumerable: false });
+  Object.defineProperty(h, 'variants', { value: [], enumerable: false });
   h.open = !def.shape;
   if (!h.floors) h.floors = [h.shape];
+  if (h.bridges.length) h.floors = h.floors.concat(h.bridges.map(b => b.poly));
   if (!h.walls) h.walls = [ring(h.shape)];
   h.walls = h.walls.concat(h.inner);
   h.segs = [];
-  for (const w of h.walls) for (let i = 0; i + 1 < w.length; i++) h.segs.push([w[i][0], w[i][1], w[i + 1][0], w[i + 1][1]]);
+  for (const w of h.walls.concat(h.doors.map(d => d.line))) for (let i = 0; i + 1 < w.length; i++) h.segs.push([w[i][0], w[i][1], w[i + 1][0], w[i + 1][1]]);
   /* per segment: a padded bounding box (broad phase) and the wall's top and foot, sampled along it
      so the renderer and the physics agree on how tall a wall stands over hills and tiers */
   const R = BALL_R + WALL_HALF + 0.01;
@@ -440,6 +467,7 @@ function landOnTop(b, top, nx, nz, d, up = 0) {
 }
 /* does any mover touch a ball at rest here at time t (the play layer's drift check); `pad` widens the reach */
 function moverTouch(h, b, t, pad = 0) {
+  h = variantOf(h, b.keys);
   for (const m of h.movers) {
     const s = moverState(m, t);
     if (s.bars) {
@@ -575,7 +603,7 @@ function collideAll(h, b, t) {
 /* ---- 2d. the ball ---- */
 /* b.y is the height of the bottom of the ball (its centre is BALL_R above); (vx, vy, vz) its velocity,
    (wx, wy, wz) its spin. On the ground vy follows the slope; b.slide is 1 while the contact slides. */
-function newBall(h, x, z) { return { x, z, y: groundH(h, x, z), vx: 0, vz: 0, vy: 0, wx: 0, wy: 0, wz: 0, slide: 0, air: false, tube: null, pin: 0, pnx: 0, pnz: 0, hits: [] }; }
+function newBall(h, x, z, keys = 0) { return { x, z, y: groundH(variantOf(h, keys), x, z), keys, vx: 0, vz: 0, vy: 0, wx: 0, wy: 0, wz: 0, slide: 0, air: false, tube: null, pin: 0, pnx: 0, pnz: 0, hits: [] }; }
 function puttVelocity(angleDeg, power) {
   const a = angleDeg * Math.PI / 180, v = MIN_V + (MAX_V - MIN_V) * clamp(power, 0, 1);
   return [dsin(a) * v, dcos(a) * v];
@@ -665,9 +693,16 @@ function stepAir(h, b, t, dt, g) {
 }
 /* one fixed step at hole time t. Returns null while the putt is live, else how it ended. */
 function stepBall(h, b, t) {
+  if (b.keys) h = variantOf(h, b.keys);
   const dt = SIM_DT, g = G * h.g, R = BALL_R;
   if (b.tube) {
     if ((b.tube.t -= dt) > 0) return null;
+    if (b.tube.back) {   /* a loop it was too slow for: it slides back out of the way in */
+      const lp = b.tube.def, a = lp.dir * Math.PI / 180, v = clamp(b.tube.v * 0.55, 0.4, V_CAP);
+      b.x = lp.a[0]; b.z = lp.a[1]; b.y = groundH(h, b.x, b.z); b.vy = 0;
+      b.vx = -dsin(a) * v; b.vz = -dcos(a) * v; b.tube = null; b.wy = 0; rollSpin(b); b.hits.push(['tubeOut', v]);
+      return null;
+    }
     const tb = b.tube.def, a = tb.dir * Math.PI / 180, v = clamp(b.tube.v * (tb.keep !== undefined ? tb.keep : 0.7) + (tb.add || 0.3), 0.4, V_CAP);
     b.x = tb.b[0]; b.z = tb.b[1]; b.y = groundH(h, b.x, b.z); b.vy = 0;
     b.vx = dsin(a) * v; b.vz = dcos(a) * v; b.tube = null; b.wy = 0; rollSpin(b); b.hits.push(['tubeOut', v]);
@@ -681,6 +716,15 @@ function stepBall(h, b, t) {
   const mu = sf ? sf.mu : h.feltMu, slide = sf ? sf.slide : SURF.felt.slide;
   let vx = b.vx, vz = b.vz;
   if (zn && zn.push) { vx += zn.push[0] * dt; vz += zn.push[1] * dt; }
+  let wellA = 0;
+  for (const w of h.wells) {
+    const dx = w.x - b.x, dz = w.z - b.z;
+    if (!within(dx, dz, w.r)) continue;
+    const d = hyp(dx, dz), u = d / w.r;
+    if (u >= 1 || d < 1e-9) continue;
+    const a = 4 * w.a * u * (1 - u);
+    vx += dx / d * a * dt; vz += dz / d * a * dt; wellA += Math.abs(a);
+  }
   /* rolling resistance scales with the normal force */
   const roll = (rx, rz) => { const s0 = hyp(rx, rz), s1 = Math.max(0, s0 - mu * gn * dt), k = s0 > 0 ? Math.min(s1, V_CAP) / s0 : 0; return [rx * k, rz * k]; };
   /* the contact point's slip: v + w x (-R up) */
@@ -719,28 +763,54 @@ function stepBall(h, b, t) {
 
   const zw = zoneAt(h, b.x, b.z);
   if (zw && zw.surf === 'water') { b.hits.push(['splash', 1]); return 'oob'; }
+  for (let i = 0; i < h.keys.length; i++) {
+    const k = h.keys[i];
+    if (!(b.keys >> i & 1) && within(b.x - k.x, b.z - k.z, k.r + R) && hyp(b.x - k.x, b.z - k.z) < k.r + R) { b.keys |= 1 << i; b.hits.push(['key', 1]); }
+  }
+  for (const k of h.kicks) if (within(b.x - k.x, b.z - k.z, k.r) && hyp(b.x - k.x, b.z - k.z) < k.r) {
+    if (k.v) { const a = (k.dir || 0) * Math.PI / 180, c = hyp(b.vx, b.vz) || 1; b.vx = (k.dir === undefined ? b.vx / c : dsin(a)) * k.v; b.vz = (k.dir === undefined ? b.vz / c : dcos(a)) * k.v; }
+    b.vy = k.up; b.air = true; rollSpin(b); b.y += k.up * dt; b.hits.push(['kick', k.up]);
+    return null;
+  }
   for (const tb of h.tubes) if (within(b.x - tb.a[0], b.z - tb.a[1], TUBE_R) && hyp(b.x - tb.a[0], b.z - tb.a[1]) < TUBE_R) {
-    b.tube = { def: tb, t: TUBE_T, v: hyp(b.vx, b.vz) };
+    const v = hyp(b.vx, b.vz);
+    if (tb.loop) {
+      const a = tb.dir * Math.PI / 180;
+      if (b.vx * dsin(a) + b.vz * dcos(a) < 0.5 * v) continue;   /* from the side or from behind: it rolls on under the loop */
+      const back = v < tb.min, T = back ? LOOP_BACK_T : clamp(2 * Math.PI * tb.loop / (0.8 * v), 0.3, 1.2);
+      b.tube = { def: tb, t: T, T, v, back };
+      b.x = tb.a[0]; b.z = tb.a[1]; b.vx = b.vz = 0; b.hits.push(['loop', v]);
+      return null;
+    }
+    const out = tb.outs && tb.outs.find(o => v < o.under);
+    b.tube = { def: out ? Object.assign({}, tb, { b: out.b, dir: out.dir }) : tb, t: TUBE_T, T: TUBE_T, v };
     b.x = tb.a[0]; b.z = tb.a[1]; b.vx = b.vz = 0; b.hits.push(['tubeIn', 1]);
     return null;
   }
   /* stopped when slow, not sliding, and the slope cannot beat whichever holds harder: static grip or rolling friction */
-  const s = hyp(b.vx, b.vz), pushA = zn && zn.push ? hyp(zn.push[0], zn.push[1]) : 0;
+  const s = hyp(b.vx, b.vz), pushA = (zn && zn.push ? hyp(zn.push[0], zn.push[1]) : 0) + wellA;
   if (s < STOP_V && !b.slide && hyp(gax, gaz) * ROLL + pushA < Math.max(STATIC_MU, mu) * g) { b.vx = 0; b.vz = 0; b.wx = b.wy = b.wz = 0; return 'stop'; }
   b.still = s < STOP_V ? (b.still || 0) + SIM_DT : 0;
   if (b.still >= SETTLE_T) { b.vx = 0; b.vz = 0; b.wx = b.wy = b.wz = 0; return 'stop'; }
   return null;
 }
-function simulatePutt(h, from, angleDeg, power, t0 = 0) {
-  const b = launch(newBall(h, from[0], from[1]), angleDeg, power);
+/* where a ball inside a loop is drawn: [x, y, z], y the bottom of the ball */
+function loopSpot(h, b) {
+  const lp = b.tube.def, u = 1 - Math.max(0, b.tube.t) / b.tube.T, a = lp.dir * Math.PI / 180, top = Math.min(1.9, b.tube.v * b.tube.v / (2 * G * lp.loop));
+  const th = b.tube.back ? top * dsin(Math.PI * u) : 2 * Math.PI * u, k = th / (2 * Math.PI);
+  const y0 = groundH(h, lp.a[0], lp.a[1]), y1 = groundH(h, lp.b[0], lp.b[1]);
+  return [lp.a[0] + (lp.b[0] - lp.a[0]) * k + dsin(a) * lp.loop * dsin(th), y0 + (y1 - y0) * k + lp.loop * (1 - dcos(th)), lp.a[1] + (lp.b[1] - lp.a[1]) * k + dcos(a) * lp.loop * dsin(th)];
+}
+function simulatePutt(h, from, angleDeg, power, t0 = 0, keys = 0) {
+  const b = launch(newBall(h, from[0], from[1], keys), angleDeg, power);
   let t = t0, n = 0, end = null;
   while (!end) {
     end = stepBall(h, b, t);
     t += SIM_DT;
     if (!end && ++n * SIM_DT > MAX_SIM_T) end = 'timeout';
   }
-  const [x, z] = end === 'stop' ? restSpot(h, b.x, b.z) : [b.x, b.z];
-  return { end, x, z, t, steps: n, hits: b.hits };
+  const [x, z] = end === 'stop' ? restSpot(variantOf(h, b.keys), b.x, b.z) : [b.x, b.z];
+  return { end, x, z, t, steps: n, hits: b.hits, keys: b.keys };
 }
 /* the real rule for a ball against the border (WMF, PPA, BMGA): it may be placed out from the wall,
    square to it. Here it happens for you whenever the ball comes to rest with its edge within
@@ -843,19 +913,20 @@ function wallRelief(h, x0, z0) {
 /* ---- 2e. rounds and scoring ---- */
 const capOf = h => h.par * 2;   /* the worst a hole can cost: double par, then the ball rolls itself in */
 const starsFor = (score, par) => score < par ? 3 : score === par ? 2 : 1;
-function newRound(h) { return { hole: h, strokes: 0, at: h.tee.slice(), done: false, score: null, auto: false }; }
+function newRound(h) { return { hole: h, strokes: 0, at: h.tee.slice(), keys: 0, done: false, score: null, auto: false }; }
 /* a putt finished: count it, move the ball, and finish the hole at the cup or the cap */
 function resolvePutt(round, result, from) {
-  round.strokes++;
+  round.strokes++; round.keys = result.keys || 0;
   if (result.end === 'sunk') { round.done = true; round.score = round.strokes; round.at = round.hole.cup.slice(); return 'sunk'; }
-  if (result.end === 'oob') { round.strokes++; round.at = from.slice(); } else round.at = restSpot(round.hole, result.x, result.z);
+  if (result.end === 'oob') { round.strokes++; round.at = from.slice(); } else round.at = restSpot(variantOf(round.hole, round.keys), result.x, result.z);
   if (round.strokes >= capOf(round.hole)) { round.done = true; round.auto = true; round.score = capOf(round.hole); return 'auto'; }
   return result.end === 'oob' ? 'oob' : 'stop';
 }
 /* a mover pushed a resting ball: never the player's fault, so no stroke and no penalty */
 function resolveDrift(round, result, from) {
+  round.keys = result.keys || round.keys;
   if (result.end === 'sunk') { round.done = true; round.score = Math.max(1, round.strokes); round.at = round.hole.cup.slice(); return 'sunk'; }
-  round.at = result.end === 'oob' ? from.slice() : restSpot(round.hole, result.x, result.z);
+  round.at = result.end === 'oob' ? from.slice() : restSpot(variantOf(round.hole, round.keys), result.x, result.z);
   return result.end === 'oob' ? 'oob' : 'stop';
 }
 
@@ -1704,6 +1775,8 @@ const TUBE_COLORS = ['#ef7d6d', '#6fc0df', '#ffd66e', '#74c465', '#b7a7e0'];
 function tubeGroup(h) {
   const g = new THREE.Group(); g.name = 'tubes';
   h.tubes.forEach((tb, i) => {
+    if (tb.loop) { g.add(loopTrack(h, tb, i)); return; }
+    if (tb.outs) { g.add(sorterGroup(h, tb)); return; }
     const col = tb.color || TUBE_COLORS[i % TUBE_COLORS.length];
     for (const [end, p] of [['a', tb.a], ['b', tb.b]]) {
       const o = new THREE.Group(); o.position.set(p[0], groundH(h, p[0], p[1]), p[1]);
@@ -1733,6 +1806,153 @@ function tubeGlyph(i) {
   else if (k === 3) for (let j = 0; j < 10; j++) { const a = j * Math.PI / 5 + Math.PI / 2, rr = j % 2 ? r * 0.45 : r; j ? s.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : s.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
   else { s.moveTo(0, r); s.lineTo(r * 0.8, 0); s.lineTo(0, -r); s.lineTo(-r * 0.8, 0); s.closePath(); }   /* a diamond */
   return s;
+}
+/* ---- the machinery: loops, sorters, launch pads, wells, switches, doors and bridges ---- */
+/* a closed outline [side, up] swept along frames { p, s, n } (the place, its side and its up) */
+function sweepGeo(frames, outline) {
+  const pos = [], m = outline.length, at = (f, [u, v]) => [0, 1, 2].map(k => f.p[k] + f.s[k] * u + f.n[k] * v);
+  const quad = (a, b, c, d) => pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+  for (let i = 0; i + 1 < frames.length; i++) for (let j = 0; j < m; j++) quad(at(frames[i], outline[j]), at(frames[i], outline[(j + 1) % m]), at(frames[i + 1], outline[(j + 1) % m]), at(frames[i + 1], outline[j]));
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  return g;
+}
+const LOOP_W = 0.085;
+/* a loop-the-loop: a painted steel track with a rail down each side, in at a and out at b */
+function loopTrack(h, tb, i) {
+  const g = new THREE.Group(), a = tb.dir * Math.PI / 180, dx = Math.sin(a), dz = Math.cos(a), R = tb.loop, N = 72, F = [];
+  const y0 = groundH(h, ...tb.a), y1 = groundH(h, ...tb.b), side = [Math.cos(a), 0, -Math.sin(a)];
+  for (const d of [0.22, 0.12]) F.push({ p: [tb.a[0] - dx * d, y0 + 0.002, tb.a[1] - dz * d], s: side, n: [0, 1, 0] });
+  for (let k = 0; k <= N; k++) {
+    const u = k / N, th = u * 2 * Math.PI, sn = Math.sin(th), cs = Math.cos(th);
+    F.push({ p: [tb.a[0] + (tb.b[0] - tb.a[0]) * u + dx * R * sn, y0 + (y1 - y0) * u + 0.002 + R * (1 - cs), tb.a[1] + (tb.b[1] - tb.a[1]) * u + dz * R * sn], s: side, n: [-dx * sn, cs, -dz * sn] });
+  }
+  for (const d of [0.12, 0.22]) F.push({ p: [tb.b[0] + dx * d, y1 + 0.002, tb.b[1] + dz * d], s: side, n: [0, 1, 0] });
+  const W = LOOP_W, col = tb.color || TUBE_COLORS[i % TUBE_COLORS.length], paint = mat(col, { roughness: 0.32, metalness: 0.25, side: THREE.DoubleSide }), steel = mat('#dfe3e8', { roughness: 0.25, metalness: 0.85, side: THREE.DoubleSide });
+  const bed = new THREE.Mesh(sweepGeo(F, [[-W, -0.006], [W, -0.006], [W, 0], [-W, 0]]), paint);
+  bed.castShadow = bed.receiveShadow = true; g.add(bed);
+  for (const q of [-1, 1]) { const r = new THREE.Mesh(sweepGeo(F, [[q * W, -0.008], [q * (W + 0.012), -0.008], [q * (W + 0.012), 0.026], [q * W, 0.026]]), steel); r.castShadow = true; g.add(r); }
+  g.name = 'loop';
+  return g;
+}
+/* a sorter: one mouth with its ring in three colours, and an exit for each speed: one, two or three chevrons */
+const SORT_COLORS = ['#74c465', '#ffd66e', '#ef7d6d'];
+function chevrons(n, col) {
+  const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, toneMapped: false });
+  for (let k = 0; k < n; k++) {
+    const s = new THREE.Shape(), z = k * 0.045; s.moveTo(-0.05, z); s.lineTo(0, z + 0.04); s.lineTo(0.05, z); s.lineTo(0.05, z + 0.022); s.lineTo(0, z + 0.062); s.lineTo(-0.05, z + 0.022); s.closePath();
+    const c = new THREE.Mesh(new THREE.ShapeGeometry(s), m); c.rotation.x = Math.PI / 2; g.add(c);
+  }
+  return g;
+}
+function sorterGroup(h, tb) {
+  const g = new THREE.Group(), outs = tb.outs.concat([{ b: tb.b, dir: tb.dir }]), pick = i => SORT_COLORS[i === outs.length - 1 ? 2 : i];
+  const spot = (p, dark) => { const o = new THREE.Group(); o.position.set(p[0], groundH(h, p[0], p[1]), p[1]); const d = new THREE.Mesh(new THREE.CircleGeometry(TUBE_R * 0.92, 32), mat(dark, { roughness: 1 })); d.rotation.x = -Math.PI / 2; d.position.y = 0.003; o.add(d); g.add(o); return o; };
+  const ringOf = (o, col, r0, a0, a1) => { const r = new THREE.Mesh(new THREE.TorusGeometry(r0, 0.022, 10, Math.ceil(36 * (a1 - a0) / 6.283), a1 - a0), mat(col, { roughness: 0.45 })); r.rotation.x = -Math.PI / 2; r.rotation.z = a0; r.position.y = 0.012; r.castShadow = true; o.add(r); };
+  const m = spot(tb.a, '#1d150e'), T = 2 * Math.PI / outs.length;
+  outs.forEach((q, i) => ringOf(m, pick(i), TUBE_R, i * T, (i + 1) * T));
+  outs.forEach((q, i) => {
+    const o = spot(q.b, '#3a2c1e'), c = chevrons(i === outs.length - 1 ? 3 : i + 1, pick(i)), a = q.dir * Math.PI / 180;
+    ringOf(o, pick(i), TUBE_R, 0, 2 * Math.PI);
+    c.rotation.y = a; c.position.set(Math.sin(a) * (TUBE_R + 0.04), 0.006, Math.cos(a) * (TUBE_R + 0.04)); o.add(c);
+  });
+  g.name = 'sorter';
+  return g;
+}
+const KEY_COLORS = ['#ffcb3d', '#ff6f5e', '#3fc7a6', '#b58cff'];
+const KEY_SHAPES = [1, 3, 4, 2];
+const padTexture = dir => canvasTex(256, 256, x => {
+  x.fillStyle = '#23272b'; x.fillRect(0, 0, 256, 256); x.translate(128, 128);
+  x.strokeStyle = '#ffb02e'; x.lineWidth = 12; x.beginPath(); x.arc(0, 0, 112, 0, 7); x.stroke();
+  x.fillStyle = '#ffb02e';
+  if (dir !== undefined) for (let k = 0; k < 3; k++) { const y = -52 + k * 46; x.beginPath(); x.moveTo(-54, y); x.lineTo(0, y + 40); x.lineTo(54, y); x.lineTo(54, y + 22); x.lineTo(0, y + 62); x.lineTo(-54, y + 22); x.closePath(); x.fill(); }
+  else for (let k = 0; k < 4; k++) { x.rotate(Math.PI / 2); x.beginPath(); x.moveTo(-26, 34); x.lineTo(26, 34); x.lineTo(0, 84); x.closePath(); x.fill(); }
+});
+const wellTexture = (col, out) => canvasTex(512, 512, x => {
+  x.translate(256, 256);
+  const g = x.createRadialGradient(0, 0, 10, 0, 0, 250); g.addColorStop(0, out ? col + '00' : '#120a24ee'); g.addColorStop(0.2, col + 'aa'); g.addColorStop(0.75, col + '55'); g.addColorStop(1, col + '10');
+  x.fillStyle = g; x.beginPath(); x.arc(0, 0, 252, 0, 7); x.fill();
+  x.strokeStyle = '#ffffffd0'; x.lineCap = 'round';
+  for (let k = 0; k < 6; k++) { x.beginPath(); for (let i = 0; i <= 40; i++) { const u = i / 40, r = 40 + 196 * u, a = k * Math.PI / 3 + (out ? -1 : 1) * 1.7 * u; x[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } x.lineWidth = 9; x.stroke(); }
+  x.strokeStyle = col; x.lineWidth = 7; x.setLineDash([26, 18]); x.beginPath(); x.arc(0, 0, 246, 0, 7); x.stroke();
+});
+/* what a switch turns: each a group of its own with userData.gad = [kind, on, off, index] (-1: none). It comes
+   up out of the ground when it is there and sinks back into it when it is not; the app poses them the same way */
+let gadgets = [];
+function gadgetGroup(h) {
+  const d = h.def, out = [], no = v => v === undefined ? -1 : v;
+  const add = (kind, e, i, x, z, build) => { const o = new THREE.Group(); o.name = 'gadget'; o.position.set(x, groundH(h, x, z), z); o.userData = { gad: [kind, no(e.on), no(e.off), i], y: groundH(h, x, z) }; build(o); out.push(o); };
+  (d.kicks || []).forEach((k, i) => add('pad', k, i, k.x, k.z, o => {
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(k.r * 0.94, k.r * 0.98, 0.014, 40), [mat('#8f979f', { metalness: 0.8, roughness: 0.35 }), mat('#ffffff', { map: padTexture(k.dir), roughness: 0.5 }), mat('#23272b')]);
+    plate.position.y = 0.003; plate.rotation.y = (k.dir || 0) * Math.PI / 180; plate.receiveShadow = true;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(k.r, 0.012, 10, 48), mat('#c9d0d6', { metalness: 0.9, roughness: 0.25 })); rim.rotation.x = Math.PI / 2; rim.position.y = 0.004;
+    o.add(plate, rim);
+  }));
+  (d.wells || []).forEach((w, i) => add('well', w, i, w.x, w.z, o => {
+    const g = new THREE.CircleGeometry(w.r, 64); g.rotateX(-Math.PI / 2);
+    const disc = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: wellTexture(w.a > 0 ? '#8a5cff' : '#ff8a3d', w.a < 0), transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    disc.position.y = 0.006; disc.renderOrder = 1; disc.userData.spin = w.a > 0 ? 1.1 : -1.1; o.add(disc);
+  }));
+  /* what a switch will bring up leaves its mark in the switch's colour: a ring where a pad or a well will be, a strip
+     across each bank where a bridge will land */
+  const mark = (x, z, on, geo, turn) => {
+    if (!onFloor(h, x, z)) return;
+    const m = new THREE.Mesh(geo, mat(KEY_COLORS[on % 4], { roughness: 0.4, emissive: KEY_COLORS[on % 4], emissiveIntensity: 0.3 })), g = new THREE.Group();
+    if (turn) m.rotation.x = Math.PI / 2;
+    g.name = 'keymark'; g.position.set(x, groundH(h, x, z) + 0.004, z); m.receiveShadow = true; g.add(m); out.push(g);
+  };
+  for (const k of d.kicks || []) if (k.on !== undefined) mark(k.x, k.z, k.on, new THREE.TorusGeometry(k.r + 0.02, 0.008, 8, 48), true);
+  for (const w of d.wells || []) if (w.on !== undefined) mark(w.x, w.z, w.on, new THREE.TorusGeometry(w.r, 0.008, 8, 72), true);
+  for (const q of d.bridges || []) if (q.on !== undefined) {
+    const xs = q.poly.map(p => p[0]), zs = q.poly.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, along = z1 - z0 >= x1 - x0;
+    for (const sd of [-1, 1]) mark(along ? mx : (sd < 0 ? x0 : x1) + sd * 0.035, along ? (sd < 0 ? z0 : z1) + sd * 0.035 : mz, q.on, along ? new THREE.BoxGeometry(x1 - x0 - 0.02, 0.006, 0.05) : new THREE.BoxGeometry(0.05, 0.006, z1 - z0 - 0.02), false);
+  }
+  (d.keys || []).forEach((k, i) => {
+    const col = KEY_COLORS[i % 4];
+    const base = new THREE.Group(); base.name = 'keybase'; base.position.set(k.x, groundH(h, k.x, k.z), k.z);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(k.r, 0.014, 10, 40), mat('#c9d0d6', { metalness: 0.9, roughness: 0.25 })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.004; ring.castShadow = true; base.add(ring); out.push(base);
+    add('key', {}, i, k.x, k.z, o => {
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(k.r * 0.86, k.r * 0.93, 0.024, 40), mat(col, { roughness: 0.3, emissive: col, emissiveIntensity: 0.35 })); cap.position.y = 0.012; cap.castShadow = true;
+      const s = new THREE.Mesh(new THREE.ShapeGeometry(tubeGlyph(KEY_SHAPES[i % 4])), new THREE.MeshBasicMaterial({ color: '#2a2118', side: THREE.DoubleSide, toneMapped: false })); s.scale.setScalar(k.r / 0.075); s.rotation.x = -Math.PI / 2; s.position.y = 0.0252; o.add(cap, s);
+    });
+  });
+  (d.doors || []).forEach((q, i) => {
+    const L = q.line, key = q.off !== undefined ? q.off : no(q.on), col = KEY_COLORS[Math.max(0, key) % 4], mx = L.reduce((a, p) => a + p[0], 0) / L.length, mz = L.reduce((a, p) => a + p[1], 0) / L.length;
+    add('door', q, i, mx, mz, o => {
+      for (let j = 0; j + 1 < L.length; j++) {
+        const [ax, az] = L[j], [bx, bz] = L[j + 1], len = Math.hypot(bx - ax, bz - az), H = WALL_TOP + 0.05, seg = new THREE.Group();
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(WALL_HALF * 1.7, H, len), mat('#33383d', { metalness: 0.5, roughness: 0.45 })); slab.position.y = H / 2 - 0.02; slab.castShadow = slab.receiveShadow = true;
+        const band = new THREE.Mesh(new THREE.BoxGeometry(WALL_HALF * 1.8, 0.05, len * 0.998), mat(col, { roughness: 0.35, emissive: col, emissiveIntensity: 0.3 })); band.position.y = H - 0.05;
+        seg.add(slab, band);
+        for (const sd of [-1, 1]) for (let u = 0.5 / Math.max(1, Math.round(len / 0.5)); u < 1; u += 1 / Math.max(1, Math.round(len / 0.5))) {
+          const s = new THREE.Mesh(new THREE.ShapeGeometry(tubeGlyph(KEY_SHAPES[Math.max(0, key) % 4])), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, toneMapped: false })); s.scale.setScalar(1.25); s.rotation.y = sd * Math.PI / 2; s.position.set(sd * (WALL_HALF * 0.86 + 0.001), 0.062, (u - 0.5) * len); seg.add(s);
+        }
+        seg.position.set((ax + bx) / 2 - mx, 0, (az + bz) / 2 - mz); seg.rotation.y = Math.atan2(bx - ax, bz - az); o.add(seg);
+      }
+    });
+  });
+  (d.bridges || []).forEach((q, i) => {
+    const xs = q.poly.map(p => p[0]), zs = q.poly.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), W = x1 - x0, D = z1 - z0, along = D >= W, n = Math.max(2, Math.round((along ? D : W) / 0.11)), col = KEY_COLORS[Math.max(0, no(q.on)) % 4];
+    add('bridge', q, i, (x0 + x1) / 2, (z0 + z1) / 2, o => {
+      const wood = mat('#ffffff', { map: texOf(wallCanvas('wood', '#b98a56')), roughness: 0.75 }), trim = mat(col, { roughness: 0.4, emissive: col, emissiveIntensity: 0.25 });
+      for (let k = 0; k < n; k++) { const u = ((k + 0.5) / n - 0.5) * (along ? D : W), t = (along ? D : W) / n - 0.008, b = new THREE.Mesh(along ? new THREE.BoxGeometry(W, 0.03, t) : new THREE.BoxGeometry(t, 0.03, D), wood); b.position.set(along ? 0 : u, -0.0135, along ? u : 0); b.castShadow = b.receiveShadow = true; o.add(b); }
+      for (const sd of [-1, 1]) { const b = new THREE.Mesh(along ? new THREE.BoxGeometry(0.03, 0.05, D) : new THREE.BoxGeometry(W, 0.05, 0.03), trim); b.position.set(along ? sd * (W / 2 - 0.015) : 0, -0.021, along ? 0 : sd * (D / 2 - 0.015)); b.castShadow = true; o.add(b); }
+    });
+  });
+  return out;
+}
+const GAD_SINK = { pad: 0.03, well: 0, door: 0.24, bridge: 0.35 };
+/* where each part of the machinery is, for the switches pressed so far. dt 0: at once */
+function updateGadgets(keys, dt, t) {
+  for (const o of gadgets) {
+    if (!o.userData.gad) continue;
+    const [kind, on, off, i] = o.userData.gad, u = o.userData;
+    if (kind === 'key') { const q = keys >> i & 1 ? 1 : 0; u.k = dt && u.k !== undefined ? u.k + (q - u.k) * Math.min(1, dt * 18) : q; o.position.y = u.y - 0.017 * u.k; continue; }
+    const want = there({ on: on < 0 ? undefined : on, off: off < 0 ? undefined : off }, keys) ? 1 : 0;
+    u.k = dt && u.k !== undefined ? u.k + clamp(want - u.k, -dt * 3, dt * 3) : want;
+    const e = u.k * u.k * (3 - 2 * u.k);
+    o.visible = u.k > 0.001; o.position.y = u.y - GAD_SINK[kind] * (1 - e);
+    if (kind === 'well') { o.scale.setScalar(Math.max(0.001, e)); for (const c of o.children) if (c.userData.spin) c.rotation.y = reducedMotion() ? 0 : c.userData.spin * t; }
+  }
 }
 function defaultPost(p, look) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(p.r, p.r * 1.08, p.top || 0.22, 24), mat(look.wall, { roughness: 0.5 }));
@@ -2103,7 +2323,10 @@ function edgingGroup(h, look) {
 function buildHoleScene(h) {
   if (holeGroup) { scene.remove(holeGroup); disposeGroup(holeGroup); }
   flowTex = [];
-  const look = lookOf(holeWorld(h)), off = (x, z) => Math.hypot(x - h.cup[0], z - h.cup[1]) >= COLLAR_R && h.tubes.every(t => Math.hypot(x - t.a[0], z - t.a[1]) >= TUBE_R * 0.9);
+  const look = lookOf(holeWorld(h)), off = (x, z) => Math.hypot(x - h.cup[0], z - h.cup[1]) >= COLLAR_R && h.tubes.every(t => t.loop || Math.hypot(x - t.a[0], z - t.a[1]) >= TUBE_R * 0.9);
+  /* the doors are drawn on their own, so they can open; props keep clear of bridges that are not there yet, and of loops */
+  const solid = Object.assign(Object.create(h), { segs: h.segs.slice(0, h.walls.reduce((n, w) => n + w.length - 1, 0)) });
+  const busy = Object.assign(Object.create(h), { floors: h.floors.concat((h.def.bridges || []).map(b => b.poly), h.tubes.filter(t => t.loop).map(t => rect(t.a[0] - t.loop - 0.2, t.a[1] - t.loop - 0.2, t.a[0] + t.loop + 0.2, t.a[1] + t.loop + 0.2))) });
   holeGroup = new THREE.Group(); moverMeshes = [];
   const floor = new THREE.Mesh(gridGeometry(h, (x, z) => onFloor(h, x, z) && off(x, z), 0, floorShade(h)), turfMaterial(look.felt));
   floor.name = 'floor'; floor.receiveShadow = true; holeGroup.add(floor);
@@ -2114,8 +2337,10 @@ function buildHoleScene(h) {
   }
   const skirt = new THREE.Mesh(skirtGeometry(h, look.ground ? -0.03 : -0.5), mat('#ffffff', { map: texOf(wallCanvas('stone', look.skirt)), normalMap: texOf(wallNormalCanvas('stone'), false), roughness: 0.92, side: THREE.DoubleSide }));
   skirt.name = 'skirt'; holeGroup.add(skirt);
-  holeGroup.add(wallGroup(h, wallMaterial(look, holeWorld(h))), cupGroup(h, look), tubeGroup(h), teeGroup(h, look));
-  const caps = wallCaps(h, look); if (caps) holeGroup.add(caps);
+  holeGroup.add(wallGroup(solid, wallMaterial(look, holeWorld(h))), cupGroup(h, look), tubeGroup(h), teeGroup(h, look));
+  gadgets = gadgetGroup(h); for (const o of gadgets) holeGroup.add(o);
+  updateGadgets(0, 0, 0);
+  const caps = wallCaps(solid, look); if (caps) holeGroup.add(caps);
   for (const p of h.posts) { const o = (look.post || defaultPost)(p, look); o.position.set(p.x, groundH(h, p.x, p.z), p.z); holeGroup.add(o); }
   for (const mv of h.movers) {
     const model = moverModel(mv, look), o = raised(model, mv, look), rig = (model.userData.rig || []).slice();
@@ -2134,7 +2359,7 @@ function buildHoleScene(h) {
     const ls = landscape(h, look); if (ls) holeGroup.add(ls);
   }
   for (const dr of h.drains) holeGroup.add(drainSpiral(h, dr));
-  if (look.prop) scatterProps(holeGroup, h, look);
+  if (look.prop) scatterProps(holeGroup, busy, look);
   if (look.decor) look.decor(holeGroup, h);
   scene.fog = look.fog ? new THREE.Fog(look.sky[1], 16, 55) : null;
   /* night: moonlight, stars, and a warm lamp in the cup */
@@ -2156,6 +2381,7 @@ function buildHoleScene(h) {
 const RIG_OF = { px: ['position', 'x'], py: ['position', 'y'], pz: ['position', 'z'], rx: ['rotation', 'x'], ry: ['rotation', 'y'], rz: ['rotation', 'z'] };
 function updateMovers(t) {
   const still = reducedMotion();
+  updateGadgets(play.ball ? play.ball.keys || 0 : 0, 1 / 60, t);
   for (const o of moverMeshes) {
     const m = o.userData.mover, s = moverState(m, t), p = moverPose(play.hole, m, s, t, o.userData.turn);
     o.position.set(p.x, p.y, p.z); o.rotation.y = p.yaw;
@@ -2175,12 +2401,13 @@ const _axis = new THREE.Vector3(), _q = new THREE.Quaternion();
 let syncT = 0;
 function syncBall(dt) {
   const b = play.ball, p = ballMesh.position, dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz);
-  ballMesh.visible = !b.tube && play.fx.ballHidden !== true;
+  if (b.tube && b.tube.def.loop) { const q = loopSpot(play.hole, b); p.set(q[0], q[1] + BALL_R, q[2]); }
+  ballMesh.visible = !(b.tube && !b.tube.def.loop) && play.fx.ballHidden !== true;
   const simDt = clamp(play.time - syncT, 0, 0.1), w = Math.hypot(b.wx || 0, b.wy || 0, b.wz || 0);
   syncT = play.time;
   if ((play.phase === 'roll' || play.phase === 'drift') && w > 1e-6) { _axis.set(b.wx / w, b.wy / w, b.wz / w); _q.setFromAxisAngle(_axis, w * simDt); ballMesh.quaternion.premultiply(_q); }
   else if (d > 1e-6 && d < 0.5) { _axis.set(dz / d, 0, -dx / d); _q.setFromAxisAngle(_axis, d / BALL_R); ballMesh.quaternion.premultiply(_q); }
-  p.set(b.x, b.y + BALL_R, b.z);
+  if (!(b.tube && b.tube.def.loop)) p.set(b.x, b.y + BALL_R, b.z);
   if (ballShadow) {
     const gy = play.hole ? groundH(play.hole, b.x, b.z) : b.y, up = Math.max(0, b.y - gy);
     ballShadow.visible = ballMesh.visible && up < 0.4 && !(play.hole && Math.hypot(b.x - play.hole.cup[0], b.z - play.hole.cup[1]) < CUP_R);
@@ -2261,11 +2488,11 @@ function cameraGoal() {
   const cdx = h.cup[0] - b.x, cdz = h.cup[1] - b.z, cd = Math.hypot(cdx, cdz);
   if (cd > 0.05 && (cdx * ux + cdz * uz) / cd > Math.cos(35 * Math.PI / 180)) ahead = cd;
   ahead = clamp(ahead, AHEAD_MIN, AHEAD_MAX);
-  const by = b.tube ? groundH(h, b.tube.def.b[0], b.tube.def.b[1]) : b.y, bx = b.tube ? b.tube.def.b[0] : b.x, bz = b.tube ? b.tube.def.b[1] : b.z;
+  const pipe = b.tube && !b.tube.def.loop, by = b.tube ? groundH(h, b.tube.def.b[0], b.tube.def.b[1]) : b.y, bx = pipe ? b.tube.def.b[0] : b.x, bz = pipe ? b.tube.def.b[1] : b.z;
   const z = play.camZoom || 0;
   let back = (aiming ? 0.62 + 0.2 * ahead : 1.25) * (1 + z * 0.9), high = (aiming ? 0.6 + 0.27 * ahead : 1.0) * (1 + z * 1.3);
   /* something stands between: up and over it, as far from the ball as before */
-  const need = b.tube ? 0 : sightSlope(h, bx, by, bz, ux, uz, back), eye = BALL_R * 1.2;
+  const need = b.tube ? 0 : sightSlope(variantOf(h, b.keys), bx, by, bz, ux, uz, back), eye = BALL_R * 1.2;
   if (need * back + eye > high) { const far = Math.hypot(back, high), up = Math.min(Math.atan(need) + 0.05, STEEPEST); back = far * Math.cos(up); high = far * Math.sin(up) + eye; }
   const pos = new THREE.Vector3(bx - ux * back, by + high, bz - uz * back);
   /* never inside a hill or a raised tier behind the ball */
@@ -2479,9 +2706,9 @@ function initAim() {
 const aimCache = { key: '', pts: [] };
 function aimPath(h, b, angDeg, len = AIM_LEN) {
   const t0 = play.hole === h ? play.time : 0, moving = h.movers.length > 0;
-  const key = [h.key, b.x.toFixed(4), b.z.toFixed(4), angDeg.toFixed(3), len, moving ? Math.floor(t0 * 8) : 0].join();
+  const key = [h.key, b.x.toFixed(4), b.z.toFixed(4), angDeg.toFixed(3), len, b.keys || 0, moving ? Math.floor(t0 * 8) : 0].join();
   if (aimCache.key === key) return aimCache.pts;
-  const s = launch(newBall(h, b.x, b.z), angDeg, AIM_POWER), pts = [], STEP = 0.02;
+  const s = launch(newBall(h, b.x, b.z, b.keys), angDeg, AIM_POWER), pts = [], STEP = 0.02;
   let t = t0, went = 0, next = BALL_R * 3, px = s.x, pz = s.z;
   for (let i = 0; i < 2400; i++) {
     const end = stepBall(h, s, t); t += SIM_DT;
@@ -2577,7 +2804,7 @@ function updatePutter(dt) {
     return;
   }
   if (play.phase !== 'aim' || play.overview || b.tube) { putter.visible = false; return; }
-  const room = putterRoom(play.hole, b, play.aim);
+  const room = putterRoom(variantOf(play.hole, b.keys), b, play.aim);
   putter.visible = room >= 0;
   if (room < 0) return;
   const sw = play.swing;
@@ -2789,7 +3016,7 @@ function beginPutt(angle, power, clean = true) {
   const b = play.ball;
   skipIntro(); holeBanner.classList.remove('show');
   const g = play.ghost;
-  play.undo = { strokes: play.round.strokes, at: [b.x, b.z], aim: play.aim, touched: play.touched,
+  play.undo = { keys: play.round.keys, strokes: play.round.strokes, at: [b.x, b.z], aim: play.aim, touched: play.touched,
     ghost: g ? { b: Object.assign({}, g.b, { hits: [] }), k: g.k, done: !!g.done, live: g.live, t: g.t } : null };
   /* the putt is played from exactly what is logged (aim, power, hole time), so the ace replay, the
      best ghost and a shared shot roll the same putt to the bit */
@@ -2797,7 +3024,7 @@ function beginPutt(angle, power, clean = true) {
   play.time = +play.time.toFixed(6);
   play.from = [b.x, b.z]; play.t0 = play.time;
   play.log.push([A, P, play.time]);
-  play.ball = launch(newBall(play.hole, b.x, b.z), A, P);
+  play.ball = launch(newBall(play.hole, b.x, b.z, play.round.keys), A, P);
   play.phase = 'roll'; play.swing = null; play.aimDrag = null;
   clearTrace(); recordTrace(play.ball);
   if (!play.ghost || !play.ghost.auto) ghostPutt(play.log.length - 1);
@@ -2825,7 +3052,7 @@ function cupInSight(h, x, z) {
   return h.segs.every(([ax, az, bx, bz]) => !(cr(x, z, cx, cz, ax, az) * cr(x, z, cx, cz, bx, bz) < 0 && cr(ax, az, bx, bz, x, z) * cr(ax, az, bx, bz, cx, cz) < 0));
 }
 function endRoll(end) {
-  const r = { end, x: play.ball.x, z: play.ball.z }, h = play.hole;
+  const r = { end, x: play.ball.x, z: play.ball.z, keys: play.ball.keys }, h = play.hole;
   if (end !== 'sunk') showTrace();
   const out = play.phase === 'drift' ? resolveDrift(play.round, r, play.from) : resolvePutt(play.round, r, play.from);
   play.lastOutcome = out;
@@ -2843,9 +3070,9 @@ function endRoll(end) {
     if (out === 'oob') sfx('boink');
     /* the border rule moved it out from a rail: lift it and set it down there, as a player would */
     if (out !== 'oob' && Math.hypot(r.x - play.round.at[0], r.z - play.round.at[1]) > 0.005) { play.fx.place = { from: [r.x, r.z], t: 0 }; sfx('place'); }
-    play.ball = newBall(h, play.round.at[0], play.round.at[1]);
+    play.ball = newBall(h, play.round.at[0], play.round.at[1], play.round.keys);
     if (tracePts.length && tracePts[tracePts.length - 1] !== null) tracePts.push(null);   /* a drift from the new lie is a new run */
-    if (cupInSight(h, play.ball.x, play.ball.z)) play.aim = Math.atan2(h.cup[0] - play.ball.x, h.cup[1] - play.ball.z) * 180 / Math.PI;
+    if (cupInSight(variantOf(h, play.ball.keys), play.ball.x, play.ball.z)) play.aim = Math.atan2(h.cup[0] - play.ball.x, h.cup[1] - play.ball.z) * 180 / Math.PI;
     play.phase = 'aim';
   }
   updateHud(); updateMulligan();
@@ -2861,8 +3088,8 @@ function mulligan() {
   if (!canMulligan()) return false;
   const u = play.undo;
   if (!play.practice) { progress.mulligans--; saveProgress(); }
-  play.round.strokes = u.strokes; play.round.at = u.at.slice(); play.aim = u.aim;
-  play.ball = newBall(play.hole, u.at[0], u.at[1]); play.undo = null; play.mulls++; play.log.pop();
+  play.round.strokes = u.strokes; play.round.keys = u.keys || 0; play.round.at = u.at.slice(); play.aim = u.aim;
+  play.ball = newBall(play.hole, u.at[0], u.at[1], play.round.keys); play.undo = null; play.mulls++; play.log.pop();
   play.touched = u.touched; play.fx.place = null; clearTrace();
   /* the ghost goes back to where it was before the undone putt */
   if (play.ghost && u.ghost) Object.assign(play.ghost, u.ghost); else if (play.ghost) play.ghost.k = Math.max(0, play.ghost.k - 1);
@@ -2884,7 +3111,9 @@ function drainHits() {
     else if (kind === 'rattle') hitSfx('rattle', Math.min(1, v));
     else if (kind === 'land') { hitSfx('land', v); if (v > 0.8) puff(play.ball, 'dust', Math.min(14, 4 + v * 4)); if (v > 1.6) play.fx.shake = Math.min(1, v / 4); }
     else if (kind === 'splash') { sfx('splash'); puff(play.ball, 'water', 22); }
-    else if (kind === 'tubeIn') sfx('tube');
+    else if (kind === 'tubeIn' || kind === 'loop') sfx('tube');
+    else if (kind === 'kick') { sfx('boing', Math.min(3, v)); puff(play.ball, 'dust', 6); }
+    else if (kind === 'key') sfx('place');
     else if (kind === 'tubeOut') { sfx('tubeOut'); puff(play.ball, 'dust', 8); }
     if ((kind === 'wall' || kind === 'post' || kind === 'bump' || kind === 'mover' || kind === 'land') && v > 0.8) play.fx.squash = 1;
   }
@@ -3190,7 +3419,7 @@ function ghostPutt(k) {
   const g = play.ghost;
   if (!g || k >= g.log.length || g.done) return;
   const [a, p, t0] = g.log[k];
-  g.from = [g.b.x, g.b.z]; g.b = launch(newBall(play.hole, g.b.x, g.b.z), a, p); g.t = t0; g.live = true; g.k = k + 1;
+  g.from = [g.b.x, g.b.z]; g.b = launch(newBall(play.hole, g.b.x, g.b.z, g.b.keys), a, p); g.t = t0; g.live = true; g.k = k + 1;
 }
 function stepGhost() {
   const g = play.ghost;
@@ -3198,7 +3427,7 @@ function stepGhost() {
   if (g && g.auto && !g.live && !g.done && g.k < g.log.length) { if ((g.wait -= SIM_DT) <= 0) ghostPutt(g.k); return; }
   if (!g || !g.live) return;
   const end = stepBall(play.hole, g.b, g.t); g.t += SIM_DT; g.b.hits.length = 0;
-  if (end) { g.live = false; g.wait = 0.6; if (end === 'sunk') g.done = true; if (end === 'oob') g.b = newBall(play.hole, ...(g.from || [g.b.x, g.b.z])); else if (end === 'stop') { const [x, z] = restSpot(play.hole, g.b.x, g.b.z); g.b = newBall(play.hole, x, z); } }
+  if (end) { g.live = false; g.wait = 0.6; if (end === 'sunk') g.done = true; if (end === 'oob') g.b = newBall(play.hole, ...(g.from || [g.b.x, g.b.z]), g.b.keys); else if (end === 'stop') { const [x, z] = restSpot(variantOf(play.hole, g.b.keys), g.b.x, g.b.z); g.b = newBall(play.hole, x, z, g.b.keys); } }
 }
 /* show me: in practice, a brass ghost plays the hole's proven line (its par, by the solver) from the tee */
 const canGuide = () => play.practice && !party.on && play.phase === 'aim' && !!play.hole && Array.isArray(play.hole.sol) && play.hole.sol.length > 0;
@@ -3447,7 +3676,7 @@ function repairExtras(p) {
      ever go up). Raise PHYS_VERSION, here and in Progress.swift, whenever either changes. */
   if (p.phys !== PHYS_VERSION) { p.ghosts = {}; p.phys = PHYS_VERSION; }
 }
-const PHYS_VERSION = 6;
+const PHYS_VERSION = 7;
 const addCoins = n => { progress.coins = Math.min(COIN_MAX, (progress.coins || 0) + n); return n; };
 
 /* the mode chip: practice (a target), the daily hole (a calendar), a friend's putt (their score) */

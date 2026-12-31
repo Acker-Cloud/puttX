@@ -1,11 +1,10 @@
 // The pro shop (docs/design/glass/8-shop.jpg): four tabs (putters, balls, mulligan packs, and the gold market,
 // whose pieces are in GoldMarketView.swift), pages of dark cards of one size, as many as the catalog needs (they scroll
 // sideways, a page at a time; the ticks under them say which), and at the left
-// the picked item turning in a little 3D studio over its stats: a putter's three forgiveness bars against the one
-// you carry, a ball's colours. One big button buys (coins, a lock when short) or equips. Boxes from ClubLayout.shop.
+// the picked item on its stage (Studio.swift), with what it does at the stage's foot: a putter's three forgiveness bars
+// against the one you carry, a ball's colours. One big button buys (the coins fly to it, and it lands) or equips. Boxes
+// from ClubLayout.shop.
 import SwiftUI
-import RealityKit
-import Combine
 import PuttXCore
 
 struct ShopView: View {
@@ -22,6 +21,12 @@ struct ShopView: View {
     @State private var turning = false
     @State private var nudge = 0
     @State private var shake = 0
+    /// purchases begun, those whose coins are all in, and strokes asked for by VoiceOver
+    @State private var lifts = 0
+    @State private var lands = 0
+    @State private var tries = 0
+    /// what is being paid for: its button keeps the price until the coins are in
+    @State private var paying: String?
     @State private var market: GoldMarket
     init(_ app: AppModel) { _market = State(initialValue: GoldMarket(app)) }
     private let shop = Shop.shared
@@ -42,7 +47,7 @@ struct ShopView: View {
             ClubButton(glyph: app.shopFrom == .title ? .home : .back, id: "shopBack", label: "back") { app.go(app.shopFrom) }.at(box.back, st)
             Segment(count: tabs.count, on: tabs.firstIndex(of: tab) ?? 0, bare: true) { i, on in
                 Button { pick(tabs[i]) } label: { tabIcon(tabs[i], on: on).frame(maxWidth: .infinity, maxHeight: .infinity) }
-                    .buttonStyle(SegmentPress())
+                    .buttonStyle(ClubButtonStyle(kind: .clear, feel: .toggle))
                     .tag(["shopTabPutters", "shopTabBalls", "shopTabMull", "shopTabGold"][i], ["putters", "balls", "mulligans", "gold ball market"][i])
                     .accessibilityAddTraits(on ? .isSelected : [])
             }
@@ -51,6 +56,7 @@ struct ShopView: View {
             stage
             grid
             if pages > 1 { pager }
+            CoinFlight(kind: tab == .gold ? .gold : .coin, n: lifts, from: purse, to: CGPoint(x: box.view.midX, y: box.view.minY + (box.stats.minY - box.view.minY) * 0.62))
         }
         // the shop belongs to no world: what is picked is ringed in the accent
         .environment(\.worldTint, Club.accent)
@@ -66,14 +72,17 @@ struct ShopView: View {
     private var wallet: some View {
         Snug {
             HStack(spacing: 16) {
-                Amount(.coin, app.progress.coins)
-                if tab == .mull { Amount(.token, app.progress.mulligans) } else { Amount(.gold, market.left) }
+                purseOf(.coin, app.progress.coins)
+                if tab == .mull { purseOf(.token, app.progress.mulligans) } else { purseOf(.gold, market.left) }
             }
         }
         .environment(\.figScale, box.k).foregroundStyle(.white).plate(box.wallet, st).modifier(Shake(n: shake))
         .accessibilityElement(children: .ignore)
         .tag(tab == .gold ? "goldWallet" : "shopWallet", tab == .gold ? "\(market.left) gold balls to spend, \(market.found) found, \(market.coins) coins" : tab == .mull ? "\(app.progress.coins) coins, \(app.progress.mulligans) mulligans" : "\(app.progress.coins) coins, \(market.left) gold balls")
     }
+    private func purseOf(_ kind: Money.Kind, _ n: Int) -> some View { HStack(spacing: 8) { Money(kind, Club.icon); Counting(value: Double(n)) } }
+    /// where the coins leave from
+    private var purse: CGPoint { CGPoint(x: box.wallet.minX + box.wallet.width * (tab == .gold ? 0.68 : 0.22), y: box.wallet.midY) }
     @ViewBuilder private func tabIcon(_ t: Tab, on: Bool) -> some View {
         switch t {
         case .putter: Ic(.putter)
@@ -87,18 +96,23 @@ struct ShopView: View {
     @ViewBuilder private var stage: some View {
         let box = box
         ZStack(alignment: .topLeading) {
+            let shape = RoundedRectangle(cornerRadius: st.s(Club.rBar), style: .continuous), clear = box.view.maxY - box.stats.minY
             Group {
-                if tab == .mull, let pk = shop.packs.first(where: { $0.id == current }) { PackArt(n: pk.n, token: min(110, box.view.height * 0.42)) }
-                else if tab == .gold && market.item.kind != "putter" { GoldPreview(id: current, ball: market.ball, held: app.marketHeld).id(current + market.ball) }
-                else { ShopPreview(id: current, ball: app.progress.coinGear("ball", shop: shop), wide: Float(box.view.width / box.view.height)).id(current + app.progress.coinGear("ball", shop: shop)) }
+                if tab == .mull, let pk = shop.packs.first(where: { $0.id == current }) { PackArt(n: pk.n, token: min(110, (box.view.height - clear) * 0.42)).frame(maxWidth: .infinity, maxHeight: .infinity).padding(.bottom, st.s(clear)).background(RadialGradient(colors: [Color(hex: "#3A3F48"), Club.stage], center: UnitPoint(x: 0.46, y: 0.34), startRadius: 0, endRadius: st.s(box.view.height * 0.8))) }
+                else if tab == .gold && market.item.kind != "putter" { GoldPreview(id: current, ball: market.ball, held: app.marketHeld, foot: Double(clear / box.view.height)).id(current + market.ball) }
+                else {
+                    Studio(id: current, ball: app.progress.coinGear("ball", shop: shop), wide: Float(box.view.width / box.view.height), lifts: lifts, lands: lands, tries: tries)
+                        .accessibilityElement().accessibilityAddTraits(.isButton).tag("shopStage", "try it").accessibilityAction { tries += 1 }
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity).background(Club.stage)
-            .clipShape(RoundedRectangle(cornerRadius: st.s(Club.rBar), style: .continuous)).at(box.view, st)
-            stats.frame(maxWidth: .infinity, maxHeight: .infinity).at(box.stats, st)
+            .overlay(alignment: .bottom) { LinearGradient(colors: [Club.ink.opacity(0), Club.ink.opacity(0.72)], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.6)).frame(height: st.s(clear + 32)).allowsHitTesting(false) }
+            .clipShape(shape).overlay(shape.strokeBorder(.white.opacity(0.12), lineWidth: 1).allowsHitTesting(false)).at(box.view, st)
+            stats.frame(maxWidth: .infinity, maxHeight: .infinity).allowsHitTesting(false).at(box.stats, st)
             action.at(box.action, st)
         }
         .foregroundStyle(.white)
-        .scaleEffect(nudge % 2 == 1 ? 1.02 : 1, anchor: UnitPoint(x: box.view.midX / st.w, y: box.view.midY / st.h))
+        .scaleEffect(nudge % 2 == 1 ? 1.03 : 1, anchor: UnitPoint(x: box.view.midX / st.w, y: box.view.midY / st.h))
     }
     @ViewBuilder private var stats: some View {
         if tab == .putter, let it = shop.putter(current), let eq = shop.putter(app.progress.coinGear("putter", shop: shop)) {
@@ -111,7 +125,7 @@ struct ShopView: View {
             }
         } else if tab == .ball, let b = shop.ball(current) {
             let sw = b.pat == "rainbow" || b.pat == "holo" ? ["#ef7d6d", "#ffd66e", "#74c465", "#6fc0df"] : [b.base, b.band, b.mark]
-            HStack(spacing: 16) { ForEach(sw.indices, id: \.self) { i in Circle().fill(Color(hex: sw[i])).overlay(Circle().strokeBorder(.white.opacity(0.4), lineWidth: 1.5)).frame(width: st.s(55), height: st.s(55)) } }
+            HStack(spacing: 16) { ForEach(sw.indices, id: \.self) { i in Circle().fill(Color(hex: sw[i])).overlay(Circle().strokeBorder(.white.opacity(0.4), lineWidth: 1.5)).frame(width: st.s(44), height: st.s(44)) } }
                 .accessibilityElement(children: .ignore).accessibilityLabel("colours")
         } else if tab == .mull, let pk = shop.packs.first(where: { $0.id == current }) {
             let now = app.progress.mulligans
@@ -121,14 +135,14 @@ struct ShopView: View {
         } else if tab == .gold { GoldStats(market: market) }
     }
     @ViewBuilder private var action: some View {
-        if tab == .gold { GoldAction(market: market, shake: shake) { switch $0 { case .bought: bought(); case .short: poor(); case .worn, .takenOff: break } } } else { coinAction }
+        if tab == .gold { GoldAction(market: market, shake: shake, pay: pay) { switch $0 { case .bought: bought(market.picked); case .short: poor(); case .worn, .takenOff: break } } } else { coinAction }
     }
     private var coinAction: some View {
         let id = current, own = app.progress.owned.contains(id), eq = app.progress.equipped.values.contains(id)
         let price = tab == .mull ? shop.packs.first { $0.id == id }?.price ?? 0 : shop.price(id) ?? 0
-        let poor = !own && app.progress.coins < price
-        return Button { act(id, price: price) } label: { ShopFace(own: tab != .mull && own, worn: tab != .mull && eq, poor: poor, money: .coin, price: price) }
-            .buttonStyle(ClubButtonStyle(kind: own || eq || poor ? .glass : .accent))
+        let wait = paying == id, poor = !own && !wait && app.progress.coins < price
+        return Button { act(id, price: price) } label: { ShopFace(own: tab != .mull && own && !wait, worn: tab != .mull && eq, poor: poor, money: .coin, price: price) }
+            .buttonStyle(ClubButtonStyle(kind: wait || !(own || eq || poor) ? .accent : .glass))
             .modifier(Shake(n: poor ? shake : 0))
             .tag("shopAction", tab == .mull ? "buy for \(price)" : eq ? "equipped" : own ? "equip" : "buy for \(price)")
     }
@@ -146,14 +160,14 @@ struct ShopView: View {
                             HStack(spacing: gap) {
                                 ForEach(row, id: \.self) { i in
                                     let id = ids[i]
-                                    Group { if tab == .gold, let g = shop.gold(id) { GoldCard(market: market, item: g, height: box.card(rows: ClubLayout.Shop.rows)) } else { card(id) } }.frame(width: one)
+                                    Group { if tab == .gold, let g = shop.gold(id) { GoldCard(market: market, item: g, height: box.card(rows: ClubLayout.Shop.rows)) } else { card(id) } }.frame(width: one, height: st.s(box.card(rows: strip.rows)))
                                 }
                             }
                         }
                     }
                 }
             }
-            .padding(out)
+            .padding(out).frame(maxHeight: .infinity, alignment: .top)
         }
         // the pages either side are ready before they are turned to
         .task(id: "\(tab)\(page[tab] ?? 0)") {
@@ -185,15 +199,15 @@ struct ShopView: View {
             Button { sel[.mull] = id; Haptics.select() } label: {
                 ShopCard(height: h, selected: selected) { PackArt(n: pk.n, token: min(110, h * 0.3, (w - 32) / 2.68)).padding(.bottom, st.s(44)) } foot: { Money(.coin, 33); Fig(pk.price, 44) }
             }
-            .buttonStyle(CardPress()).tag(id, "\(pk.n) mulligans, costs \(pk.price)").accessibilityAddTraits(selected ? .isSelected : [])
+            .buttonStyle(ClubButtonStyle(kind: .clear, feel: .card)).tag(id, "\(pk.n) mulligans, costs \(pk.price)").accessibilityAddTraits(selected ? .isSelected : [])
         } else {
-            let own = app.progress.owned.contains(id), eq = app.progress.equipped.values.contains(id), price = shop.price(id) ?? 0
+            let own = app.progress.owned.contains(id) && paying != id, eq = app.progress.equipped.values.contains(id), price = shop.price(id) ?? 0
             Button { tap(id); Haptics.select() } label: {
                 ShopCard(height: box.card(rows: ClubLayout.Shop.rows), selected: selected) { ShopPicture(id: id, putter: tab == .putter) } foot: {
                     if own { CheckMark(33).foregroundStyle(eq ? Club.accent : .white) } else { Money(.coin, 25); Fig(price, 35.5) }
                 }
             }
-            .buttonStyle(CardPress())
+            .buttonStyle(ClubButtonStyle(kind: .clear, feel: .card))
             .tag(id, said(id) + (eq ? "equipped" : own ? "owned" : "costs \(price)")).accessibilityAddTraits(selected ? .isSelected : [])
         }
     }
@@ -233,18 +247,27 @@ struct ShopView: View {
     }
     private func act(_ id: String, price: Int) {
         if tab == .mull {
-            if app.progress.buyPack(id, shop: shop) { app.save(); bought() } else { poor() }
+            if pay({ app.progress.buyPack(id, shop: shop) }) { app.save(); bought(id) } else { poor() }
             return
         }
-        guard !app.progress.owned.contains(id) else { SFX.tap(); return }
-        if app.progress.buy(id, shop: shop) { app.save(); bought() } else { poor() }
+        // yours already: try it instead
+        guard !app.progress.owned.contains(id) else { tries += 1; return }
+        if pay({ app.progress.buy(id, shop: shop) }) { app.save(); bought(id) } else { poor() }
     }
-    private func bought() {
-        SFX.coin(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) { SFX.star(2) }
-        Haptics.knock(1)
-        guard !UIAccessibility.isReduceMotionEnabled else { return }
-        withAnimation(Club.ease(Club.state)) { nudge += 1 }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { withAnimation(Club.ease(Club.state)) { nudge += 1 } }
+    /// the wallet counts down while the coins leave it
+    private func pay(_ buy: () -> Bool) -> Bool { withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeOut(duration: CoinFlight.whole)) { buy() } }
+    private func bought(_ id: String) {
+        guard !UIAccessibility.isReduceMotionEnabled else { lands += 1; SFX.coin(); SFX.star(2); Haptics.knock(1); return }
+        lifts += 1; paying = id
+        DispatchQueue.main.asyncAfter(deadline: .now() + CoinFlight.whole) {
+            withAnimation(.spring(duration: 0.3, bounce: 0.35)) { if paying == id { paying = nil } }
+            lands += 1
+            // a pack and an effect have no fall of their own
+            guard tab == .mull || (tab == .gold && market.item.kind != "putter") else { return }
+            SFX.star(2); Haptics.knock(1)
+            withAnimation(Club.ease(0.1)) { nudge += 1 }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { withAnimation(.spring(duration: 0.4, bounce: 0.5)) { nudge += 1 } }
+        }
     }
     private func poor() {
         SFX.boink()
@@ -290,7 +313,7 @@ struct ShopFace: View {
     let own: Bool, worn: Bool, poor: Bool, money: Money.Kind, price: Int
     var body: some View {
         HStack(spacing: 8) {
-            if own { CheckMark(47).foregroundStyle(worn ? Club.accent : .white) }
+            if own { CheckMark(47).foregroundStyle(worn ? Club.accent : .white).transition(.scale(scale: 0.4).combined(with: .opacity)) }
             else { Money(money).rimmed(!poor); Fig(price, Club.line); if poor { Ic(.lock).padding(.leading, 8) } }
         }
     }
@@ -367,15 +390,6 @@ struct ShopPicture: View {
         }
     }
 }
-/// a card goes down a little under the finger
-struct CardPress: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var still
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.scaleEffect(configuration.isPressed && !still ? 0.96 : 1).animation(Club.ease(Club.press, still), value: configuration.isPressed)
-            .onChange(of: configuration.isPressed) { _, down in if down { SFX.tap(); Haptics.tap() } }
-    }
-}
-
 /// a mulligan pack: a stack of chips, more for a bigger pack, and its count
 private struct PackArt: View {
     @Environment(\.stage) private var st
@@ -387,83 +401,6 @@ private struct PackArt: View {
                 ForEach(0..<(n >= 25 ? 5 : n >= 10 ? 3 : 1), id: \.self) { _ in Money(.token, token).shadow(color: .black.opacity(0.45), radius: st.s(4), x: -st.s(3), y: st.s(2)) }
             }
             Fig("+\(n)", min(82, token * 0.86)).foregroundStyle(.white)
-        }
-    }
-}
-
-/// the studio: the picked putter (with your ball in front of its face) or ball (on a tee), turning
-/// slowly under a warm key light, as the web's studioShot frames it
-struct ShopPreview: UIViewRepresentable {
-    let id: String
-    let ball: String
-    /// its box, width over height
-    let wide: Float
-    func makeUIView(context: Context) -> ARView {
-        let v = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
-        v.environment.background = .color(UIColor(Club.stage))
-        v.renderOptions.formUnion([.disableMotionBlur, .disableDepthOfField])
-        context.coordinator.build(v, id: id, ball: ball, wide: wide)
-        return v
-    }
-    func updateUIView(_ v: ARView, context: Context) {}
-    static func dismantleUIView(_ v: ARView, coordinator: Coordinator) { coordinator.sub?.cancel() }
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    @MainActor final class Coordinator {
-        var sub: Cancellable?
-        private let model = Entity()
-        private var t = 0.0
-        func build(_ v: ARView, id: String, ball: String, wide: Float) {
-            let anchor = AnchorEntity(world: .zero), cam = PerspectiveCamera()
-            cam.camera.fieldOfViewInDegrees = 30; cam.camera.near = 0.01
-            anchor.addChild(cam); anchor.addChild(model)
-            let key = DirectionalLight(); key.light.intensity = 2600; key.light.color = UIColor(red: 1, green: 0.89, blue: 0.72, alpha: 1)
-            key.look(at: .zero, from: [1.2, 2, 2], relativeTo: nil); anchor.addChild(key)
-            let rim = DirectionalLight(); rim.light.intensity = 700; rim.light.color = UIColor(red: 0.81, green: 0.93, blue: 1, alpha: 1)
-            rim.look(at: .zero, from: [-2, 1, -1.5], relativeTo: nil); anchor.addChild(rim)
-            v.scene.addAnchor(anchor)
-            let isPutter = Shop.shared.putter(id) != nil || Shop.shared.gold(id)?.kind == "putter", R = Float(Sim.BALL_R)
-            let rest: Float = isPutter ? .pi : 0
-            if isPutter, let p = Gear.putter(id) {
-                model.addChild(p)
-                // the club is built full size and the ball is not, so here the ball grows to match it
-                let grow = 1 / PlayProps.PUTTER_SCALE, b = ModelEntity(mesh: Gear.sphere(radius: R * grow), materials: [Gear.ballMaterial(ball) ?? SimpleMaterial()])
-                b.position = [-0.02, R * grow, R * grow + 0.012]
-                for e in p.children + [b] { e.position.z += 0.036 }
-                model.addChild(b)
-                // the web's shot (src/gear.js gearStage): seen from behind and above as its owner sees it, measured at rest
-                model.orientation = simd_quatf(angle: rest, axis: [0, 1, 0])
-                var box = b.visualBounds(relativeTo: nil)
-                for e in p.children where e.name == "head" { box = box.union(e.visualBounds(relativeTo: nil)) }
-                let dir = simd_normalize(SIMD3<Float>(0.42, 0.62, 1)), right = simd_normalize(simd_cross([0, 1, 0], dir)), up = simd_cross(dir, right), c = box.center
-                var lo = SIMD2<Float>(repeating: 9), hi = -lo
-                for i in 0..<8 {
-                    let q = SIMD3(i & 1 > 0 ? box.max.x : box.min.x, i & 2 > 0 ? box.max.y : box.min.y, i & 4 > 0 ? box.max.z : box.min.z) - c
-                    let at = SIMD2(simd_dot(q, right), simd_dot(q, up)); lo = simd_min(lo, at); hi = simd_max(hi, at)
-                }
-                // half the picture's height: the head fills it but for the room its shaft needs above
-                let half = max((hi.y - lo.y) / 2 / 0.62, (hi.x - lo.x) / 2 / 0.9 / wide), mid = (lo + hi) / 2, aim = c + right * mid.x + up * (mid.y + half * 0.2)
-                cam.camera.fieldOfViewInDegrees = 12
-                cam.look(at: aim, from: aim + dir * half / tan(6 * .pi / 180), relativeTo: nil)
-            } else {
-                let b = ModelEntity(mesh: Gear.sphere(radius: R), materials: [Gear.ballMaterial(id) ?? SimpleMaterial()])
-                b.position.y = R + 0.002
-                model.addChild(b)
-                var wood = PhysicallyBasedMaterial(); wood.baseColor = .init(tint: UIColor(red: 0.91, green: 0.72, blue: 0.45, alpha: 1)); wood.roughness = 0.6
-                let cup = ModelEntity(mesh: .generateCylinder(height: 0.014, radius: 0.016), materials: [wood]); cup.position.y = -0.007
-                let peg = ModelEntity(mesh: .generateCylinder(height: 0.07, radius: 0.0045), materials: [wood]); peg.position.y = -0.049
-                model.addChild(cup); model.addChild(peg)
-                cam.look(at: [0, 0.012, 0], from: [0, 0.07, 0.2], relativeTo: nil)
-            }
-            let still = UIAccessibility.isReduceMotionEnabled
-            sub = v.scene.subscribe(to: SceneEvents.Update.self) { [weak self] e in
-                MainActor.assumeIsolated {
-                    guard let self, !still else { return }
-                    self.t += e.deltaTime
-                    let spin = isPutter ? sin(self.t * 0.7) * 0.35 : sin(self.t * 0.7) * 1.6 + self.t * 0.4
-                    self.model.orientation = simd_quatf(angle: rest + Float(spin), axis: [0, 1, 0])
-                }
-            }
         }
     }
 }

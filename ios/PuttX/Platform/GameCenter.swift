@@ -45,11 +45,13 @@ enum GameCenter {
     /// after a hole is banked: what it earned
     static func holeBanked(_ key: String, score: Int, progress: PlayerProgress, catalog: Catalog) {
         guard ready else { return }
-        let aces = progress.holes.values.filter { $0.best == 1 }.count
+        let aces = progress.holes.values.filter(\.aced).count
         if score == 1 { unlock(.firstAce); unlock(.tenAces, percent: min(100, Double(aces) * 10)) }
         let c = Catalog.course(of: key), holes = catalog.holes(course: c)
         if holes.allSatisfy({ progress.holes[$0.key] != nil }) {
-            courseFinished(c, total: holes.reduce(0) { $0 + (progress.holes[$1.key]?.best ?? $1.par * 2) })
+            // a total goes up once every hole has a score as it is now
+            let card = progress.card(course: c, catalog: catalog)
+            if card.holes == holes.count { courseFinished(c, total: card.total) }
             if holes.allSatisfy({ (progress.holes[$0.key]?.stars ?? 0) == 3 }) { unlock(.allStarsCourse) }
             let w = catalog.world(of: c)
             if !catalog.isExtra(c) && catalog.courses(ofWorld: w).allSatisfy({ cc in catalog.holes(course: cc).allSatisfy { progress.holes[$0.key] != nil } }) { unlock(.worldDone) }

@@ -68,14 +68,14 @@ struct PlateButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) { Ic(glyph).foregroundStyle(on ? Club.onAccent : .white).frame(maxWidth: .infinity, maxHeight: .infinity).background { if on { InnerPlate() } } }
-            .buttonStyle(ClubButtonStyle(kind: .clear, glow: false)).tag(id, label).accessibilityAddTraits(on ? .isSelected : [])
+            .buttonStyle(ClubButtonStyle(kind: .clear, glow: !on)).tag(id, label).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 /// what is lit on a plate of glass: 4 in from its edge, its corners inside the plate's
 struct InnerPlate: View {
     @Environment(\.stage) private var st
     var color = Club.accent
-    var body: some View { RoundedRectangle(cornerRadius: st.s(Club.rBar) - 4, style: .continuous).fill(color).padding(4) }
+    var body: some View { LatchedKey(shape: RoundedRectangle(cornerRadius: st.s(Club.rBar) - 4, style: .continuous), color: color).padding(4) }
 }
 /// a slanted hairline between two parts of a plate
 struct Hair: View {
@@ -96,6 +96,8 @@ struct GlassBar<Segments: View, End: View>: View {
     var live = false
     /// the end is the bar's left, on home
     var leading = false
+    /// the way on is shut: no key, only the glass
+    var locked = false
     let action: () -> Void
     @ViewBuilder let segments: Segments
     @ViewBuilder let end: End
@@ -106,10 +108,13 @@ struct GlassBar<Segments: View, End: View>: View {
             ForEach(1..<max(1, bar.segs.count), id: \.self) { i in Hair(length: bar.frame.height - 49.5).position(st.pt(bar.segs[i].minX, bar.frame.midY)) }.allowsHitTesting(false)
             Button(action: action) {
                 // the box starts at the middle of the cut, so what is centred in it is centred on the end's middle width
-                Snug { HStack(spacing: 16) { end } }.padding(.horizontal, 12).frame(maxWidth: .infinity, maxHeight: .infinity).foregroundStyle(Club.onAccent)
-                    .background(BarEnd(radius: st.s(Club.rBar), leading: leading).fill(Club.accent).padding(leading ? .trailing : .leading, -st.s(bar.go.height) * Club.slant / 2))
+                Snug { HStack(spacing: 16) { end } }.padding(.horizontal, 12).frame(maxWidth: .infinity, maxHeight: .infinity).foregroundStyle(locked ? .white.opacity(0.6) : Club.onAccent).keyed()
+                    .background {
+                        let end = BarEnd(radius: st.s(Club.rBar), leading: leading)
+                        Group { if locked { end.fill(.white.opacity(0.08)) } else { GoldKey(shape: end) } }.padding(leading ? .trailing : .leading, -st.s(bar.go.height) * Club.slant / 2)
+                    }
             }
-            .buttonStyle(ClubButtonStyle(kind: .clear, glow: false)).tag(id, label).at(bar.go, st)
+            .buttonStyle(ClubButtonStyle(kind: .clear, locked: locked, feel: .key)).tag(id, label).at(bar.go, st)
         }
     }
 }
@@ -124,6 +129,30 @@ struct BarButton<Content: View>: View {
     var body: some View {
         Button(action: action) { Snug { HStack(spacing: gap) { content } }.padding(.horizontal, 4).frame(maxWidth: .infinity, maxHeight: .infinity) }
             .foregroundStyle(.white).buttonStyle(ClubButtonStyle(kind: .clear)).tag(id, label)
+    }
+}
+
+// MARK: coming and going
+private struct AwayKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
+extension EnvironmentValues {
+    /// 1 while a screen is leaving or not here yet and the course behind it stays: its glass is off the edge it belongs to
+    /// (ScreenChange, `slides`)
+    var away: CGFloat { get { self[AwayKey.self] } set { self[AwayKey.self] = newValue } }
+}
+private struct Slides: ViewModifier {
+    @Environment(\.away) private var away
+    @Environment(\.accessibilityReduceMotion) private var still
+    let edge: Edge, by: CGFloat
+    func body(content: Content) -> some View {
+        let d = still ? 0 : away * by
+        content.offset(x: edge == .leading ? -d : edge == .trailing ? d : 0, y: edge == .top ? -d : edge == .bottom ? d : 0).opacity(1 - away)
+    }
+}
+extension View { func slides(_ edge: Edge, by: CGFloat = 130) -> some View { modifier(Slides(edge: edge, by: by)) } }
+extension AnyTransition {
+    /// a piece of glass from its own edge
+    static func slip(_ edge: Edge, _ by: CGFloat) -> AnyTransition {
+        UIAccessibility.isReduceMotionEnabled ? .opacity : .offset(x: edge == .leading ? -by : edge == .trailing ? by : 0, y: edge == .top ? -by : edge == .bottom ? by : 0).combined(with: .opacity)
     }
 }
 
@@ -403,10 +432,10 @@ struct Segment<Cell: View>: View {
         GeometryReader { g in
             let pad: CGFloat = 4, w = (g.size.width - pad * 2) / CGFloat(count), h = g.size.height - 2 * pad
             ZStack(alignment: .topLeading) {
-                if !bare { RoundedRectangle(cornerRadius: st.s(Club.rCard), style: .continuous).fill(.black.opacity(0.35)) }
+                if !bare { RoundedRectangle(cornerRadius: st.s(Club.rCard), style: .continuous).fill(.black.opacity(0.38).shadow(.inner(color: .black.opacity(0.6), radius: 4, y: 2))) }
                 if (0..<count).contains(on) {
-                    RoundedRectangle(cornerRadius: st.s(bare ? Club.rBar : Club.rCard) - pad, style: .continuous).fill(Club.accent).frame(width: w, height: h)
-                        .offset(x: pad + CGFloat(on) * w, y: pad).animation(Club.ease(Club.state, still), value: on)
+                    GoldKey(shape: RoundedRectangle(cornerRadius: st.s(bare ? Club.rBar : Club.rCard) - pad, style: .continuous)).environment(\.sunk, false).frame(width: w, height: h)
+                        .offset(x: pad + CGFloat(on) * w, y: pad).animation(still ? nil : .spring(duration: 0.28, bounce: 0.22), value: on)
                 }
                 HStack(spacing: 0) {
                     ForEach(0..<count, id: \.self) { i in cell(i, i == on).foregroundStyle(i == on ? Club.onAccent : bare ? .white : Club.quiet).frame(width: w, height: g.size.height).contentShape(Rectangle()) }
@@ -416,11 +445,6 @@ struct Segment<Cell: View>: View {
         }
     }
 }
-/// a switch's cell: the click on press; the plate does the rest
-struct SegmentPress: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View { configuration.label.contentShape(Rectangle()).onChange(of: configuration.isPressed) { _, down in if down { SFX.tap() } } }
-}
-
 /// a number that changes: the old one leaves upward, the new one comes in from below
 struct Rolling: View {
     @Environment(\.stage) private var st
@@ -455,7 +479,7 @@ struct HoleMap: View {
         Canvas { ctx, s in draw(ctx, s) }.frame(width: side, height: side).offset(x: -x.lowerBound).frame(width: x.upperBound - x.lowerBound, alignment: .leading).accessibilityHidden(true)
     }
     /// stage to a square `side` wide: the tee at its foot, the cup up, the floors filling it
-    private func plan(_ side: CGFloat) -> (to: (Vec2) -> CGPoint, x: ClosedRange<CGFloat>)? {
+    func plan(_ side: CGFloat) -> (to: (Vec2) -> CGPoint, x: ClosedRange<CGFloat>)? {
         let a = (hole.data.aim0 ?? atan2(hole.cup.x - hole.tee.x, hole.cup.z - hole.tee.z) * 180 / .pi) * .pi / 180
         let fx = sin(a), fz = cos(a), rx = -cos(a), rz = sin(a)
         func P(_ p: Vec2) -> CGPoint { CGPoint(x: p.x * rx + p.z * rz, y: -(p.x * fx + p.z * fz)) }

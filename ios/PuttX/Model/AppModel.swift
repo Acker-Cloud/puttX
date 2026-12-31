@@ -1,5 +1,5 @@
 // The app's state: where the player is, which profile is in use, and its progress. Saves are three
-// profile slots, as on the web; phase 6 mirrors them to iCloud (PlayerProgress.merged makes that conflict-free).
+// profile slots, as on the web. SaveKeeper keeps them on the device and joins them with iCloud's.
 import SwiftUI
 import PuttXCore
 
@@ -22,76 +22,75 @@ final class AppModel {
     let looks = Looks.shared
     static let slots = 3
 
-    private(set) var route: Route = .title
+    /// what is on screen, all of it changed at once: SwiftUI may look between one change and the next, and it must never see a
+    /// new play on an old hole. `visit` tells a screen from the same one a moment ago, which may not have quite left yet, and
+    /// `stand` does so for the 3D stage under home and the holes, which stays as long as one of them is up
+    struct Place { var route = Route.title, visit = 0, stand = 0, play: HolePlay? }
+    var place: Place { at.value }
+    @ObservationIgnored private let at = Told(Place())
+    var route: Route { place.route }
+    /// the last change of screen (UI/Passing.swift)
+    @ObservationIgnored private(set) var trip: (from: Route, to: Route) = (.title, .title)
+    /// the world in the middle of the climb when it was left
+    @ObservationIgnored var climbAt: Int?
     /// where the shop's way out leads: home when home opened it, else the worlds
     private(set) var shopFrom: Route = .worlds
     private(set) var slot: Int
     var progress: PlayerProgress
     /// the hole being played
-    private(set) var play: HolePlay?
+    var play: HolePlay? { place.play }
     /// how a hole is drawn: the exported course (the default), the hand-built 1-1, or the sim from above
     enum Renderer: String { case exported, hand, top }
     private(set) var renderer: Renderer = .exported
 
     @ObservationIgnored private let store = UserDefaults.standard
-    @ObservationIgnored private let cloud = CloudSave()
+    @ObservationIgnored private var saves: SaveKeeper!
     @ObservationIgnored let controllers = Controllers()
     /// a made-up profile (`-demo`, `-mid`, `-neon`, `-gold`, `-players`, `-hand`): it lives for this run only, and neither the device's saves nor
     /// iCloud's ever see it
     @ObservationIgnored private var madeUp = false
-    private static func key(_ n: Int) -> String { "puttx.save.\(n)" }
 
     init() {
         let n = UserDefaults.standard.integer(forKey: "puttx.slot")
         slot = (1...AppModel.slots).contains(n) ? n : 1
         progress = PlayerProgress(catalog: Catalog.shared)
-        progress = load(slot) ?? PlayerProgress(catalog: catalog)
+        // another device played: its progress and ours become one, nothing lost either way
+        saves = CloudSave.keeper { [weak self] in self?.saves.heard(); self?.pull() }
+        progress = load(slot) ?? progress
         applyLaunchArguments()
+        pull()
         applySound()
-        // another device played: fold its progress into ours, nothing lost either way
-        cloud.onChange = { [weak self] slots in
-            guard let self else { return }
-            for n in slots { self.pullCloud(n) }
-        }
-        pullCloud(slot)
         GameCenter.signIn()
     }
 
-    /// merges a slot's iCloud copy into the local one and writes the union both ways
-    func pullCloud(_ n: Int) {
-        if madeUp { return }
-        guard let remote = cloud.read(n) else { if let local = load(n) { cloud.write(n, local) }; return }
-        let merged = (load(n) ?? remote).merged(with: remote)
-        if let d = try? JSONEncoder().encode(merged) { store.set(d, forKey: AppModel.key(n)) }
-        cloud.write(n, merged)
-        if n == slot { progress = merged }
-    }
-
     // MARK: saves
-    func load(_ n: Int) -> PlayerProgress? {
-        if madeUp, n == slot { return progress }
-        guard let d = store.data(forKey: AppModel.key(n)) else { return nil }
-        var p = try? JSONDecoder().decode(PlayerProgress.self, from: d)
-        p?.repairGear(Shop.shared)
-        return p
+    /// joins every slot with what iCloud holds of it
+    func pull() {
+        if madeUp { return }
+        for n in 1...AppModel.slots where n != slot { saves.pull(n) }
+        play(on: saves.pull(slot, playing: progress)); applySound()
     }
+    func load(_ n: Int) -> PlayerProgress? { madeUp && n == slot ? progress : saves.load(n) }
     func save() {
         if madeUp { return }
-        if let d = try? JSONEncoder().encode(progress) { store.set(d, forKey: AppModel.key(slot)) }
-        cloud.write(slot, progress)
+        play(on: saves.save(slot, progress))
     }
+    private func play(on p: PlayerProgress) { if p != progress { progress = p } }
+    /// the player has just shown that they know it (Coach.swift): it is not taught again
+    func learned(_ l: Lesson) { if progress.learn(l) { save() } }
     func slotUsed(_ n: Int) -> Bool { load(n)?.started ?? false }
     func useSlot(_ n: Int) {
-        slot = n; if !madeUp { store.set(n, forKey: "puttx.slot") }
-        progress = load(n) ?? PlayerProgress(catalog: catalog)
-        save()
+        slot = n
+        if madeUp { progress = load(n) ?? PlayerProgress(catalog: catalog) } else {
+            store.set(n, forKey: "puttx.slot")
+            progress = saves.pull(n) ?? PlayerProgress(catalog: catalog)
+        }
         applySound()
     }
     func erase(_ n: Int) {
         if madeUp { return }
-        store.removeObject(forKey: AppModel.key(n))
-        cloud.erase(n)
-        if n == slot { progress = PlayerProgress(catalog: catalog) }
+        saves.erase(n)
+        if n == slot { progress = saves.load(n) ?? PlayerProgress(catalog: catalog) }
     }
 
     // MARK: navigation
@@ -99,6 +98,7 @@ final class AppModel {
         // a ball already dropping (or rolling itself in) keeps its result when the player leaves,
         // banked as the round it was (so before a party or practice ends)
         play?.finishNow()
+        var next: HolePlay?
         // leaving the holes and the card ends a party
         switch r { case .hole, .card: break; default: party = nil }
         switch r { case .hole, .map, .card: break; default: practice = false }
@@ -113,9 +113,11 @@ final class AppModel {
             p.birds = night || w == 8 ? 0 : w == 3 ? 1.6 : 0.6
             p.crickets = night || w == 7 ? 1 : 0
             p.reduceMotion = UIAccessibility.isReduceMotionEnabled
+            // from home the camera is on the hole already
+            p.fromHome = route == .title && key == homeHole
             // the extras: its lost ball, if not found yet, pays a token and 15 coins when rolled over
             p.lostGot = progress.lost[key] != nil
-            p.setGhost(progress.ghosts[key])
+            p.setGhost(progress.ghost(key))
             p.gear = (progress.wornGear("putter", shop: .shared), progress.wornGear("ball", shop: .shared))
             p.worn = GoldWorn(progress, shop: .shared, party: party != nil)
             p.night = progress.neon; p.beatOn = progress.sound
@@ -126,13 +128,39 @@ final class AppModel {
                 p.party = true; p.lostGot = true; p.setGhost(nil)
                 p.gear.ball = "b1"; p.ballTint = party.player == 0 ? nil : Party.balls[party.player]
             }
+            p.onFinish = { [weak self, weak p] score in guard let self, let p else { return }; p.record = finished(p, score: score) }
             p.onLost = { [weak self] in guard let self else { return }; _ = self.progress.findLost(key); self.save() }
             Synth.shared.bed(water: h.data.zones.contains { $0.surf == .water }, wind: [2, 4, 10].contains(w))
             SFX.jingle(lk.jingle)
-            play = p
+            next = p; teedOpen = progress.unlocked(key, catalog: catalog)
             if soak { p.autoSol = true; soakWatch(key) }
-        } else if case .hole = route { play?.stop(); play = nil; Synth.shared.bed(water: false, wind: false); Synth.shared.roll(speed: 0, surface: "felt") }
-        withAnimation(.easeInOut(duration: 0.25)) { route = r }
+        } else if case .hole = route { Synth.shared.bed(water: false, wind: false); Synth.shared.roll(speed: 0, surface: "felt") }
+        play?.stop()
+        trip = (route, r)
+        withAnimation(Passing.animation(UIAccessibility.isReduceMotionEnabled)) {
+            at.value = Place(route: r, visit: r == route && next == nil ? place.visit : place.visit + 1, stand: staged(r) && !staged ? place.stand + 1 : place.stand, play: next)
+        }
+        // once whoever called has said how the play begins
+        DispatchQueue.main.async { self.direct() }
+    }
+    /// how wide the screen is, points: home's last picture is good for one of that width
+    @ObservationIgnored var wide = 0
+    /// who runs what is on the 3D stage: home's hole, or the one in play. It is said here and not as a screen appears, which
+    /// SwiftUI may put off until something else changes: with nobody to start the course, nothing did
+    func direct() {
+        if let play {
+            if staged { Theatre.shared.open(HoleDirector(play: play)) }
+            play.start()
+            controllers.attach(play) { [weak self] in self?.go(.map(Catalog.course(of: play.hole.key))) }
+            return
+        }
+        controllers.detach()
+        guard staged, let hole = catalog.hole(homeHole) else {
+            // it leaves the stage with the screen it was on
+            DispatchQueue.main.asyncAfter(deadline: .now() + Passing.time * 2) { if !self.staged { Theatre.shared.leave() } }
+            return
+        }
+        Theatre.shared.open(HomeDirector(hole: hole, night: progress.neon, flag: GoldWorn(progress, shop: .shared, party: party != nil).flag, ball: progress.wornGear("ball", shop: .shared), look: "\(progress.hand) \(wide)"))
     }
     /// how the equipped putter turns a gesture into a putt
     var feel: Feel { Shop.shared.feel(progress.equipped["putter"] ?? "p1") }
@@ -146,7 +174,7 @@ final class AppModel {
     /// two or more chosen in the options: starting a course tees off a party
     var isParty: Bool { progress.players > 1 }
     /// the options sheet, over home, the worlds or the map
-    var optionsOpen = false
+    var optionsOpen = false { didSet { Theatre.shared.covered = optionsOpen } }
     func showOptions() { withAnimation(Club.ease(Club.state)) { optionsOpen = true } }
     func setPlayers(_ n: Int) { progress.players = min(4, max(1, n)); save() }
     func startParty(_ n: Int, course c: Int) {
@@ -164,7 +192,7 @@ final class AppModel {
     func retry(_ p: HolePlay) {
         let day = p.daily
         go(.hole(p.hole.key))
-        play?.daily = day
+        play?.daily = day; play?.fromHome = true
     }
     /// after the hole of the day: its course's map when that course is open, else the title
     func afterDaily(_ key: String) -> Route { open(course: Catalog.course(of: key)) ? .map(Catalog.course(of: key)) : .title }
@@ -202,7 +230,8 @@ final class AppModel {
             return HoleRecord(best: score, stars: 0)
         }
         // a daily hole on a course not reached yet counts only for itself: no record, ghost or first clear
-        let counts = progress.unlocked(h.key, catalog: catalog)
+        // (open when it was teed off counts too: another device may have erased the profile since)
+        let counts = teedOpen || progress.unlocked(h.key, catalog: catalog)
         var rec = HoleRecord(best: score, stars: Scoring.stars(score, h.par)), won = 0
         if counts {
             progress.keepGhost(h.key, log: play.log, score: score, previousBest: prevBest, auto: play.round.auto)
@@ -226,13 +255,22 @@ final class AppModel {
     }
     /// the hole the player would carry on with; all done, the first tee of the course they were last on
     var carryOn: String { progress.nextHole(catalog: catalog) ?? "\(lastCourse)-1" }
+    /// the hole home shows: that one, or where a party tees off
+    var homeHole: String { isParty ? "\(Catalog.course(of: carryOn))-1" : carryOn }
     /// home's play button: carry on, alone or as a party on that course; a new player picks a profile first
     func playOn() {
         if !progress.started { go(.profiles) } else if isParty { startParty(progress.players, course: Catalog.course(of: carryOn)) } else { go(.hole(carryOn)) }
     }
     @ObservationIgnored private var lastCourse = 1
+    /// the hole being played was open when it was teed off
+    @ObservationIgnored private var teedOpen = false
     /// the course whose picture stands behind a sheet: the one on screen, else the one you would carry on with
     var here: Int { switch route { case .map(let c), .card(let c): c; case .hole(let k): Catalog.course(of: k); case .world(let w): w; default: Catalog.course(of: carryOn) } }
+    /// the screen plays on the 3D stage (Render/Theatre.swift)
+    var staged: Bool { staged(route) }
+    func staged(_ r: Route) -> Bool {
+        switch r { case .title: renderer != .top && SceneStore.shared.has(homeHole); case .hole(let k): renderer != .top && SceneStore.shared.has(k); default: false }
+    }
     /// the colour of the world a course is in
     func tint(course c: Int) -> Color { Club.tints[CastInfo.cast(of: c, catalog)] ?? Club.accent }
     /// gold balls found
@@ -297,7 +335,7 @@ final class AppModel {
     /// played: how CI takes a screenshot of every scene (the web's ?hole= and ?map)
     private func applyLaunchArguments() {
         let args = ProcessInfo.processInfo.arguments
-        if let i = args.firstIndex(of: "-render"), i + 1 < args.count, let r = Renderer(rawValue: args[i + 1]) { renderer = r }
+        if let i = args.firstIndex(of: "-render"), i + 1 < args.count, let r = Renderer(rawValue: args[i + 1]) { renderer = r; Theatre.shared.byHand = r == .hand }
         // `-neon`: the night remix, for its screenshot
         let neonShot = args.contains("-neon")
         madeUp = neonShot || !Set(args).isDisjoint(with: ["-demo", "-mid", "-gold", "-players", "-hand"])
@@ -336,7 +374,7 @@ final class AppModel {
         let arg = parts.count > 1 ? parts[1] : ""
         switch parts[0] {
         case "profiles": go(.profiles)
-        case "worlds": go(.worlds)
+        case "worlds": climbAt = Int(arg); go(.worlds)
         case "world": go(.world(Int(arg) ?? 1))
         case "map": go(.map(Int(arg) ?? 1))
         case "hole": go(.hole(arg.isEmpty ? "1-1" : arg))

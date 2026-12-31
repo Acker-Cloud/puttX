@@ -235,14 +235,14 @@ import Testing
             check("the top row", s, [h.logo, h.profile, h.settings, h.bar.frame], targets: false)
             grid("home", s, [h.logo, h.profile, h.settings, h.bar.frame, h.bar.go]); topRow("home", s, [h.logo, h.profile, h.settings])
             gaps("home", s, [h.logo, h.profile, h.settings, h.bar.frame]); stands("home", s, h.stand, l, bar: h.bar.frame)
-            #expect(h.bar.segs.count == 4 && h.bar.go.minX == h.bar.frame.minX && h.bar.go.width >= h.bar.segs[0].width, "\(h.bar.go.width) at \(s)")
-            // the day, the stars and the players are one kind; nothing on the bar moves when a number grows
-            equal("home", s, Array(h.bar.segs[..<3]))
-            holds("day", s, h.bar.segs[0], [(FigureWidth.day, 36)], k: h.bar.k)
-            holds("stars", s, h.bar.segs[1], [(FigureWidth.stars, 36)], k: h.bar.k)
-            holds("wallet", s, h.bar.segs[3], [(FigureWidth.coins, 36), ("", 0), (FigureWidth.balls, 36)], icon: 56, k: h.bar.k)
-            // the wordmark, the course, HOLE 18 and PAR 5, a hairline and 16 either side of it between them
-            line("home's line", s, h.logo, [[("PUTTX", 46)], [("", 0), ("3", 40)], [("HOLE", 20), ("18", 40)], [("PAR", 20), ("5", 40)]], icon: 28)
+            // play is the widest thing on the bar's left, wide enough for the hole's layout, HOLE 18 and the triangle
+            #expect(h.bar.segs.count == 3 && h.bar.go.minX == h.bar.frame.minX && h.bar.go.width >= h.bar.segs[0].width - 0.01, "\(h.bar.go.width) at \(s)")
+            holds("play", s, h.bar.go, [("", 0), (FigureWidth.hole, 44), ("", 0)], icon: 84, k: h.bar.k)
+            // ten steps of 10 and more, 4 apart; a small hole and a week of days; a picture, the coins there are and the price
+            #expect(h.bar.segs[0].width * st.scale >= 10 * 10 + 9 * 4, "\(h.bar.segs[0]) at \(s)")
+            holds("day", s, h.bar.segs[1], [], icon: 104, k: h.bar.k)
+            holds("prize", s, h.bar.segs[2], [("99,999", 30), ("99,999", 20)], icon: 64, k: h.bar.k)
+            line("the name", s, h.logo, [[("PUTTX", 46)]])
         }
         // an iPhone 17 Pro Max in points: the design's own numbers
         let l = ClubLayout(Layouts.stage(CGSize(width: 832, height: 419))).home, k = StageMetrics.minScale
@@ -275,12 +275,15 @@ import Testing
             for tabs in [3, 4] {
                 let l = layout.shop(tabs: tabs), k = st.scale
                 check("shop", s, [l.back, l.tabs, l.wallet, l.action, l.grid])
-                check("shop's left", s, [l.back, l.view, l.stats, l.action, l.grid], targets: false)
+                check("shop's left", s, [l.back, l.view, l.action, l.grid], targets: false)
                 grid("shop", s, [l.back, l.tabs, l.wallet, l.view, l.action, l.grid, l.ticks]); topRow("shop", s, [l.back, l.tabs, l.wallet])
-                gaps("shop", s, [l.back, l.tabs, l.wallet, l.view, l.stats, l.action, l.grid])
+                gaps("shop", s, [l.back, l.tabs, l.wallet, l.view, l.action, l.grid])
                 // the tabs stand on one plate, each a target of its own
                 #expect(near(l.tabs.width / CGFloat(tabs), 88), "\(s)")
-                #expect(l.view.height * k >= 87.99 && l.stats.height * k >= 63.99, "\(s) \(l.view)")
+                // the stage is the whole column over the button; what the item does stands at its foot, 16 in from the sides, and the
+                // item has at least a target's height over it
+                #expect(l.stats.height * k >= 63.99 && l.stats.minY - l.view.minY >= 88, "\(s) \(l.view)")
+                #expect(near((l.stats.minX - l.view.minX) * k, 16) && near((l.view.maxX - l.stats.maxX) * k, 16) && l.view.maxY - l.stats.maxY > 7.9, "\(s) \(l.stats)")
                 #expect(near(l.grid.maxY, layout.foot) && near(l.action.maxY, layout.foot) && near(l.ticks.maxY, layout.foot), "\(s)")
                 // the picked card's ring (4 px) clears the tabs
                 #expect(l.grid.minY - 4 > l.tabs.maxY, "\(s)")
@@ -375,25 +378,41 @@ import Testing
             #expect(near(l.intro.midX, st.w / 2) && near(l.intro.maxY, l.foot), "\(s)")
         }
     }
+    /// one way up: the world in the middle stands clear of both rows, the next is along and up and still in sight, and the bar
+    /// holds the way up drawn small
     @Test func worlds() {
         each { s, st, layout in
-            let l = layout.worlds, top = [l.home, l.stars, l.classic, l.bonus, l.shop]
-            check("worlds", s, top + l.cards)
-            grid("worlds", s, top); grid("worlds", s, [l.cards[0].union(l.cards[9])]); topRow("worlds", s, top); gaps("worlds", s, top + l.cards); equal("worlds", s, l.cards); equal("extras", s, [l.classic, l.bonus])
-            holds("stars", s, l.stars, [(FigureWidth.stars, 36), (FigureWidth.stars, 24)])
-            for r in l.cards { for wide in [0.4, 0.7, ClubStand.widest] { let q = l.stand(r, wide: wide); #expect(q.number - q.unit * wide / 2 >= 0 && q.unit <= q.ground && q.ground < r.height && q.buddy + q.unit * 0.47 <= r.width + 0.02 && q.number < q.buddy, "\(s)") }; #expect(abs(r.height - l.cards[0].height) < 0.03) }
-            #expect(l.cards.count == 10 && near(l.cards[0].minX, layout.m) && near(l.cards[9].maxX, st.w - layout.m) && near(l.cards[9].maxY, layout.foot), "\(s)")
+            let l = layout.worlds, top = [l.home, l.stars, l.classic, l.bonus, l.shop], k = st.scale
+            check("worlds", s, l.bar, with: top); grid("worlds", s, top + [l.bar.frame, l.bar.go]); topRow("worlds", s, top); gaps("worlds", s, top + [l.bar.frame]); equal("extras", s, [l.classic, l.bonus])
+            holds("stars", s, l.stars, [(FigureWidth.stars, 36), (FigureWidth.stars, 24)]); holds("a world's stars", s, l.bar.segs[1], [("162", 36), ("162", 24)], k: l.bar.k)
+            #expect(near(l.slab.mid.x, st.w / 2) && l.slab.width * k >= 320, "\(l.slab) at \(s)")
+            // the ground is a quarter of the picture deep: all of it over the bar, with a number on it under the top row
+            #expect(l.slab.mid.y + l.slab.width * 0.135 <= l.bar.frame.minY + 8 / k && l.slab.mid.y - l.slab.width * 0.3 >= layout.bar - 8 / k, "\(l.slab) at \(s)")
+            for w in 1..<10 {
+                let x = l.slab.mid.x + l.pitch, y = l.slab.mid.y - (Climb.height(w + 1) - Climb.height(w)) * l.slab.width
+                #expect(x - l.slab.width / 2 < st.w - 88 && y > layout.top && y < l.slab.mid.y, "\(w) at \(s)")
+            }
+            // the way up, small: ten steps inside its segment, each higher than the last, and a finger finds each
+            let steps = (1...10).map(l.step)
+            for (a, b) in zip(steps, steps.dropFirst()) { #expect(b.height > a.height && near(a.maxX, b.minX), "\(s)") }
+            for (i, r) in steps.enumerated() { #expect(l.bar.segs[0].contains(r) && l.world(at: r.midX) == i + 1 && r.width * k >= 12, "\(i) \(r) at \(s)") }
+            #expect(l.world(at: 0) == 1 && l.world(at: st.w) == 10)
         }
     }
     @Test func world() {
         each { s, st, layout in for now in [nil, 0, 1, 2] {
             let l = layout.world(current: now), top = [l.back, l.mark, l.stars, l.night, l.trophy]
-            check("world", s, top + l.cards); topRow("world", s, top); grid("world", s, top); grid("world", s, l.cards, x: false); gaps("world", s, top + l.cards)
-            #expect(near(l.mark.maxX, l.stars.minX) && near(l.night.maxX, l.trophy.minX) && near(l.cards[2].maxX, st.w - layout.m) && near(l.cards[0].maxY, layout.foot), "\(s)")
+            check("world", s, top + l.plates); topRow("world", s, top); grid("world", s, top); grid("world", s, l.plates, x: false); gaps("world", s, top + l.plates)
+            #expect(near(l.mark.maxX, l.stars.minX) && near(l.night.maxX, l.trophy.minX) && near(l.plates[0].minX, layout.m) && near(l.plates[2].maxX, st.w - layout.m) && near(l.plates[0].maxY, layout.foot), "\(s)")
             holds("stars", s, l.stars, [("162", 36), ("162", 24)])
-            // three numbers on one ground line, over the row with the stars and the play plate
-            for (i, r) in l.cards.enumerated() { let q = l.stand(r, now: i == now); #expect(near(q.ground, l.stand(l.cards[0], now: now == 0).ground) && q.ground <= r.height - l.corner.height && q.unit < q.ground - layout.near && l.corner.width > 87.99, "\(s)") }
-            for (i, c) in l.cards.enumerated() where i != now { if let now { #expect(l.cards[now].width > c.width * 1.4) } }
+            // three steps up from the left, each over its own plate, no ground under a plate
+            for (a, b) in zip(l.slabs, l.slabs.dropFirst()) { #expect(b.mid.y < a.mid.y - 8 / st.scale, "\(s)") }
+            for (r, p) in zip(l.slabs, l.plates) { #expect(near(r.mid.x, p.midX) && r.mid.y + r.width * 0.135 < p.minY && r.width > p.width * 0.8 && r.width < p.width + 2 * layout.far + 2 * layout.near, "\(r) \(p) at \(s)") }
+            for (i, p) in l.plates.enumerated() {
+                let go = l.go(i), whole = l.column(i, top: layout.bar)
+                #expect(go.width > 87.99 && p.contains(go) && near(go.maxX, p.maxX) && whole.width > 87.99 && whole.minY >= layout.bar - 0.01 && near(whole.maxY, p.maxY), "\(s)")
+                if let now, i != now { #expect(l.plates[now].width > p.width * 1.4 && l.slabs[now].width > l.slabs[i].width, "\(s)") }
+            }
         } }
     }
     @Test func map() {
@@ -402,7 +421,9 @@ import Testing
             // the whole cell is the target
             check("map", s, l.bar, with: top + l.cells)
             topRow("map", s, top); grid("map", s, top + [l.bar.frame, l.bar.go]); gaps("map", s, top + l.cells + [l.bar.frame]); equal("map", s, l.cells); equal("counts", s, [l.stars, l.lost])
-            #expect(l.cells.count == holes && near(l.cells[0].minX, layout.m) && near(l.cells[8].maxX, st.w - layout.m), "\(s)")
+            #expect(l.cells.count == holes && near(l.cells[0].minX, layout.m) && near(l.cells[holes > 9 && !layout.short ? 5 : 8].maxX, st.w - layout.m), "\(s)")
+            // most of a hole's picture shows in its cell (it is 360 by 436 and fills it)
+            if holes == 18 { let shown = l.cells[0].width / l.cells[0].height * 436 / 360; #expect(min(shown, 1 / shown) > 0.6, "\(l.cells[0].size) at \(s)") }
             // TOT, the strokes, and how they stand on a chip
             line("strokes", s, l.bar.segs[0].insetBy(dx: layout.near, dy: 0), [[("TOT", 20), ("180", 36), ("+99", 26 * 1.6)]], k: l.bar.k)
         } } }

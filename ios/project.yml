@@ -25,6 +25,7 @@ targets:
           - "Scene/**"
           - "Resources/Cast/**"
           - "Resources/Gear/**"
+          - "Resources/Maps/**"
       # the exported course scenery, kept as a folder in the bundle (Scene/geo, Scene/tex, Scene/holes)
       - path: PuttX/Scene
         type: folder
@@ -35,6 +36,10 @@ targets:
         buildPhase: resources
       # the shop's pictures (Gear/shop-<id>.webp; scripts/export-gear.cjs)
       - path: PuttX/Resources/Gear
+        type: folder
+        buildPhase: resources
+      # every hole from above, and a slice of every course (Maps/*.webp, maps.json; scripts/export-maps.cjs)
+      - path: PuttX/Resources/Maps
         type: folder
         buildPhase: resources
     dependencies:

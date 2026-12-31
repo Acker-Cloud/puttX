@@ -6,7 +6,7 @@ import Foundation
 public enum Sim {
     public static let SIM_DT = 1.0 / 240
     public static let BALL_R = 0.0255
-    public static let CUP_R = 0.099
+    public static let CUP_R = 0.075
     public static let CUP_SINK = 0.2
     static let SPIN_I = 0.4
     static let SLIDE_J = SPIN_I / (1 + SPIN_I)
@@ -51,6 +51,8 @@ public enum Sim {
     public static let DISH_R = 0.22, DISH_D = 0.006
     public static let TUBE_R = 0.12
     static let TUBE_T = 0.45
+    /// up the loop and back down it, for a ball too slow to go over
+    static let LOOP_BACK_T = 0.7
     static let DRAIN_FLAT = CUP_R + 0.07
     static let RELIEF_GAP = 0.025, RELIEF_TO = 0.12
     /// relief from the moving parts: a ball that stops in a mover's sweep is placed clear of it
@@ -134,7 +136,7 @@ extension Hole {
     return (ax + ex * t, az + ez * t)
 }
 
-public enum HitKind: String, Sendable, Codable { case wall, bump, post, mover, rattle, lip, land, splash, tubeIn, tubeOut }
+public enum HitKind: String, Sendable, Codable { case wall, bump, post, mover, rattle, lip, land, splash, tubeIn, tubeOut, kick, key, loop }
 public struct Hit: Sendable, Equatable { public let kind: HitKind, v: Double }
 
 public struct Ball: Sendable {
@@ -142,14 +144,17 @@ public struct Ball: Sendable {
     public var x, z, y: Double
     public var vx = 0.0, vz = 0.0, vy = 0.0, wx = 0.0, wy = 0.0, wz = 0.0
     public var slide = false, air = false
-    public var tube: (def: Tube, t: Double, v: Double)?
+    /// the pipe or the loop it is in: `t` left of `T`, at speed v; `back`: too slow for the loop, it slides back out
+    public var tube: (def: Tube, t: Double, T: Double, v: Double, back: Bool)?
+    /// the switches pressed so far (bit k for switch k)
+    public var keys = 0
     public var still = 0.0
     /// steps left in which a mover's knock counts as a squeeze (a wall or a post was hit just now)
     public var pin = 0
     /// the way that wall or post pushed the ball (a unit normal)
     public var pnx = 0.0, pnz = 0.0
     public var hits: [Hit] = []
-    public init(_ h: Hole, _ x: Double, _ z: Double) { self.x = x; self.z = z; y = h.groundH(x, z) }
+    public init(_ h: Hole, _ x: Double, _ z: Double, keys: Int = 0) { self.x = x; self.z = z; self.keys = keys; y = h.variant(keys).groundH(x, z) }
 }
 
 public struct MoverState: Sendable {
@@ -317,7 +322,7 @@ extension Mover {
 extension Hole {
     /// does any mover touch a ball at rest here at time t (the play layer's drift check); `pad` widens the reach
     public func moverTouch(_ b: Ball, _ t: Double, pad: Double = 0) -> Bool {
-        for m in data.movers {
+        for m in variant(b.keys).data.movers {
             let s = m.state(at: t)
             if !s.bars.isEmpty {
                 for g in s.bars { let p = closestOnSeg(g.ax, g.az, g.bx, g.bz, b.x, b.z); if hyp(b.x - p.0, b.z - p.1) < Sim.BALL_R + Sim.WALL_HALF + pad { return true } }
@@ -517,10 +522,20 @@ extension Hole {
 
     /// one fixed step at hole time t: nil while the putt is live, else how it ended
     public func step(_ b: inout Ball, _ t: Double) -> PuttEnd? {
+        if b.keys != 0 { return variant(b.keys).step1(&b, t) }
+        return step1(&b, t)
+    }
+    private func step1(_ b: inout Ball, _ t: Double) -> PuttEnd? {
         let dt = Sim.SIM_DT, g = Sim.G * data.g, R = Sim.BALL_R
         if let tube = b.tube {
             b.tube!.t -= dt
             if b.tube!.t > 0 { return nil }
+            if tube.back {   // a loop it was too slow for: it slides back out of the way in
+                let lp = tube.def, a = lp.dir * Double.pi / 180, v = clamp(tube.v * 0.55, 0.4, Sim.V_CAP)
+                b.x = lp.a.x; b.z = lp.a.z; b.y = groundH(b.x, b.z); b.vy = 0
+                b.vx = -dsin(a) * v; b.vz = -dcos(a) * v; b.tube = nil; b.wy = 0; b.rollSpin(); b.hits.append(Hit(kind: .tubeOut, v: v))
+                return nil
+            }
             let tb = tube.def, a = tb.dir * Double.pi / 180, v = clamp(tube.v * tb.keep + or(tb.add, 0.3), 0.4, Sim.V_CAP)
             b.x = tb.b.x; b.z = tb.b.z; b.y = groundH(b.x, b.z); b.vy = 0
             b.vx = dsin(a) * v; b.vz = dcos(a) * v; b.tube = nil; b.wy = 0; b.rollSpin(); b.hits.append(Hit(kind: .tubeOut, v: v))
@@ -533,6 +548,15 @@ extension Hole {
         let mu = sf?.mu ?? data.feltMu, slide = sf?.slide ?? Sim.FELT.slide
         var vx = b.vx, vz = b.vz
         if let p = zn?.push { vx += p.x * dt; vz += p.z * dt }
+        var wellA = 0.0
+        for w in data.wells {
+            let dx = w.x - b.x, dz = w.z - b.z
+            if !within(dx, dz, w.r) { continue }
+            let d = hyp(dx, dz), u = d / w.r
+            if u >= 1 || d < 1e-9 { continue }
+            let a = 4 * w.a * u * (1 - u)
+            vx += dx / d * a * dt; vz += dz / d * a * dt; wellA += abs(a)
+        }
         func roll(_ rx: Double, _ rz: Double) -> (Double, Double) {
             let s0 = hyp(rx, rz), s1 = Swift.max(0, s0 - mu * gn * dt), k = s0 > 0 ? Swift.min(s1, Sim.V_CAP) / s0 : 0
             return (rx * k, rz * k)
@@ -564,17 +588,50 @@ extension Hole {
         b.vy = (gh - b.y) / dt; b.y = gh
 
         if let zw = zoneAt(b.x, b.z), zw.surf == .water { b.hits.append(Hit(kind: .splash, v: 1)); return .oob }
+        for (i, k) in data.keys.enumerated() where b.keys >> i & 1 == 0 && within(b.x - k.x, b.z - k.z, k.r + R) && hyp(b.x - k.x, b.z - k.z) < k.r + R {
+            b.keys |= 1 << i; b.hits.append(Hit(kind: .key, v: 1))
+        }
+        for k in data.kicks where within(b.x - k.x, b.z - k.z, k.r) && hyp(b.x - k.x, b.z - k.z) < k.r {
+            if k.v != 0 {
+                let a = (k.dir ?? 0) * Double.pi / 180, c = or(hyp(b.vx, b.vz), 1)
+                b.vx = (k.dir == nil ? b.vx / c : dsin(a)) * k.v; b.vz = (k.dir == nil ? b.vz / c : dcos(a)) * k.v
+            }
+            b.vy = k.up; b.air = true; b.rollSpin(); b.y += k.up * dt; b.hits.append(Hit(kind: .kick, v: k.up))
+            return nil
+        }
         for tb in data.tubes where within(b.x - tb.a.x, b.z - tb.a.z, Sim.TUBE_R) && hyp(b.x - tb.a.x, b.z - tb.a.z) < Sim.TUBE_R {
-            b.tube = (tb, Sim.TUBE_T, hyp(b.vx, b.vz))
+            let v = hyp(b.vx, b.vz)
+            if tb.loop != 0 {
+                let a = tb.dir * Double.pi / 180
+                if b.vx * dsin(a) + b.vz * dcos(a) < 0.5 * v { continue }   // from the side or from behind: it rolls on under the loop
+                let back = v < tb.min, T = back ? Sim.LOOP_BACK_T : clamp(2 * Double.pi * tb.loop / (0.8 * v), 0.3, 1.2)
+                b.tube = (tb, T, T, v, back)
+                b.x = tb.a.x; b.z = tb.a.z; b.vx = 0; b.vz = 0; b.hits.append(Hit(kind: .loop, v: v))
+                return nil
+            }
+            var way = tb
+            if let o = tb.outs.first(where: { v < $0.under }) { way.b = o.b; way.dir = o.dir }
+            b.tube = (way, Sim.TUBE_T, Sim.TUBE_T, v, false)
             b.x = tb.a.x; b.z = tb.a.z; b.vx = 0; b.vz = 0; b.hits.append(Hit(kind: .tubeIn, v: 1))
             return nil
         }
-        let s = hyp(b.vx, b.vz), pushA = zn?.push.map { hyp($0.x, $0.z) } ?? 0
+        let s = hyp(b.vx, b.vz), pushA = (zn?.push.map { hyp($0.x, $0.z) } ?? 0) + wellA
         if s < Sim.STOP_V && !b.slide && hyp(gax, gaz) * Sim.ROLL + pushA < Swift.max(Sim.STATIC_MU, mu) * g {
             b.vx = 0; b.vz = 0; b.wx = 0; b.wy = 0; b.wz = 0; return .stop
         }
         b.still = s < Sim.STOP_V ? b.still + Sim.SIM_DT : 0
         if b.still >= Sim.SETTLE_T { b.vx = 0; b.vz = 0; b.wx = 0; b.wy = 0; b.wz = 0; return .stop }
         return nil
+    }
+}
+
+extension Hole {
+    /// where a ball inside a loop is drawn (y: the bottom of the ball); nil when it is not in one
+    public func loopSpot(_ b: Ball) -> (x: Double, y: Double, z: Double)? {
+        guard let tb = b.tube, tb.def.loop != 0 else { return nil }
+        let lp = tb.def, u = 1 - Swift.max(0, tb.t) / tb.T, a = lp.dir * Double.pi / 180, top = Swift.min(1.9, tb.v * tb.v / (2 * Sim.G * lp.loop))
+        let th = tb.back ? top * dsin(Double.pi * u) : 2 * Double.pi * u, k = th / (2 * Double.pi)
+        let y0 = groundH(lp.a.x, lp.a.z), y1 = groundH(lp.b.x, lp.b.z)
+        return (lp.a.x + (lp.b.x - lp.a.x) * k + dsin(a) * lp.loop * dsin(th), y0 + (y1 - y0) * k + lp.loop * (1 - dcos(th)), lp.a.z + (lp.b.z - lp.a.z) * k + dcos(a) * lp.loop * dsin(th))
     }
 }

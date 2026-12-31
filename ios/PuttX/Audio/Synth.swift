@@ -220,6 +220,10 @@ enum SFX {
     /// a bumper or a mover: a short dull knock, not a cartoon spring
     static func boing(_ v: Double) { let vol = min(0.3, 0.08 + v * 0.07); s.tone(190 + min(v, 4) * 15, 0.06, wave: .triangle, vol: vol, slide: -40); s.noise(0.03, vol: vol * 0.4, freq: 600, q: 1.5) }
     static func cup() { s.tone(1500, 0.04, wave: .triangle, vol: 0.12, slide: -300) }
+    /// something heavy lands: a score, on the green
+    static func thud(_ v: Double) { s.tone(92, 0.34, vol: 0.3 + 0.4 * v, slide: -46); s.tone(184, 0.1, wave: .triangle, vol: 0.12 + 0.12 * v, slide: -70); s.noise(0.12, vol: 0.16 + 0.2 * v, freq: 300, q: 0.8) }
+    /// two notes that sink: well over par
+    static func sigh() { ping(330, 0.4, vol: 0.1); ping(262, 0.7, vol: 0.1, delay: 0.24) }
     static func rattle(_ v: Double) { s.tone(1900 - v * 500, 0.035, wave: .triangle, vol: 0.05 + v * 0.07); s.noise(0.04, vol: 0.08 + v * 0.1, freq: 3200, q: 4) }
     static func plunk() { s.tone(150, 0.32, vol: 0.55, slide: -70); s.tone(300, 0.12, wave: .triangle, vol: 0.18, slide: -120); s.noise(0.09, vol: 0.3, freq: 420, q: 1.2, type: .lowpass) }
     static func lip() { s.tone(1100, 0.03, wave: .triangle, vol: 0.06); s.noise(0.02, vol: 0.05, freq: 2600, q: 3) }

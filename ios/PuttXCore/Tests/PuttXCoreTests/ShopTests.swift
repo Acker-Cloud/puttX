@@ -130,8 +130,8 @@ extension ShopRules {
         var d = base; _ = d.buyGold(ids[0], shop: shop, catalog: c)
         #expect(a.merged(with: d).goldSpent(shop) == 3)
     }
-    /// what is owned and spent never depends on which device merges; what is worn is this device's own
-    @Test func ownershipMergesTheSameBothWaysAndWornIsLocal() {
+    /// what is owned, spent and worn never depends on which device merges
+    @Test func ownershipAndWhatIsWornMergeTheSameBothWays() {
         let c = Catalog.shared, shop = Shop.shared
         var a = PlayerProgress(catalog: c); a.coins = 500
         for h in c.holes(course: 1) { _ = a.findLost(h.key) }
@@ -142,7 +142,7 @@ extension ShopRules {
         let m = a.merged(with: b), n = b.merged(with: a)
         #expect(m.gold == n.gold && m.gold == ["g1": 3, "g4": 8, "g900": 2] && Set(m.owned) == Set(n.owned) && Set(m.owned).isSuperset(of: ["p2", "b2"]))
         #expect(m.goldSpent(shop) == 13 && n.goldSpent(shop) == 13 && m.goldLeft(shop, catalog: c) == n.goldLeft(shop, catalog: c) && m.coins == n.coins && m.coinsSpent == n.coinsSpent)
-        #expect(m.equipped == a.equipped && n.equipped == b.equipped && m.equipped != n.equipped)
+        #expect(a.equipped != b.equipped && m.equipped == n.equipped)
     }
     @Test func aPurchaseIsNotRefundedByAnOlderCopy() {
         var old = PlayerProgress(catalog: Catalog.shared)

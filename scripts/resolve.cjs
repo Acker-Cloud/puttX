@@ -4,7 +4,8 @@
    For each hole: if the stored sol still sinks within par it is kept untouched; otherwise the old
    line is repaired (its last putt nudged in aim and pace, closest first); otherwise the solver
    (scripts/solve.cjs) searches again and the k-th `sol: [...]` of the course file is
-   replaced (holes appear in file order). An auto hole is held to holes-check's rule (one ace on a
+   replaced (holes appear in file order). Its walking map knows the hole only as it stands with no switch
+   pressed, so on a hole with switches `scripts/tune.cjs --write` finds a line where this may not. An auto hole is held to holes-check's rule (one ace on a
    line where at least 11 of 21 neighbouring putts ace) and searched for such a line from the tee. Holes the solver cannot prove are listed, not touched.
    Courses run in parallel on child processes, one per core.
    Usage: node scripts/resolve.cjs [--course 3,13] [--jobs 4] [--force] [--report path.json]
@@ -41,8 +42,8 @@ if (process.env.PUTTX_RESOLVE_CHILD) {
   const { solve, sweep, walkField, S } = require('./solve.cjs');
   /* a putt into the water costs two (the stroke and the penalty) and the ball goes back where it was hit from, as in play */
   const replay = (h, sol) => {
-    let at = h.tee, last = null, cost = 0;
-    for (const [a, p, t0] of sol) { last = S.simulatePutt(h, at, a, p, t0); cost += last.end === 'oob' ? 2 : 1; if (last.end === 'stop') at = [last.x, last.z]; else if (last.end !== 'oob') break; }
+    let at = h.tee, last = null, cost = 0, keys = 0;
+    for (const [a, p, t0] of sol) { last = S.simulatePutt(h, at, a, p, t0, keys); keys = last.keys; cost += last.end === 'oob' ? 2 : 1; if (last.end === 'stop') at = [last.x, last.z]; else if (last.end !== 'oob') break; }
     return cost <= h.par && last && last.end === 'sunk';
   };
   /* an auto hole's line, as holes-check measures it: of 21 putts round (a, p) from the tee (aim
@@ -87,16 +88,16 @@ if (process.env.PUTTX_RESOLVE_CHILD) {
     if (!sol || !sol.length) return null;
     if (h.auto) sol = [[sol[0][0], sol[0][1], 0]];   /* an auto hole is one ace from the tee */
     /* the earlier putts that stop (a water putt is dropped: it only costs strokes and leaves the ball where it was) */
-    let at = h.tee;
+    let at = h.tee, keys = 0;
     const pre = [];
-    for (const s of sol.slice(0, -1)) { const r = S.simulatePutt(h, at, s[0], s[1], s[2]); if (r.end === 'stop') { at = [r.x, r.z]; pre.push(s); } else if (r.end !== 'oob') return null; }
+    for (const s of sol.slice(0, -1)) { const r = S.simulatePutt(h, at, s[0], s[1], s[2], keys); keys = r.keys; if (r.end === 'stop') { at = [r.x, r.z]; pre.push(s); } else if (r.end !== 'oob') return null; }
     const [a0, p0, t0] = sol[sol.length - 1], cands = [];
     for (let da = -6; da <= 6.0001; da += 0.25) for (let dp = -0.3; dp <= 0.3001; dp += 0.01) cands.push([da, dp]);
     cands.sort((u, v) => (Math.abs(u[0]) / 6 + Math.abs(u[1]) / 0.3) - (Math.abs(v[0]) / 6 + Math.abs(v[1]) / 0.3));
     let best = null, bestScore = -1;
     for (const [da, dp] of cands) {
       const a = +(a0 + da).toFixed(2), p = +Math.min(1, Math.max(0.01, p0 + dp)).toFixed(2);
-      if (S.simulatePutt(h, at, a, p, t0).end !== 'sunk') continue;
+      if (S.simulatePutt(h, at, a, p, t0, keys).end !== 'sunk') continue;
       const out = pre.concat([[a, p, t0]]);
       if (!h.auto) return out;
       const near = autoNear(h, a, p);
@@ -110,16 +111,16 @@ if (process.env.PUTTX_RESOLVE_CHILD) {
   const extend = (h, sol) => {
     if (!sol || !sol.length || h.auto) return null;
     /* the path keeps only putts that stop: a water putt in a proof would cost a penalty stroke in play */
-    const far = walkField(h), spots = [{ at: h.tee, path: [] }];
-    let at = h.tee, path = [];
+    const far = walkField(h), spots = [{ at: h.tee, path: [], keys: 0 }];
+    let at = h.tee, path = [], keys = 0;
     for (const s of sol) {
-      const r = S.simulatePutt(h, at, s[0], s[1], s[2]);
+      const r = S.simulatePutt(h, at, s[0], s[1], s[2], keys); keys = r.keys;
       if (r.end === 'sunk') return path.length + 1 <= h.par ? path.concat([s]) : null;
-      if (r.end === 'stop') { at = [r.x, r.z]; path = path.concat([s]); spots.push({ at, path }); } else if (r.end !== 'oob') return null;
+      if (r.end === 'stop') { at = [r.x, r.z]; path = path.concat([s]); spots.push({ at, path, keys }); } else if (r.end !== 'oob') return null;
     }
     for (const sp of spots.reverse()) {
       if (sp.path.length + 1 > h.par) continue;
-      const r = sweep(h, sp.at, far, true);
+      const r = sweep(h, sp.at, far, true, undefined, undefined, sp.keys);
       if (r.sink) return sp.path.concat([r.sink]);
     }
     return null;

@@ -39,7 +39,7 @@ struct TrackerPanel: View {
     }
     /// a tick for each course in, the hole, and the score it has given up (or its par, not played yet)
     private func cell(_ c: Cell) -> some View {
-        let n = Catalog.number(of: c.hole.key)
+        let n = Catalog.number(of: c.hole.key), shape = RoundedRectangle(cornerRadius: st.s(Club.rCell), style: .continuous)
         return HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
                 Fig(n, 36)
@@ -48,7 +48,12 @@ struct TrackerPanel: View {
             Spacer(minLength: 0)
             if let b = c.best { ScoreCell(score: b, par: c.hole.par, size: 52) } else { Labelled(.par, c.hole.par, 30) }
         }
-        .foregroundStyle(.white).padding(.horizontal, 12).frame(height: st.s(99)).glass(st, radius: Club.rCell, cell: true)
+        .foregroundStyle(.white).shadow(color: .black.opacity(0.5), radius: 3, y: 1).padding(.horizontal, 12).frame(height: st.s(112))
+        .background {
+            HolePicture(hole: c.hole, far: c.best == nil && !app.unlocked(c.hole.key))
+                .overlay(LinearGradient(stops: [.init(color: Club.ink.opacity(0.74), location: 0), .init(color: Club.ink.opacity(0.1), location: 0.46), .init(color: Club.ink.opacity(0.62), location: 1)], startPoint: .leading, endPoint: .trailing))
+        }
+        .clipShape(shape).overlay(shape.strokeBorder(.white.opacity(0.18), lineWidth: 1))
         .accessibilityElement(children: .ignore).accessibilityLabel("course \(c.course) hole \(n), par \(c.hole.par)" + (c.best.map { ", best \($0), \(ScoreText.spoken($0 - c.hole.par))" } ?? ""))
     }
 }

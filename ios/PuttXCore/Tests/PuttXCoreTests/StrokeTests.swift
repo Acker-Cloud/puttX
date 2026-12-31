@@ -47,9 +47,9 @@ private let play: GPlay = {
         #expect(Stroke.from(pull) == nil)
     }
 
-    /// castle stairs (7-5): a ball that stops under a deck's face comes out from it, and the camera climbs until it sees the ball
+    /// castle stairs (tests/mech-holes.cjs m-6): a ball that stops under a deck's face comes out from it, and the camera climbs until it sees the ball
     @Test func aBallUnderAStep() {
-        let h = Catalog.shared.hole("7-5")!, x = -0.6, z = 4.6 - Sim.BALL_R - 0.004, at = h.restSpot(x, z)
+        let h = GMech.hole("m-6"), x = -0.6, z = 4.6 - Sim.BALL_R - 0.004, at = h.restSpot(x, z)
         #expect(at.x == x && z - at.z > 0.11, "\(at)")
         let y = h.groundH(at.x, at.z), want = h.clearOf(back: 1.1, high: 1.2, x: at.x, y: y, z: at.z, ux: 0, uz: -1), flat = h.clearOf(back: 1.1, high: 1.2, x: 0, y: 0, z: 1.2, ux: 0, uz: 1)
         #expect(flat.back == 1.1 && flat.high == 1.2)
