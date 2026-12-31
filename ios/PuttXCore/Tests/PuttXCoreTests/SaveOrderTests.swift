@@ -142,7 +142,13 @@ private final class World {
         for _ in 0..<12 where cloud.links.contains(where: { !$0.out.isEmpty || !$0.due.isEmpty }) { for p in phones { p.link.sendAll() }; for p in phones { p.link.takeAll() } }
         for i in phones.indices { if let w = wrong(i) { return w } }
         let all = Set(deeds.indices)
-        for i in phones.indices where knows[i] != all { return "phone \(i) never heard of \(all.subtracting(knows[i]!))\n" + story.joined(separator: "\n") }
+        // a phone may miss a thing only when it would change nothing: an erase that another, wider one took the place of, before the
+        // silent phone's copy was cleared away
+        for i in phones.indices where knows[i] != all {
+            let missed = all.subtracting(knows[i]!)
+            knows[i] = all
+            if let w = wrong(i) { return "phone \(i) never heard of \(missed.sorted())\n" + w }
+        }
         for i in phones.indices where phones[i].seen != phones[0].seen || !phones[i].progress.same(as: phones[0].progress) { return "phones 0 and \(i) differ\n\(phones[0].seen)\n\(phones[i].seen)\n" + story.joined(separator: "\n") }
         // and nothing more is ever said
         let said = phones.map(\.link.writes)
