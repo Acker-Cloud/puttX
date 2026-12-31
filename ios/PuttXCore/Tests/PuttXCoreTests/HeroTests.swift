@@ -30,6 +30,24 @@ final class HeroTests: XCTestCase {
         }
     }
 
+    /// nothing drifts across the number or the character, but on the few holes that leave no other view
+    func testNothingMovesInFrontOfTheCast() {
+        var hid: [String] = [], moving = 0
+        for h in holes where !h.data.movers.isEmpty {
+            moving += 1
+            let wide = Catalog.number(of: h.key) > 9 ? 1.05 : 0.6, s = HeroShot.find(h, wide: wide), r = Vec2(cos(s.yaw), -sin(s.yaw))
+            var covered = 0.0, n = 0.0
+            for (at, half) in [(s.number, wide / 2 * s.scale), (s.buddy, 0.36 * s.scale)] { for u in [-0.8, 0, 0.8] { for v in [0.12, 0.5, 0.9] {
+                let to = SIMD3(at.x + r.x * half * u, at.y + s.scale * v, at.z + r.z * half * u)
+                n += 1
+                if (1..<40).contains(where: { let p = s.eye + (to - s.eye) * (Double($0) / 40); return p.y < h.groundH(p.x, p.z) + 0.5 && h.inSweep(p.x, p.z, 0.05) }) { covered += 1 }
+            } } }
+            if covered / n > 0.15 { hid.append("\(h.key) \(Int(100 * covered / n))%") }
+        }
+        print("in front of the cast: \(hid.count) of \(moving): \(hid)")
+        XCTAssertLessThan(Double(hid.count), Double(moving) * 0.04, "\(hid)")
+    }
+
     /// what the scenery fills is left alone, and seen past
     func testTheSkylineIsKeptClear() {
         let h = Catalog.shared.hole("1-1")!, plain = HeroShot.find(h, wide: 0.6)

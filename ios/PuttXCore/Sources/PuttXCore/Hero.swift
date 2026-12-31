@@ -112,6 +112,20 @@ public struct HeroShot: Sendable, Equatable {
             return d.keys.contains { near($0.x, $0.z, $0.r + 0.03) } || d.kicks.contains { near($0.x, $0.z, $0.r + 0.03) } || d.wells.contains { near($0.x, $0.z, $0.r) }
                 || d.tubes.contains { $0.loop != 0 && (near($0.a.x, $0.a.z, $0.loop + 0.1) || near($0.b.x, $0.b.z, $0.loop + 0.1)) }
         } }
+        // where something moves, on the skyline's grid
+        let mx = Int((b.x1 - b.x0) / Skyline.cell) + 1, mz = Int((b.z1 - b.z0) / Skyline.cell) + 1
+        var moves = [Bool](repeating: false, count: h.data.movers.isEmpty ? 0 : mx * mz)
+        for k in moves.indices { moves[k] = h.inSweep(b.x0 + (Double(k % mx) + 0.5) * Skyline.cell, b.z0 + (Double(k / mx) + 0.5) * Skyline.cell, 0.07) }
+        /// something comes by between the two, low as such things are
+        func crossed(_ a: SIMD3<Double>, _ c: SIMD3<Double>) -> Bool {
+            if moves.isEmpty { return false }
+            let d = c - a, n = max(1, Int(hypot(d.x, d.z) / Skyline.cell))
+            for i in 1..<max(2, n) {
+                let p = a + d * (Double(i) / Double(n)), u = Int((p.x - b.x0) / Skyline.cell), v = Int((p.z - b.z0) / Skyline.cell)
+                if p.x >= b.x0, p.z >= b.z0, u < mx, v < mz, moves[v * mx + u], p.y < h.groundH(p.x, p.z) + 0.55 { return true }
+            }
+            return false
+        }
         /// level, clear ground for something this wide and deep, its middle at (x, z) and its front to the camera; its height
         func stand(_ x: Double, _ z: Double, _ yaw: Double, half: Double, deep: Double, tall: Double) -> Double? {
             let r = Vec2(cos(yaw), -sin(yaw)), f = Vec2(sin(yaw), cos(yaw)), on = h.onFloor(x, z)
@@ -159,11 +173,12 @@ public struct HeroShot: Sendable, Equatable {
                         guard let y = stand(x, z, yaw, half: half, deep: 0.15 * scale, tall: tall) else { continue }
                         let feet = SIMD3(x, y, z)
                         // seen whole, from where the camera is and from where it drifts to
-                        var seen = 0.0, n = 0.0
+                        var seen = 0.0, n = 0.0, passed = 0.0
                         for eye in [e] + sides { for u in [-0.8, 0, 0.8] { for v in [0.12, 0.5, 0.9] { n += 1; if sky.sees(eye, SIMD3(x - r.x * half * u, y + tall * v, z - r.z * half * u)) { seen += 1 } } } }
                         let q = seen / n
                         if q < 0.8 { continue }
-                        let v = 1 - cost - (1 - q) * 2 - abs(y - cy) * 1.5
+                        for u in [-0.8, 0, 0.8] { for v in [0.12, 0.5, 0.9] where crossed(e, SIMD3(x - r.x * half * u, y + tall * v, z - r.z * half * u)) { passed += 1 } }
+                        let v = 1 - cost - (1 - q) * 2 - abs(y - cy) * 1.5 - passed / 9 * 1.8
                         if top == nil || v > top!.1 { top = (feet, v) }
                     } }
                     return top
