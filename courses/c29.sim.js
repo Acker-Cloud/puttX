@@ -68,7 +68,7 @@ registerWorld(29, { holes: [
     bumps: [{ x: 0, z: 3.95, r: 0.35, h: -0.08 }],
     drains: [{ x: 2.6, z: 6.3, r: 1.2, depth: 0.3, flat: 0.13 }, { x: -0.6, z: 10.4, r: 1.2, depth: 0.3, flat: 0.12 }],
     tubes: [C29_PIPE([0, 3.95], [1.35, 7.3], 90, 0, 1.2), C29_PIPE([2.6, 6.3], [0.65, 11.4], 270, 0, 1.2)] },
-  /* 9: the cannon battery: the right gun fires at the wafer with the switch, and a plank leads from there to the wafer with the bridge it puts out; or take the left gun and hit the little one at the far edge, with nothing but chocolate past it */
+  /* 9: the cannon battery: the left gun fires at the wafer with the switch, and a plank leads from there to the wafer with the bridge it puts out; or take the right gun and hit the little one at the far edge, with nothing but chocolate past it */
   { par: 4, crazy: true, sol: [[138,0.95,0],[288.5,0.325,0],[289,0.99,0]], tee: [0, 0.5], cup: [1.3, 8.9], aim0: 0,
     floors: [rect(-1.5, 0, 1.5, 3.0), rect(0.4, 4.4, 2.0, 6.2), rect(-2.0, 4.4, -0.4, 6.2), rect(-0.41, 5.6, 0.41, 5.95), rect(-2.0, 7.0, 1.7, 9.4)],
     walls: [[[-1.5, 3.0], [-1.5, 0], [1.5, 0], [1.5, 3.0]], [[2.0, 4.4], [2.0, 6.2], [0.4, 6.2]], [[-2.0, 6.2], [-2.0, 4.4]], [[-2.0, 7.0], [-2.0, 9.4], [1.7, 9.4], [1.7, 7.0]]],
