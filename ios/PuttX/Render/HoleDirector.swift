@@ -195,7 +195,8 @@ final class HoleDirector: Director {
         let s = c.hero, face = s.yaw + .pi, f = play.finish, b = f.beats
         on = true; landAt = max(since + 0.34, b.land)
         if let n {
-            n.stand(at: s.number, yaw: face + 0.24, scale: s.scale)
+            // a little smaller than at home: the hole and its par are written over it
+            n.stand(at: s.number, yaw: face + 0.24, scale: s.scale * 0.88)
             t.troupe.enter("number", n, .drop(at: landAt - since, from: f.fall, lean: f == .double ? -8 : 0))
         }
         func act(_ i: Int) -> CastAct {

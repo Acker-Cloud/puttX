@@ -47,7 +47,7 @@ struct DoneCard: View {
 
     var body: some View {
         let score = play.strokes, stars = Scoring.stars(score, play.hole.par), diff = score - play.hole.par, coins = play.coinsWon > 0, paid = coins || play.tokenWon, f = play.finish
-        let c = Catalog.course(of: play.hole.key), box = ClubLayout(st).done(paid: paid, trio: diff < 0), segs = box.bar.segs, map = segs[segs.count - 2], again = segs[segs.count - 1]
+        let c = Catalog.course(of: play.hole.key), box = ClubLayout(st).done(paid: paid, trio: diff < 0 || app.staged), segs = box.bar.segs, map = segs[segs.count - 2], again = segs[segs.count - 1]
         let next: NextFace.Face = play.daily != nil ? .glyph(.map) : app.catalog.nextKey(play.hole.key).flatMap(app.catalog.hole).map { .hole($0) } ?? .glyph(.card)
         ZStack(alignment: .topLeading) {
             if app.staged { FinishLight(finish: f, on: beat >= .chip) } else {
@@ -71,7 +71,7 @@ struct DoneCard: View {
                 ForEach(0..<3) { k in
                     let won = k < stars
                     ZStack {
-                        Star(k == 1 ? 88 : 71.5, Club.unearned).opacity(beat > .open || !won ? 1 : 0)
+                        Star(k == 1 ? 88 : 71.5, Club.unearned)
                         if won { Star(k == 1 ? 88 : 71.5, Club.earned).modifier(PunchIn(on: beat.rawValue > k + 1)) }
                     }
                     .shadow(color: .black.opacity(0.18), radius: st.s(6), y: st.s(2)).at(box.stars[k], st)

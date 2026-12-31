@@ -147,7 +147,7 @@ final class PlayProps {
 
     /// neon night: the ball lights up under the black light, inside a soft halo (src/game.js tickNight)
     func glow() {
-        litInTheDark(putter)
+        PlayProps.litInTheDark(putter)
         if var m = ball.model?.materials.first as? PhysicallyBasedMaterial {
             // a skin that glows brings its own light; any other shines in its own colours under the black light
             // (a texture adds to the colour here), and a party's plain ball in its player's
@@ -165,18 +165,18 @@ final class PlayProps {
         halo.components.set(BillboardComponent())
         ball.addChild(halo)
     }
-    /// the club brings a little light of its own at night: black light alone leaves its metal black on the green
-    private func litInTheDark(_ e: Entity) {
+    /// the club brings a little light of its own at night: black light alone leaves its metal black on the green. So do the cast
+    static func litInTheDark(_ e: Entity, _ k: Float = 0.3) {
         if let part = e as? ModelEntity, let ms = part.model?.materials {
             part.model?.materials = ms.map { m in
                 guard var p = m as? PhysicallyBasedMaterial, p.emissiveColor.texture == nil else { return m }
                 var glow: CGFloat = 0; p.emissiveColor.color.getWhite(&glow, alpha: nil)
                 if glow > 0 { return m }   // it glows already
                 p.emissiveColor = p.baseColor.texture == nil ? .init(color: p.baseColor.tint) : .init(color: .black, texture: p.baseColor.texture)
-                p.emissiveIntensity = 0.3; return p
+                p.emissiveIntensity = k; return p
             }
         }
-        for c in e.children { litInTheDark(c) }
+        for c in e.children { litInTheDark(c, k) }
     }
     /// the equipped gear from the pro shop: its putter (head and all) and its ball's skin
     func wear(putter id: String, ball bid: String, tint: String? = nil) {

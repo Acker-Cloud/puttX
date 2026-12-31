@@ -144,7 +144,7 @@ final class Theatre {
         director?.end(self); director = nil
         stage?.rig.root.removeFromParent()
         troupe.clear()
-        stage = c
+        stage = c; troupe.night = c.night
         c.rig.root.isEnabled = true
         anchor.addChild(c.rig.root)
         if let sky = c.sky { view.environment.background = .skybox(sky); view.environment.lighting.resource = sky }
@@ -193,9 +193,13 @@ final class Theatre {
         return false
     }
 
-    /// the frame on screen, as a picture
+    /// the frame on screen, as a picture; a view that is not being drawn never answers, and nobody waits for it
     func picture() async -> UIImage? {
-        await withCheckedContinuation { k in view.snapshot(saveToHDR: false) { k.resume(returning: $0) } }
+        await withCheckedContinuation { k in
+            var wait: CheckedContinuation<UIImage?, Never>? = k
+            view.snapshot(saveToHDR: false) { i in wait?.resume(returning: i); wait = nil }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { wait?.resume(returning: nil); wait = nil }
+        }
     }
 
     // MARK: courses, made and kept

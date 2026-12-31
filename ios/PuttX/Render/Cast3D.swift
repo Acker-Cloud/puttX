@@ -185,10 +185,13 @@ final class Troupe {
     private var on: [String: Member] = [:]
     /// Reduce Motion: they stand as they will end
     var still = false
+    /// neon night: they glow a little, or the black light leaves them dark
+    var night = false
 
     func enter(_ id: String, _ f: CastFigure, _ act: CastAct) {
         on[id]?.f.root.removeFromParent()
         on[id] = Member(f: f, act: act); root.addChild(f.root)
+        if night { PlayProps.litInTheDark(f.root, 0.6) }
         f.pose(still ? act.rest : act.pose(0))
     }
     /// what one of them does from now on
