@@ -234,9 +234,10 @@ struct CoachView: View {
         }
         .allowsHitTesting(false).accessibilityHidden(true)
         .onAppear {
-            let c = Coach(play, lessons: app.progress.lessons, first: app.progress.holes.isEmpty) { app.learned($0) }
+            let c = Coach(play, lessons: app.progress.lessons, first: app.progress.holes.isEmpty) { [app] in app.learned($0) }
             let key = play.hole.key
-            c.covered = { app.party?.board == key || play.autoSol }
+            // (only what they need: this view holds the coach, so a coach that held the view would never go, nor its play)
+            c.covered = { [app, play] in app.party?.board == key || play.autoSol }
             play.onTick = { [weak c] in c?.tick($0) }
             coach = c
         }
