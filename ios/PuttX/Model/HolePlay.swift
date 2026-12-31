@@ -115,19 +115,37 @@ final class HolePlay {
     @ObservationIgnored var goldEvents: [GoldEvent] = []
     /// how long the cup stays in view, and that the result is banked once
     @ObservationIgnored private var end = HoleEnd()
-    /// a worn hole in one is playing: a tap skips it
+    /// a worn hole in one is playing
     private(set) var goldAce = false
-    var canSkipGold: Bool { phase == .sinking && goldAce }
-    /// a tap while it plays: straight to the done card, no replay (src/shop.js goldSkip)
-    func skipGold() {
-        if end.skip() { goldEvents.append(.clear); bank() }
+    /// a tap while the ball drops: straight to the result, with all of it there at once
+    var canSkipDrop: Bool { phase == .sinking }
+    func skipDrop() {
+        if end.skip() { goldEvents.append(.clear); rush = true; bank() }
     }
+    /// nothing but the drop itself to see before the result: no worn celebration, no replay of an ace
+    var plainDrop: Bool { worn.sink == nil && !goldAce && !(round.score == 1 && !reduceMotion && log.count == 1 && !party) }
+    /// seconds since the result began to show (HoleDirector), for the glass to keep time with it
+    @ObservationIgnored var resultAge = 0.0
+    /// how it went, once it is in
+    var finish: Finish { Finish(score: strokes, par: hole.par) }
+    /// the strokes it took
+    var strokes: Int { round.score ?? Scoring.cap(hole) }
+    /// the player does not want to wait: whatever the result still has to show is there at once
+    private(set) var rush = false
+    func hurryUp() { if phase == .done { rush = true } }
     /// the hole is over and the result goes out
     private func bank() {
         sink = nil; replay = nil; goldAce = false
         phase = .done
-        onFinish?(round.score ?? Scoring.cap(hole))
+        // what plays behind the result: the putt that went in
+        if case .sunk? = lastOutcome, !reduceMotion, !swallowed, !party, !drifted { again = lastPutt() }
+        onFinish?(strokes)
     }
+    /// a mover knocked it in, so there is no putt to show again
+    @ObservationIgnored private var drifted = false
+    private func lastPutt() -> PuttReplay? { log.last.flatMap { PuttReplay(hole, from: from, angle: $0[0], power: $0[1], t0: $0[2], begin: time, keys: struckWith) } }
+    /// the switches that were pressed when the last putt was struck
+    @ObservationIgnored private var struckWith = 0
     /// the putter is still moving on after a hit
     var followingThrough: Bool { struckAt.map { CACurrentMediaTime() - $0 < 0.7 } ?? false }
     /// the last hole has swallowed the ball while the celebration goes on
@@ -164,6 +182,31 @@ final class HolePlay {
     /// any tap ends the replay
     func endReplay() {
         if end.replayed() { bank() }
+    }
+    /// the putt that went in, again and again behind the result, once the camera is there to see it
+    @ObservationIgnored private(set) var again: PuttReplay?
+    @ObservationIgnored private var againT = 0.0
+    /// it waits for the camera, and for all there is to see in front of it
+    @ObservationIgnored var showAgain = false
+    /// the ball is on its way in the replay behind the result
+    @ObservationIgnored private(set) var againRolls = false
+    /// or inside a tube
+    @ObservationIgnored private(set) var againHidden = false
+    private func stepAgain(_ dt: Double) {
+        guard let again, showAgain else { time += dt; return }
+        // its own first moment is now: the movers have gone on since the ball dropped
+        if againT == 0 { self.again = lastPutt() }
+        let r = self.again ?? again, n = r.at(againT); againT += dt
+        if !n.back, let p = r.pad(time, n.time) { kicked = p }
+        var b = Ball(hole, n.ball.x, n.ball.z, keys: n.keys)
+        b.y = n.ball.y; b.vx = n.v.x; b.vz = n.v.y; b.wx = n.v.y / Sim.BALL_R; b.wz = -n.v.x / Sim.BALL_R
+        if n.down > 0 {
+            let dx = b.x - hole.cup.x, dz = b.z - hole.cup.z, d = max(1e-9, hypot(dx, dz)), lim = min(d, Sim.CUP_R - Sim.BALL_R - 0.006), k = n.down
+            b.x = hole.cup.x + dx / d * (d + (lim - d) * k); b.z = hole.cup.z + dz / d * (d + (lim - d) * k)
+            b.y = hole.groundH(hole.cup.x, hole.cup.z) - (Sim.CUP_SINK - 0.004) * k * k
+        }
+        againRolls = n.v != .zero && !n.hidden; againHidden = n.hidden
+        ball = b; time = n.time
     }
     /// the goals met at the finish (bits), and which were new
     var goals: (all: Int, fresh: Int)?
@@ -218,7 +261,7 @@ final class HolePlay {
 
     @ObservationIgnored private var run: PuttRun?
     @ObservationIgnored private var from = Vec2(0, 0)
-    @ObservationIgnored private var acc = 0.0
+    @ObservationIgnored private var pacer = Pacer()
     @ObservationIgnored private var link: DisplayLink?
     /// the 3D view steps the hole from its own frame update, so the ball moves once per drawn frame
     @ObservationIgnored private var renderDriven = false
@@ -231,9 +274,8 @@ final class HolePlay {
     /// the last hole of a course rings the clubhouse bell
     @ObservationIgnored var lastOfCourse = false
     /// game feel (pacing only; the putt's start time is fixed, so results are the same to the bit):
-    /// the hit-stop at contact, slow motion as a slow ball closes on the cup
+    /// the hit-stop at contact (the slow motion near the cup and the hurry are the Pacer's)
     @ObservationIgnored private var hold = 0.0
-    @ObservationIgnored private var slow = 1.0
     @ObservationIgnored private var hitsHeard = 0
     @ObservationIgnored private var lastHitSound: [HitKind: Double] = [:]
     @ObservationIgnored private var ambientNext = 1.0
@@ -254,12 +296,25 @@ final class HolePlay {
 
     /// the next player in a party walks straight up to the tee: no flight
     @ObservationIgnored var skipIntroFlight = false
-    /// the hole introduces itself: seconds into the flight from over the cup back to the tee, or nil
-    private(set) var intro: Double?
-    static let introLength = 2.4
-    /// the tee sign (hole, par, map) shows while the hole introduces itself
+    /// the camera comes in from the flag to the tee: seconds into its flight, or nil
+    @ObservationIgnored private(set) var intro: Double?
+    /// how long that takes: from home the hole is known already
+    @ObservationIgnored private(set) var introLength = 1.75
+    @ObservationIgnored var fromHome = false { didSet { introLength = fromHome ? 1.15 : 1.75; if fromHome { banner = false } } }
+    /// the controls wait while it does, all but the last of it
+    private(set) var arriving = true
+    /// the row of glass that introduces the hole (its number, its par, its layout) shows meanwhile
     private(set) var banner = true
-    func skipIntro() { intro = nil; banner = false }
+    func skipIntro() { intro = nil; settle() }
+    private func settle() {
+        guard arriving || banner else { return }
+        withAnimation(reduceMotion ? nil : .spring(duration: 0.42, bounce: 0.16)) { arriving = false; banner = false }
+    }
+    /// the hole's clock goes on from home's, so nothing that moves jumps as the camera leaves the flag
+    func carryOn(from t: Double) {
+        guard log.isEmpty, phase == .aim, !autoSol else { return }
+        time = (t / Sim.SIM_DT).rounded(.down) * Sim.SIM_DT
+    }
     /// `-route done:1-1`, for the finish's screenshot: the solver's putts, each when the ball is the player's
     /// no intro: the solver's putts are timed from the hole's first moment, movers and all
     @ObservationIgnored var autoSol = false { didSet { if autoSol { skipIntroFlight = true } } }
@@ -276,8 +331,9 @@ final class HolePlay {
             }
         }
         if !reduceMotion && !skipIntroFlight && intro == nil && round.strokes == 0 { intro = 0 }
-        if skipIntroFlight { banner = false }
-        else if reduceMotion { DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in self?.banner = false } }
+        if intro == nil { arriving = false }
+        if skipIntroFlight || round.strokes > 0 { banner = false }
+        else if reduceMotion && banner { DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in self?.banner = false } }
         running = true
         guard link == nil, !renderDriven else { return }
         link = DisplayLink { [weak self] dt in self?.tick(dt) }
@@ -295,7 +351,7 @@ final class HolePlay {
         guard let p = prevBall, phase == .roll || phase == .drift, ball.tube == nil, p.tube == nil else { return now }
         let was = SIMD3(p.x, p.y, p.z)
         guard hypot(hypot(now.x - was.x, now.y - was.y), now.z - was.z) < 0.1 else { return now }   // a jump (a tube, a reset): no smear
-        return was + (now - was) * min(1, acc / Sim.SIM_DT)
+        return was + (now - was) * min(1, pacer.left / Sim.SIM_DT)
     }
 
     /// the hole clock to draw the movers at: the same moment the ball is drawn at (between the last two
@@ -303,7 +359,7 @@ final class HolePlay {
     /// itself the movers jump 3, 4 or 5 steps a frame as frames and steps fall out of line, and drift
     /// from the smoothed ball they hit
     var drawTime: Double {
-        let k = min(acc, Sim.SIM_DT)
+        let k = min(pacer.left, Sim.SIM_DT)
         if phase == .roll || phase == .drift { return prevBall == nil ? time : time - Sim.SIM_DT + k }
         return phase == .aim ? time + k : time
     }
@@ -351,19 +407,30 @@ final class HolePlay {
         time = jsFixed(time, 6)
         from = round.at
         log.append([a, p, time])
-        run = PuttRun(hole, from: from, angle: a, power: p, t0: time, keys: round.keys); prevBall = nil
+        run = PuttRun(hole, from: from, angle: a, power: p, t0: time, keys: round.keys); prevBall = nil; struckWith = round.keys
         if ghost?.auto != true { ghostPutt(log.count - 1) }
         trace = []; traceShown = false; recordTrace()
         hitsHeard = 0
         phase = .roll
     }
 
+    /// a finger held on the course
+    @ObservationIgnored var pressed = false
+    /// the ball rolls slowly enough to be hurried, and is
+    private(set) var canHurry = false
+    private(set) var hurrying = false
+
     private func tick(_ dt0: Double) {
-        var dt = min(dt0, 0.1)
+        let dt = min(dt0, 0.1)
         onTick?(dt)
         ambience(dt)
         stepBeat(dt)
-        if let t = intro { intro = t + dt < HolePlay.introLength ? t + dt : nil; if intro == nil { banner = false } }
+        if let t = intro {
+            intro = t + dt < introLength ? t + dt : nil
+            // the controls come in as it lands
+            if t + dt > introLength - 0.32 { settle() }
+        }
+        if phase == .done { stepAgain(dt); return }
         // a putt the movers turned away: the last one again until the stroke cap drops the ball in
         if autoSol && phase == .aim && intro == nil && !hole.data.sol.isEmpty {
             let s = hole.data.sol[min(round.strokes, hole.data.sol.count - 1)]
@@ -377,14 +444,14 @@ final class HolePlay {
         }
         // the hit-stop: the world holds for a beat at contact
         if hold > 0 { hold -= dt; return }
-        // a slow ball closing on the cup plays in slow motion
-        let near = (phase == .roll || phase == .drift) && ball.tube == nil && hypot(ball.x - hole.cup.x, ball.z - hole.cup.z) < 0.35 && hypot(ball.vx, ball.vz) < 1.2
-        slow += ((near && !reduceMotion ? 0.7 : 1) - slow) * min(1, dt * 8)
-        dt *= slow
-        acc += dt   // a long hitch never fast-forwards a putt
-        var steps = 0
-        while acc >= Sim.SIM_DT && steps < 64 {
-            acc -= Sim.SIM_DT; steps += 1
+        // a slow ball closing on the cup plays in slow motion, unless a finger hurries it: more of the same steps a frame
+        let rolling = phase == .roll || phase == .drift
+        let near = rolling && ball.tube == nil && hypot(ball.x - hole.cup.x, ball.z - hole.cup.z) < 0.35 && hypot(ball.vx, ball.vz) < 1.2
+        let could = rolling && Hurry.may(ball, already: hurrying), fast = could && pressed
+        if could != canHurry { canHurry = could }
+        if fast != hurrying { hurrying = fast; if fast { Haptics.tap() } }
+        pacer.frame(dt, near: near && !reduceMotion, fast: fast)
+        while pacer.next() {
             stepGhost()
             if var r = run {
                 let end = r.step()
@@ -456,6 +523,7 @@ final class HolePlay {
 
     private func finish(_ r: PuttRun) {
         guard let res = r.raw else { return }
+        canHurry = false; hurrying = false; drifted = phase == .drift
         lastOutcome = phase == .drift ? round.resolveDrift(res, from: from) : round.resolvePutt(res, from: from)
         if res.end != .sunk && trace.compactMap({ $0 }).count >= 3 { traced += 1; traceShown = true }
         run = nil

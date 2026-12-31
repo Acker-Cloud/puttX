@@ -52,6 +52,13 @@ if (fs.existsSync(gearDir)) for (const f of fs.readdirSync(gearDir)) {
   for (const m of it.mats) for (const v of Object.values(m)) if (v && typeof v === 'object' && 't' in v) usedTex.add(v.t);
   fs.writeFileSync(p, JSON.stringify(it) + '\n');
 }
+/* so do the numbers and the characters (export-cast3d) */
+const castDir = path.join(DIR, 'cast');
+if (fs.existsSync(castDir)) for (const f of fs.readdirSync(castDir)) {
+  const it = JSON.parse(fs.readFileSync(path.join(castDir, f), 'utf8'));
+  for (const n of [...Object.values(it.figures || {}).flatMap(g => g.parts), ...Object.values(it.poses || {}).flat()]) usedGeo.add(n.g);
+  for (const m of it.mats) for (const v of Object.values(m)) if (v && typeof v === 'object' && 't' in v) usedTex.add(v.t);
+}
 let swept = 0;
 for (const [dir, used, ext] of [['geo', usedGeo, '.bin'], ['tex', usedTex, '.png']]) {
   for (const f of fs.readdirSync(path.join(DIR, dir))) if (!used.has(f.slice(0, -ext.length))) { fs.rmSync(path.join(DIR, dir, f)); swept++; }

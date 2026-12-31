@@ -111,12 +111,14 @@ struct SceneGeo {
 @MainActor
 final class SceneStore {
     static let shared = SceneStore()
-    private let root = Bundle.main.url(forResource: "Scene", withExtension: nil)
+    nonisolated private static let root = Bundle.main.url(forResource: "Scene", withExtension: nil)
     private var geos: [String: SceneGeo] = [:]
     private var textures: [String: TextureResource] = [:]
+    /// what a `ScenePrep` made ahead for the hole being put together (CourseBuilder.load)
+    var made = ScenePrep.Made()
 
     /// a hole's file: deflated (.json.z, as shipped) or plain (.json)
-    private func holeURL(_ key: String, night: Bool = false) -> URL? {
+    nonisolated private static func holeURL(_ key: String, night: Bool = false) -> URL? {
         guard let r = root else { return nil }
         let names = night ? ["holes/\(key).n.json.z", "holes/\(key).n.json"] : ["holes/\(key).json.z", "holes/\(key).json"]
         for name in names {
@@ -125,10 +127,11 @@ final class SceneStore {
         }
         return nil
     }
-    func has(_ key: String) -> Bool { holeURL(key) != nil }
+    func has(_ key: String) -> Bool { SceneStore.holeURL(key) != nil }
 
     /// a hole's scenery; at night its neon dress when exported (else the day's)
-    func hole(_ key: String, night: Bool = false) throws -> SceneHole {
+    func hole(_ key: String, night: Bool = false) throws -> SceneHole { try SceneStore.read(key, night: night) }
+    nonisolated static func read(_ key: String, night: Bool = false) throws -> SceneHole {
         guard let url = (night ? holeURL(key, night: true) : nil) ?? holeURL(key) else { throw CocoaError(.fileNoSuchFile) }
         var data = try Data(contentsOf: url)
         if url.pathExtension == "z" { data = try (data as NSData).decompressed(using: .zlib) as Data }
@@ -137,14 +140,19 @@ final class SceneStore {
 
     /// a pro shop item as export-gear wrote it
     func gear(_ id: String) throws -> SceneGear {
-        guard let r = root else { throw CocoaError(.fileNoSuchFile) }
+        guard let r = SceneStore.root else { throw CocoaError(.fileNoSuchFile) }
         return try JSONDecoder().decode(SceneGear.self, from: Data(contentsOf: r.appendingPathComponent("gear/\(id).json")))
     }
 
     func geo(_ hash: String) throws -> SceneGeo {
         if let g = geos[hash] { return g }
+        let g = try SceneStore.read(geo: hash)
+        geos[hash] = g
+        return g
+    }
+    nonisolated static func read(geo hash: String) throws -> SceneGeo {
         let d = try Data(contentsOf: root!.appendingPathComponent("geo/\(hash).bin"))
-        let g: SceneGeo = d.withUnsafeBytes { raw in
+        return d.withUnsafeBytes { raw in
             func u32(_ o: Int) -> Int { Int(raw.loadUnaligned(fromByteOffset: o, as: UInt32.self)) }
             func f32(_ o: Int) -> Float { raw.loadUnaligned(fromByteOffset: o, as: Float.self) }
             let packed = raw[3] == UInt8(ascii: "2")
@@ -195,21 +203,54 @@ final class SceneStore {
             for _ in 0..<ng { let s = u32(o), c = u32(o + 4), m = u32(o + 8); o += 12; groups.append((s, c == 0xffff_ffff ? ni - s : c, m)) }
             return SceneGeo(positions: pos, normals: nor, uvs: uvs, indices: idx, groups: groups)
         }
-        geos[hash] = g
-        return g
     }
 
     func texture(_ t: SceneTex, normal: Bool = false, glow: [Double] = [1, 1, 1]) throws -> TextureResource {
-        let key = t.t + (normal ? "n" : "") + (glow == [1, 1, 1] ? "" : "\(glow)")
-        if let r = textures[key] { return r }
-        let url = root!.appendingPathComponent("tex/\(t.t).png")
-        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil), let img = CGImageSourceCreateImageAtIndex(src, 0, nil).flatMap({ glow == [1, 1, 1] ? $0 : tinted($0, glow) }) else { throw CocoaError(.fileReadCorruptFile) }
-        let r = try TextureResource.generate(from: img, options: .init(semantic: normal ? .normal : (t.srgb ? .color : .raw), mipmapsMode: .allocateAndGenerateAll))
-        textures[key] = r
+        try texture(Picture(t: t.t, srgb: t.srgb, normal: normal, glow: glow))
+    }
+    func texture(_ w: Picture) throws -> TextureResource {
+        if let r = textures[w.key] { return r }
+        let r = try TextureResource.generate(from: try SceneStore.read(w), options: w.options)
+        textures[w.key] = r
         return r
     }
+    /// a texture as a material asks for it
+    struct Picture: Hashable, Sendable {
+        let t: String, srgb: Bool, normal: Bool, glow: [Double]
+        var key: String { t + (normal ? "n" : "") + (glow == [1, 1, 1] ? "" : "\(glow)") }
+        var options: TextureResource.CreateOptions { .init(semantic: normal ? .normal : (srgb ? .color : .raw), mipmapsMode: .allocateAndGenerateAll) }
+    }
+    /// the pictures a material asks for, as `material` asks for them
+    nonisolated static func pictures(of m: SceneMat) -> [Picture] {
+        var out: [Picture] = []
+        if let t = m.map { out.append(.init(t: t.t, srgb: t.srgb, normal: false, glow: [1, 1, 1])) }
+        if let t = m.normalMap { out.append(.init(t: t.t, srgb: t.srgb, normal: true, glow: [1, 1, 1])) }
+        if let t = m.emissiveMap, let e = m.emissive, m.emissiveIntensity != nil, e.contains(where: { $0 > 0 }) { out.append(.init(t: t.t, srgb: t.srgb, normal: false, glow: e)) }
+        return out
+    }
+    /// makes textures of them, all at once: each takes RealityKit about a frame to hand back, however small
+    func take(_ pics: [(Picture, CGImage)]) async {
+        await withTaskGroup(of: (Picture, TextureResource?).self) { g in
+            for (w, img) in pics { g.addTask { @MainActor in (w, try? await TextureResource(image: img, options: w.options)) } }
+            for await (w, t) in g { if let t { textures[w.key] = t } }
+        }
+    }
+    /// its pixels, unpacked here and not when they are first drawn
+    nonisolated static func read(_ w: Picture) throws -> CGImage {
+        let url = root!.appendingPathComponent("tex/\(w.t).png")
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil), let img = CGImageSourceCreateImageAtIndex(src, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary).flatMap({ w.glow == [1, 1, 1] ? $0 : tinted($0, w.glow) }) else { throw CocoaError(.fileReadCorruptFile) }
+        return img
+    }
+    /// what is in hand already, for a `ScenePrep` to leave alone
+    var hands: ScenePrep.Hands { .init(geos: geos, textures: Set(textures.keys), means: Set(means.keys)) }
+    func keep(geos g: [String: SceneGeo], means m: [String: SIMD3<Double>]) { geos.merge(g) { a, _ in a }; means.merge(m) { a, _ in a } }
+    /// lets go of what no loaded hole uses: the meshes' numbers are only for building, a picture is held by its materials
+    func trim(textures used: Set<String>) {
+        geos = [:]
+        if textures.count > 160 { textures = textures.filter { used.contains($0.key) } }
+    }
     /// a glowing picture multiplied by its colour
-    private func tinted(_ img: CGImage, _ c: [Double]) -> CGImage? {
+    nonisolated private static func tinted(_ img: CGImage, _ c: [Double]) -> CGImage? {
         let w = img.width, h = img.height
         guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue), let at = ctx.data else { return nil }
         ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
@@ -223,6 +264,11 @@ final class SceneStore {
     private var means: [String: SIMD3<Double>] = [:]
     func meanColor(_ t: SceneTex) -> SIMD3<Double>? {
         if let m = means[t.t] { return m }
+        let m = SceneStore.mean(t)
+        means[t.t] = m
+        return m
+    }
+    nonisolated static func mean(_ t: SceneTex) -> SIMD3<Double>? {
         let url = root!.appendingPathComponent("tex/\(t.t).png")
         guard let src = CGImageSourceCreateWithURL(url as CFURL, nil), let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return nil }
         var px = [UInt8](repeating: 0, count: 4)
@@ -230,14 +276,13 @@ final class SceneStore {
         ctx.interpolationQuality = .medium
         ctx.draw(img, in: CGRect(x: 0, y: 0, width: 1, height: 1))
         func lin(_ c: UInt8) -> Double { let v = Double(c) / 255; return t.srgb ? (v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)) : v }
-        let m = SIMD3(lin(px[0]), lin(px[1]), lin(px[2]))
-        means[t.t] = m
-        return m
+        return SIMD3(lin(px[0]), lin(px[1]), lin(px[2]))
     }
 
     /// a texture parameter that tiles and filters as the web's does (repeat wrap, trilinear, anisotropic)
-    func param(_ t: SceneTex, normal: Bool = false, glow: [Double] = [1, 1, 1]) throws -> MaterialParameters.Texture {
-        var p = MaterialParameters.Texture(try texture(t, normal: normal, glow: glow))
+    func param(_ t: SceneTex, normal: Bool = false, glow: [Double] = [1, 1, 1]) throws -> MaterialParameters.Texture { SceneStore.param(t, try texture(t, normal: normal, glow: glow)) }
+    nonisolated static func param(_ t: SceneTex, _ r: TextureResource) -> MaterialParameters.Texture {
+        var p = MaterialParameters.Texture(r)
         let s = MTLSamplerDescriptor()
         let mode: MTLSamplerAddressMode = t.wrap == "clamp" ? .clampToEdge : t.wrap == "mirror" ? .mirrorRepeat : .repeat
         s.sAddressMode = mode; s.tAddressMode = mode
@@ -249,23 +294,25 @@ final class SceneStore {
 
     // MARK: materials
     /// three's linear colour to the sRGB UIColor RealityKit's tints expect
-    static func color(_ c: [Double], _ k: Double = 1) -> UIColor {
+    nonisolated static func color(_ c: [Double], _ k: Double = 1) -> UIColor {
         func s(_ v: Double) -> CGFloat { let x = max(0, min(1, v * k)); return CGFloat(x <= 0.0031308 ? 12.92 * x : 1.055 * pow(x, 1 / 2.4) - 0.055) }
         return UIColor(red: s(c[0]), green: s(c[1]), blue: s(c[2]), alpha: 1)
     }
 
+    /// plain ones to start from: RealityKit looks its shader up again for every one made from nothing, a millisecond each
+    private static let lit = PhysicallyBasedMaterial(), flat = UnlitMaterial(color: .white)
     /// a web material as a RealityKit one; `tint` multiplies the base colour (instanced copies)
     func material(_ m: SceneMat, tint: SIMD3<Float>? = nil) -> any Material {
         let base = tint.map { t in m.color.enumerated().map { $0.element * Double(t[$0.offset]) } } ?? m.color
         if m.type == "MeshBasicMaterial" {
-            var u = UnlitMaterial(color: SceneStore.color(base))
+            var u = SceneStore.flat; u.color = .init(tint: SceneStore.color(base))
             if let t = m.map, let p = try? param(t) { u.color = .init(tint: SceneStore.color(base), texture: p) }
             if m.transparent { u.blending = .transparent(opacity: .init(floatLiteral: Float(m.opacity))); u.writesDepth = m.depthWrite }
             if m.alphaTest > 0 { u.opacityThreshold = Float(m.alphaTest) }
             u.faceCulling = m.side == "double" ? .none : m.side == "back" ? .front : .back
             return u
         }
-        var p = PhysicallyBasedMaterial()
+        var p = SceneStore.lit
         p.baseColor = .init(tint: SceneStore.color(base), texture: m.map.flatMap { try? param($0) })
         if let t = m.map, t.rep != [1, 1] || t.off != [0, 0] || t.rot != 0 {
             p.textureCoordinateTransform = .init(offset: SIMD2(Float(t.off[0]), Float(t.off[1])), scale: SIMD2(Float(t.rep[0]), Float(t.rep[1])), rotation: Float(t.rot))
@@ -288,6 +335,12 @@ final class SceneStore {
         if m.alphaTest > 0 { p.opacityThreshold = Float(m.alphaTest) }
         p.faceCulling = m.side == "double" ? .none : m.side == "back" ? .front : .back
         // the pin flag waves (still under reduced motion, as the web's FX clock stops)
+        if m.shader?.hasPrefix("flag-wave") == true, !UIAccessibility.isReduceMotionEnabled, let made = CourseBuilder.programs["flagSurface"] {
+            var c = CustomMaterial(program: made)
+            c.baseColor = .init(tint: SceneStore.color(base), texture: m.map.flatMap { try? param($0) }.map { .init($0.resource) })
+            c.roughness = .init(scale: Float(m.roughness ?? 1)); c.faceCulling = p.faceCulling
+            return c
+        }
         if m.shader?.hasPrefix("flag-wave") == true, !UIAccessibility.isReduceMotionEnabled, let lib = CourseBuilder.library,
            let c = try? CustomMaterial(from: p, geometryModifier: CustomMaterial.GeometryModifier(named: "flagWave", in: lib)) {
             return c
@@ -300,6 +353,14 @@ final class SceneStore {
     /// three keeps a geometry's groups (a box has six, one per face) but draws them all with a lone
     /// material; only a mesh with a material list draws group by group. `materials` is that count.
     func mesh(_ g: SceneGeo, materials: Int = 1, lift: Float = 0, transforms: [simd_float4x4] = [matrix_identity_float4x4]) throws -> MeshResource {
+        try MeshResource.generate(from: SceneStore.descriptors(g, materials: materials, lift: lift, transforms: transforms))
+    }
+    /// a piece of the scenery, as `CourseBuilder.load` made it ahead, or made now
+    func mesh(_ j: MeshJob) throws -> MeshResource {
+        if let m = made.meshes[j] { return m }
+        return try mesh(geo(j.g), materials: j.materials, lift: j.lift, transforms: j.at)
+    }
+    nonisolated static func descriptors(_ g: SceneGeo, materials: Int = 1, lift: Float = 0, transforms: [simd_float4x4] = [matrix_identity_float4x4]) -> [MeshDescriptor] {
         let groups = g.groups.isEmpty || materials < 2 ? [(start: 0, count: g.indices.count, material: 0)] : g.groups.map { (start: $0.start, count: $0.count, material: min($0.material, materials - 1)) }
         var descs: [MeshDescriptor] = []
         for gr in groups {
@@ -319,6 +380,6 @@ final class SceneStore {
             d.materials = .allFaces(UInt32(gr.material))
             descs.append(d)
         }
-        return try MeshResource.generate(from: descs)
+        return descs
     }
 }

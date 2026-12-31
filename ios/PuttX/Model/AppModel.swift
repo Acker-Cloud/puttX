@@ -22,7 +22,13 @@ final class AppModel {
     let looks = Looks.shared
     static let slots = 3
 
-    private(set) var route: Route = .title
+    /// what is on screen, all of it changed at once: SwiftUI may look between one change and the next, and it must never see a
+    /// new play on an old hole. `visit` tells a screen from the same one a moment ago, which may not have quite left yet, and
+    /// `stand` does so for the 3D stage under home and the holes, which stays as long as one of them is up
+    struct Place { var route = Route.title, visit = 0, stand = 0, play: HolePlay? }
+    var place: Place { at.value }
+    @ObservationIgnored private let at = Told(Place())
+    var route: Route { place.route }
     /// the last change of screen (UI/Passing.swift)
     @ObservationIgnored private(set) var trip: (from: Route, to: Route) = (.title, .title)
     /// the world in the middle of the climb when it was left
@@ -32,7 +38,7 @@ final class AppModel {
     private(set) var slot: Int
     var progress: PlayerProgress
     /// the hole being played
-    private(set) var play: HolePlay?
+    var play: HolePlay? { place.play }
     /// how a hole is drawn: the exported course (the default), the hand-built 1-1, or the sim from above
     enum Renderer: String { case exported, hand, top }
     private(set) var renderer: Renderer = .exported
@@ -92,6 +98,7 @@ final class AppModel {
         // a ball already dropping (or rolling itself in) keeps its result when the player leaves,
         // banked as the round it was (so before a party or practice ends)
         play?.finishNow()
+        var next: HolePlay?
         // leaving the holes and the card ends a party
         switch r { case .hole, .card: break; default: party = nil }
         switch r { case .hole, .map, .card: break; default: practice = false }
@@ -106,6 +113,8 @@ final class AppModel {
             p.birds = night || w == 8 ? 0 : w == 3 ? 1.6 : 0.6
             p.crickets = night || w == 7 ? 1 : 0
             p.reduceMotion = UIAccessibility.isReduceMotionEnabled
+            // from home the camera is on the hole already
+            p.fromHome = route == .title && key == homeHole
             // the extras: its lost ball, if not found yet, pays a token and 15 coins when rolled over
             p.lostGot = progress.lost[key] != nil
             p.setGhost(progress.ghost(key))
@@ -119,16 +128,39 @@ final class AppModel {
                 p.party = true; p.lostGot = true; p.setGhost(nil)
                 p.gear.ball = "b1"; p.ballTint = party.player == 0 ? nil : Party.balls[party.player]
             }
+            p.onFinish = { [weak self, weak p] score in guard let self, let p else { return }; p.record = finished(p, score: score) }
             p.onLost = { [weak self] in guard let self else { return }; _ = self.progress.findLost(key); self.save() }
             Synth.shared.bed(water: h.data.zones.contains { $0.surf == .water }, wind: [2, 4, 10].contains(w))
             SFX.jingle(lk.jingle)
-            play = p; teedOpen = progress.unlocked(key, catalog: catalog)
+            next = p; teedOpen = progress.unlocked(key, catalog: catalog)
             if soak { p.autoSol = true; soakWatch(key) }
-        } else if case .hole = route { play?.stop(); Synth.shared.bed(water: false, wind: false); Synth.shared.roll(speed: 0, surface: "felt") }
+        } else if case .hole = route { Synth.shared.bed(water: false, wind: false); Synth.shared.roll(speed: 0, surface: "felt") }
+        play?.stop()
         trip = (route, r)
-        withAnimation(Passing.animation(UIAccessibility.isReduceMotionEnabled)) { route = r }
-        // its screen leaves with it still there
-        if case .hole = r {} else { play = nil }
+        withAnimation(Passing.animation(UIAccessibility.isReduceMotionEnabled)) {
+            at.value = Place(route: r, visit: r == route && next == nil ? place.visit : place.visit + 1, stand: staged(r) && !staged ? place.stand + 1 : place.stand, play: next)
+        }
+        // once whoever called has said how the play begins
+        DispatchQueue.main.async { self.direct() }
+    }
+    /// how wide the screen is, points: home's last picture is good for one of that width
+    @ObservationIgnored var wide = 0
+    /// who runs what is on the 3D stage: home's hole, or the one in play. It is said here and not as a screen appears, which
+    /// SwiftUI may put off until something else changes: with nobody to start the course, nothing did
+    func direct() {
+        if let play {
+            if staged { Theatre.shared.open(HoleDirector(play: play)) }
+            play.start()
+            controllers.attach(play) { [weak self] in self?.go(.map(Catalog.course(of: play.hole.key))) }
+            return
+        }
+        controllers.detach()
+        guard staged, let hole = catalog.hole(homeHole) else {
+            // it leaves the stage with the screen it was on
+            DispatchQueue.main.asyncAfter(deadline: .now() + Passing.time * 2) { if !self.staged { Theatre.shared.leave() } }
+            return
+        }
+        Theatre.shared.open(HomeDirector(hole: hole, night: progress.neon, flag: GoldWorn(progress, shop: .shared, party: party != nil).flag, ball: progress.wornGear("ball", shop: .shared), look: "\(progress.hand) \(wide)"))
     }
     /// how the equipped putter turns a gesture into a putt
     var feel: Feel { Shop.shared.feel(progress.equipped["putter"] ?? "p1") }
@@ -142,7 +174,7 @@ final class AppModel {
     /// two or more chosen in the options: starting a course tees off a party
     var isParty: Bool { progress.players > 1 }
     /// the options sheet, over home, the worlds or the map
-    var optionsOpen = false
+    var optionsOpen = false { didSet { Theatre.shared.covered = optionsOpen } }
     func showOptions() { withAnimation(Club.ease(Club.state)) { optionsOpen = true } }
     func setPlayers(_ n: Int) { progress.players = min(4, max(1, n)); save() }
     func startParty(_ n: Int, course c: Int) {
@@ -160,7 +192,7 @@ final class AppModel {
     func retry(_ p: HolePlay) {
         let day = p.daily
         go(.hole(p.hole.key))
-        play?.daily = day
+        play?.daily = day; play?.fromHome = true
     }
     /// after the hole of the day: its course's map when that course is open, else the title
     func afterDaily(_ key: String) -> Route { open(course: Catalog.course(of: key)) ? .map(Catalog.course(of: key)) : .title }
@@ -223,6 +255,8 @@ final class AppModel {
     }
     /// the hole the player would carry on with; all done, the first tee of the course they were last on
     var carryOn: String { progress.nextHole(catalog: catalog) ?? "\(lastCourse)-1" }
+    /// the hole home shows: that one, or where a party tees off
+    var homeHole: String { isParty ? "\(Catalog.course(of: carryOn))-1" : carryOn }
     /// home's play button: carry on, alone or as a party on that course; a new player picks a profile first
     func playOn() {
         if !progress.started { go(.profiles) } else if isParty { startParty(progress.players, course: Catalog.course(of: carryOn)) } else { go(.hole(carryOn)) }
@@ -232,6 +266,11 @@ final class AppModel {
     @ObservationIgnored private var teedOpen = false
     /// the course whose picture stands behind a sheet: the one on screen, else the one you would carry on with
     var here: Int { switch route { case .map(let c), .card(let c): c; case .hole(let k): Catalog.course(of: k); case .world(let w): w; default: Catalog.course(of: carryOn) } }
+    /// the screen plays on the 3D stage (Render/Theatre.swift)
+    var staged: Bool { staged(route) }
+    func staged(_ r: Route) -> Bool {
+        switch r { case .title: renderer != .top && SceneStore.shared.has(homeHole); case .hole(let k): renderer != .top && SceneStore.shared.has(k); default: false }
+    }
     /// the colour of the world a course is in
     func tint(course c: Int) -> Color { Club.tints[CastInfo.cast(of: c, catalog)] ?? Club.accent }
     /// gold balls found
@@ -296,7 +335,7 @@ final class AppModel {
     /// played: how CI takes a screenshot of every scene (the web's ?hole= and ?map)
     private func applyLaunchArguments() {
         let args = ProcessInfo.processInfo.arguments
-        if let i = args.firstIndex(of: "-render"), i + 1 < args.count, let r = Renderer(rawValue: args[i + 1]) { renderer = r }
+        if let i = args.firstIndex(of: "-render"), i + 1 < args.count, let r = Renderer(rawValue: args[i + 1]) { renderer = r; Theatre.shared.byHand = r == .hand }
         // `-neon`: the night remix, for its screenshot
         let neonShot = args.contains("-neon")
         madeUp = neonShot || !Set(args).isDisjoint(with: ["-demo", "-mid", "-gold", "-players", "-hand"])

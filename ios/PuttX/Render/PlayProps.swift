@@ -98,7 +98,7 @@ final class PlayProps {
     func update(_ play: HolePlay, now: CFTimeInterval) {
         let h = play.hole, b = play.ball
         // the ball, turned by its own spin over the sim time that passed; a resting ball does not turn
-        let visible = (b.tube == nil || b.tube!.def.loop != 0) && play.phase != .done && !play.swallowed
+        let visible = (b.tube == nil || b.tube!.def.loop != 0) && (play.phase != .done || (play.again != nil && !play.againHidden)) && !play.swallowed
         ball.isEnabled = visible
         // teed up with its face to the player, who looks down at it from behind (src/game.js startHole)
         if lastSimTime == nil || play.time < lastSimTime! {
@@ -109,7 +109,7 @@ final class PlayProps {
         let w = SIMD3(Float(b.wx), Float(b.wy), Float(b.wz)), wl = simd_length(w)
         // the ace replay turns it too, at the replay's 70% pace (the hole clock runs at full speed there)
         let spinDt = play.phase == .replay ? simDt * 0.7 : simDt
-        if (play.phase == .roll || play.phase == .drift || (play.phase == .replay && play.replay?.done == false)) && wl > 1e-6 {
+        if (play.phase == .roll || play.phase == .drift || (play.phase == .replay && play.replay?.done == false) || (play.phase == .done && play.againRolls)) && wl > 1e-6 {
             ball.orientation = simd_quatf(angle: wl * Float(spinDt), axis: w / wl) * ball.orientation
         }
         let d = play.drawBall
@@ -165,7 +165,7 @@ final class PlayProps {
 
     /// neon night: the ball lights up under the black light, inside a soft halo (src/game.js tickNight)
     func glow() {
-        litInTheDark(putter)
+        PlayProps.litInTheDark(putter)
         if var m = ball.model?.materials.first as? PhysicallyBasedMaterial {
             // a skin that glows brings its own light; any other shines in its own colours under the black light
             // (a texture adds to the colour here), and a party's plain ball in its player's
@@ -183,18 +183,18 @@ final class PlayProps {
         halo.components.set(BillboardComponent())
         ball.addChild(halo)
     }
-    /// the club brings a little light of its own at night: black light alone leaves its metal black on the green
-    private func litInTheDark(_ e: Entity) {
+    /// the club brings a little light of its own at night: black light alone leaves its metal black on the green. So do the cast
+    static func litInTheDark(_ e: Entity, _ k: Float = 0.3) {
         if let part = e as? ModelEntity, let ms = part.model?.materials {
             part.model?.materials = ms.map { m in
                 guard var p = m as? PhysicallyBasedMaterial, p.emissiveColor.texture == nil else { return m }
                 var glow: CGFloat = 0; p.emissiveColor.color.getWhite(&glow, alpha: nil)
                 if glow > 0 { return m }   // it glows already
                 p.emissiveColor = p.baseColor.texture == nil ? .init(color: p.baseColor.tint) : .init(color: .black, texture: p.baseColor.texture)
-                p.emissiveIntensity = 0.3; return p
+                p.emissiveIntensity = k; return p
             }
         }
-        for c in e.children { litInTheDark(c) }
+        for c in e.children { litInTheDark(c, k) }
     }
     /// the equipped gear from the pro shop: its putter (head and all) and its ball's skin
     func wear(putter id: String, ball bid: String, tint: String? = nil) {

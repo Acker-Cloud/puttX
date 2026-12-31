@@ -5,7 +5,7 @@ import PuttXCore
 struct PuttXApp: App {
     @State private var app = AppModel()
     @Environment(\.scenePhase) private var phase
-    init() { Figures.check() }
+    init() { Figures.check(); Theatre.shared.pace.watch(); Task { await CourseBuilder.warm() } }
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -27,30 +27,38 @@ struct PuttXApp: App {
 struct RootView: View {
     @Environment(AppModel.self) private var app
     var body: some View {
-        Stage { _ in
+        // read here and not in the stage's own closure, which can miss a change that comes while it is being laid out
+        let place = app.place, route = place.route, here = app.here, staged = app.staged, lefty = app.progress.hand == "L", night = app.progress.neon, options = app.optionsOpen
+        return Stage { st in
+            let _ = app.wide = Int(st.size.width * st.scale)
             ZStack {
                 // under two screens on the move, the sky they share
-                if app.play == nil { SkyView(course: app.route == .worlds ? app.climbAt ?? app.here : app.here, night: app.progress.neon).ignoresSafeArea().zIndex(-1) }
-                screen.id(name).transition(ScreenChange(app: app, me: app.route)).zIndex(app.route.depth)
-                if app.optionsOpen { SettingsPanel { withAnimation(Club.ease(Club.state)) { app.optionsOpen = false } }.transition(.opacity).zIndex(10) }
+                if place.play == nil { SkyView(course: route == .worlds ? app.climbAt ?? here : here, night: night).ignoresSafeArea().transition(.identity).zIndex(-1) }
+                // home and the holes are played on one stage, so going from one to the other moves only the camera. To and from
+                // any other screen it goes with the glass on it
+                if staged {
+                    TheatreStage(theatre: .shared, course: here, lefty: lefty).id(place.stand)
+                        .transition(ScreenChange(app: app, me: route, bleeds: true)).zIndex(route.depth - 0.5)
+                }
+                // each visit is a screen of its own: called back before it has quite left, the old one would come back as it
+                // was and never appear, with nothing on the stage behind it
+                screen(place).id(place.visit).transition(ScreenChange(app: app, me: route)).zIndex(route.depth)
+                if options { SettingsPanel { withAnimation(Club.ease(Club.state)) { app.optionsOpen = false } }.transition(.opacity).zIndex(10) }
             }
-            .environment(\.worldTint, app.tint(course: app.here))
+            .environment(\.worldTint, app.tint(course: here))
         }
         .background(Club.ink.ignoresSafeArea())
         // both engines run before the first touch, so its click and its knock are on time
-        .onAppear { Synth.shared.wake(); Haptics.warm() }
+        .onAppear { Synth.shared.wake(); Haptics.warm(); if app.place.visit == 0 { app.direct() } }
     }
-    /// what makes a screen another one: where it is, or on a hole which play of it. (A play is made just before its route is
-    /// set, so nothing else may look at it, or the screen that is leaving is made anew; and from hole to hole is one change)
-    private var name: String { if case .hole = app.route, let p = app.play { "play \(ObjectIdentifier(p).hashValue)" } else { "\(app.route)" } }
-    @ViewBuilder private var screen: some View {
-        switch app.route {
+    @ViewBuilder private func screen(_ place: AppModel.Place) -> some View {
+        switch place.route {
         case .title: TitleView()
         case .profiles: ProfilesView()
         case .worlds: WorldsView()
         case .world(let w): WorldView(world: w)
         case .map(let c): MapView(course: c)
-        case .hole: if let p = app.play { HoleView(play: p) }
+        case .hole: if let p = place.play { HoleView(play: p) }
         case .card(let c): CardView(course: c)
         case .shop: ShopView(app)
         }

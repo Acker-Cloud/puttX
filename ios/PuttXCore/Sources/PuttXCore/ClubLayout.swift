@@ -143,13 +143,13 @@ public struct ClubLayout: Sendable {
     public func touch(_ s: ClubStand) -> CGRect { let w = max(T * u, s.unit * 0.92), h = max(T * u, s.unit); return CGRect(x: s.buddy - w / 2, y: s.ground - h, width: w, height: h) }
 
     // MARK: home
-    /// logo: the wordmark, the course, the hole and its par, on the top row
+    /// logo: the wordmark, on the top row
     public struct Home: Sendable { public let logo, profile, settings: CGRect, stand: ClubStand, bar: ClubBar }
-    /// segments: the hole of the day, the stars, the players (all one width), and the wallet
+    /// segments: the climb through the worlds, the hole of the day, and what is nearest in the shop. Play has what is over
     public var home: Home {
-        let s = hold(FigureWidth.stars, k: k, pad: 11), purse = up(purse(k) + 12)
-        let b = dock([s, s, s, purse], grow: [1, 1, 1, 1], go: min(cw - 3 * s - purse, 320), leading: true), pw = hold("3")
-        return Home(logo: left(0, min(up(400 * q), down(cw - T - pw - 16))), profile: right(T, pw), settings: right(0), stand: stand, bar: b)
+        let climb = up(192 * q * k), day = up(136 * q * k), prize = up(240 * q * k), pw = hold("3")
+        let b = dock([climb, day, prize], grow: [2, 0, 1], go: min(cw - climb - day - prize, up(300 * q)), leading: true)
+        return Home(logo: left(0, up(200 * q)), profile: right(T, pw), settings: right(0), stand: stand, bar: b)
     }
 
     // MARK: options

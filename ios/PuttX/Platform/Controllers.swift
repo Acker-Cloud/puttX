@@ -11,14 +11,15 @@ final class Controllers {
     private var back = 0.0
     private var peak = 0.0
     private var link: DisplayLink?
-    var onBack: (() -> Void)?
+    private var onBack: (() -> Void)?
 
-    func attach(_ play: HolePlay) {
-        self.play = play
+    func attach(_ play: HolePlay, back way: @escaping () -> Void) {
+        detach()
+        self.play = play; onBack = way; back = 0; peak = 0
         GCController.startWirelessControllerDiscovery {}
         link = DisplayLink { [weak self] dt in self?.poll(dt) }
     }
-    func detach() { link?.invalidate(); link = nil; play = nil }
+    func detach() { link?.invalidate(); link = nil; play = nil; onBack = nil }
 
     private func poll(_ dt: Double) {
         guard let play, let pad = GCController.current?.extendedGamepad else { return }

@@ -93,6 +93,11 @@ enum Haptics {
         if supported { play([tap(0.5, 0.9), tap(0.35, 0.9, at: 0.07), tap(0.22, 0.9, at: 0.12), hum(0.9, 0.1, at: 0.2, for: 0.09), tap(1, 0.2, at: 0.2)]) }
         else { note.notificationOccurred(.success) }
     }
+    /// a score hits the ground
+    static func thud(_ v: Double) {
+        guard enabled else { return }
+        if supported { play([tap(0.55 + 0.45 * v, 0.15), hum(0.3 + 0.5 * v, 0.1, at: 0.01, for: 0.1 + 0.12 * v)] + (v > 0.6 ? [tap(0.4, 0.3, at: 0.2)] : [])) } else { rigid.impactOccurred(intensity: CGFloat(0.5 + 0.5 * v)) }
+    }
     /// a choice changed (an options segment, a shop card): firmer than a press
     static func select() {
         guard enabled else { return }

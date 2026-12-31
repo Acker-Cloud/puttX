@@ -1,5 +1,5 @@
 // How a hole ends, from the ball dropping to the result: the time the cup stays in view, a worn celebration
-// playing out in it, the ace replay, a tap that skips it, and leaving in the middle. Whatever happens in
+// playing out in it, the ace replay, a tap that skips all of it, and leaving in the middle. Whatever happens in
 // whatever order, the result is given out once (every call that says to bank it says so only then).
 import Foundation
 
@@ -30,8 +30,8 @@ public struct HoleEnd: Sendable {
         stage = .done
         return .bank
     }
-    /// a tap goes straight to the done card only while a worn hole in one plays, with no replay
-    public var canSkip: Bool { stage == .sinking && ace }
+    /// a tap goes straight to the result, with no replay
+    public var canSkip: Bool { stage == .sinking }
     public mutating func skip() -> Bool { canSkip && finish() }
     /// the replay ended, or was tapped away
     public mutating func replayed() -> Bool { stage == .replay && finish() }

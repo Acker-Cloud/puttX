@@ -23,33 +23,50 @@ final class CourseRig {
     var sunDirection = SIMD3<Float>(0.53, 0.69, -0.48)
     /// the ground plane, whose fog follows the camera
     var ground: ModelEntity?
+    /// the gold flag its cup has been dressed with
+    var worn: String?
+    private(set) var flagAt: Transform?
+    /// the flagstick back in its cup, as the hole was made
+    func stand() { guard let f = anim.named("flag") else { return }; if let t = flagAt { f.transform = t } else { flagAt = f.transform } }
+    /// conveyors flow the way their arrows point: RealityKit turns a picture upside down against the web's, so its offset
+    /// grows where src/game.js's shrinks
+    func flow(_ dt: Double) {
+        for (e, _, speed) in flows {
+            guard var mat = e.model?.materials.first as? PhysicallyBasedMaterial else { continue }
+            var tr = mat.textureCoordinateTransform
+            tr.offset.y += Float(dt * 0.4 * min(3, speed))
+            mat.textureCoordinateTransform = tr
+            e.model?.materials = [mat]
+        }
+    }
+    /// the ground's fog is measured from the camera
+    func fog(from c: SIMD3<Float>) {
+        guard let g = ground, var m = g.model?.materials.first as? CustomMaterial, abs(m.custom.value.y - c.x) > 0.01 || abs(m.custom.value.z - c.z) > 0.01 else { return }
+        m.custom.value.y = c.x; m.custom.value.z = c.z
+        g.model?.materials = [m]
+    }
     var skyTop = SIMD3<Double>(0.5, 0.7, 0.9), skyHorizon = SIMD3<Double>(1, 1, 1), skyGround = SIMD3<Double>(0.6, 0.5, 0.4)
 }
 
 @MainActor
 enum CourseBuilder {
-    static let library: MTLLibrary? = MTLCreateSystemDefaultDevice()?.makeDefaultLibrary()
+    nonisolated static let library: MTLLibrary? = MTLCreateSystemDefaultDevice()?.makeDefaultLibrary()
 
     /// the hole as the web builds it: exported scenery plus natively grown surfaces
-    static func exported(_ h: Hole, night: Bool = false) throws -> CourseRig {
-        let S = SceneStore.shared, hole = try S.hole(h.key, night: night), rig = CourseRig()
+    static func exported(_ h: Hole, night: Bool = false) throws -> CourseRig { try exported(h, try SceneStore.shared.hole(h.key, night: night)) }
+    static func exported(_ h: Hole, _ hole: SceneHole) throws -> CourseRig {
+        let S = SceneStore.shared, rig = CourseRig(), made = S.made.mats ?? Dictionary(uniqueKeysWithValues: paint(h, hole).map { ($0.0, $0.1()) })
         rig.anim.hole = h
         rig.night = hole.env.night
-        let mats = hole.mats.map { S.material($0) }
+        let mats = hole.mats.indices.map { made[.plain($0)]! }
 
         // the scenery, as the web built it
         for n in hole.static {
-            let g = try S.geo(n.g), x = matrix(n.x)
-            if let inst = n.inst {
+            let x = matrix(n.x)
+            if n.inst != nil {
                 // instanced copies (rocks, tufts): merged per tint, a material per tint
-                var buckets: [SIMD3<Float>: [simd_float4x4]] = [:]
-                for e in inst {
-                    let t = e.count >= 19 ? SIMD3(e[16], e[17], e[18]) : SIMD3<Float>(1, 1, 1)
-                    let q = (t * 10).rounded(.toNearestOrAwayFromZero) / 10
-                    buckets[q, default: []].append(x * matrix(Array(e.prefix(16))))
-                }
-                for (tint, ms) in buckets {
-                    let e = ModelEntity(mesh: try S.mesh(g, materials: n.m.list.count, transforms: ms), materials: n.m.list.map { S.material(hole.mats[$0], tint: tint) })
+                for (tint, j) in copies(n) {
+                    let e = ModelEntity(mesh: try S.mesh(j), materials: n.m.list.map { made[.tinted($0, tint)]! })
                     rig.root.addChild(e)
                 }
                 continue
@@ -57,7 +74,7 @@ enum CourseBuilder {
             // a flat decal on the turf (the tee mat, the cup's shade, painted marks), draped over the turf
             // as it is drawn: on a slope or by a step the turf's grid rises through a flat piece, which the
             // web's polygon offset hides and RealityKit cannot
-            if hole.mats[n.m.list[0]].polygonOffset != nil, n.m.list.count == 1, let mesh = drape(g, x, h) {
+            if flat(n, hole), let mesh = try S.made.drapes[laid(n)] ?? drape(S.geo(n.g), x, h) {
                 var mat = mats[n.m.list[0]]
                 if var p = mat as? PhysicallyBasedMaterial { p.faceCulling = .none; mat = p }
                 if var u = mat as? UnlitMaterial { u.faceCulling = .none; mat = u }
@@ -66,20 +83,15 @@ enum CourseBuilder {
                 rig.root.addChild(e)
                 continue
             }
-            let lift = Float(hole.mats[n.m.list[0]].polygonOffset != nil ? 0.002 : 0)   // RealityKit has no polygon offset
-            // a sheared matrix (a turned child in a stretched group: the sky islands' rock roots, some tee
-            // mats) cannot be a RealityKit transform, which keeps only scale, turn and place: bake it in
-            let bake = sheared(x)
-            let e = ModelEntity(mesh: try S.mesh(g, materials: n.m.list.count, lift: lift, transforms: [bake ? x : matrix_identity_float4x4]), materials: n.m.list.map { mats[$0] })
-            if !bake { e.transform = Transform(matrix: x) }
+            let e = ModelEntity(mesh: try S.mesh(job(n, hole)), materials: n.m.list.map { mats[$0] })
+            if !sheared(x) { e.transform = Transform(matrix: x) }
             rig.anim.bind(e, materials: n.m.list, hole: hole)
             rig.root.addChild(e)
         }
         /// a node in its parent's frame
         func part(_ n: SceneNode) throws -> ModelEntity {
-            let lift = Float(hole.mats[n.m.list[0]].polygonOffset != nil ? 0.002 : 0), x = matrix(n.x), bake = sheared(x)
-            let e = ModelEntity(mesh: try S.mesh(try S.geo(n.g), materials: n.m.list.count, lift: lift, transforms: [bake ? x : matrix_identity_float4x4]), materials: n.m.list.map { mats[$0] })
-            if !bake { e.transform = Transform(matrix: x) }
+            let x = matrix(n.x), e = ModelEntity(mesh: try S.mesh(job(n, hole)), materials: n.m.list.map { mats[$0] })
+            if !sheared(x) { e.transform = Transform(matrix: x) }
             rig.anim.bind(e, materials: n.m.list, hole: hole)
             return e
         }
@@ -99,28 +111,17 @@ enum CourseBuilder {
         try rig.anim.build(hole, root: rig.root, mesh: part)
 
         // the surfaces grown from the sim
-        let turf = hole.mats[hole.native.floor]
-        let along = simd_normalize(SIMD2(Float(h.cup.x - h.tee.x), Float(h.cup.z - h.tee.z)))
-        // at night the carpet is black-light paint, lit by itself: drawn unlit from its own texture
-        let turfMat: any Material = hole.env.night ? glow(turf) : try turfMaterial(turf, along: along, stripes: 0.13)
-        rig.root.addChild(ModelEntity(mesh: try lowMesh(Terrain.floor(h)), materials: [turfMat]))
-        rig.root.addChild(ModelEntity(mesh: try lowMesh(Terrain.collar(h)), materials: [turfMat]))
+        let turf = made[.turf]!
+        rig.root.addChild(ModelEntity(mesh: try land(.floor, h, hole), materials: [turf]))
+        rig.root.addChild(ModelEntity(mesh: try land(.collar, h, hole), materials: [turf]))
         for (i, z) in hole.native.zones.enumerated() where i < h.data.zones.count {
-            let zm = hole.mats[z.m], zd = h.data.zones[i]
-            let real = hole.env.night || zd.push != nil ? nil : zd.surf.flatMap { try? zoneMaterial($0, zm, sky: hole.env.sky) }
-            let e = ModelEntity(mesh: try lowMesh(Terrain.zone(h, i)), materials: [real ?? S.material(zm)])
-            if let t = zm.map, t.flow > 0 { rig.flows.append((e, 0, t.flow)) }
+            let e = ModelEntity(mesh: try land(.zone(i), h, hole), materials: [made[.zone(i)]!])
+            if let t = hole.mats[z.m].map, t.flow > 0 { rig.flows.append((e, 0, t.flow)) }
             rig.root.addChild(e)
         }
-        rig.root.addChild(ModelEntity(mesh: try lowMesh(Terrain.skirt(h, bottom: hole.native.skirt.bottom)), materials: [S.material(hole.mats[hole.native.skirt.m])]))
-        if let gi = hole.native.ground {
-            let gm = hole.mats[gi]
-            // the night's grid to the horizon: unlit, its 40 x 40 repeat laid into the mesh's uvs
-            var mesh = Terrain.ground(cutting: h)
-            if hole.env.night, let r = gm.map?.rep { for i in stride(from: 0, to: mesh.uvs.count - 1, by: 2) { mesh.uvs[i] *= Float(r[0]); mesh.uvs[i + 1] *= Float(r[1]) } }
-            // the pirate cove's worlds (5, 15, 25) stand in a lagoon: their ground is the sea
-            let sea = !hole.env.night && (Int(h.key.split(separator: "-")[0]) ?? 0) % 10 == 5
-            let g = ModelEntity(mesh: try lowMesh(mesh), materials: [hole.env.night ? glow(gm) : sea ? try seaMaterial(gm, fog: hole.env.fog, sky: hole.env.sky) : try groundMaterial(gm, fog: hole.env.fog)])
+        rig.root.addChild(ModelEntity(mesh: try land(.skirt, h, hole), materials: [mats[hole.native.skirt.m]]))
+        if hole.native.ground != nil {
+            let g = ModelEntity(mesh: try land(.ground, h, hole), materials: [made[.ground]!])
             rig.root.addChild(g)
             rig.ground = g
         }
@@ -133,6 +134,7 @@ enum CourseBuilder {
         }
 
         light(rig, hole.env)
+        if let e = cupDepth(rig) { e.position = SIMD3(Float(h.cup.x), Float(h.groundH(h.cup.x, h.cup.z)), Float(h.cup.z)); rig.root.addChild(e) }
         // the night's lamp over the cup (three's candela to RealityKit's lumens, 4 pi, at the scene's scale)
         for l in hole.lights ?? [] {
             let p = PointLight()
@@ -143,6 +145,123 @@ enum CourseBuilder {
             rig.root.addChild(p)
         }
         return rig
+    }
+
+    /// the dark inside the cup, on its liner: the sun comes over the rim and lights the far side only so far down, and the
+    /// rest falls away to nothing. (RealityKit lights the liner as evenly as if there were no green round it)
+    private static func cupDepth(_ rig: CourseRig) -> ModelEntity? {
+        let sun = rig.sunDirection, flat = hypot(sun.x, sun.z), steep = sun.y / max(0.05, flat), W = 64, H = 64
+        let r = Float(Sim.CUP_R) - 0.004, top: Float = -0.004, foot = -Float(Sim.CUP_SINK) + 0.002
+        var px = [UInt8](repeating: 0, count: W * H * 4)
+        for j in 0..<H { for i in 0..<W {
+            let a = (Float(i) + 0.5) / Float(W) * 2 * .pi, d = -(top + (foot - top) * (Float(j) + 0.5) / Float(H))
+            // how deep the light reaches here: as far as the rim across from it lets it
+            let lit = rig.night ? 0.05 : 2 * r * max(0, -(cos(a) * sun.x + sin(a) * sun.z) / max(0.05, flat)) * steep
+            let shade = min(1, max(0, (d - lit) / 0.02 + 0.5)), deep = min(1, d / -foot)
+            px[(j * W + i) * 4 + 3] = UInt8(255 * min(0.94, 0.42 * shade + 0.62 * deep * deep))
+        } }
+        let make = px.withUnsafeMutableBytes { CGContext(data: $0.baseAddress, width: W, height: H, bitsPerComponent: 8, bytesPerRow: W * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?.makeImage() }
+        guard let image = make, let t = try? TextureResource(image: image, options: .init(semantic: .color)) else { return nil }
+        let N = 48
+        var d = MeshDescriptor(), pos: [SIMD3<Float>] = [], uv: [SIMD2<Float>] = [], idx: [UInt32] = []
+        for i in 0...N {
+            let u = Float(i) / Float(N), a = u * 2 * .pi
+            for (y, v) in [(top, Float(1)), (foot, 0)] { pos.append([cos(a) * r, y, sin(a) * r]); uv.append([u, v]) }
+            if i < N { let k = UInt32(i * 2); idx += [k, k + 1, k + 2, k + 2, k + 1, k + 3] }
+        }
+        d.positions = .init(pos); d.textureCoordinates = .init(uv); d.primitives = .triangles(idx)
+        guard let mesh = try? MeshResource.generate(from: [d]) else { return nil }
+        var m = UnlitMaterial(applyPostProcessToneMap: false)
+        m.color = .init(tint: .white, texture: .init(t)); m.blending = .transparent(opacity: 1.0); m.faceCulling = .none; m.writesDepth = false
+        let e = ModelEntity(mesh: mesh, materials: [m]); e.name = "cupDepth"
+        return e
+    }
+
+    // MARK: what each piece is made from, worked out the same way ahead (ScenePrep) and here
+    /// a mesh in its own frame, or with its matrix baked in: a sheared one (a turned child in a stretched group: the sky
+    /// islands' rock roots, some tee mats) cannot be a RealityKit transform, which keeps only scale, turn and place.
+    /// RealityKit has no polygon offset either, so what lies on something is lifted 2 mm
+    nonisolated static func job(_ n: SceneNode, _ hole: SceneHole) -> MeshJob {
+        let x = matrix(n.x)
+        return MeshJob(g: n.g, materials: n.m.list.count, lift: hole.mats[n.m.list[0]].polygonOffset != nil ? 0.002 : 0, at: [sheared(x) ? x : matrix_identity_float4x4])
+    }
+    /// instanced copies, merged per tint (rounded to a tenth)
+    nonisolated static func copies(_ n: SceneNode) -> [(SIMD3<Float>, MeshJob)] {
+        let x = matrix(n.x)
+        var buckets: [SIMD3<Float>: [simd_float4x4]] = [:]
+        for e in n.inst ?? [] {
+            let t = e.count >= 19 ? SIMD3(e[16], e[17], e[18]) : SIMD3<Float>(1, 1, 1)
+            buckets[(t * 10).rounded(.toNearestOrAwayFromZero) / 10, default: []].append(x * matrix(Array(e.prefix(16))))
+        }
+        return buckets.map { ($0.key, MeshJob(g: n.g, materials: n.m.list.count, lift: 0, at: $0.value)) }
+    }
+    /// a painted piece that lies on the turf and may be draped over it
+    nonisolated static func flat(_ n: SceneNode, _ hole: SceneHole) -> Bool { n.inst == nil && hole.mats[n.m.list[0]].polygonOffset != nil && n.m.list.count == 1 }
+    /// that piece where it lies: a drape belongs to its place
+    nonisolated static func laid(_ n: SceneNode) -> MeshJob { MeshJob(g: n.g, materials: 1, lift: -1, at: [matrix(n.x)]) }
+    /// a surface grown from the sim
+    enum Land: Hashable, Sendable { case floor, collar, zone(Int), skirt, ground }
+    nonisolated static func grow(_ l: Land, _ h: Hole, _ hole: SceneHole) -> MeshData {
+        switch l {
+        case .floor: return Terrain.floor(h)
+        case .collar: return Terrain.collar(h)
+        case .zone(let i): return Terrain.zone(h, i)
+        case .skirt: return Terrain.skirt(h, bottom: hole.native.skirt.bottom)
+        case .ground:
+            var m = Terrain.ground(cutting: h)
+            // the night's grid to the horizon: unlit, its 40 x 40 repeat laid into the mesh's uvs
+            if hole.env.night, let r = hole.native.ground.flatMap({ hole.mats[$0].map?.rep }) { for i in stride(from: 0, to: m.uvs.count - 1, by: 2) { m.uvs[i] *= Float(r[0]); m.uvs[i + 1] *= Float(r[1]) } }
+            return m
+        }
+    }
+    private static func land(_ l: Land, _ h: Hole, _ hole: SceneHole) throws -> MeshResource { try SceneStore.shared.made.lands[l] ?? lowMesh(grow(l, h, hole)) }
+
+    /// every material a hole wears, by what wears it
+    enum Coat: Hashable, Sendable { case plain(Int), tinted(Int, SIMD3<Float>), turf, zone(Int), ground }
+    static func paint(_ h: Hole, _ hole: SceneHole) -> [(Coat, @MainActor () -> any Material)] {
+        let S = SceneStore.shared
+        var out: [(Coat, @MainActor () -> any Material)] = [], seen: Set<Coat> = []
+        func coat(_ c: Coat, _ make: @escaping @MainActor () -> any Material) { if seen.insert(c).inserted { out.append((c, make)) } }
+        for (i, m) in hole.mats.enumerated() { coat(.plain(i)) { S.material(m) } }
+        for n in hole.static where n.inst != nil { for (tint, _) in copies(n) { for i in n.m.list { coat(.tinted(i, tint)) { S.material(hole.mats[i], tint: tint) } } } }
+        let along = simd_normalize(SIMD2(Float(h.cup.x - h.tee.x), Float(h.cup.z - h.tee.z))), night = hole.env.night
+        // at night the carpet is black-light paint, lit by itself: drawn unlit from its own texture
+        let turf = hole.mats[hole.native.floor]
+        coat(.turf) { night ? glow(turf) : (try? turfMaterial(turf, along: along, stripes: 0.13)) ?? S.material(turf) }
+        for (i, z) in hole.native.zones.enumerated() where i < h.data.zones.count {
+            let zm = hole.mats[z.m], zd = h.data.zones[i]
+            coat(.zone(i)) { (night || zd.push != nil ? nil : zd.surf.flatMap { try? zoneMaterial($0, zm, sky: hole.env.sky) }) ?? S.material(zm) }
+        }
+        if let gi = hole.native.ground {
+            let gm = hole.mats[gi]
+            // the pirate cove's worlds (5, 15, 25) stand in a lagoon: their ground is the sea
+            let sea = !night && (Int(h.key.split(separator: "-")[0]) ?? 0) % 10 == 5
+            coat(.ground) { night ? glow(gm) : (try? sea ? seaMaterial(gm, fog: hole.env.fog, sky: hole.env.sky) : groundMaterial(gm, fog: hole.env.fog)) ?? S.material(gm) }
+        }
+        return out
+    }
+    /// the app's own surface shaders, compiled in the background before the first hole needs them: made on the spot, the
+    /// first of each holds the main thread for a quarter of a second
+    private(set) static var programs: [String: CustomMaterial.Program] = [:]
+    private static var warming: Task<Void, Never>?
+    /// One after another, and begun here on the main thread: RealityKit's engine comes up with the first of them and stops the
+    /// app if that is on any other thread, and two at once, each bringing in the same library, took it down at launch
+    static func warm() async {
+        if warming == nil {
+            warming = Task { @MainActor in
+                guard let lib = library else { return }
+                var d = CustomMaterial.Program.Descriptor(); d.lightingModel = .lit
+                for name in ["turfSurface", "groundSurface", "zoneSurface", "seaSurface", "flagSurface"] {
+                    programs[name] = try? await CustomMaterial.Program(surfaceShader: .init(named: name, in: lib), geometryModifier: name == "flagSurface" ? .init(named: "flagWave", in: lib) : nil, descriptor: d)
+                }
+            }
+        }
+        await warming!.value
+    }
+    private static func own(_ name: String) throws -> CustomMaterial {
+        if let p = programs[name] { return CustomMaterial(program: p) }
+        guard let lib = library else { throw CocoaError(.featureUnsupported) }
+        return try CustomMaterial(surfaceShader: CustomMaterial.SurfaceShader(named: name, in: lib), lightingModel: .lit)
     }
 
     // MARK: light and sky
@@ -173,9 +292,9 @@ enum CourseBuilder {
 
     // MARK: native meshes
     /// a terrain mesh with its baked shade in uv1, for the surface shaders
-    static func lowMesh(_ m: MeshData) throws -> MeshResource {
-        struct V { var p: SIMD3<Float>; var n: SIMD3<Float>; var t: SIMD3<Float>; var uv0: SIMD2<Float>; var uv1: SIMD2<Float> }
-        let v = m.vertexCount
+    static func lowMesh(_ m: MeshData) throws -> MeshResource { try lowMesh(PackedMesh(m)) }
+    static func lowMesh(_ m: PackedMesh) throws -> MeshResource {
+        typealias V = PackedMesh.V
         var d = LowLevelMesh.Descriptor()
         d.vertexAttributes = [
             .init(semantic: .position, format: .float3, offset: MemoryLayout<V>.offset(of: \.p)!),
@@ -185,36 +304,21 @@ enum CourseBuilder {
             .init(semantic: .uv1, format: .float2, offset: MemoryLayout<V>.offset(of: \.uv1)!),
         ]
         d.vertexLayouts = [.init(bufferIndex: 0, bufferStride: MemoryLayout<V>.stride)]
-        d.vertexCapacity = max(1, v)
+        d.vertexCapacity = max(1, m.vertices.count)
         d.indexCapacity = max(3, m.indices.count)
         d.indexType = .uint32
         let mesh = try LowLevelMesh(descriptor: d)
-        var lo = SIMD3<Float>(repeating: .greatestFiniteMagnitude), hi = -lo
-        mesh.withUnsafeMutableBytes(bufferIndex: 0) { raw in
-            let out = raw.bindMemory(to: V.self)
-            for i in 0..<v {
-                let p = SIMD3(m.positions[i * 3], m.positions[i * 3 + 1], m.positions[i * 3 + 2])
-                let n = m.normals.count == m.positions.count ? SIMD3(m.normals[i * 3], m.normals[i * 3 + 1], m.normals[i * 3 + 2]) : SIMD3<Float>(0, 1, 0)
-                // uvs run with world x, so the tangent is x laid onto the surface
-                let t = simd_normalize(SIMD3<Float>(1, 0, 0) - n * n.x + SIMD3(0, 0, 1e-5))
-                out[i] = V(p: p, n: n, t: t, uv0: SIMD2(m.uvs[i * 2], m.uvs[i * 2 + 1]), uv1: SIMD2(m.shade?[i] ?? 1, 0))
-                lo = simd_min(lo, p); hi = simd_max(hi, p)
-            }
-        }
-        mesh.withUnsafeMutableIndices { raw in
-            let out = raw.bindMemory(to: UInt32.self)
-            for (i, x) in m.indices.enumerated() { out[i] = x }
-        }
-        mesh.parts.replaceAll([LowLevelMesh.Part(indexCount: m.indices.count, topology: .triangle, bounds: BoundingBox(min: lo, max: hi))])
+        mesh.withUnsafeMutableBytes(bufferIndex: 0) { raw in m.vertices.withUnsafeBytes { raw.copyMemory(from: $0) } }
+        mesh.withUnsafeMutableIndices { raw in m.indices.withUnsafeBytes { raw.copyMemory(from: $0) } }
+        mesh.parts.replaceAll([LowLevelMesh.Part(indexCount: m.indices.count, topology: .triangle, bounds: BoundingBox(min: m.lo, max: m.hi))])
         return try MeshResource(from: mesh)
     }
 
     // MARK: native materials
     static func turfMaterial(_ m: SceneMat, along: SIMD2<Float>, stripes: Float) throws -> any Material {
-        guard let lib = library else { return SceneStore.shared.material(m) }
-        var c = try CustomMaterial(surfaceShader: CustomMaterial.SurfaceShader(named: "turfSurface", in: lib), lightingModel: .lit)
-        if let t = m.map { c.baseColor = .init(tint: SceneStore.color(m.color), texture: .init(try SceneStore.shared.texture(t))) }
-        if let t = m.normalMap { c.normal = .init(texture: .init(try SceneStore.shared.texture(t, normal: true))) }
+        var c = try own("turfSurface")
+        if let t = m.map, let r = try? SceneStore.shared.texture(t) { c.baseColor = .init(tint: SceneStore.color(m.color), texture: .init(r)) }
+        if let t = m.normalMap, let r = try? SceneStore.shared.texture(t, normal: true) { c.normal = .init(texture: .init(r)) }
         c.roughness = .init(scale: Float(m.roughness ?? 0.93))
         c.custom.value = SIMD4(along.x, along.y, stripes, 0.7)
         if let sc = m.sheenColor { c.emissiveColor = .init(color: SceneStore.color(sc)) }
@@ -222,16 +326,15 @@ enum CourseBuilder {
     }
     /// a self-lit surface (black-light paint): its texture as it is, no light needed
     static func glow(_ m: SceneMat) -> any Material {
-        guard let t = m.map, let tex = try? SceneStore.shared.param(t) else { return SceneStore.shared.material(m) }
+        guard let t = m.map, let r = try? SceneStore.shared.texture(t) else { return SceneStore.shared.material(m) }
         var u = UnlitMaterial()
-        u.color = .init(tint: .white, texture: tex)
+        u.color = .init(tint: .white, texture: SceneStore.param(t, r))
         return u
     }
     static func groundMaterial(_ m: SceneMat, fog: SceneEnv.Fog?) throws -> any Material {
-        guard let lib = library else { return SceneStore.shared.material(m) }
-        var c = try CustomMaterial(surfaceShader: CustomMaterial.SurfaceShader(named: "groundSurface", in: lib), lightingModel: .lit)
-        if let t = m.map { c.baseColor = .init(tint: SceneStore.color(m.color), texture: .init(try SceneStore.shared.texture(t))) }
-        if let t = m.normalMap { c.normal = .init(texture: .init(try SceneStore.shared.texture(t, normal: true))) }
+        var c = try own("groundSurface")
+        if let t = m.map, let r = try? SceneStore.shared.texture(t) { c.baseColor = .init(tint: SceneStore.color(m.color), texture: .init(r)) }
+        if let t = m.normalMap, let r = try? SceneStore.shared.texture(t, normal: true) { c.normal = .init(texture: .init(r)) }
         c.custom.value = SIMD4(Float(m.map?.rep[0] ?? 48), 0, 0, Float(fog?.far ?? 0))
         if let f = fog { c.emissiveColor = .init(color: SceneStore.color(f.color)) }
         return c
@@ -241,16 +344,14 @@ enum CourseBuilder {
     static func zoneMaterial(_ surf: Surface, _ m: SceneMat, sky: [String]) throws -> (any Material)? {
         let kind: Float
         switch surf { case .sand: kind = 0; case .mud: kind = 1; case .water: kind = 2; default: return nil }
-        guard let lib = library else { return nil }
-        var c = try CustomMaterial(surfaceShader: CustomMaterial.SurfaceShader(named: "zoneSurface", in: lib), lightingModel: .lit)
+        var c = try own("zoneSurface")
         c.baseColor = .init(tint: averageColor(m))
         c.custom.value = SIMD4(kind, 0, 0, 0)
         if surf == .water { c.emissiveColor = .init(color: horizon(sky)) }
         return c
     }
     static func seaMaterial(_ m: SceneMat, fog: SceneEnv.Fog?, sky: [String]) throws -> any Material {
-        guard let lib = library else { return SceneStore.shared.material(m) }
-        var c = try CustomMaterial(surfaceShader: CustomMaterial.SurfaceShader(named: "seaSurface", in: lib), lightingModel: .lit)
+        var c = try own("seaSurface")
         c.baseColor = .init(tint: averageColor(m))
         c.custom.value = SIMD4(0, 0, 0, Float(fog?.far ?? 0))
         c.emissiveColor = .init(color: fog.map { SceneStore.color($0.color) } ?? horizon(sky))
@@ -271,7 +372,8 @@ enum CourseBuilder {
     /// a flat piece laid in the world by `x`, cut until no edge is longer than 2.5 cm, lying 2 mm over the
     /// turf (6 mm over a zone, which lies 4 mm up) as the turf is drawn; nil for anything not flat
     /// and lying (more than 2 cm of height in it, or tipped up), which is left as it is
-    static func drape(_ g: SceneGeo, _ x: simd_float4x4, _ h: Hole) -> MeshResource? {
+    static func drape(_ g: SceneGeo, _ x: simd_float4x4, _ h: Hole) -> MeshResource? { draped(g, x, h).flatMap { try? MeshResource.generate(from: [$0]) } }
+    nonisolated static func draped(_ g: SceneGeo, _ x: simd_float4x4, _ h: Hole) -> MeshDescriptor? {
         let w = g.positions.map { p -> SIMD3<Float> in let q = x * SIMD4(p, 1); return SIMD3(q.x, q.y, q.z) }
         guard let lo = w.map(\.y).min(), let hi = w.map(\.y).max(), hi - lo < 0.02, g.indices.count >= 3 else { return nil }
         let up = simd_normalize(SIMD3(x.columns.1.x, x.columns.1.y, x.columns.1.z)), out = simd_normalize(SIMD3(x.columns.2.x, x.columns.2.y, x.columns.2.z))
@@ -303,16 +405,16 @@ enum CourseBuilder {
         d.normals = MeshBuffers.Normals(Array(repeating: SIMD3<Float>(0, 1, 0), count: pos.count))
         if uv0 != nil { d.textureCoordinates = MeshBuffers.TextureCoordinates(uvs) }
         d.primitives = .triangles(idx)
-        return try? MeshResource.generate(from: [d])
+        return d
     }
 
     /// whether a matrix's axes have been pushed off square (a non-uniform scale over a turn)
-    static func sheared(_ m: simd_float4x4) -> Bool {
+    nonisolated static func sheared(_ m: simd_float4x4) -> Bool {
         let a = simd_normalize(SIMD3(m.columns.0.x, m.columns.0.y, m.columns.0.z)), b = simd_normalize(SIMD3(m.columns.1.x, m.columns.1.y, m.columns.1.z)), c = simd_normalize(SIMD3(m.columns.2.x, m.columns.2.y, m.columns.2.z))
         return abs(simd_dot(a, b)) > 1e-3 || abs(simd_dot(b, c)) > 1e-3 || abs(simd_dot(a, c)) > 1e-3
     }
 
-    static func matrix(_ e: [Float]) -> simd_float4x4 {
+    nonisolated static func matrix(_ e: [Float]) -> simd_float4x4 {
         simd_float4x4(SIMD4(e[0], e[1], e[2], e[3]), SIMD4(e[4], e[5], e[6], e[7]), SIMD4(e[8], e[9], e[10], e[11]), SIMD4(e[12], e[13], e[14], e[15]))
     }
 }

@@ -1,7 +1,8 @@
 // Every change of screen (PuttXCore/Passage.swift has the sums): the lens goes in to what was touched and comes out of it
 // again, in a third of a second, and a touch on the way is taken. Two screens that share a place turn into each other over
 // the sky they share (PuttXApp.swift); of any other two the deeper lies on top and fades, the other whole under it, so
-// nothing dips to black. Reduce Motion: only the fade.
+// nothing dips to black. Between home and a hole, or two holes, the camera on their stage makes the journey (Theatre) and
+// only the glass comes and goes. Reduce Motion: only the fade.
 import SwiftUI
 import PuttXCore
 
@@ -45,20 +46,32 @@ extension Route {
 /// a screen arriving or leaving
 struct ScreenChange: Transition {
     let app: AppModel, me: Route
-    func body(content: Content, phase: TransitionPhase) -> some View { content.modifier(Lens(app: app, me: me, phase: phase)) }
+    /// it fills the screen to its edges: that is laid out here, outside the zoom, or its size would change all through it
+    var bleeds = false
+    func body(content: Content, phase: TransitionPhase) -> some View { content.modifier(Lens(app: app, me: me, bleeds: bleeds, phase: phase)).ignoresSafeArea(edges: bleeds ? .all : []) }
     private struct Lens: ViewModifier {
         @Environment(\.stage) private var st
         @Environment(\.accessibilityReduceMotion) private var still
-        let app: AppModel, me: Route, phase: TransitionPhase
+        let app: AppModel, me: Route, bleeds: Bool, phase: TransitionPhase
         func body(content: Content) -> some View {
-            let (from, to) = app.trip, other = phase == .willAppear ? from : to, m = move(from, to)
-            content.scaleEffect(m.scale).offset(m.offset).opacity(phase.isIdentity || me.depth < other.depth && !still && !Passing.share(me, other) ? 1 : 0)
+            // the camera makes this journey: the glass slides away and the course stays as it is
+            let (from, to) = app.trip, other = phase == .willAppear ? from : to, course = app.staged(from) && app.staged(to), m = course ? Passage.Move(scale: 1, offset: .zero) : move(from, to)
+            let whole = course ? me == .title : me.depth < other.depth && !still && !Passing.share(me, other)
+            content.environment(\.away, course && !phase.isIdentity ? 1 : 0).scaleEffect(m.scale).offset(m.offset).opacity(phase.isIdentity || whole ? 1 : 0)
+                .modifier(Stay(k: phase.isIdentity ? 0 : 1))
+        }
+        /// a screen that leaves without changing at all is taken away at once: this is what changes on one that stays whole,
+        /// for as long as the other is on its way over it
+        private struct Stay: ViewModifier, Animatable {
+            var k: Double
+            var animatableData: Double { get { k } set { k = newValue } }
+            func body(content: Content) -> some View { content }
         }
         private func move(_ from: Route, _ to: Route) -> Passage.Move {
             // a hole takes a moment to build: it grows out of its cell over a map that stays as it is
             if case .map = me, case .hole = from == me ? to : from { return Passage.Move(scale: 1, offset: .zero) }
             guard !phase.isIdentity, !still else { return Passage.Move(scale: 1, offset: .zero) }
-            let way = Passing.way(from, to, app, st), c = st.pt(st.w / 2, st.h / 2)
+            let way = Passing.way(from, to, app, st), c = CGPoint(x: st.s(st.w / 2), y: st.s(st.h / 2) + (bleeds ? st.below / 2 : 0))
             return phase == .willAppear ? way.arriving(about: c) : way.leaving(about: c)
         }
     }

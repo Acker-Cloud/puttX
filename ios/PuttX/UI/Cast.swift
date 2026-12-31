@@ -63,6 +63,13 @@ import PuttXCore
         return h
     }
     func heroNow(_ course: Int) -> Hero? { heroes.first { $0.course == course } }
+    /// the first picture of all is never waited for: decoded here and now, a fiftieth of a second
+    func heroAtOnce(_ course: Int) -> Hero? {
+        if let h = heroNow(course) { return h }
+        guard let d = UIImage(named: "home-\(course)")?.preparingForDisplay() else { return nil }
+        let h = Hero(course: course, image: d, shade: CastStore.shade(d)); heroes = heroes.suffix(1) + [h]
+        return h
+    }
     /// white needs 3.9 to 1 on the sky behind the top row, and the shade round its letters does the rest (4.5): measured on the brightest part of it, never less than the pictures' .3
     nonisolated private static func shade(_ i: UIImage) -> Double {
         let w = 16, h = 10
@@ -269,16 +276,17 @@ struct HeroPicture: View {
     let course: Int
     /// comes nearer to its place as it arrives: home
     var settle = true
+    /// without the shades at its head and foot, and up at once: it stands in for the course itself
+    var bare = false
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var image: CastStore.Hero?
     @State private var there = false
     var body: some View {
-        let ink = Color(hex: "#090A0C"), hero = image ?? CastStore.shared.heroNow(course), dark = hero?.shade ?? 0.36
+        let hero = image ?? (bare ? CastStore.shared.heroAtOnce(course) : CastStore.shared.heroNow(course)), dark = hero?.shade ?? 0.36
         ZStack {
             Club.ink
             if let img = hero?.image { Color.clear.overlay { Image(uiImage: img).resizable().scaledToFill().scaleEffect(there || still || !settle ? 1 : 1.045) }.clipped().transition(.opacity) }
-            LinearGradient(stops: [.init(color: ink.opacity(dark + 0.06), location: 0), .init(color: ink.opacity(dark), location: 0.17), .init(color: ink.opacity(0), location: 0.4)], startPoint: .top, endPoint: .bottom)
-            LinearGradient(stops: [.init(color: ink.opacity(0), location: 0.62), .init(color: ink.opacity(0.32), location: 1)], startPoint: .top, endPoint: .bottom)
+            if !bare { PictureShade(dark: dark) }
         }
         .ignoresSafeArea().accessibilityHidden(true)
         .task(id: course) {
@@ -286,6 +294,21 @@ struct HeroPicture: View {
             withAnimation(Club.ease(Club.state, still)) { image = i }
             if !there { withAnimation(still ? nil : .timingCurve(0.215, 0.61, 0.355, 1, duration: 1.1)) { there = true } }
         }
+    }
+}
+/// the shades at a picture's head and foot, which keep what is written over it readable
+struct PictureShade: View {
+    var dark = 0.44
+    /// home: only what is behind the name, and a little under the bar
+    var corner = false
+    var body: some View {
+        let ink = Color(hex: "#090A0C")
+        ZStack {
+            if corner { EllipticalGradient(stops: [.init(color: ink.opacity(dark), location: 0), .init(color: ink.opacity(dark * 0.55), location: 0.45), .init(color: ink.opacity(0), location: 1)], center: UnitPoint(x: 0.08, y: 0), startRadiusFraction: 0, endRadiusFraction: 0.7) }
+            else { LinearGradient(stops: [.init(color: ink.opacity(dark + 0.06), location: 0), .init(color: ink.opacity(dark), location: 0.17), .init(color: ink.opacity(0), location: 0.4)], startPoint: .top, endPoint: .bottom) }
+            LinearGradient(stops: [.init(color: ink.opacity(0), location: 0.62), .init(color: ink.opacity(0.32), location: 1)], startPoint: .top, endPoint: .bottom)
+        }
+        .ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 /// a character you can touch: it hops, with a sound, and that is all it does

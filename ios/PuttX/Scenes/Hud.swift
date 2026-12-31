@@ -121,6 +121,21 @@ struct PinLayer: View {
     }
 }
 
+/// a slow ball can be hurried: three arrows, dim while it only could be, lit one after another while a finger holds it
+struct HurryTag: View {
+    @Environment(\.stage) private var st
+    let on: Bool
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !on)) { t in
+            let n = Int(t.date.timeIntervalSinceReferenceDate * 9) % 3
+            HStack(spacing: 3) { ForEach(0..<3, id: \.self) { i in PlayMark(26).foregroundStyle(on ? Club.accent.opacity(i == n ? 1 : 0.55) : .white.opacity(0.8)) } }
+        }
+        .padding(.horizontal, 16).frame(height: st.s(52)).glass(st, radius: Club.rCell, live: true)
+        .opacity(on ? 1 : 0.6).scaleEffect(on ? 1.08 : 1).animation(Club.ease(Club.state), value: on)
+        .accessibilityElement(children: .ignore).tag("hurry", on ? "hurrying" : "hold to hurry the ball")
+    }
+}
+
 /// the last shot (src/game.js drawShot): where the ball started against the aim (the marker drifts the way
 /// the ball did; the coloured stretch is dead on), and the power
 struct ShotPanel: View {

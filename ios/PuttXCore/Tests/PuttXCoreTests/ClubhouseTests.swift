@@ -235,14 +235,14 @@ import Testing
             check("the top row", s, [h.logo, h.profile, h.settings, h.bar.frame], targets: false)
             grid("home", s, [h.logo, h.profile, h.settings, h.bar.frame, h.bar.go]); topRow("home", s, [h.logo, h.profile, h.settings])
             gaps("home", s, [h.logo, h.profile, h.settings, h.bar.frame]); stands("home", s, h.stand, l, bar: h.bar.frame)
-            #expect(h.bar.segs.count == 4 && h.bar.go.minX == h.bar.frame.minX && h.bar.go.width >= h.bar.segs[0].width, "\(h.bar.go.width) at \(s)")
-            // the day, the stars and the players are one kind; nothing on the bar moves when a number grows
-            equal("home", s, Array(h.bar.segs[..<3]))
-            holds("day", s, h.bar.segs[0], [(FigureWidth.day, 36)], k: h.bar.k)
-            holds("stars", s, h.bar.segs[1], [(FigureWidth.stars, 36)], k: h.bar.k)
-            holds("wallet", s, h.bar.segs[3], [(FigureWidth.coins, 36), ("", 0), (FigureWidth.balls, 36)], icon: 56, k: h.bar.k)
-            // the wordmark, the course, HOLE 18 and PAR 5, a hairline and 16 either side of it between them
-            line("home's line", s, h.logo, [[("PUTTX", 46)], [("", 0), ("3", 40)], [("HOLE", 20), ("18", 40)], [("PAR", 20), ("5", 40)]], icon: 28)
+            // play is the widest thing on the bar's left, wide enough for the hole's layout, HOLE 18 and the triangle
+            #expect(h.bar.segs.count == 3 && h.bar.go.minX == h.bar.frame.minX && h.bar.go.width >= h.bar.segs[0].width - 0.01, "\(h.bar.go.width) at \(s)")
+            holds("play", s, h.bar.go, [("", 0), (FigureWidth.hole, 44), ("", 0)], icon: 84, k: h.bar.k)
+            // ten steps of 10 and more, 4 apart; a small hole and a week of days; a picture, the coins there are and the price
+            #expect(h.bar.segs[0].width * st.scale >= 10 * 10 + 9 * 4, "\(h.bar.segs[0]) at \(s)")
+            holds("day", s, h.bar.segs[1], [], icon: 104, k: h.bar.k)
+            holds("prize", s, h.bar.segs[2], [("99,999", 30), ("99,999", 20)], icon: 64, k: h.bar.k)
+            line("the name", s, h.logo, [[("PUTTX", 46)]])
         }
         // an iPhone 17 Pro Max in points: the design's own numbers
         let l = ClubLayout(Layouts.stage(CGSize(width: 832, height: 419))).home, k = StageMetrics.minScale
