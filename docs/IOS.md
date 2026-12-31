@@ -48,8 +48,8 @@ Also from the web, so the app never re-authors what the web already draws:
 - `scripts/export-gear.cjs` builds every pro shop item with `src/gear.js`'s builders and the gold market's meshes with `src/shop.js`'s, and photographs it for its card
   (`ios/PuttX/Resources/Gear/shop-<id>.webp`): a coin putter or ball cut out, so the card shows through, and a gold item
   in the market's dusk. `--only p1,g3` does those alone, and `--out <dir>` writes elsewhere.
-- `scripts/export-stills.cjs` photographs a hole of every course with the web's renderer: `still-<course>` for the
-  windows on the worlds and courses and the blurred rooms behind them, `home-<course>` for the picture behind home
+- `scripts/export-stills.cjs` photographs a hole of every course with the web's renderer: `home-<course>` for the
+  picture behind home, and `still-<course>` for `Still` and `RoomBackground`, which no screen uses since the climb
   (`ios/PuttX/Assets.xcassets/Stills`). Rerun it when a course's look or the hole it shows changes.
 - `export-ios` also writes `shop.json` (stock and coin table) and golden values for the extras (lost-ball
   spots, daily keys) and the shop (coins per finish, every putter's feel), held bit-exact by `swift test`.
@@ -82,8 +82,8 @@ buttons, `UI/ClubKit.swift` the parts (`GlassBar`, `Plate`, `Lab`, `Against`, `S
 - The cast (`UI/Cast.swift`): numbers made of the world's stuff and its character, on home, the worlds, a world and a
   finished hole. How they move is `CastMotion` in PuttXCore, the same curves as `src/cast.js`; `CastStage` plays it on
   layers, and holds the last pose under Reduce Motion. Pictures are decoded off the main thread, a hole's while it is played.
-- Glass blurs what is behind it only over the live course and home's picture. Menus stand on a room, a course's
-  picture blurred once and kept, so their plates are plain ink. Under Reduce Transparency every plate is 88% ink.
+- Glass is a real blur over the live course, home's picture and the skies (`live`), and plain ink on a cell or a plate that
+  stands on one. A menu stands under its course's sky, darkened (`Backdrop`). Under Reduce Transparency every plate is 88% ink.
 - Every control is pressed in one way (`UI/Press.swift`): it goes down at once with a click and a knock, stays down long
   enough to be seen (`PressGate` in PuttXCore), and comes up on a spring. `ClubButtonStyle` is the only button style, and
   `GoldKey` the only gold.

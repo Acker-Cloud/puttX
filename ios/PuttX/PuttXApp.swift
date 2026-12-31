@@ -36,9 +36,9 @@ struct RootView: View {
         // both engines run before the first touch, so its click and its knock are on time
         .onAppear { Synth.shared.wake(); Haptics.warm() }
     }
-    /// what makes a screen another one: where it is, and on a hole which play of it. (Only there: a play is made just before
-    /// its screen, and must not make the one that is leaving anew)
-    private var name: String { if case .hole = app.route, let p = app.play { "\(app.route)\(ObjectIdentifier(p).hashValue)" } else { "\(app.route)" } }
+    /// what makes a screen another one: where it is, or on a hole which play of it. (A play is made just before its route is
+    /// set, so nothing else may look at it, or the screen that is leaving is made anew; and from hole to hole is one change)
+    private var name: String { if case .hole = app.route, let p = app.play { "play \(ObjectIdentifier(p).hashValue)" } else { "\(app.route)" } }
     @ViewBuilder private var screen: some View {
         switch app.route {
         case .title: TitleView()
