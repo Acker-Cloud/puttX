@@ -5,6 +5,7 @@
 // to the system's feedback generators. Quiet mode keeps all of it off.
 import UIKit
 import CoreHaptics
+import PuttXCore
 
 /// Core Haptics starts its engine synchronously (tens of ms from cold), so every call runs on one
 /// serial queue of its own and the main thread, which draws the course, never waits on it.
@@ -13,10 +14,26 @@ enum Haptics {
     static var enabled = true { didSet { if !enabled { roll(0) } } }
 
     private static let supported = CHHapticEngine.capabilitiesForHardware().supportsHaptics
-    private static let q = DispatchQueue(label: "puttx.haptics", qos: .userInitiated)
+    nonisolated private static let q = DispatchQueue(label: "puttx.haptics", qos: .userInitiated)
     // touched only on q
-    nonisolated(unsafe) private static var engine: CHHapticEngine?
+    nonisolated(unsafe) private static let kept: KeptEngine<CHHapticEngine> = KeptEngine(make: made, start: { try $0.start() })
+    nonisolated private static func made() throws -> CHHapticEngine {
+        let e = try CHHapticEngine()
+        // kept running while the app is up: a cold start mid-putt is the stall this queue exists for
+        e.isAutoShutdownEnabled = false
+        e.playsHapticsOnly = true
+        // the system stops it when the app is left, the phone locks or a call comes. It starts again on the next touch, and
+        // the rumble, which was playing on it, begins anew
+        e.resetHandler = { [weak e] in over(e) }
+        e.stoppedHandler = { [weak e] _ in over(e) }
+        return e
+    }
+    nonisolated private static func over(_ e: CHHapticEngine?) {
+        nonisolated(unsafe) let e = e
+        q.async { if let e { kept.stopped(e); if rumbleOn === e { rumble = nil } } }
+    }
     nonisolated(unsafe) private static var rumble: CHHapticAdvancedPatternPlayer?
+    nonisolated(unsafe) private static weak var rumbleOn: CHHapticEngine?
     nonisolated(unsafe) private static var rumbling = false
     nonisolated(unsafe) private static var rumbleSent: (Float, Float) = (-1, -1)
     private static var loaded = 0
@@ -27,27 +44,14 @@ enum Haptics {
     private static let soft = UIImpactFeedbackGenerator(style: .soft)
     private static let note = UINotificationFeedbackGenerator()
 
-    /// start the engine ahead of the first touch (a hole calls this as it opens)
-    static func warm() { guard supported, enabled else { return }; q.async { _ = ready() } }
+    /// start the engine ahead of the first touch (a hole calls this as it opens, and the app as it comes back)
+    static func warm() { guard supported, enabled else { return }; q.async { _ = kept.ready(at: now) } }
+    nonisolated private static var now: Double { ProcessInfo.processInfo.systemUptime }
 
-    /// on q
-    nonisolated private static func ready() -> CHHapticEngine? {
-        if let e = engine { return e }
-        guard let e = try? CHHapticEngine() else { return nil }
-        // kept running while the app is up: a cold start mid-putt is the stall this queue exists for
-        e.isAutoShutdownEnabled = false
-        e.playsHapticsOnly = true
-        // after an interruption or a reset the engine starts again on the next touch
-        e.resetHandler = { q.async { try? engine?.start(); rumble = nil; rumbling = false; rumbleSent = (-1, -1) } }
-        e.stoppedHandler = { _ in q.async { rumble = nil; rumbling = false; rumbleSent = (-1, -1) } }
-        try? e.start()
-        engine = e
-        return e
-    }
     private static func play(_ events: [CHHapticEvent]) {
         q.async {
-            guard let e = ready(), let p = try? CHHapticPattern(events: events, parameters: []), let pl = try? e.makePlayer(with: p) else { return }
-            try? pl.start(atTime: CHHapticTimeImmediate)
+            guard let p = try? CHHapticPattern(events: events, parameters: []) else { return }
+            kept.use(at: now) { try $0.makePlayer(with: p).start(atTime: CHHapticTimeImmediate) }
         }
     }
     nonisolated private static func tap(_ intensity: Double, _ sharpness: Double, at t: Double = 0) -> CHHapticEvent {
@@ -144,17 +148,21 @@ enum Haptics {
                 if rumbling { try? rumble?.stop(atTime: CHHapticTimeImmediate); rumbling = false; rumbleSent = (-1, -1) }
                 return
             }
-            guard let e = ready() else { return }
-            if rumble == nil, let p = try? CHHapticPattern(events: [hum(1, 0.15, for: 60)], parameters: []) { rumble = try? e.makeAdvancedPlayer(with: p); rumble?.loopEnabled = true }
-            if !rumbling { try? rumble?.start(atTime: CHHapticTimeImmediate); rumbling = true }
-            // only a change you could feel is sent, not one every frame
-            let want = (Float(k), Float(rough ? 0.35 : 0.1))
-            guard abs(want.0 - rumbleSent.0) > 0.01 || want.1 != rumbleSent.1 else { return }
-            rumbleSent = want
-            try? rumble?.sendParameters([
-                CHHapticDynamicParameter(parameterID: .hapticIntensityControl, value: want.0, relativeTime: 0),
-                CHHapticDynamicParameter(parameterID: .hapticSharpnessControl, value: want.1, relativeTime: 0),
-            ], atTime: CHHapticTimeImmediate)
+            kept.use(at: now) { (e: CHHapticEngine) in
+                if rumble == nil || rumbleOn !== e {
+                    rumble = nil; rumbling = false; rumbleSent = (-1, -1)
+                    rumble = try e.makeAdvancedPlayer(with: CHHapticPattern(events: [hum(1, 0.15, for: 60)], parameters: [])); rumble?.loopEnabled = true; rumbleOn = e
+                }
+                if !rumbling { try rumble?.start(atTime: CHHapticTimeImmediate); rumbling = true }
+                // only a change you could feel is sent, not one every frame
+                let want = (Float(k), Float(rough ? 0.35 : 0.1))
+                guard abs(want.0 - rumbleSent.0) > 0.01 || want.1 != rumbleSent.1 else { return }
+                try rumble?.sendParameters([
+                    CHHapticDynamicParameter(parameterID: .hapticIntensityControl, value: want.0, relativeTime: 0),
+                    CHHapticDynamicParameter(parameterID: .hapticSharpnessControl, value: want.1, relativeTime: 0),
+                ], atTime: CHHapticTimeImmediate)
+                rumbleSent = want
+            }
         }
     }
 }

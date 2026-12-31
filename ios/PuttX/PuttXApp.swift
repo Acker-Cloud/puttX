@@ -18,7 +18,7 @@ struct PuttXApp: App {
         .onChange(of: phase) {
             if phase == .background { app.play?.finishNow() }
             // and what another device did meanwhile is asked for on the way back
-            if phase == .active { CloudSave.refresh(); app.pull() }
+            if phase == .active { Haptics.warm(); CloudSave.refresh(); app.pull() }
         }
     }
 }
