@@ -21,16 +21,16 @@ registerWorld(9, { holes: [
     zones: [C9_BELT(rect(-0.5, 1.8, 0.5, 2.6), 0.9, 0), { surf: 'mud', poly: rect(-1.9, 5.2, -0.7, 7.8) }],
     posts: [C9_GUM(-0.2, 9.8), C9_GUM(3.6, 9.8)],
     tubes: [C9_SORT([0, 4.1], [-1.3, 5.7], 0, [{ under: 1.4, b: [1.3, 5.6], dir: 0 }, { under: 2.3, b: [0, 5.6], dir: 0 }], 0.4)] },
-  /* 3: the train yard: over the first rails to the kerb, over the second into the siding, and the switch there opens the points to the platform ramp */
-  { par: 5, sol: [[193.5,1,0],[0,0.8,0],[323,1,0],[-161.92,0.11,0]], tee: [0, 0.5], cup: [-1.0, 7.8], aim0: 0, shape: rect(-2, 0, 2, 8.6),
+  /* 3: the train yard: over the first rails while the train waits at a station, to the kerb, over the second into the siding, and the switch there opens the points to the platform ramp */
+  { par: 5, sol: [[328.5,0.825,0],[321.5,0.675,2],[17,1,0]], tee: [0, 0.5], cup: [-1.0, 7.8], aim0: 0, shape: rect(-2, 0, 2, 8.6),
     inner: [[[-2, 5.2], [-1.6, 5.2]], [[-1.05, 5.2], [0.7, 5.2]], [[1.3, 5.2], [2, 5.2]], [[-2, 6.6], [0.7, 6.6]], [[1.3, 6.6], [2, 6.6]], [[0.7, 5.2], [0.7, 6.6]], [[1.3, 5.2], [1.3, 6.6]]],
     ramps: [{ x0: 0.7, z0: 5.5, x1: 1.3, z1: 6.6, axis: 'z', h0: 0, h1: 0.25 }], tiers: [{ poly: rect(-2.1, 6.6, 2.1, 8.7), h: 0.25 }],
     zones: [{ surf: 'mud', poly: rect(-2, 2.95, 2, 3.4) }],
     keys: [{ x: -1.5, z: 6.1, r: 0.13 }], doors: [{ line: [[0.7, 5.2], [1.3, 5.2]], off: 0 }],
     posts: [C9_GUM(0.2, 7.6)],
     movers: [
-      { kind: 'slide', ax: -1.6, az: 2.3, bx: 0.8, bz: 2.3, r: 0.16, period: 4.4, look: 'wagon' },
-      { kind: 'slide', ax: -0.8, az: 2.3, bx: 1.6, bz: 2.3, r: 0.16, period: 4.4, look: 'engine' },
+      { kind: 'slide', ax: -1.6, az: 2.3, bx: 0.8, bz: 2.3, r: 0.16, period: 3.4, rest: 0.3, look: 'wagon' },
+      { kind: 'slide', ax: -0.8, az: 2.3, bx: 1.6, bz: 2.3, r: 0.16, period: 3.4, rest: 0.3, look: 'engine' },
       { kind: 'slide', ax: 1.6, az: 4.2, bx: -0.7, bz: 4.2, r: 0.16, period: 3.6, phase: 1.6, look: 'wagon' },
       { kind: 'slide', ax: 0.7, az: 4.2, bx: -1.6, bz: 4.2, r: 0.16, period: 3.6, phase: 1.6, look: 'engine' },
     ] },
