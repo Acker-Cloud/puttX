@@ -104,6 +104,11 @@ running on a device.
 | 8 Ship | icons, launch screen, accessibility, App Store listing (Kids Category: free, no data collected) | |
 
 Notes:
+- The first minute (`Lessons` in PuttXCore says what is due and when it is learned; `Scenes/Coach.swift` shows it). On a
+  profile with fewer than twelve holes a ghost hand plays the real pad: the stroke, then the aim, the pace, the slope button and
+  a gap, one at a time, each only while the ball waits and after a pause. Any touch ends it, a hole shows each at most three
+  times, and what is learned is in the save (`taught`). It draws on the course through `HolePlay.demo`, which the round
+  never reads. After a miss that the stroke itself caused, `SlipCard` says how: left, right, too soft, too hard.
 - Saves on several devices (`SaveKeeper`, `SaveBook` in PuttXCore; `Platform/CloudSave.swift` is only the two stores).
   The save tests play up to three devices against a fake iCloud in every order; they never touch a real account.
   - Every device writes only its own iCloud key, `puttx.v3.<slot>.<device>`, so none can write over another. A profile is
