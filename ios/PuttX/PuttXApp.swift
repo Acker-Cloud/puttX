@@ -15,7 +15,11 @@ struct PuttXApp: App {
                 .preferredColorScheme(.dark)
         }
         // a holed ball counts even if the app never comes back from the background
-        .onChange(of: phase) { if phase == .background { app.play?.finishNow() } }
+        .onChange(of: phase) {
+            if phase == .background { app.play?.finishNow() }
+            // and what another device did meanwhile is asked for on the way back
+            if phase == .active { CloudSave.refresh(); app.pull() }
+        }
     }
 }
 

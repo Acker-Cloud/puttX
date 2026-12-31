@@ -1,5 +1,5 @@
 // The app's state: where the player is, which profile is in use, and its progress. Saves are three
-// profile slots, as on the web; phase 6 mirrors them to iCloud (PlayerProgress.merged makes that conflict-free).
+// profile slots, as on the web. SaveKeeper keeps them on the device and joins them with iCloud's.
 import SwiftUI
 import PuttXCore
 
@@ -34,64 +34,51 @@ final class AppModel {
     private(set) var renderer: Renderer = .exported
 
     @ObservationIgnored private let store = UserDefaults.standard
-    @ObservationIgnored private let cloud = CloudSave()
+    @ObservationIgnored private var saves: SaveKeeper!
     @ObservationIgnored let controllers = Controllers()
     /// a made-up profile (`-demo`, `-mid`, `-neon`, `-gold`, `-players`, `-hand`): it lives for this run only, and neither the device's saves nor
     /// iCloud's ever see it
     @ObservationIgnored private var madeUp = false
-    private static func key(_ n: Int) -> String { "puttx.save.\(n)" }
 
     init() {
         let n = UserDefaults.standard.integer(forKey: "puttx.slot")
         slot = (1...AppModel.slots).contains(n) ? n : 1
         progress = PlayerProgress(catalog: Catalog.shared)
-        progress = load(slot) ?? PlayerProgress(catalog: catalog)
+        // another device played: its progress and ours become one, nothing lost either way
+        saves = CloudSave.keeper { [weak self] in self?.saves.heard(); self?.pull() }
+        progress = load(slot) ?? progress
         applyLaunchArguments()
+        pull()
         applySound()
-        // another device played: fold its progress into ours, nothing lost either way
-        cloud.onChange = { [weak self] slots in
-            guard let self else { return }
-            for n in slots { self.pullCloud(n) }
-        }
-        pullCloud(slot)
         GameCenter.signIn()
     }
 
-    /// merges a slot's iCloud copy into the local one and writes the union both ways
-    func pullCloud(_ n: Int) {
-        if madeUp { return }
-        guard let remote = cloud.read(n) else { if let local = load(n) { cloud.write(n, local) }; return }
-        let merged = (load(n) ?? remote).merged(with: remote)
-        if let d = try? JSONEncoder().encode(merged) { store.set(d, forKey: AppModel.key(n)) }
-        cloud.write(n, merged)
-        if n == slot { progress = merged }
-    }
-
     // MARK: saves
-    func load(_ n: Int) -> PlayerProgress? {
-        if madeUp, n == slot { return progress }
-        guard let d = store.data(forKey: AppModel.key(n)) else { return nil }
-        var p = try? JSONDecoder().decode(PlayerProgress.self, from: d)
-        p?.repairGear(Shop.shared)
-        return p
+    /// joins every slot with what iCloud holds of it
+    func pull() {
+        if madeUp { return }
+        for n in 1...AppModel.slots where n != slot { saves.pull(n) }
+        play(on: saves.pull(slot, playing: progress)); applySound()
     }
+    func load(_ n: Int) -> PlayerProgress? { madeUp && n == slot ? progress : saves.load(n) }
     func save() {
         if madeUp { return }
-        if let d = try? JSONEncoder().encode(progress) { store.set(d, forKey: AppModel.key(slot)) }
-        cloud.write(slot, progress)
+        play(on: saves.save(slot, progress))
     }
+    private func play(on p: PlayerProgress) { if p != progress { progress = p } }
     func slotUsed(_ n: Int) -> Bool { load(n)?.started ?? false }
     func useSlot(_ n: Int) {
-        slot = n; if !madeUp { store.set(n, forKey: "puttx.slot") }
-        progress = load(n) ?? PlayerProgress(catalog: catalog)
-        save()
+        slot = n
+        if madeUp { progress = load(n) ?? PlayerProgress(catalog: catalog) } else {
+            store.set(n, forKey: "puttx.slot")
+            progress = saves.pull(n) ?? PlayerProgress(catalog: catalog)
+        }
         applySound()
     }
     func erase(_ n: Int) {
         if madeUp { return }
-        store.removeObject(forKey: AppModel.key(n))
-        cloud.erase(n)
-        if n == slot { progress = PlayerProgress(catalog: catalog) }
+        saves.erase(n)
+        if n == slot { progress = saves.load(n) ?? PlayerProgress(catalog: catalog) }
     }
 
     // MARK: navigation
@@ -129,7 +116,7 @@ final class AppModel {
             p.onLost = { [weak self] in guard let self else { return }; _ = self.progress.findLost(key); self.save() }
             Synth.shared.bed(water: h.data.zones.contains { $0.surf == .water }, wind: [2, 4, 10].contains(w))
             SFX.jingle(lk.jingle)
-            play = p
+            play = p; teedOpen = progress.unlocked(key, catalog: catalog)
             if soak { p.autoSol = true; soakWatch(key) }
         } else if case .hole = route { play?.stop(); play = nil; Synth.shared.bed(water: false, wind: false); Synth.shared.roll(speed: 0, surface: "felt") }
         withAnimation(.easeInOut(duration: 0.25)) { route = r }
@@ -202,7 +189,8 @@ final class AppModel {
             return HoleRecord(best: score, stars: 0)
         }
         // a daily hole on a course not reached yet counts only for itself: no record, ghost or first clear
-        let counts = progress.unlocked(h.key, catalog: catalog)
+        // (open when it was teed off counts too: another device may have erased the profile since)
+        let counts = teedOpen || progress.unlocked(h.key, catalog: catalog)
         var rec = HoleRecord(best: score, stars: Scoring.stars(score, h.par)), won = 0
         if counts {
             progress.keepGhost(h.key, log: play.log, score: score, previousBest: prevBest, auto: play.round.auto)
@@ -231,6 +219,8 @@ final class AppModel {
         if !progress.started { go(.profiles) } else if isParty { startParty(progress.players, course: Catalog.course(of: carryOn)) } else { go(.hole(carryOn)) }
     }
     @ObservationIgnored private var lastCourse = 1
+    /// the hole being played was open when it was teed off
+    @ObservationIgnored private var teedOpen = false
     /// the course whose picture stands behind a sheet: the one on screen, else the one you would carry on with
     var here: Int { switch route { case .map(let c), .card(let c): c; case .hole(let k): Catalog.course(of: k); case .world(let w): w; default: Catalog.course(of: carryOn) } }
     /// the colour of the world a course is in

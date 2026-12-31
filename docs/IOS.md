@@ -99,16 +99,25 @@ running on a device.
 | 3 Play | the DS-style swing with `FEEL`, aim, cameras, a 240 Hz live loop, drift, hit-stop, slow motion, the drop | done |
 | 4 Course | RealityKit: exported scenery with its animation, movers with the parts that roll, turn and come up on them (`rigs`), native turf and terrain, sky, fog, the flagstick, neon night (`--neon`, holes/<key>.n.json) | done |
 | 5 Sound | the WebAudio synth on AVAudioEngine, neon night's beat; Core Haptics (strike, windup, roll rumble, cup) | done |
-| 6 Platform | Game Center, iCloud key-value saves (lossless merge), GameController | done; needs App Store Connect ids |
+| 6 Platform | Game Center, iCloud key-value saves (joined, nothing lost), GameController | done; needs App Store Connect ids |
 | 7 Extras | mulligans, lost balls, goals, daily hole, ghosts, ace replay, FX, tracer, pro shop, pass and play, practice and the guide, slope read, birdie tracker | done; shot codes to come |
 | 8 Ship | icons, launch screen, accessibility, App Store listing (Kids Category: free, no data collected) | |
 
 Notes:
-- iCloud merge is conflict-free by design: a best only goes down, stars only go up, unlocked worlds only
-  grow, so two devices' saves merge by min / max / union with no "which one wins" prompt.
-  Coins merge as the most earned minus the most spent. Gold balls found merge as a union, and so do the gold
-  market's receipts (item id -> gold balls paid), so no purchase is lost, refunded or paid for twice.
-  What is worn does not merge: each device keeps its own (local wins), unlike ownership and spending.
+- Saves on several devices (`SaveKeeper`, `SaveBook` in PuttXCore; `Platform/CloudSave.swift` is only the two stores).
+  The save tests play up to three devices against a fake iCloud in every order; they never touch a real account.
+  - Every device writes only its own iCloud key, `puttx.v3.<slot>.<device>`, so none can write over another. A profile is
+    all of them joined: the best of each hole, everything bought, found or learned; coins, tokens and birdies earned apart
+    add up; the same coins spent twice leave both items and no debt.
+  - Joining gives the same whatever comes first, late or twice, and a device writes only when iCloud lacks something it
+    has (values, not bytes), so it always goes quiet.
+  - A setting's last change wins, on every device.
+  - An erase notes exactly what it saw (each device's stamps), and that is gone everywhere for good. What it had not seen,
+    or came after, stays. No two devices' clocks are ever compared for it, so a wrong clock cannot wipe a profile.
+  - `puttx.save.<slot>` is the copy older builds read and write. It is not made until iCloud has answered, and never on
+    another device's news alone.
+  - A save this build cannot read (`v` above 3, or broken) is never written over. The local save a join or an erase
+    replaces is kept in Application Support/SaveBackups: the newest five, and the first of each of the last seven days.
 - The gold market (docs/GOLD_BALLS.md): the rules (`Shop`, `Progress`, `Gold`) and every effect's motion (`GoldFX`) are
   in PuttXCore, checked against the web's numbers in `goldfx.json`. The app only draws them: `Render/Gold*.swift`
   (sprites, ribbon, shows, flags, crown), `Audio/GoldSounds.swift`, and the shop's tab, whose logic
