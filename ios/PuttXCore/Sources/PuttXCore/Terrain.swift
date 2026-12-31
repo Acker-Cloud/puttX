@@ -306,13 +306,17 @@ extension Hole {
     /// the walls and the posts on the way: metres up for each metre back (src/game.js sightSlope)
     public func sightSlope(_ x: Double, _ y: Double, _ z: Double, _ ux: Double, _ uz: Double, _ far: Double) -> Double {
         let eye = y + Sim.BALL_R * 1.2
+        let castle = Int(key.prefix { $0 != "-" }).map { $0 % 10 == 7 } ?? false, gates = castle ? data.movers.filter { $0.kind == .gate } : []
         var s = 0.0, d = Sim.BALL_R * 0.8
         while d < far {
             let px = x - ux * d, pz = z - uz * d
             var top = groundH(px, pz)
-            for (i, w) in segs.enumerated() where data.segTop[i][0] > top {
-                let q = closestOnSeg(w.ax, w.az, w.bx, w.bz, px, pz)
-                if hypot(px - q.0, pz - q.1) < Sim.WALL_HALF + 0.02 { top = data.segTop[i][0] + 0.01 }
+            for (i, w) in segs.enumerated() {
+                let t = data.segTop[i][0]
+                if t <= top && gates.isEmpty { continue }
+                let q = closestOnSeg(w.ax, w.az, w.bx, w.bz, px, pz), off = hypot(px - q.0, pz - q.1)
+                if t > top && off < Sim.WALL_HALF + 0.02 { top = t + 0.01 }
+                if off < 0.085, gates.contains(where: { Hole.slides($0, into: q.0, q.1) }) { top = max(top, groundH(q.0, q.1) + 0.5) }
             }
             for o in data.posts where hypot(px - o.x, pz - o.z) < o.r * 1.35 { top = max(top, groundH(o.x, o.z) + 0.34) }
             s = max(s, (top - eye) / d)
@@ -320,12 +324,77 @@ extension Hole {
         }
         return s
     }
-    /// how far back and up the camera stands so that nothing hides the ball: about as far from it as (back, high), only steeper
+    /// the castle's gates slide into the walls, and a tower stands there, higher than the wall: is this spot of a wall in
+    /// one? (src/game.js slidesInto)
+    private static func slides(_ m: Mover, into x: Double, _ z: Double) -> Bool {
+        guard let ax = m.ax, let az = m.az, let bx = m.bx, let bz = m.bz, let len = m.len else { return false }
+        let a: Double = (m.ang ?? 0) * .pi / 180, ux = sin(a), uz = cos(a), ta = ax * ux + az * uz, tb = bx * ux + bz * uz, t = x * ux + z * uz
+        return abs((x - ax) * uz - (z - az) * ux) < 0.02 && t > min(ta, tb) - len - 0.02 && t < max(ta, tb) + len + 0.02
+    }
+    /// how near the line from the ball to the camera a loop's track may come
+    private static let loopNear = 0.05
+    /// a loop's track stands in the air: the points of it on the way from the ball to the camera, metres back and metres
+    /// over the ball (src/game.js loopsBehind)
+    private func loopsBehind(_ x: Double, _ y: Double, _ z: Double, _ ux: Double, _ uz: Double) -> [(back: Double, up: Double, off: Double)] {
+        var out: [(back: Double, up: Double, off: Double)] = []
+        let eye = y + Sim.BALL_R * 1.2, half = 0.085
+        for t in data.tubes where t.loop != 0 {
+            let a: Double = t.dir * .pi / 180, dx = sin(a), dz = cos(a), y0 = groundH(t.a.x, t.a.z), y1 = groundH(t.b.x, t.b.z)
+            for k in 0...48 {
+                let u = Double(k) / 48, th: Double = u * 2 * .pi, go: Double = t.loop * sin(th)
+                let up: Double = y0 + (y1 - y0) * u + t.loop * (1 - cos(th)) - eye
+                if up <= 0 { continue }
+                let cx: Double = t.a.x + (t.b.x - t.a.x) * u + dx * go - x, cz: Double = t.a.z + (t.b.z - t.a.z) * u + dz * go - z
+                for v in -2...2 {
+                    let w: Double = half * Double(v) / 2, px = cx + dz * w, pz = cz - dx * w, back: Double = -(px * ux + pz * uz)
+                    let off = abs(px * uz - pz * ux)
+                    if off < Hole.loopNear { out.append((back, up, off)) }
+                }
+            }
+        }
+        return out
+    }
+    /// how far back and up the camera stands so that nothing hides the ball: about as far from it as (back, high), steeper
+    /// over what stands on the ground, and a little either way to look past a loop (src/game.js clearOf)
     public func clearOf(back: Double, high: Double, x: Double, y: Double, z: Double, ux: Double, uz: Double) -> (back: Double, high: Double) {
-        let need = sightSlope(x, y, z, ux, uz, back)
-        let eye = Sim.BALL_R * 1.2
-        if need * back + eye <= high { return (back, high) }
-        let far = hypot(back, high), up = min(atan(need) + 0.05, 1.54)
+        let need = sightSlope(x, y, z, ux, uz, back), eye = Sim.BALL_R * 1.2, over = need * back + eye > high
+        var far = hypot(back, high)
+        let track = loopsBehind(x, y, z, ux, uz)
+        func shut(_ a: Double, _ near: Double = Hole.loopNear) -> Bool {
+            let c = cos(a), s = sin(a)
+            return track.contains { p in
+                let on = p.back * c + p.up * s
+                return on > 0.03 && on < far && hypot(p.up * c - p.back * s, p.off) < near
+            }
+        }
+        let steepest = 1.54, want = over ? min(atan(need) + 0.05, steepest) : atan2(high - eye, back)
+        var up = want
+        if shut(want) {
+            let low = max(want * 0.7, need > 0 ? atan(need) + 0.05 : 0)
+            // well clear of the track, or, close under it, only just (no finer: its points are up to 0.08 apart)
+            var found = false
+            search: for near in [Hole.loopNear, 0.04] {
+                for i in 1..<50 {
+                    let step = Double(i) * 0.03
+                    for a in [want + step, want - step] where a <= steepest && a >= low && !shut(a, near) { up = a; found = true; break search }
+                }
+            }
+            // the ball lies in the loop's own ring, and the aim runs along it: in under the track, where there is most room
+            if !found {
+                var room = 0.0, a = want
+                while a <= steepest {
+                    let c = cos(a), s = sin(a)
+                    var free = Double.infinity
+                    for p in track where hypot(p.up * c - p.back * s, p.off) < Hole.loopNear {
+                        let on = p.back * c + p.up * s
+                        if on > 0.03 { free = min(free, on) }
+                    }
+                    if free > room + 0.01 { room = free; up = a }
+                    a += 0.03
+                }
+                far = min(far, max(0.4, room - 0.1))
+            }
+        } else if !over { return (back, high) }
         return (far * cos(up), far * sin(up) + eye)
     }
 }

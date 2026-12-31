@@ -2442,18 +2442,76 @@ function clearView() {
   return [play.cam.yaw, 1];
 }
 const AHEAD_MIN = 1.4, AHEAD_MAX = 5.5;
+/* the castle's gates slide into the walls, and a tower stands there, higher than the wall (c7Gatehouses): is this spot of a wall in one? */
+const TOWER_SEEN = 0.5, castle = h => +h.key.split('-')[0] % 10 === 7;
+function slidesInto(m, x, z) {
+  const a = (m.ang || 0) * Math.PI / 180, ux = Math.sin(a), uz = Math.cos(a), ta = m.ax * ux + m.az * uz, tb = m.bx * ux + m.bz * uz, t = x * ux + z * uz;
+  return Math.abs((x - m.ax) * uz - (z - m.az) * ux) < 0.02 && t > Math.min(ta, tb) - m.len - 0.02 && t < Math.max(ta, tb) + m.len + 0.02;
+}
+/* a loop's track stands in the air: the points of it on the way from the ball to the camera, metres back and metres over the ball */
+const LOOP_NEAR = 0.05;
+function loopsBehind(h, x, y, z, ux, uz) {
+  const out = [], eye = y + BALL_R * 1.2;
+  for (const tb of h.tubes) {
+    if (!tb.loop) continue;
+    const a = tb.dir * Math.PI / 180, dx = Math.sin(a), dz = Math.cos(a), y0 = groundH(h, tb.a[0], tb.a[1]), y1 = groundH(h, tb.b[0], tb.b[1]);
+    for (let k = 0; k <= 48; k++) {
+      const u = k / 48, th = u * 2 * Math.PI, go = tb.loop * Math.sin(th), up = y0 + (y1 - y0) * u + tb.loop * (1 - Math.cos(th)) - eye;
+      if (up <= 0) continue;
+      const cx = tb.a[0] + (tb.b[0] - tb.a[0]) * u + dx * go - x, cz = tb.a[1] + (tb.b[1] - tb.a[1]) * u + dz * go - z;
+      for (let v = -2; v <= 2; v++) {
+        const px = cx + dz * LOOP_W * v / 2, pz = cz - dx * LOOP_W * v / 2, back = -(px * ux + pz * uz);
+        const off = Math.abs(px * uz - pz * ux); if (off < LOOP_NEAR) out.push([back, up, off]);
+      }
+    }
+  }
+  return out;
+}
 /* how steeply the camera has to look down on a ball at (x, y, z) to see it from `far` behind it, over the ground, the
    walls and the posts on the way: metres up for each metre back. Most of the ball must show, not just its top */
 const POST_SEEN = 0.34, STEEPEST = 1.54, BALL_LOW = 0.72;
 function sightSlope(h, x, y, z, ux, uz, far) {
   let s = 0; const eye = y + BALL_R * 1.2;
+  const gates = castle(h) ? h.movers.filter(m => m.kind === 'gate') : [];
   for (let d = BALL_R * 0.8; d < far; d *= 1.1) {
     const px = x - ux * d, pz = z - uz * d; let top = groundH(h, px, pz);
-    h.segs.forEach((w, i) => { const t = h.segTop[i][0]; if (t > top) { const q = closestOnSeg(w[0], w[1], w[2], w[3], px, pz); if (Math.hypot(px - q[0], pz - q[1]) < WALL_HALF + 0.02) top = t + 0.01; } });
+    h.segs.forEach((w, i) => {
+      const t = h.segTop[i][0]; if (t <= top && !gates.length) return;
+      const q = closestOnSeg(w[0], w[1], w[2], w[3], px, pz), off = Math.hypot(px - q[0], pz - q[1]);
+      if (t > top && off < WALL_HALF + 0.02) top = t + 0.01;
+      if (off < 0.085 && gates.some(m => slidesInto(m, q[0], q[1]))) top = Math.max(top, groundH(h, q[0], q[1]) + TOWER_SEEN);
+    });
     for (const o of h.posts) if (Math.hypot(px - o.x, pz - o.z) < o.r * 1.35) top = Math.max(top, groundH(h, o.x, o.z) + POST_SEEN);
     s = Math.max(s, (top - eye) / d);
   }
   return s;
+}
+/* how far back and up the camera stands so that nothing hides the ball: about as far from it as (back, high), steeper over
+   what stands on the ground, and a little either way to look past a loop */
+function clearOf(h, back, high, x, y, z, ux, uz) {
+  const need = sightSlope(h, x, y, z, ux, uz, back), eye = BALL_R * 1.2, over = need * back + eye > high, pts = loopsBehind(h, x, y, z, ux, uz);
+  const shut = (a, near = LOOP_NEAR) => { const c = Math.cos(a), s = Math.sin(a); return pts.some(([d, v, off]) => { const on = d * c + v * s; return on > 0.03 && on < far && Math.hypot(v * c - d * s, off) < near; }); };
+  const want = over ? Math.min(Math.atan(need) + 0.05, STEEPEST) : Math.atan2(high - eye, back); let up = want, far = Math.hypot(back, high);
+  if (shut(want)) {
+    const low = Math.max(want * 0.7, need > 0 ? Math.atan(need) + 0.05 : 0);
+    /* well clear of the track, or, close under it, only just (no finer: its points are up to 0.08 apart) */
+    let i = 50;
+    for (const near of [LOOP_NEAR, 0.04]) {
+      const way = i => [want + i * 0.03, want - i * 0.03].find(a => a <= STEEPEST && a >= low && !shut(a, near));
+      i = 1; while (i < 50 && way(i) === undefined) i++;
+      if (i < 50) { up = way(i); break; }
+    }
+    /* the ball lies in the loop's own ring, and the aim runs along it: in under the track, where there is most room */
+    if (i === 50) {
+      let room = 0;
+      for (let a = want; a <= STEEPEST; a += 0.03) {
+        const c = Math.cos(a), s = Math.sin(a), free = Math.min(...pts.filter(([d, v, off]) => d * c + v * s > 0.03 && Math.hypot(v * c - d * s, off) < LOOP_NEAR).map(([d, v]) => d * c + v * s));
+        if (free > room + 0.01) { room = free; up = a; }
+      }
+      far = Math.min(far, Math.max(0.4, room - 0.1));
+    }
+  } else if (!over) return [back, high];
+  return [far * Math.cos(up), far * Math.sin(up) + eye];
 }
 function cameraGoal() {
   const h = play.hole, b = play.ball, B = holeBounds(h);
@@ -2492,8 +2550,7 @@ function cameraGoal() {
   const z = play.camZoom || 0;
   let back = (aiming ? 0.62 + 0.2 * ahead : 1.25) * (1 + z * 0.9), high = (aiming ? 0.6 + 0.27 * ahead : 1.0) * (1 + z * 1.3);
   /* something stands between: up and over it, as far from the ball as before */
-  const need = b.tube ? 0 : sightSlope(variantOf(h, b.keys), bx, by, bz, ux, uz, back), eye = BALL_R * 1.2;
-  if (need * back + eye > high) { const far = Math.hypot(back, high), up = Math.min(Math.atan(need) + 0.05, STEEPEST); back = far * Math.cos(up); high = far * Math.sin(up) + eye; }
+  if (!b.tube) [back, high] = clearOf(variantOf(h, b.keys), back, high, bx, by, bz, ux, uz);
   const pos = new THREE.Vector3(bx - ux * back, by + high, bz - uz * back);
   /* never inside a hill or a raised tier behind the ball */
   pos.y = Math.max(pos.y, groundH(h, pos.x, pos.z) + 0.45);
