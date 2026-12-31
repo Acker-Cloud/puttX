@@ -131,8 +131,8 @@ extension CourseBuilder {
         S.made = made
         defer { S.made = .init() }
         let rig = try exported(h, prep.hole)
-        let (top, horizon, ground, sun) = (rig.skyTop, rig.skyHorizon, rig.skyGround, rig.sunDirection)
-        let img = await Task.detached(priority: .userInitiated) { Sky.image(top: top, horizon: horizon, ground: ground, sun: sun) }.value
+        let (top, horizon, ground, sun, dark) = (rig.skyTop, rig.skyHorizon, rig.skyGround, rig.sunDirection, rig.dark)
+        let img = await Task.detached(priority: .userInitiated) { Sky.image(top: top, horizon: horizon, ground: ground, sun: sun, dark: dark) }.value
         return LoadedCourse(h, night: night, rig: rig, sky: try? await EnvironmentResource(equirectangular: img), pictures: prep.used, line: prep.sky, hero: prep.hero)
     }
 }

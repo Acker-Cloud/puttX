@@ -123,7 +123,7 @@ final class AppModel {
         if case .hole(let key) = r, let h = catalog.hole(key) {
             let c = Catalog.course(of: key), lk = look(c), p = HolePlay(hole: h, look: lk)
             // the hole's sound: its borders, its world's birds and crickets, water or wind, the bell at the end
-            let w = catalog.world(of: c), night = progress.neon
+            let w = catalog.world(of: c), night = neon(c)
             p.wallKind = night ? "paint" : (try? SceneStore.shared.hole(key).env.wallKind) ?? AppModel.wallKind[w] ?? "wood"
             p.lastOfCourse = catalog.nextKey(key) == nil
             p.birds = night || w == 8 ? 0 : w == 3 ? 1.6 : 0.6
@@ -136,7 +136,7 @@ final class AppModel {
             p.setGhost(progress.ghost(key))
             p.gear = (progress.wornGear("putter", shop: .shared), progress.wornGear("ball", shop: .shared))
             p.worn = GoldWorn(progress, shop: .shared, party: party != nil)
-            p.night = progress.neon; p.beatOn = progress.sound
+            p.night = neon(c); p.beatOn = progress.sound
             p.practice = practice && party == nil
             if p.practice { p.lostGot = true }
             if let party {
@@ -176,11 +176,13 @@ final class AppModel {
             DispatchQueue.main.asyncAfter(deadline: .now() + Passing.time * 2) { if !self.staged { Theatre.shared.leave() } }
             return
         }
-        Theatre.shared.open(HomeDirector(hole: hole, night: progress.neon, flag: GoldWorn(progress, shop: .shared, party: party != nil).flag, ball: progress.wornGear("ball", shop: .shared), look: "\(progress.hand) \(wide)"))
+        Theatre.shared.open(HomeDirector(hole: hole, night: neon(Catalog.course(of: hole.key)), flag: GoldWorn(progress, shop: .shared, party: party != nil).flag, ball: progress.wornGear("ball", shop: .shared), look: "\(progress.hand) \(wide)"))
     }
     /// how the equipped putter turns a gesture into a putt
     var feel: Feel { Shop.shared.feel(progress.equipped["putter"] ?? "p1") }
-    func look(_ course: Int) -> CourseLook { progress.neon ? looks[course].night() : looks[course] }
+    func look(_ course: Int) -> CourseLook { neon(course) ? looks[course].night() : looks[course] }
+    /// Cosmic (the bonus nine) is always cosmic bowling; any other course when it is switched on
+    func neon(_ course: Int) -> Bool { progress.neon || course == Catalog.bonus }
 
     // MARK: pass and play
     /// practice mode, chosen on a course's map: nothing counts, every open course's holes are open

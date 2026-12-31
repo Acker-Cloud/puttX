@@ -18,6 +18,8 @@ final class CourseRig {
     var flows: [(ModelEntity, Int, Double)] = []
     /// neon night: the ball glows and the trail runs in neon
     var night = false
+    /// after dark: the moon is out
+    var dark = false
     /// the scenery that moves between putts
     let anim = SceneAnimator()
     var sunDirection = SIMD3<Float>(0.53, 0.69, -0.48)
@@ -57,7 +59,7 @@ enum CourseBuilder {
     static func exported(_ h: Hole, _ hole: SceneHole) throws -> CourseRig {
         let S = SceneStore.shared, rig = CourseRig(), made = S.made.mats ?? Dictionary(uniqueKeysWithValues: paint(h, hole).map { ($0.0, $0.1()) })
         rig.anim.hole = h
-        rig.night = hole.env.night
+        rig.night = hole.env.night; rig.dark = hole.env.dark == true
         let mats = hole.mats.indices.map { made[.plain($0)]! }
 
         // the scenery, as the web built it
@@ -135,11 +137,13 @@ enum CourseBuilder {
 
         light(rig, hole.env)
         if let e = cupDepth(rig) { e.position = SIMD3(Float(h.cup.x), Float(h.groundH(h.cup.x, h.cup.z)), Float(h.cup.z)); rig.root.addChild(e) }
-        // the night's lamp over the cup (three's candela to RealityKit's lumens, 4 pi, at the scene's scale)
+        // the lamps (three's candela to RealityKit's lumens, 4 pi): over neon night's cup at the scene's scale, after dark as
+        // bright against the moon as on the web
+        let candela = hole.env.dark == true ? 1400.0 : 120
         for l in hole.lights ?? [] {
             let p = PointLight()
             p.light.color = SceneStore.color(l.color)
-            p.light.intensity = Float(l.intensity * 4 * .pi * 120)
+            p.light.intensity = Float(l.intensity * 4 * .pi * candela)
             p.light.attenuationRadius = Float(l.distance > 0 ? l.distance : 4)
             p.position = SIMD3(Float(l.pos[0]), Float(l.pos[1]), Float(l.pos[2]))
             rig.root.addChild(p)
@@ -225,9 +229,9 @@ enum CourseBuilder {
         for (i, m) in hole.mats.enumerated() { coat(.plain(i)) { S.material(m) } }
         for n in hole.static where n.inst != nil { for (tint, _) in copies(n) { for i in n.m.list { coat(.tinted(i, tint)) { S.material(hole.mats[i], tint: tint) } } } }
         let along = simd_normalize(SIMD2(Float(h.cup.x - h.tee.x), Float(h.cup.z - h.tee.z))), night = hole.env.night
-        // at night the carpet is black-light paint, lit by itself: drawn unlit from its own texture
+        // at night the carpet is black-light paint: it glows from its own picture, and the light over it still models every slope
         let turf = hole.mats[hole.native.floor]
-        coat(.turf) { night ? glow(turf) : (try? turfMaterial(turf, along: along, stripes: 0.13)) ?? S.material(turf) }
+        coat(.turf) { night ? S.material(turf) : (try? turfMaterial(turf, along: along, stripes: 0.13)) ?? S.material(turf) }
         for (i, z) in hole.native.zones.enumerated() where i < h.data.zones.count {
             let zm = hole.mats[z.m], zd = h.data.zones[i]
             coat(.zone(i)) { (night || zd.push != nil ? nil : zd.surf.flatMap { try? zoneMaterial($0, zm, sky: hole.env.sky) }) ?? S.material(zm) }
@@ -397,7 +401,9 @@ enum CourseBuilder {
         }
         for t in stride(from: 0, to: g.indices.count - 2, by: 3) {
             let i = Int(g.indices[t]), j = Int(g.indices[t + 1]), k = Int(g.indices[t + 2])
-            tri(w[i], w[j], w[k], uv0?[i] ?? .zero, uv0?[j] ?? .zero, uv0?[k] ?? .zero, 0)
+            // it is lit from above, so it is wound to face up: RealityKit turns a back face's normal over (the gravel round the lanes)
+            let up = (w[j].z - w[i].z) * (w[k].x - w[i].x) - (w[j].x - w[i].x) * (w[k].z - w[i].z) > 0, (m, n) = up ? (j, k) : (k, j)
+            tri(w[i], w[m], w[n], uv0?[i] ?? .zero, uv0?[m] ?? .zero, uv0?[n] ?? .zero, 0)
         }
         guard pos.count < 400_000 else { return nil }
         var d = MeshDescriptor()

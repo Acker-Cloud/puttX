@@ -594,7 +594,7 @@ const t="170",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN
    4. audio   5. render (+ world looks)   6. play   7. scenes   8. fx   9. boot */
 'use strict';
 /* this build's fingerprint (scripts/build.cjs fills it in): a home-screen app compares it with the live page to pick up updates */
-const BUILD_ID = 'f0c05e86c508';
+const BUILD_ID = '28696b484c86';
 /* ============ 1. STAGE ============ */
 let stageScale = 1, currentScene = '';
 function fit() {
@@ -6650,10 +6650,12 @@ const DEFAULT_LOOK = { felt: '#36803a', wall: '#ffd66e', ground: '#c9a476', sky:
 /* a night remix wears its day course's look under a moon: deep sky, dimmer ground, a lit cup */
 const NIGHT_SKY = ['#05020f', '#2a0b4d'];
 const NEON = ['#ff3df2', '#2ef2ff', '#b6ff2e', '#ffb02e', '#8b5cff'];
+/* Cosmic (the bonus nine) is always cosmic bowling */
+const isNeon = w => progress.neon || w === BONUS;
 const lookOf = w => {
   /* a world's later courses inherit its first course's look and override what they like */
   const day = w === CLASSIC ? Object.assign({}, DEFAULT_LOOK, WORLD_LOOK[w]) : Object.assign({}, DEFAULT_LOOK, WORLD_LOOK[worldOf(w)], w !== worldOf(w) ? WORLD_LOOK[w] : null);
-  if (!progress.neon) return day;
+  if (!isNeon(w)) return day;
   /* night is cosmic bowling: black-light carpet, neon tube walls, a glowing ball, a grid to the horizon */
   return Object.assign(day, { night: true, sky: NIGHT_SKY.slice(), fog: true, felt: '#120b2e', ground: '#06030f', skirt: '#1a0f3d', wall: '#1d1240',
     sand: '#5b2a8f', ice: '#1fd4ff', mud: '#3b1d55', fast: '#d13bff', water: '#2a4dff', push: '#ffb02e', tube: '#b6ff2e', flag: '#ff3df2' });
@@ -6896,7 +6898,7 @@ function initSky() {
 function setSky(look) {
   SKY.top.value.set(look.sky[0]); SKY.horizon.value.set(look.sky[1]); SKY.ground.value.set(look.ground || look.sky[1]);
   SKY.sunDir.value.copy(sun.position).sub(sun.target.position).normalize();
-  SKY.sunCol.value.set(look.night ? 0x9a8cff : 0xfff0d8);
+  SKY.sunCol.value.set(look.night ? 0x9a8cff : look.dark ? 0x1c2544 : 0xfff0d8);
   const key = look.sky.join() + (look.ground || 'void') + (look.night ? 'n' : '');
   if (key !== envKey) {
     /* once per look, never per frame; the disc stays out of the light (the sun lamp gives its highlight) */
@@ -6905,7 +6907,7 @@ function setSky(look) {
     if (envRT) envRT.dispose();
     envRT = pm.fromScene(envScene, 0.02, 0.1, 200); pm.dispose(); envKey = key;
   }
-  SKY.disc.value = look.night ? 0 : 1;
+  SKY.disc.value = look.night || look.dark ? 0 : 1;
   scene.environment = envRT.texture; scene.background = null;
 }
 /* the sun's shadow box fitted tightly round the hole in the light's own space: more texels per metre */
@@ -7851,9 +7853,10 @@ function buildHoleScene(h) {
      image-based light (so turf, water, ice, the ball and the putter all reflect the world they are in) */
   wallKindNow = look.night ? 'paint' : look.wallKind || WALL_KIND_OF[worldOf(holeWorld(h))] || 'wood';
   /* the sky carries the ambient light now; the hemisphere only lifts the shade a touch */
+  /* after dark (`dark`): a cool moon for a sun, and the look brings its own lamps */
   scene.environmentIntensity = look.night ? 0.35 : 1.0;
-  hemi.intensity = look.night ? 0.35 : 0.35; hemi.color.set(look.night ? 0x9a7cff : 0xfff4e0);
-  sun.intensity = look.night ? 0.7 : 3.0; sun.color.set(look.night ? 0xb89cff : 0xffe6c4);
+  hemi.intensity = look.night ? 0.35 : 0.35; hemi.color.set(look.night ? 0x9a7cff : look.dark ? 0x8fa6ff : 0xfff4e0);
+  sun.intensity = look.night ? 1.2 : look.dark ? 0.5 : 3.0; sun.color.set(look.night ? 0xb89cff : look.dark ? 0xa9bcff : 0xffe6c4);
   if (look.night) nightDecor(holeGroup, h);
   /* a sun about 45 degrees up, off the tee's shoulder: long crisp shadows off every wall and real light and shade on every slope */
   fitSun(h);
@@ -11110,7 +11113,8 @@ WORLD_LOOK[30] = {
 /* course 98 look: the Classic. Green outdoor carpet on concrete, silver aluminium bumpboards, a
    mown lawn round the lanes with a concrete gravel strip, lamp posts with round globes, park
    benches, low hedges and flower planters, and a little clubhouse sign beyond each green with the
-   hole's numeral and a putter-and-ball emblem. A warm summer evening. Course 98 sits outside the
+   hole's numeral and a putter-and-ball emblem. A summer night with every light on: bulbs run down the
+   rails, strings of them hang round the lawn, and the lane itself is lit. Course 98 sits outside the
    worlds, so this look stands alone and sets everything it needs; DEFAULT_LOOK fills the rest.
    Names are c98-prefixed: every course shares one scope. */
 const C98_ICON = '<svg viewBox="0 0 64 64"><path d="M21 6 H43 L57 60 H7 Z" fill="#c9ced6"/><path d="M24.5 9 H39.5 L51.5 57 H12.5 Z" fill="#2e7d43"/><ellipse cx="32" cy="18" rx="4.5" ry="2.2" fill="#1d150e"/><path d="M32 18 V3" stroke="#fffdf7" stroke-width="2.4" stroke-linecap="round"/><path d="M33.2 3 L45 7.5 L33.2 12 Z" fill="#ef7d6d"/><circle cx="30" cy="48" r="5" fill="#fffdf7"/></svg>';
@@ -11129,7 +11133,7 @@ function c98Cyl(r0, r1, h, m, x, y, z, seg = 12) {
 function c98Lamp() {
   const g = new THREE.Group(), iron = mat(C98.iron, { roughness: 0.55, metalness: 0.3 });
   g.add(c98Cyl(0.08, 0.1, 0.1, iron, 0, 0.05, 0), c98Cyl(0.026, 0.032, 1.5, iron, 0, 0.85, 0), c98Cyl(0.06, 0.04, 0.06, iron, 0, 1.62, 0));
-  const globe = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), mat(C98.globe, { emissive: C98.globe, emissiveIntensity: 0.55, roughness: 0.3 }));
+  const globe = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), mat(C98.globe, { emissive: C98.globe, emissiveIntensity: 1.5, roughness: 0.3 }));
   globe.position.y = 1.76; g.add(globe, c98Cyl(0.03, 0.03, 0.03, iron, 0, 1.89, 0));
   g.userData.c98r = 0.14; g.userData.c98tall = true; return g;
 }
@@ -11224,20 +11228,78 @@ function c98Decor(group, h) {
   let k = reach + 1.1;
   while (gap(h.tee[0] + vx * k, h.tee[1] + vz * k) < 0.95 && k < reach + 6) k += 0.3;
   sign.position.set(h.tee[0] + vx * k, 0, h.tee[1] + vz * k); sign.rotation.y = Math.atan2(-vx, -vz);
-  for (const o of kept) if (Math.hypot(o.position.x - sign.position.x, o.position.z - sign.position.z) < o.userData.c98r + 0.8) { group.remove(o); disposeGroup(o); }
-  group.add(sign);
+  const strings = c98Strings(h);
+  for (const o of kept) if (strings.userData.c98poles.some(p => Math.hypot(o.position.x - p[0], o.position.z - p[1]) < o.userData.c98r + 0.12) || Math.hypot(o.position.x - sign.position.x, o.position.z - sign.position.z) < o.userData.c98r + 0.8) { group.remove(o); disposeGroup(o); }
+  group.add(sign, strings, c98Rails(h)); c98Lit(group, h); c98Sky(group, h, ux, uz);
+}
+/* ---- the lights ---- */
+/* a string of bulbs: one instanced mesh for each of three circuits, so the light can run along it */
+function c98Bulbs(at, r) {
+  const g = new THREE.Group(), geo = new THREE.SphereGeometry(r, 10, 8), M = new THREE.Matrix4();
+  for (let c = 0; c < 3; c++) {
+    const mine = at.filter((_, i) => i % 3 === c); if (!mine.length) continue;
+    const b = new THREE.InstancedMesh(geo, mat('#7a4a14', { emissive: '#ffb24a', emissiveIntensity: 1.3, roughness: 0.4 }), mine.length);
+    mine.forEach((p, i) => b.setMatrixAt(i, M.makeTranslation(...p))); b.userData.c98run = c; g.add(b);
+  }
+  g.userData.c98bulbs = true; return g;
+}
+/* the pool of light a bulb throws on the rail it sits on */
+const c98Pool = () => canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,196,104,0.95)'); g.addColorStop(0.3, 'rgba(255,176,80,0.5)'); g.addColorStop(1, 'rgba(255,160,60,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
+/* bulbs down the top of every rail */
+function c98Rails(h) {
+  const at = []; let k = 0;
+  for (const w of h.walls) for (let i = 0; i + 1 < w.length; i++, k++) {
+    const [ax, az] = w[i], [bx, bz] = w[i + 1], n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 0.26));
+    for (let j = 0; j < n; j++) at.push([ax + (bx - ax) * (j + 0.5) / n, h.segTop[k][0] + 0.008, az + (bz - az) * (j + 0.5) / n]);
+  }
+  const g = c98Bulbs(at, 0.016), M = new THREE.Matrix4(), flat = new THREE.CircleGeometry(0.05, 16); flat.rotateX(-Math.PI / 2);
+  const pools = new THREE.InstancedMesh(flat, new THREE.MeshBasicMaterial({ map: c98Pool(), transparent: true, depthWrite: false }), at.length);
+  at.forEach((p, i) => pools.setMatrixAt(i, M.makeTranslation(p[0], p[1] - 0.005, p[2]))); g.add(pools);
+  return g;
+}
+/* strings of bulbs from pole to pole round the lawn, further out than the player ever stands: nothing hangs over the lane */
+function c98Strings(h) {
+  const g = new THREE.Group(), B = holeBounds(h), x0 = B.x0 - 2.3, x1 = B.x1 + 2.3, z0 = B.z0 - 2.3, z1 = B.z1 + 2.3, iron = mat(C98.iron, { roughness: 0.55, metalness: 0.3 }), at = [], poles = [];
+  const C = [[x0, z0], [x0, z1], [x1, z1], [x1, z0]], HI = 1.72;
+  C.forEach((a, i) => { const b = C[(i + 1) % 4], n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2.4)); for (let j = 0; j < n; j++) poles.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); });
+  poles.forEach((a, i) => {
+    g.add(c98Cyl(0.02, 0.028, HI + 0.05, iron, a[0], HI / 2, a[1], 8));
+    const b = poles[(i + 1) % poles.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 0.3), on = u => new THREE.Vector3(a[0] + (b[0] - a[0]) * u, HI - 1.2 * u * (1 - u) * L / 4, a[1] + (b[1] - a[1]) * u);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0, 0.25, 0.5, 0.75, 1].map(on)), 10, 0.006, 4), iron));
+    for (let j = 0; j < n; j++) { const p = on((j + 0.5) / n); at.push([p.x, p.y - 0.035, p.z]); }
+  });
+  g.add(...c98Bulbs(at, 0.03).children); g.userData.c98bulbs = true; g.userData.c98poles = poles; return g;
+}
+/* the lane is lit from above by up to six lamps out of sight, spread so that no part of it is far from one */
+function c98Lit(group, h) {
+  const B = holeBounds(h), on = [], lamps = [[h.tee[0], h.tee[1]]], far = p => Math.min(...lamps.map(l => Math.hypot(l[0] - p[0], l[1] - p[1])));
+  for (let x = B.x0 + 0.2; x < B.x1; x += 0.4) for (let z = B.z0 + 0.2; z < B.z1; z += 0.4) if (h.floors.some(f => inPoly(f, x, z))) on.push([x, z]);
+  while (lamps.length < 6) { const p = on.reduce((a, b) => far(b) > far(a) ? b : a); if (far(p) < 1.7) break; lamps.push(p); }
+  for (const [x, z] of lamps) { const l = new THREE.PointLight('#ffdcae', 6, 5, 1.8); l.position.set(x, groundH(h, x, z) + 1.55, z); group.add(l); }
+  const y = groundH(h, ...h.cup), ring = new THREE.Mesh(new THREE.RingGeometry(CUP_R + 0.004, CUP_R + 0.022, 40), new THREE.MeshBasicMaterial({ color: '#ffe9c4', transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(h.cup[0], y + 0.003, h.cup[1]); group.add(ring);
+}
+/* stars, and a full moon low over the far end */
+function c98Sky(group, h, ux, uz) {
+  const B = holeBounds(h), r = rng32(98), pos = [], a = Math.atan2(ux, uz) + 0.38, el = 0.3, R = 66;
+  for (let i = 0; i < 420; i++) { const th = r() * Math.PI * 2, ph = 0.06 + r() * 1.35; pos.push(B.cx + Math.cos(th) * Math.cos(ph) * 70, Math.sin(ph) * 70, B.cz + Math.sin(th) * Math.cos(ph) * 70); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  group.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xe8eeff, size: 0.3, fog: false })));
+  const moon = new THREE.Mesh(new THREE.CircleGeometry(3.4, 40), new THREE.MeshBasicMaterial({ color: '#fff6dc', fog: false }));
+  moon.position.set(B.cx + Math.sin(a) * Math.cos(el) * R, Math.sin(el) * R, B.cz + Math.cos(a) * Math.cos(el) * R); moon.lookAt(B.cx, 0, B.cz); group.add(moon);
 }
 WORLD_LOOK[98] = {
   /* the white ball reads at about 5:1 on the carpet and 3.5:1 on the pond */
-  felt: '#2e7d43', wall: '#c9ced6', wallKind: 'steel', ground: '#8fa36b', edging: ['rock', '#b9b2a4'], skirt: '#b9b2a4',
-  sky: ['#6fa3d4', '#ffd6a0'], fog: true, flag: C98.red, icon: C98_ICON, water: '#3a8fc8', tube: '#d9dde3',
+  felt: '#2e7d43', wall: '#c9ced6', wallKind: 'steel', ground: '#6f8656', edging: ['rock', '#b9b2a4'], skirt: '#b9b2a4',
+  dark: true, sky: ['#070b24', '#2b3a70'], fog: true, flag: C98.red, icon: C98_ICON, water: '#3a8fc8', tube: '#d9dde3',
   jingle: [392, 523, 659, 784, 659, 1047],
   prop: c98Prop,
   post: c98Post,
   decor: c98Decor,
   tick(group, dt, t) {
     if (reducedMotion()) return;
-    /* the pennant on the clubhouse sign stirs in the evening breeze */
+    /* the light runs along the bulbs, and the pennant on the clubhouse sign stirs in the evening breeze */
+    for (const o of group.children) if (o.userData.c98bulbs) for (const c of o.children) if (c.userData.c98run !== undefined) c.material.emissiveIntensity = 1.3 + 0.55 * Math.sin(t * 2.4 - c.userData.c98run * 2.1);
     for (const o of group.children) if (o.userData.c98sign) for (const c of o.children) if (c.userData.c98flag) c.rotation.y = 0.35 * Math.sin(t * 1.7) + 0.12 * Math.sin(t * 4.3);
   },
 };
@@ -12927,7 +12989,7 @@ function friendScore(h, log) {
    stars, and neon shapes drifting round the course. */
 function neonCarpet() {
   const t = canvasTex(256, 256, x => {
-    const r = rng32(11); x.fillStyle = '#120b2e'; x.fillRect(0, 0, 256, 256);
+    const r = rng32(11); x.fillStyle = '#1c1450'; x.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 1800; i++) { x.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.12)'; x.fillRect(r() * 256, r() * 256, 1.5, 1.5); }
     x.lineCap = 'round'; x.lineJoin = 'round';
     for (let i = 0; i < 18; i++) {
@@ -12968,18 +13030,23 @@ function nightDecor(group, h) {
   const B = holeBounds(h), pos = [], r = rng32(7);
   /* the carpet: the floor's felt becomes black-light paint */
   const floor = group.getObjectByName('floor');
-  if (floor) { const t = neonCarpet(); floor.material.map.dispose(); floor.material.map = t; floor.material.emissiveMap = t; floor.material.emissive.set('#ffffff'); floor.material.emissiveIntensity = 0.8; floor.material.color.set('#ffffff'); }
-  /* neon tube walls: each wall line its own colour, glowing, inside a soft halo */
-  const walls = group.getObjectByName('walls'), mats = NEON.map(c => mat('#160c33', { emissive: c, emissiveIntensity: 0.95, roughness: 0.4 }));
-  const halos = NEON.map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
+  if (floor) { const t = neonCarpet(); floor.material.map.dispose(); floor.material.map = t; floor.material.emissiveMap = t; floor.material.emissive.set('#ffffff'); floor.material.emissiveIntensity = 0.6; floor.material.color.set('#ffffff'); }
+  /* neon tube walls: each wall line its own colour, a tube along the top of a dark glossy rail, and its light on the
+     carpet either side */
+  const walls = group.getObjectByName('walls'), mats = NEON.map(c => mat('#1a1140', { emissive: c, emissiveIntensity: 0.16, roughness: 0.28 })), tubes = NEON.map(c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false }));
+  const spill = canvasTex(64, 4, x => { const g = x.createLinearGradient(0, 0, 64, 0); for (const [at, a] of [[0, 0], [0.2, 0.12], [0.36, 0.62], [0.5, 1], [0.64, 0.62], [0.8, 0.12], [1, 0]]) g.addColorStop(at, `rgba(255,255,255,${a})`); x.fillStyle = g; x.fillRect(0, 0, 64, 4); });
+  const halos = NEON.map(c => new THREE.MeshBasicMaterial({ color: c, map: spill, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: false }));
   if (walls) {
     const old = walls.children[0] && walls.children[0].material;
     let seg = 0;
     const lineOf = []; h.walls.forEach((wl, li) => { for (let i = 0; i + 1 < wl.length; i++) lineOf[seg++] = li; });
     const boxes = walls.children.filter(c => c.geometry.type === 'BoxGeometry'), caps = walls.children.filter(c => c.geometry.type !== 'BoxGeometry');
     boxes.forEach((w, i) => {
-      const k = lineOf[i] % NEON.length; w.material = mats[k];
-      const halo = new THREE.Mesh(w.geometry, halos[k]); halo.position.copy(w.position); halo.rotation.copy(w.rotation); halo.scale.set(2.6, 1.15, 1.02); halo.name = 'halo'; walls.add(halo);
+      const k = (lineOf[i] || 0) % NEON.length, [ax, az, bx, bz] = h.segs[i], len = Math.hypot(bx - ax, bz - az), [top, foot] = h.segTop[i], turn = Math.atan2(bx - ax, bz - az); w.material = mats[k];
+      const tube = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, len, 4, 8), tubes[k]); tube.geometry.rotateX(Math.PI / 2); tube.position.set((ax + bx) / 2, top + 0.006, (az + bz) / 2); tube.rotation.y = turn; tube.name = 'tube'; walls.add(tube);
+      /* only where the carpet beside it is level: light on a slope would hang in the air */
+      if (top - WALL_TOP - foot > 0.02) return;
+      const halo = new THREE.Mesh(new THREE.PlaneGeometry(0.62, len), halos[k]); halo.geometry.rotateX(-Math.PI / 2); halo.position.set((ax + bx) / 2, foot + 0.004, (az + bz) / 2); halo.rotation.y = turn; halo.name = 'halo'; walls.add(halo);
     });
     let ci = 0; h.walls.forEach((wl, li) => wl.forEach(() => { if (caps[ci]) caps[ci].material = mats[li % NEON.length]; ci++; }));
     if (old) old.dispose();
@@ -13020,12 +13087,18 @@ function nightDecor(group, h) {
     const col = NEON[pi++ % NEON.length];
     c.traverse(o => { if (o.isMesh && o.material && o.material.emissive) { o.material = o.material.clone(); o.material.color.set('#160c33'); o.material.emissive.set(col); o.material.emissiveIntensity = 0.55; } });
   }
-  /* lasers sweeping from two towers of light over the course */
+  /* a striped sun going down past the far end, and a ringed planet over it */
+  { const t = h.aim0 !== undefined ? h.aim0 * Math.PI / 180 : Math.atan2(h.cup[0] - h.tee[0], h.cup[1] - h.tee[1]), at = (o, a, el, R) => { o.position.set(B.cx + Math.sin(a) * Math.cos(el) * R, Math.sin(el) * R, B.cz + Math.cos(a) * Math.cos(el) * R); o.lookAt(B.cx, o.position.y * 0.4, B.cz); group.add(o); };
+    const face = canvasTex(256, 256, x => { const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#ffe14a'); g.addColorStop(0.5, '#ff7a3c'); g.addColorStop(1, '#ff2fa8'); x.fillStyle = g; x.beginPath(); x.arc(128, 128, 126, 0, Math.PI * 2); x.fill(); for (let i = 0; i < 7; i++) x.clearRect(0, 118 + i * 20, 256, 3 + i * 1.7); });
+    at(new THREE.Mesh(new THREE.CircleGeometry(11, 48), new THREE.MeshBasicMaterial({ map: face, transparent: true, alphaTest: 0.5, fog: false, toneMapped: false })), t - 0.3, 0.13, 64);
+    const planet = new THREE.Group(); planet.add(new THREE.Mesh(new THREE.SphereGeometry(3, 28, 20), mat('#3a1f8f', { emissive: '#6b3dff', emissiveIntensity: 0.55, roughness: 0.6, fog: false })));
+    const band = new THREE.Mesh(new THREE.RingGeometry(3.9, 5.4, 56), new THREE.MeshBasicMaterial({ color: '#2ef2ff', transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, fog: false })); band.rotation.x = 1.25; planet.add(band); at(planet, t + 0.42, 0.34, 60); }
+  /* lasers sweeping the sky from two towers of light, always away from the course: none crosses the lane */
   const lasers = new THREE.Group(); lasers.name = 'lasers';
   for (let i = 0; i < 8; i++) {
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 7.5, 5, 1, true), new THREE.MeshBasicMaterial({ color: NEON[i % NEON.length], transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     beam.geometry.translate(0, -3.75, 0);
-    const pivot = new THREE.Group(); pivot.position.set(B.cx + (i < 4 ? -1 : 1) * Math.max(0.6, (B.x1 - B.x0) * 0.3), 5.5, B.z0 + ((i % 4) + 0.5) / 4 * (B.z1 - B.z0));
+    const pivot = new THREE.Group(); pivot.position.set(i < 4 ? B.x0 - 2.6 : B.x1 + 2.6, 0, B.z0 + ((i % 4) + 0.5) / 4 * (B.z1 - B.z0));
     pivot.userData.phase = i * 0.8; pivot.userData.side = i < 4 ? 1 : -1; pivot.add(beam); lasers.add(pivot);
   }
   group.add(lasers);
@@ -13047,7 +13120,7 @@ function tickNight(dt, t) {
     /* a ring of light round the ball, clear in the middle so its colours show; the green does not cut it off */
     const ring = canvasTex(128, 128, x => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [at, a] of [[0, 0], [0.15, 0], [0.18, 0.55], [0.4, 0.2], [1, 0]]) g.addColorStop(at, `rgba(255,255,255,${a})`); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
     ballHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: ring, color: 0xd8f6ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
-    ballHalo.scale.setScalar(BALL_R * 12); ballMesh.add(ballHalo);
+    ballHalo.scale.setScalar(BALL_R * 8); ballMesh.add(ballHalo);
   }
   ballHalo.visible = on;
   /* a skin that glows brings its own light, any other shines in its own colours under the black light */
@@ -13062,11 +13135,11 @@ function tickNight(dt, t) {
   const beat = (t * BPM / 60) % 1, k = Math.exp(-beat * 5);
   const glow = holeGroup.getObjectByName('cupGlow'); if (glow) glow.material.opacity = 0.6 + 0.4 * k;
   const walls = holeGroup.getObjectByName('walls');
-  if (walls) for (const c of walls.children) if (c.name === 'halo') c.material.opacity = 0.1 + 0.22 * k;
+  if (walls) for (const c of walls.children) if (c.name === 'halo') c.material.opacity = 0.6 + 0.35 * k;
   const h = play.hole;
   for (const p of holeGroup.getObjectByName('lasers').children) {
     const u = t * 0.6 + p.userData.phase;
-    p.rotation.set(Math.sin(u) * 0.45, 0, -p.userData.side * (0.45 + Math.sin(u * 0.7) * 0.3));
+    p.rotation.set(Math.sin(u) * 0.45, 0, -p.userData.side * (2.5 + Math.sin(u * 0.7) * 0.3));
   }
   const disco = holeGroup.getObjectByName('disco'); disco.rotation.y += dt * 0.8;
   for (const m of holeGroup.getObjectByName('spots').children) {
@@ -13703,20 +13776,20 @@ function pinWanted() {
   return 0;
 }
 function updateFx(dt) {
-  const calm = reducedMotion(), b = play.ball, rolling = play.phase === 'roll' || play.phase === 'drift';
+  const calm = reducedMotion(), b = play.ball, rolling = play.phase === 'roll' || play.phase === 'drift', neon = !!play.hole && isNeon(holeWorld(play.hole));
   /* trail: a dot every 30 ms while rolling, each fading over 0.4 s */
   trailClock += dt;
   goldTick(dt);
   if (!calm && rolling && !b.tube && !progress.equipped.trail && trailClock >= trailNext && Math.hypot(b.vx, b.vz) > 0.3) {
     trailNext = trailClock + 0.03;
     const m = trailDots.find(d => !d.visible) || trailDots[0];
-    m.position.set(b.x, b.y + BALL_R * 0.6, b.z); m.visible = true; m.userData.life = progress.neon ? 0.8 : 0.4;
-    m.material.color.set(progress.neon ? NEON[(trailN++) % NEON.length] : '#fffdf7'); m.material.blending = progress.neon ? THREE.AdditiveBlending : THREE.NormalBlending;
+    m.position.set(b.x, b.y + BALL_R * 0.6, b.z); m.visible = true; m.userData.life = neon ? 0.8 : 0.4;
+    m.material.color.set(neon ? NEON[(trailN++) % NEON.length] : '#fffdf7'); m.material.blending = neon ? THREE.AdditiveBlending : THREE.NormalBlending;
   }
   for (const m of trailDots) if (m.visible) {
     m.userData.life -= dt;
     if (m.userData.life <= 0 || calm) { m.visible = false; continue; }
-    const L = progress.neon ? 0.8 : 0.4; m.material.opacity = m.userData.life / L * (progress.neon ? 0.9 : 0.55); m.scale.setScalar((0.4 + m.userData.life / L * 0.6) * (progress.neon ? 1.6 : 1));
+    const L = neon ? 0.8 : 0.4; m.material.opacity = m.userData.life / L * (neon ? 0.9 : 0.55); m.scale.setScalar((0.4 + m.userData.life / L * 0.6) * (neon ? 1.6 : 1));
   }
   /* squash on hard hits */
   const s = calm ? 0 : (play.fx.squash || 0);

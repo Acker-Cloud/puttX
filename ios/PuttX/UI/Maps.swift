@@ -165,9 +165,11 @@ struct Steep: View {
 // MARK: skies
 /// a course's own sky: its light from the upper left, haze at its foot, stars where it is always night
 struct SkyView: View {
-    let course: Int, night: Bool
+    let course: Int
+    private let night: Bool
+    init(course: Int, night: Bool) { self.course = course; self.night = night || course == Catalog.bonus }
     var body: some View {
-        let look = Looks.shared[course], shown = night ? look.night() : look, c = shown.skyColors, w = Catalog.shared.world(of: course), dark = night || [7, 8].contains(w) && course < 98
+        let look = Looks.shared[course], shown = night ? look.night() : look, c = shown.skyColors, w = Catalog.shared.world(of: course), dark = night || (course < 98 ? [7, 8].contains(w) : course == Catalog.classic)
         ZStack {
             LinearGradient(stops: [.init(color: c[0], location: 0), .init(color: dark ? c[0].mix(with: c[1], by: 0.5) : c[0].mix(with: .white, by: 0.4), location: 0.6), .init(color: c[1], location: 1)], startPoint: .top, endPoint: .bottom)
             // day skies as deep as they are at noon, not as pale as at their haze

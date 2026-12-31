@@ -1166,10 +1166,12 @@ const DEFAULT_LOOK = { felt: '#36803a', wall: '#ffd66e', ground: '#c9a476', sky:
 /* a night remix wears its day course's look under a moon: deep sky, dimmer ground, a lit cup */
 const NIGHT_SKY = ['#05020f', '#2a0b4d'];
 const NEON = ['#ff3df2', '#2ef2ff', '#b6ff2e', '#ffb02e', '#8b5cff'];
+/* Cosmic (the bonus nine) is always cosmic bowling */
+const isNeon = w => progress.neon || w === BONUS;
 const lookOf = w => {
   /* a world's later courses inherit its first course's look and override what they like */
   const day = w === CLASSIC ? Object.assign({}, DEFAULT_LOOK, WORLD_LOOK[w]) : Object.assign({}, DEFAULT_LOOK, WORLD_LOOK[worldOf(w)], w !== worldOf(w) ? WORLD_LOOK[w] : null);
-  if (!progress.neon) return day;
+  if (!isNeon(w)) return day;
   /* night is cosmic bowling: black-light carpet, neon tube walls, a glowing ball, a grid to the horizon */
   return Object.assign(day, { night: true, sky: NIGHT_SKY.slice(), fog: true, felt: '#120b2e', ground: '#06030f', skirt: '#1a0f3d', wall: '#1d1240',
     sand: '#5b2a8f', ice: '#1fd4ff', mud: '#3b1d55', fast: '#d13bff', water: '#2a4dff', push: '#ffb02e', tube: '#b6ff2e', flag: '#ff3df2' });
@@ -1412,7 +1414,7 @@ function initSky() {
 function setSky(look) {
   SKY.top.value.set(look.sky[0]); SKY.horizon.value.set(look.sky[1]); SKY.ground.value.set(look.ground || look.sky[1]);
   SKY.sunDir.value.copy(sun.position).sub(sun.target.position).normalize();
-  SKY.sunCol.value.set(look.night ? 0x9a8cff : 0xfff0d8);
+  SKY.sunCol.value.set(look.night ? 0x9a8cff : look.dark ? 0x1c2544 : 0xfff0d8);
   const key = look.sky.join() + (look.ground || 'void') + (look.night ? 'n' : '');
   if (key !== envKey) {
     /* once per look, never per frame; the disc stays out of the light (the sun lamp gives its highlight) */
@@ -1421,7 +1423,7 @@ function setSky(look) {
     if (envRT) envRT.dispose();
     envRT = pm.fromScene(envScene, 0.02, 0.1, 200); pm.dispose(); envKey = key;
   }
-  SKY.disc.value = look.night ? 0 : 1;
+  SKY.disc.value = look.night || look.dark ? 0 : 1;
   scene.environment = envRT.texture; scene.background = null;
 }
 /* the sun's shadow box fitted tightly round the hole in the light's own space: more texels per metre */
@@ -2367,9 +2369,10 @@ function buildHoleScene(h) {
      image-based light (so turf, water, ice, the ball and the putter all reflect the world they are in) */
   wallKindNow = look.night ? 'paint' : look.wallKind || WALL_KIND_OF[worldOf(holeWorld(h))] || 'wood';
   /* the sky carries the ambient light now; the hemisphere only lifts the shade a touch */
+  /* after dark (`dark`): a cool moon for a sun, and the look brings its own lamps */
   scene.environmentIntensity = look.night ? 0.35 : 1.0;
-  hemi.intensity = look.night ? 0.35 : 0.35; hemi.color.set(look.night ? 0x9a7cff : 0xfff4e0);
-  sun.intensity = look.night ? 0.7 : 3.0; sun.color.set(look.night ? 0xb89cff : 0xffe6c4);
+  hemi.intensity = look.night ? 0.35 : 0.35; hemi.color.set(look.night ? 0x9a7cff : look.dark ? 0x8fa6ff : 0xfff4e0);
+  sun.intensity = look.night ? 1.2 : look.dark ? 0.5 : 3.0; sun.color.set(look.night ? 0xb89cff : look.dark ? 0xa9bcff : 0xffe6c4);
   if (look.night) nightDecor(holeGroup, h);
   /* a sun about 45 degrees up, off the tee's shoulder: long crisp shadows off every wall and real light and shade on every slope */
   fitSun(h);
@@ -3874,7 +3877,7 @@ function friendScore(h, log) {
    stars, and neon shapes drifting round the course. */
 function neonCarpet() {
   const t = canvasTex(256, 256, x => {
-    const r = rng32(11); x.fillStyle = '#120b2e'; x.fillRect(0, 0, 256, 256);
+    const r = rng32(11); x.fillStyle = '#1c1450'; x.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 1800; i++) { x.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.12)'; x.fillRect(r() * 256, r() * 256, 1.5, 1.5); }
     x.lineCap = 'round'; x.lineJoin = 'round';
     for (let i = 0; i < 18; i++) {
@@ -3915,18 +3918,23 @@ function nightDecor(group, h) {
   const B = holeBounds(h), pos = [], r = rng32(7);
   /* the carpet: the floor's felt becomes black-light paint */
   const floor = group.getObjectByName('floor');
-  if (floor) { const t = neonCarpet(); floor.material.map.dispose(); floor.material.map = t; floor.material.emissiveMap = t; floor.material.emissive.set('#ffffff'); floor.material.emissiveIntensity = 0.8; floor.material.color.set('#ffffff'); }
-  /* neon tube walls: each wall line its own colour, glowing, inside a soft halo */
-  const walls = group.getObjectByName('walls'), mats = NEON.map(c => mat('#160c33', { emissive: c, emissiveIntensity: 0.95, roughness: 0.4 }));
-  const halos = NEON.map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
+  if (floor) { const t = neonCarpet(); floor.material.map.dispose(); floor.material.map = t; floor.material.emissiveMap = t; floor.material.emissive.set('#ffffff'); floor.material.emissiveIntensity = 0.6; floor.material.color.set('#ffffff'); }
+  /* neon tube walls: each wall line its own colour, a tube along the top of a dark glossy rail, and its light on the
+     carpet either side */
+  const walls = group.getObjectByName('walls'), mats = NEON.map(c => mat('#1a1140', { emissive: c, emissiveIntensity: 0.16, roughness: 0.28 })), tubes = NEON.map(c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false }));
+  const spill = canvasTex(64, 4, x => { const g = x.createLinearGradient(0, 0, 64, 0); for (const [at, a] of [[0, 0], [0.2, 0.12], [0.36, 0.62], [0.5, 1], [0.64, 0.62], [0.8, 0.12], [1, 0]]) g.addColorStop(at, `rgba(255,255,255,${a})`); x.fillStyle = g; x.fillRect(0, 0, 64, 4); });
+  const halos = NEON.map(c => new THREE.MeshBasicMaterial({ color: c, map: spill, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: false }));
   if (walls) {
     const old = walls.children[0] && walls.children[0].material;
     let seg = 0;
     const lineOf = []; h.walls.forEach((wl, li) => { for (let i = 0; i + 1 < wl.length; i++) lineOf[seg++] = li; });
     const boxes = walls.children.filter(c => c.geometry.type === 'BoxGeometry'), caps = walls.children.filter(c => c.geometry.type !== 'BoxGeometry');
     boxes.forEach((w, i) => {
-      const k = lineOf[i] % NEON.length; w.material = mats[k];
-      const halo = new THREE.Mesh(w.geometry, halos[k]); halo.position.copy(w.position); halo.rotation.copy(w.rotation); halo.scale.set(2.6, 1.15, 1.02); halo.name = 'halo'; walls.add(halo);
+      const k = (lineOf[i] || 0) % NEON.length, [ax, az, bx, bz] = h.segs[i], len = Math.hypot(bx - ax, bz - az), [top, foot] = h.segTop[i], turn = Math.atan2(bx - ax, bz - az); w.material = mats[k];
+      const tube = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, len, 4, 8), tubes[k]); tube.geometry.rotateX(Math.PI / 2); tube.position.set((ax + bx) / 2, top + 0.006, (az + bz) / 2); tube.rotation.y = turn; tube.name = 'tube'; walls.add(tube);
+      /* only where the carpet beside it is level: light on a slope would hang in the air */
+      if (top - WALL_TOP - foot > 0.02) return;
+      const halo = new THREE.Mesh(new THREE.PlaneGeometry(0.62, len), halos[k]); halo.geometry.rotateX(-Math.PI / 2); halo.position.set((ax + bx) / 2, foot + 0.004, (az + bz) / 2); halo.rotation.y = turn; halo.name = 'halo'; walls.add(halo);
     });
     let ci = 0; h.walls.forEach((wl, li) => wl.forEach(() => { if (caps[ci]) caps[ci].material = mats[li % NEON.length]; ci++; }));
     if (old) old.dispose();
@@ -3967,12 +3975,18 @@ function nightDecor(group, h) {
     const col = NEON[pi++ % NEON.length];
     c.traverse(o => { if (o.isMesh && o.material && o.material.emissive) { o.material = o.material.clone(); o.material.color.set('#160c33'); o.material.emissive.set(col); o.material.emissiveIntensity = 0.55; } });
   }
-  /* lasers sweeping from two towers of light over the course */
+  /* a striped sun going down past the far end, and a ringed planet over it */
+  { const t = h.aim0 !== undefined ? h.aim0 * Math.PI / 180 : Math.atan2(h.cup[0] - h.tee[0], h.cup[1] - h.tee[1]), at = (o, a, el, R) => { o.position.set(B.cx + Math.sin(a) * Math.cos(el) * R, Math.sin(el) * R, B.cz + Math.cos(a) * Math.cos(el) * R); o.lookAt(B.cx, o.position.y * 0.4, B.cz); group.add(o); };
+    const face = canvasTex(256, 256, x => { const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#ffe14a'); g.addColorStop(0.5, '#ff7a3c'); g.addColorStop(1, '#ff2fa8'); x.fillStyle = g; x.beginPath(); x.arc(128, 128, 126, 0, Math.PI * 2); x.fill(); for (let i = 0; i < 7; i++) x.clearRect(0, 118 + i * 20, 256, 3 + i * 1.7); });
+    at(new THREE.Mesh(new THREE.CircleGeometry(11, 48), new THREE.MeshBasicMaterial({ map: face, transparent: true, alphaTest: 0.5, fog: false, toneMapped: false })), t - 0.3, 0.13, 64);
+    const planet = new THREE.Group(); planet.add(new THREE.Mesh(new THREE.SphereGeometry(3, 28, 20), mat('#3a1f8f', { emissive: '#6b3dff', emissiveIntensity: 0.55, roughness: 0.6, fog: false })));
+    const band = new THREE.Mesh(new THREE.RingGeometry(3.9, 5.4, 56), new THREE.MeshBasicMaterial({ color: '#2ef2ff', transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, fog: false })); band.rotation.x = 1.25; planet.add(band); at(planet, t + 0.42, 0.34, 60); }
+  /* lasers sweeping the sky from two towers of light, always away from the course: none crosses the lane */
   const lasers = new THREE.Group(); lasers.name = 'lasers';
   for (let i = 0; i < 8; i++) {
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 7.5, 5, 1, true), new THREE.MeshBasicMaterial({ color: NEON[i % NEON.length], transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     beam.geometry.translate(0, -3.75, 0);
-    const pivot = new THREE.Group(); pivot.position.set(B.cx + (i < 4 ? -1 : 1) * Math.max(0.6, (B.x1 - B.x0) * 0.3), 5.5, B.z0 + ((i % 4) + 0.5) / 4 * (B.z1 - B.z0));
+    const pivot = new THREE.Group(); pivot.position.set(i < 4 ? B.x0 - 2.6 : B.x1 + 2.6, 0, B.z0 + ((i % 4) + 0.5) / 4 * (B.z1 - B.z0));
     pivot.userData.phase = i * 0.8; pivot.userData.side = i < 4 ? 1 : -1; pivot.add(beam); lasers.add(pivot);
   }
   group.add(lasers);
@@ -3994,7 +4008,7 @@ function tickNight(dt, t) {
     /* a ring of light round the ball, clear in the middle so its colours show; the green does not cut it off */
     const ring = canvasTex(128, 128, x => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [at, a] of [[0, 0], [0.15, 0], [0.18, 0.55], [0.4, 0.2], [1, 0]]) g.addColorStop(at, `rgba(255,255,255,${a})`); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
     ballHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: ring, color: 0xd8f6ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
-    ballHalo.scale.setScalar(BALL_R * 12); ballMesh.add(ballHalo);
+    ballHalo.scale.setScalar(BALL_R * 8); ballMesh.add(ballHalo);
   }
   ballHalo.visible = on;
   /* a skin that glows brings its own light, any other shines in its own colours under the black light */
@@ -4009,11 +4023,11 @@ function tickNight(dt, t) {
   const beat = (t * BPM / 60) % 1, k = Math.exp(-beat * 5);
   const glow = holeGroup.getObjectByName('cupGlow'); if (glow) glow.material.opacity = 0.6 + 0.4 * k;
   const walls = holeGroup.getObjectByName('walls');
-  if (walls) for (const c of walls.children) if (c.name === 'halo') c.material.opacity = 0.1 + 0.22 * k;
+  if (walls) for (const c of walls.children) if (c.name === 'halo') c.material.opacity = 0.6 + 0.35 * k;
   const h = play.hole;
   for (const p of holeGroup.getObjectByName('lasers').children) {
     const u = t * 0.6 + p.userData.phase;
-    p.rotation.set(Math.sin(u) * 0.45, 0, -p.userData.side * (0.45 + Math.sin(u * 0.7) * 0.3));
+    p.rotation.set(Math.sin(u) * 0.45, 0, -p.userData.side * (2.5 + Math.sin(u * 0.7) * 0.3));
   }
   const disco = holeGroup.getObjectByName('disco'); disco.rotation.y += dt * 0.8;
   for (const m of holeGroup.getObjectByName('spots').children) {
@@ -4650,20 +4664,20 @@ function pinWanted() {
   return 0;
 }
 function updateFx(dt) {
-  const calm = reducedMotion(), b = play.ball, rolling = play.phase === 'roll' || play.phase === 'drift';
+  const calm = reducedMotion(), b = play.ball, rolling = play.phase === 'roll' || play.phase === 'drift', neon = !!play.hole && isNeon(holeWorld(play.hole));
   /* trail: a dot every 30 ms while rolling, each fading over 0.4 s */
   trailClock += dt;
   goldTick(dt);
   if (!calm && rolling && !b.tube && !progress.equipped.trail && trailClock >= trailNext && Math.hypot(b.vx, b.vz) > 0.3) {
     trailNext = trailClock + 0.03;
     const m = trailDots.find(d => !d.visible) || trailDots[0];
-    m.position.set(b.x, b.y + BALL_R * 0.6, b.z); m.visible = true; m.userData.life = progress.neon ? 0.8 : 0.4;
-    m.material.color.set(progress.neon ? NEON[(trailN++) % NEON.length] : '#fffdf7'); m.material.blending = progress.neon ? THREE.AdditiveBlending : THREE.NormalBlending;
+    m.position.set(b.x, b.y + BALL_R * 0.6, b.z); m.visible = true; m.userData.life = neon ? 0.8 : 0.4;
+    m.material.color.set(neon ? NEON[(trailN++) % NEON.length] : '#fffdf7'); m.material.blending = neon ? THREE.AdditiveBlending : THREE.NormalBlending;
   }
   for (const m of trailDots) if (m.visible) {
     m.userData.life -= dt;
     if (m.userData.life <= 0 || calm) { m.visible = false; continue; }
-    const L = progress.neon ? 0.8 : 0.4; m.material.opacity = m.userData.life / L * (progress.neon ? 0.9 : 0.55); m.scale.setScalar((0.4 + m.userData.life / L * 0.6) * (progress.neon ? 1.6 : 1));
+    const L = neon ? 0.8 : 0.4; m.material.opacity = m.userData.life / L * (neon ? 0.9 : 0.55); m.scale.setScalar((0.4 + m.userData.life / L * 0.6) * (neon ? 1.6 : 1));
   }
   /* squash on hard hits */
   const s = calm ? 0 : (play.fx.squash || 0);

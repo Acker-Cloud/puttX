@@ -1,7 +1,8 @@
 /* course 98 look: the Classic. Green outdoor carpet on concrete, silver aluminium bumpboards, a
    mown lawn round the lanes with a concrete gravel strip, lamp posts with round globes, park
    benches, low hedges and flower planters, and a little clubhouse sign beyond each green with the
-   hole's numeral and a putter-and-ball emblem. A warm summer evening. Course 98 sits outside the
+   hole's numeral and a putter-and-ball emblem. A summer night with every light on: bulbs run down the
+   rails, strings of them hang round the lawn, and the lane itself is lit. Course 98 sits outside the
    worlds, so this look stands alone and sets everything it needs; DEFAULT_LOOK fills the rest.
    Names are c98-prefixed: every course shares one scope. */
 const C98_ICON = '<svg viewBox="0 0 64 64"><path d="M21 6 H43 L57 60 H7 Z" fill="#c9ced6"/><path d="M24.5 9 H39.5 L51.5 57 H12.5 Z" fill="#2e7d43"/><ellipse cx="32" cy="18" rx="4.5" ry="2.2" fill="#1d150e"/><path d="M32 18 V3" stroke="#fffdf7" stroke-width="2.4" stroke-linecap="round"/><path d="M33.2 3 L45 7.5 L33.2 12 Z" fill="#ef7d6d"/><circle cx="30" cy="48" r="5" fill="#fffdf7"/></svg>';
@@ -20,7 +21,7 @@ function c98Cyl(r0, r1, h, m, x, y, z, seg = 12) {
 function c98Lamp() {
   const g = new THREE.Group(), iron = mat(C98.iron, { roughness: 0.55, metalness: 0.3 });
   g.add(c98Cyl(0.08, 0.1, 0.1, iron, 0, 0.05, 0), c98Cyl(0.026, 0.032, 1.5, iron, 0, 0.85, 0), c98Cyl(0.06, 0.04, 0.06, iron, 0, 1.62, 0));
-  const globe = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), mat(C98.globe, { emissive: C98.globe, emissiveIntensity: 0.55, roughness: 0.3 }));
+  const globe = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), mat(C98.globe, { emissive: C98.globe, emissiveIntensity: 1.5, roughness: 0.3 }));
   globe.position.y = 1.76; g.add(globe, c98Cyl(0.03, 0.03, 0.03, iron, 0, 1.89, 0));
   g.userData.c98r = 0.14; g.userData.c98tall = true; return g;
 }
@@ -115,20 +116,78 @@ function c98Decor(group, h) {
   let k = reach + 1.1;
   while (gap(h.tee[0] + vx * k, h.tee[1] + vz * k) < 0.95 && k < reach + 6) k += 0.3;
   sign.position.set(h.tee[0] + vx * k, 0, h.tee[1] + vz * k); sign.rotation.y = Math.atan2(-vx, -vz);
-  for (const o of kept) if (Math.hypot(o.position.x - sign.position.x, o.position.z - sign.position.z) < o.userData.c98r + 0.8) { group.remove(o); disposeGroup(o); }
-  group.add(sign);
+  const strings = c98Strings(h);
+  for (const o of kept) if (strings.userData.c98poles.some(p => Math.hypot(o.position.x - p[0], o.position.z - p[1]) < o.userData.c98r + 0.12) || Math.hypot(o.position.x - sign.position.x, o.position.z - sign.position.z) < o.userData.c98r + 0.8) { group.remove(o); disposeGroup(o); }
+  group.add(sign, strings, c98Rails(h)); c98Lit(group, h); c98Sky(group, h, ux, uz);
+}
+/* ---- the lights ---- */
+/* a string of bulbs: one instanced mesh for each of three circuits, so the light can run along it */
+function c98Bulbs(at, r) {
+  const g = new THREE.Group(), geo = new THREE.SphereGeometry(r, 10, 8), M = new THREE.Matrix4();
+  for (let c = 0; c < 3; c++) {
+    const mine = at.filter((_, i) => i % 3 === c); if (!mine.length) continue;
+    const b = new THREE.InstancedMesh(geo, mat('#7a4a14', { emissive: '#ffb24a', emissiveIntensity: 1.3, roughness: 0.4 }), mine.length);
+    mine.forEach((p, i) => b.setMatrixAt(i, M.makeTranslation(...p))); b.userData.c98run = c; g.add(b);
+  }
+  g.userData.c98bulbs = true; return g;
+}
+/* the pool of light a bulb throws on the rail it sits on */
+const c98Pool = () => canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,196,104,0.95)'); g.addColorStop(0.3, 'rgba(255,176,80,0.5)'); g.addColorStop(1, 'rgba(255,160,60,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
+/* bulbs down the top of every rail */
+function c98Rails(h) {
+  const at = []; let k = 0;
+  for (const w of h.walls) for (let i = 0; i + 1 < w.length; i++, k++) {
+    const [ax, az] = w[i], [bx, bz] = w[i + 1], n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 0.26));
+    for (let j = 0; j < n; j++) at.push([ax + (bx - ax) * (j + 0.5) / n, h.segTop[k][0] + 0.008, az + (bz - az) * (j + 0.5) / n]);
+  }
+  const g = c98Bulbs(at, 0.016), M = new THREE.Matrix4(), flat = new THREE.CircleGeometry(0.05, 16); flat.rotateX(-Math.PI / 2);
+  const pools = new THREE.InstancedMesh(flat, new THREE.MeshBasicMaterial({ map: c98Pool(), transparent: true, depthWrite: false }), at.length);
+  at.forEach((p, i) => pools.setMatrixAt(i, M.makeTranslation(p[0], p[1] - 0.005, p[2]))); g.add(pools);
+  return g;
+}
+/* strings of bulbs from pole to pole round the lawn, further out than the player ever stands: nothing hangs over the lane */
+function c98Strings(h) {
+  const g = new THREE.Group(), B = holeBounds(h), x0 = B.x0 - 2.3, x1 = B.x1 + 2.3, z0 = B.z0 - 2.3, z1 = B.z1 + 2.3, iron = mat(C98.iron, { roughness: 0.55, metalness: 0.3 }), at = [], poles = [];
+  const C = [[x0, z0], [x0, z1], [x1, z1], [x1, z0]], HI = 1.72;
+  C.forEach((a, i) => { const b = C[(i + 1) % 4], n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2.4)); for (let j = 0; j < n; j++) poles.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); });
+  poles.forEach((a, i) => {
+    g.add(c98Cyl(0.02, 0.028, HI + 0.05, iron, a[0], HI / 2, a[1], 8));
+    const b = poles[(i + 1) % poles.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 0.3), on = u => new THREE.Vector3(a[0] + (b[0] - a[0]) * u, HI - 1.2 * u * (1 - u) * L / 4, a[1] + (b[1] - a[1]) * u);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0, 0.25, 0.5, 0.75, 1].map(on)), 10, 0.006, 4), iron));
+    for (let j = 0; j < n; j++) { const p = on((j + 0.5) / n); at.push([p.x, p.y - 0.035, p.z]); }
+  });
+  g.add(...c98Bulbs(at, 0.03).children); g.userData.c98bulbs = true; g.userData.c98poles = poles; return g;
+}
+/* the lane is lit from above by up to six lamps out of sight, spread so that no part of it is far from one */
+function c98Lit(group, h) {
+  const B = holeBounds(h), on = [], lamps = [[h.tee[0], h.tee[1]]], far = p => Math.min(...lamps.map(l => Math.hypot(l[0] - p[0], l[1] - p[1])));
+  for (let x = B.x0 + 0.2; x < B.x1; x += 0.4) for (let z = B.z0 + 0.2; z < B.z1; z += 0.4) if (h.floors.some(f => inPoly(f, x, z))) on.push([x, z]);
+  while (lamps.length < 6) { const p = on.reduce((a, b) => far(b) > far(a) ? b : a); if (far(p) < 1.7) break; lamps.push(p); }
+  for (const [x, z] of lamps) { const l = new THREE.PointLight('#ffdcae', 6, 5, 1.8); l.position.set(x, groundH(h, x, z) + 1.55, z); group.add(l); }
+  const y = groundH(h, ...h.cup), ring = new THREE.Mesh(new THREE.RingGeometry(CUP_R + 0.004, CUP_R + 0.022, 40), new THREE.MeshBasicMaterial({ color: '#ffe9c4', transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(h.cup[0], y + 0.003, h.cup[1]); group.add(ring);
+}
+/* stars, and a full moon low over the far end */
+function c98Sky(group, h, ux, uz) {
+  const B = holeBounds(h), r = rng32(98), pos = [], a = Math.atan2(ux, uz) + 0.38, el = 0.3, R = 66;
+  for (let i = 0; i < 420; i++) { const th = r() * Math.PI * 2, ph = 0.06 + r() * 1.35; pos.push(B.cx + Math.cos(th) * Math.cos(ph) * 70, Math.sin(ph) * 70, B.cz + Math.sin(th) * Math.cos(ph) * 70); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  group.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xe8eeff, size: 0.3, fog: false })));
+  const moon = new THREE.Mesh(new THREE.CircleGeometry(3.4, 40), new THREE.MeshBasicMaterial({ color: '#fff6dc', fog: false }));
+  moon.position.set(B.cx + Math.sin(a) * Math.cos(el) * R, Math.sin(el) * R, B.cz + Math.cos(a) * Math.cos(el) * R); moon.lookAt(B.cx, 0, B.cz); group.add(moon);
 }
 WORLD_LOOK[98] = {
   /* the white ball reads at about 5:1 on the carpet and 3.5:1 on the pond */
-  felt: '#2e7d43', wall: '#c9ced6', wallKind: 'steel', ground: '#8fa36b', edging: ['rock', '#b9b2a4'], skirt: '#b9b2a4',
-  sky: ['#6fa3d4', '#ffd6a0'], fog: true, flag: C98.red, icon: C98_ICON, water: '#3a8fc8', tube: '#d9dde3',
+  felt: '#2e7d43', wall: '#c9ced6', wallKind: 'steel', ground: '#6f8656', edging: ['rock', '#b9b2a4'], skirt: '#b9b2a4',
+  dark: true, sky: ['#070b24', '#2b3a70'], fog: true, flag: C98.red, icon: C98_ICON, water: '#3a8fc8', tube: '#d9dde3',
   jingle: [392, 523, 659, 784, 659, 1047],
   prop: c98Prop,
   post: c98Post,
   decor: c98Decor,
   tick(group, dt, t) {
     if (reducedMotion()) return;
-    /* the pennant on the clubhouse sign stirs in the evening breeze */
+    /* the light runs along the bulbs, and the pennant on the clubhouse sign stirs in the evening breeze */
+    for (const o of group.children) if (o.userData.c98bulbs) for (const c of o.children) if (c.userData.c98run !== undefined) c.material.emissiveIntensity = 1.3 + 0.55 * Math.sin(t * 2.4 - c.userData.c98run * 2.1);
     for (const o of group.children) if (o.userData.c98sign) for (const c of o.children) if (c.userData.c98flag) c.rotation.y = 0.35 * Math.sin(t * 1.7) + 0.12 * Math.sin(t * 4.3);
   },
 };
