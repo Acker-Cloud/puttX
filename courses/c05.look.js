@@ -258,6 +258,15 @@ WORLD_LOOK[5] = (() => {
       arm(0.2, r * 0.36, r * 2.9, r * 0.52, 1.6, 0); arm(2.4, r * 0.42, r * 2.2, r * 0.46, 1.5, 2); arm(4.3, r * 0.42, r * 2.4, r * 0.46, 1.4, 4); const b = moverKit(); b.spin(c, [[r * 0.98, 0], [r * 0.94, r * 0.3], [r * 0.72, r * 0.5], [0, r * 0.56]]); all.add(b.done()); g.add(all); moverRise(g, all, r * 3.3, 0.7);
       const h = moverKit(); h.add(mat('#12303a', { roughness: 0.15 }), new THREE.CircleGeometry(r * 1.04, 32), [0, 0.003, 0], [-Q90, 0, 0]); const q = rng32(6); for (let i = 0; i < 13; i++) h.rock(mat('#8d8674', { roughness: 1, flatShading: true }), r * (0.13 + q() * 0.08), i + 2, [Math.sin(i * 0.483) * r * 1.07, r * -0.07, Math.cos(i * 0.483) * r * 1.07], undefined, 2); g.add(h.done()); return g;
     },
+    /* one arm of the kraken laid along the green: it lifts at the shoulder, tapers, and curls up at the tip, suckers down both flanks */
+    tentacle(m) {
+      const k = moverKit(), L = m.len, c = paintOf('#8a3f7a', 0.2), d = paintOf('#6d2f63', 0.3), s = paintOf('#f0b8c8', 0.35), n = 14, at = u => [0, 0.05 + 0.05 * (1 - u) ** 4, 0.02 + u * (L - 0.075)], w = u => 0.052 + 0.024 * (1 - u) ** 3;
+      for (let i = 0; i < n; i++) k.limb(i % 3 === 2 ? d : c, at(i / n), at((i + 1) / n), w(i / n), w((i + 1) / n));
+      for (let i = 0; i < 11; i++) { const u = (i + 0.7) / 11.4, p = at(u), r = w(u); for (const e of [-1, 1]) k.ball(s, r * 0.36, [e * r * 0.86, p[1] - r * 0.12, p[2]], [0.45, 1, 1], 10); k.ball(d, r * 0.24, [0, p[1] + r * 0.94, p[2]], [1.2, 0.4, 1.2], 8); }
+      const e = at(1), t = []; for (let i = 0; i <= 9; i++) { const a = i * 0.52, r = 0.05 - i * 0.0035; t.push([0, e[1] + 0.05 - Math.cos(a) * r, e[2] + Math.sin(a) * r - 0.012]); } k.wire(c, t, 0.026, 30, 10);
+      k.ball(c, 0.082, [0, 0.05, 0], [1, 1.15, 1], 18); k.ringed(mat('#e9f6f8', { roughness: 0.9 }), 0.088, 0.012, [0, 0.008, 0], [Q90, 0, 0]);
+      return k.done();
+    },
     /* a treasure chest that is nobody's: it waits with its lid shut, or nearly, and snaps across */
     mimic(m) {
       const g = new THREE.Group(), k = moverKit(), r = m.r, w = wood(), d = dark(), b = brass(), i = ink(), t = paintOf('#fbf5e2', 0.25), f = Math.sign((m.bx - m.ax) || 1) || 1, body = new THREE.Group(); body.rotation.y = f * Q90;
