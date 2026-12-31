@@ -231,7 +231,7 @@ struct CourseView: UIViewRepresentable {
             let by = pipe.map { h.groundH($0.b.x, $0.b.z) } ?? (b.tube == nil ? d.y : h.groundH(b.x, b.z) + 0.2)
             var back = aiming ? 0.62 + 0.2 * ahead : 1.25, high = aiming ? 0.6 + 0.27 * ahead : 1.0
             // something stands between: up and over it, as far from the ball as before
-            if b.tube == nil { (back, high) = h.clearOf(back: back, high: high, x: bx, y: by, z: bz, ux: ux, uz: uz) }
+            if b.tube == nil { (back, high) = h.variant(b.keys).clearOf(back: back, high: high, x: bx, y: by, z: bz, ux: ux, uz: uz) }
             var pos = SIMD3(bx - ux * back, by + high, bz - uz * back)
             pos.y = max(pos.y, h.groundH(pos.x, pos.z) + 0.45)
             let f = { (v: SIMD3<Double>) in SIMD3<Float>(Float(v.x), Float(v.y), Float(v.z)) }

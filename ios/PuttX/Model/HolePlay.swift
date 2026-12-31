@@ -501,7 +501,7 @@ final class HolePlay {
     private func cupInSight(_ p: Vec2) -> Bool {
         let cx = hole.cup.x, cz = hole.cup.z
         func cr(_ ax: Double, _ az: Double, _ bx: Double, _ bz: Double, _ px: Double, _ pz: Double) -> Double { (bx - ax) * (pz - az) - (bz - az) * (px - ax) }
-        return hole.segs.allSatisfy { s in
+        return hole.variant(round.keys).segs.allSatisfy { s in
             !(cr(p.x, p.z, cx, cz, s.ax, s.az) * cr(p.x, p.z, cx, cz, s.bx, s.bz) < 0 && cr(s.ax, s.az, s.bx, s.bz, p.x, p.z) * cr(s.ax, s.az, s.bx, s.bz, cx, cz) < 0)
         }
     }

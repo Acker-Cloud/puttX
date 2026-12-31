@@ -2478,7 +2478,7 @@ function cameraGoal() {
   const z = play.camZoom || 0;
   let back = (aiming ? 0.62 + 0.2 * ahead : 1.25) * (1 + z * 0.9), high = (aiming ? 0.6 + 0.27 * ahead : 1.0) * (1 + z * 1.3);
   /* something stands between: up and over it, as far from the ball as before */
-  const need = b.tube ? 0 : sightSlope(h, bx, by, bz, ux, uz, back), eye = BALL_R * 1.2;
+  const need = b.tube ? 0 : sightSlope(variantOf(h, b.keys), bx, by, bz, ux, uz, back), eye = BALL_R * 1.2;
   if (need * back + eye > high) { const far = Math.hypot(back, high), up = Math.min(Math.atan(need) + 0.05, STEEPEST); back = far * Math.cos(up); high = far * Math.sin(up) + eye; }
   const pos = new THREE.Vector3(bx - ux * back, by + high, bz - uz * back);
   /* never inside a hill or a raised tier behind the ball */
@@ -2790,7 +2790,7 @@ function updatePutter(dt) {
     return;
   }
   if (play.phase !== 'aim' || play.overview || b.tube) { putter.visible = false; return; }
-  const room = putterRoom(play.hole, b, play.aim);
+  const room = putterRoom(variantOf(play.hole, b.keys), b, play.aim);
   putter.visible = room >= 0;
   if (room < 0) return;
   const sw = play.swing;
@@ -3058,7 +3058,7 @@ function endRoll(end) {
     if (out !== 'oob' && Math.hypot(r.x - play.round.at[0], r.z - play.round.at[1]) > 0.005) { play.fx.place = { from: [r.x, r.z], t: 0 }; sfx('place'); }
     play.ball = newBall(h, play.round.at[0], play.round.at[1], play.round.keys);
     if (tracePts.length && tracePts[tracePts.length - 1] !== null) tracePts.push(null);   /* a drift from the new lie is a new run */
-    if (cupInSight(h, play.ball.x, play.ball.z)) play.aim = Math.atan2(h.cup[0] - play.ball.x, h.cup[1] - play.ball.z) * 180 / Math.PI;
+    if (cupInSight(variantOf(h, play.ball.keys), play.ball.x, play.ball.z)) play.aim = Math.atan2(h.cup[0] - play.ball.x, h.cup[1] - play.ball.z) * 180 / Math.PI;
     play.phase = 'aim';
   }
   updateHud(); updateMulligan();

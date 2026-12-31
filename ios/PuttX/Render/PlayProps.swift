@@ -222,7 +222,7 @@ final class PlayProps {
         }
         guard play.phase == .aim, !play.overview, b.tube == nil else { putter.isEnabled = false; return }
         let key = "\(b.x),\(b.z),\(jsFixed(play.aim, 2))"
-        let room = roomCache?.key == key ? roomCache!.room : PlayProps.room(h, b, play.aim)
+        let room = roomCache?.key == key ? roomCache!.room : PlayProps.room(h.variant(b.keys), b, play.aim)
         roomCache = (key, room)
         putter.isEnabled = room >= 0
         guard room >= 0 else { return }
