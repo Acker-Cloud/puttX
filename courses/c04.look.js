@@ -72,6 +72,7 @@ function c4Rims(group, h) {
     pts.forEach(([x, z], i) => {
       const d = Math.hypot(x - cx, z - cz) || 1, ox = (x - cx) / d * W, oz = (z - cz) / d * W;
       for (const [px, pz] of [[x - ox, z - oz], [x + ox, z + oz]]) pos.push(px, onFloor(h, px, pz) ? groundH(h, px, pz) + 0.008 : groundH(h, x, z) + 0.008, pz);
+      if (!onFloor(h, x, z)) return;   /* a pool that runs under the wall has no rim outside it */
       const a = i * 2, b = ((i + 1) % pts.length) * 2; idx.push(a, b, a + 1, a + 1, b, b + 1);
     });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
@@ -213,7 +214,7 @@ WORLD_LOOK[4] = {
   decor(group, h) {
     c4Tidy(group, h, lookOf(4).prop); c4Rims(group, h);
     /* an island in the ice is a zone of plain felt: nothing is laid over the turf there */
-    for (const o of group.children.slice()) if ('zoneColor' in o.userData && !o.userData.zoneColor) { group.remove(o); disposeGroup(o); }
+    for (const o of group.children.slice()) if (o.userData.zoneColor === lookOf(holeWorld(h)).felt) { group.remove(o); disposeGroup(o); }
     if (h.key === '4-5') c4Lines(group, h, -1.33, 1.33, [[6.35, 0.03, C4_SNOW], [6.8, 0.018, '#b9d3e2'], [7.2, 0.018, '#b9d3e2'], [7.6, 0.018, '#b9d3e2'], [8.0, 0.018, '#b9d3e2']]);
     if (h.key === '4-13') c4Blocks(group, h, (x, z) => Math.hypot(x - 0, z - 4.6) < 0.7);
     if (h.key === '14-6') c4Blocks(group, h, (x, z) => Math.hypot(x, z - 3.2) > 1.32 && z > 2.6);

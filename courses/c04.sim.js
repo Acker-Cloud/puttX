@@ -46,10 +46,10 @@ registerWorld(4, { holes: [
   /* 2. mogul field: turn left into a field of moguls, the cup on top of the last one */
   { par: 3, sol: [[4.5,0.95,0],[84.92,0.26,0]], tee: [0, 0.5], cup: [2.9, 4.7], aim0: 10, shape: [[-0.6, 0], [0.6, 0], [0.6, 3.4], [3.8, 3.4], [3.8, 5.9], [-0.6, 5.9]],
     bumps: [{ x: 0.1, z: 4.9, r: 0.4, h: 0.16 }, { x: 1.0, z: 4.0, r: 0.4, h: 0.18 }, { x: 1.5, z: 5.2, r: 0.42, h: 0.2 }, { x: 2.1, z: 3.95, r: 0.35, h: 0.14 }, { x: 2.9, z: 4.7, r: 0.6, h: 0.1 }] },
-  /* 3. the bell and the gate: one switch, one door, both dead ahead. Roll over the bell and the gate is gone before you get there; then off the far wall and round to the cup */
+  /* 3. the bell and the gate: one switch, one door, both dead ahead. Roll over the bell and the gate is gone before you get there; then off the far wall and round the snowman to the cup */
   { par: 3, sol: [[354,1,0],[164.94,0.21,0]], tee: [0, 0.5], cup: [1.65, 4.9], aim0: 0,
     shape: [[-0.8, 0], [0.8, 0], [0.8, 2.4], [0.5, 2.9], [0.5, 3.6], [2.2, 3.6], [2.2, 5.6], [-0.1, 5.6], [-0.9, 4.8], [-0.9, 3.6], [-0.5, 3.6], [-0.5, 2.9], [-0.8, 2.4]],
-    keys: [{ x: 0, z: 1.9, r: 0.13 }], doors: [{ line: [[-0.5, 3.25], [0.5, 3.25]], off: 0 }], bumps: [{ x: 1.65, z: 4.9, r: 0.55, h: 0.06 }] },
+    keys: [{ x: 0, z: 1.9, r: 0.13 }], doors: [{ line: [[-0.5, 3.25], [0.5, 3.25]], off: 0 }], posts: [C4_MAN(1.65, 4.5, 0.12)], bumps: [{ x: 1.65, z: 4.9, r: 0.55, h: 0.06 }] },
   /* 4. the snowfield: a long, open green. A low ridge off the tee, a run between two ponds at the
      broad ramp up to the back tier, then the one gap in the snow fence, with a snowman on watch behind it */
   { par: 3, sol: [[-0.5,0.97,0]], tee: [0, 0.5], cup: [0.6, 9.9], shape: rect(-1.6, 0, 1.6, 11),
@@ -135,14 +135,14 @@ registerWorld(4, { holes: [
     zones: [{ surf: 'ice', poly: rect(-0.7, 2.4, 0.7, 5.2) }, { surf: 'ice', poly: rect(1.9, 2.6, 3.3, 5.2) }, { surf: 'water', poly: C4_POOL(2.6, 0.9, 0.35, 0.3) }, { surf: 'water', poly: C4_POOL(3.0, 1.7, 0.26, 0.26) }],
     bumps: [{ x: 0.2, z: 6.1, r: 0.3, h: 0.1 }, { x: 4.3, z: 1.2, r: 0.55, h: 0.07 }], posts: [C4_MAN(2.3, 3.6), C4_MAN(2.9, 4.4)],
     movers: [{ kind: 'slide', ax: 1.2, az: 5.56, bx: 1.2, bz: 6.44, r: 0.17, period: 2.4, phase: 0, look: 'snowball' }] },
-  /* 18. the ice palace: the great door is shut, and its bell hangs in the left tower. Ring it, then up the hall between the skating penguins to the throne. The same bell opens the right
+  /* 18. the ice palace: the great door is shut, and its bell hangs in the left tower. Ring it, then up the hall between the skating penguins to the throne. Mind the moat across the court. The same bell opens the right
      tower: a firm putt straight across the court takes the secret stair up to the throne itself */
-  { par: 5, crazy: true, sol: [[312, 0.9, 0], [304, 0.7, 0], [4, 0.35, 0]], tee: [0, 0.5], cup: [0, 8.6], aim0: 0,
+  { par: 5, crazy: true, sol: [[318,0.95,0],[140,0.8,0],[50,1,0]], tee: [0, 0.5], cup: [0, 8.6], aim0: 0,
     shape: [[-0.6, 0], [0.6, 0], [0.6, 1.8], [1.5, 1.8], [1.5, 2.6], ...C4_ARC(2.3, 3.0, 0.8, 240, -60, 12), [1.5, 3.4], [1.5, 4.2], [1.7, 4.2], [1.7, 7.6], [1.1, 7.6], [1.1, 8.7], [0.6, 9.3], [-0.6, 9.3], [-1.1, 8.7], [-1.1, 7.6], [-1.7, 7.6], [-1.7, 4.2], [-1.5, 4.2], [-1.5, 3.4], ...C4_ARC(-2.3, 3.0, 0.8, 60, -240, 12), [-1.5, 2.6], [-1.5, 1.8], [-0.6, 1.8]],
     inner: [[[-1.6, 4.2], [-0.45, 4.2]], [[0.45, 4.2], [1.6, 4.2]]],
     keys: [{ x: 2.45, z: 3.0, r: 0.15 }], doors: [{ line: [[-0.45, 4.2], [0.45, 4.2]], off: 0 }, { line: [[-1.5, 2.6], [-1.5, 3.4]], off: 0 }],
     ramps: [{ x0: -1.1, z0: 7.0, x1: 1.1, z1: 7.6, axis: 'z', h0: 0, h1: 0.16 }], tiers: [{ poly: rect(-1.2, 7.6, 1.2, 9.4), h: 0.16 }],
-    tubes: [{ a: [-2.45, 3.0], b: [-0.78, 8.72], dir: 180, keep: 0.2, add: 0.3 }], zones: [{ surf: 'ice', poly: rect(-1.7, 4.4, 1.7, 7.0) }],
+    tubes: [{ a: [-2.45, 3.0], b: [-0.78, 8.72], dir: 180, keep: 0.2, add: 0.3 }], zones: [{ surf: 'water', poly: [[-1.5, 2.0], [0.2, 2.0], [0.2, 2.2], [-1.5, 2.2]] }, { surf: 'ice', poly: rect(-1.7, 4.4, 1.7, 7.0) }],
     movers: [{ kind: 'slide', ax: -1.3, az: 5.4, bx: 1.3, bz: 5.4, r: 0.21, period: 3.6, phase: 0, rest: 0.3, look: 'penguin' }, { kind: 'slide', ax: 1.3, az: 6.4, bx: -1.3, bz: 6.4, r: 0.21, period: 4.2, phase: 0, rest: 0.3, look: 'penguin' }],
     posts: [C4_MAN(-0.55, 8.4, 0.13), C4_MAN(0.55, 8.4, 0.13)] },
 ] });
