@@ -243,17 +243,20 @@ enum CourseBuilder {
     /// the app's own surface shaders, compiled in the background before the first hole needs them: made on the spot, the
     /// first of each holds the main thread for a quarter of a second
     private(set) static var programs: [String: CustomMaterial.Program] = [:]
+    private static var warming: Task<Void, Never>?
+    /// One after another, and begun here on the main thread: RealityKit's engine comes up with the first of them and stops the
+    /// app if that is on any other thread, and two at once, each bringing in the same library, took it down at launch
     static func warm() async {
-        guard programs.isEmpty, let lib = library else { return }
-        await withTaskGroup(of: (String, CustomMaterial.Program?).self) { g in
-            for name in ["turfSurface", "groundSurface", "zoneSurface", "seaSurface", "flagSurface"] {
-                g.addTask {
-                    var d = CustomMaterial.Program.Descriptor(); d.lightingModel = .lit
-                    return (name, try? await CustomMaterial.Program(surfaceShader: .init(named: name, in: lib), geometryModifier: name == "flagSurface" ? .init(named: "flagWave", in: lib) : nil, descriptor: d))
+        if warming == nil {
+            warming = Task { @MainActor in
+                guard let lib = library else { return }
+                var d = CustomMaterial.Program.Descriptor(); d.lightingModel = .lit
+                for name in ["turfSurface", "groundSurface", "zoneSurface", "seaSurface", "flagSurface"] {
+                    programs[name] = try? await CustomMaterial.Program(surfaceShader: .init(named: name, in: lib), geometryModifier: name == "flagSurface" ? .init(named: "flagWave", in: lib) : nil, descriptor: d)
                 }
             }
-            for await (n, p) in g { programs[n] = p }
         }
+        await warming!.value
     }
     private static func own(_ name: String) throws -> CustomMaterial {
         if let p = programs[name] { return CustomMaterial(program: p) }
