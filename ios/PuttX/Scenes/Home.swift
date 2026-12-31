@@ -41,14 +41,8 @@ struct TitleView: View {
             }
             .slides(.bottom)
         }
-        .onAppear { show(hole); Theatre.shared.covered = app.optionsOpen }
-        .onChange(of: app.optionsOpen) { Theatre.shared.covered = app.optionsOpen }
-        .onChange(of: hole?.key) { show(hole) }
-        .onChange(of: app.progress.neon) { show(hole) }
-    }
-    private func show(_ hole: Hole?) {
-        guard app.staged, let hole else { return }
-        Theatre.shared.open(HomeDirector(hole: hole, night: app.progress.neon, flag: GoldWorn(app.progress, shop: .shared, party: app.party != nil).flag, ball: app.progress.wornGear("ball", shop: .shared), look: "\(app.progress.hand) \(Int(st.size.width * st.scale))"))
+        // (on its way out it has no say in what is on the stage)
+        .onChange(of: "\(app.homeHole) \(app.progress.neon)") { if app.route == .title { app.direct() } }
     }
 }
 

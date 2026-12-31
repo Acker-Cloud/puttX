@@ -46,11 +46,13 @@ extension Route {
 /// a screen arriving or leaving
 struct ScreenChange: Transition {
     let app: AppModel, me: Route
-    func body(content: Content, phase: TransitionPhase) -> some View { content.modifier(Lens(app: app, me: me, phase: phase)) }
+    /// it fills the screen to its edges: that is laid out here, outside the zoom, or its size would change all through it
+    var bleeds = false
+    func body(content: Content, phase: TransitionPhase) -> some View { content.modifier(Lens(app: app, me: me, bleeds: bleeds, phase: phase)).ignoresSafeArea(edges: bleeds ? .all : []) }
     private struct Lens: ViewModifier {
         @Environment(\.stage) private var st
         @Environment(\.accessibilityReduceMotion) private var still
-        let app: AppModel, me: Route, phase: TransitionPhase
+        let app: AppModel, me: Route, bleeds: Bool, phase: TransitionPhase
         func body(content: Content) -> some View {
             // the camera makes this journey: the glass slides away and the course stays as it is
             let (from, to) = app.trip, other = phase == .willAppear ? from : to, course = app.staged(from) && app.staged(to), m = course ? Passage.Move(scale: 1, offset: .zero) : move(from, to)
@@ -69,7 +71,7 @@ struct ScreenChange: Transition {
             // a hole takes a moment to build: it grows out of its cell over a map that stays as it is
             if case .map = me, case .hole = from == me ? to : from { return Passage.Move(scale: 1, offset: .zero) }
             guard !phase.isIdentity, !still else { return Passage.Move(scale: 1, offset: .zero) }
-            let way = Passing.way(from, to, app, st), c = st.pt(st.w / 2, st.h / 2)
+            let way = Passing.way(from, to, app, st), c = CGPoint(x: st.s(st.w / 2), y: st.s(st.h / 2) + (bleeds ? st.below / 2 : 0))
             return phase == .willAppear ? way.arriving(about: c) : way.leaving(about: c)
         }
     }

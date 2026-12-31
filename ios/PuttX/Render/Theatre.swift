@@ -67,15 +67,18 @@ final class Theatre {
     }
 
     /// what the route asked for is on the stage and has been drawn
-    private(set) var live = false
+    private(set) var live: Bool { get { seen.value.live } set { seen.value.live = newValue } }
     /// the 3D view is made: it takes a moment, so what is on screen first never waits for it
     private(set) var awake = false
     func wake() { if !awake { _ = view; awake = true } }
     /// the last frame of what was on, laid over while the next course takes its place
-    private(set) var cover: UIImage?
+    private(set) var cover: UIImage? { get { seen.value.cover } set { seen.value.cover = newValue } }
+    @ObservationIgnored private let seen = Told((live: false, cover: UIImage?.none))
     /// opaque until the first frames of a new course are drawn; then the cover fades off it
     @ObservationIgnored private var drawn = 0
     @ObservationIgnored private var asked = 0
+    /// a course is being made that a screen waits for: nothing made ahead may take its place
+    @ObservationIgnored private var waiting = false
 
     // MARK: how often it is drawn
     @ObservationIgnored let pace = Pace()
@@ -120,8 +123,11 @@ final class Theatre {
         asked += 1
         if !live, cover == nil, let k = d.still { cover = Stills.find(k) }
         let me = asked, id = LoadedCourse.id(d.hole.key, night: d.night)
+        waiting = false
         if awake, let s = stage, s.id == id, s.fits(d.flag) { take(d, s, from: live ? shot : nil); return }
+        waiting = true
         Task { @MainActor in
+            defer { if me == asked { waiting = false } }
             // the picture that stands in is on screen before anything heavy begins
             if !awake { try? await Task.sleep(for: .milliseconds(60)); wake() }
             guard let c = await course(d.hole, night: d.night, flag: d.flag), me == asked else { return }
@@ -132,29 +138,44 @@ final class Theatre {
             take(d, c, from: nil)
         }
     }
-    /// how many screens hold the stage: two for a moment, when someone comes back before it has quite gone
-    @ObservationIgnored fileprivate var held = 0
     /// the route has gone somewhere without a course: nothing to show until the next `open`
     func leave() {
-        asked += 1
-        director?.end(self); director = nil
-        live = false; cover = nil
+        asked += 1; waiting = false
+        dismiss()
+        seen.value = (false, nil)
         repace()
     }
 
+    /// how many frames there have been
+    @ObservationIgnored private var frames = 0
+    /// what has left the stage is kept until a few more frames are drawn, or for five seconds where none are. RealityKit draws
+    /// on a thread of its own and may still be at one that has it, and a LowLevelMesh freed under it takes the app down
+    private func hold(_ gone: Any?) {
+        let at = frames
+        Task { @MainActor in
+            for _ in 0..<5 { try? await Task.sleep(for: .seconds(1)); if frames > at + 3 { break } }
+            withExtendedLifetime(gone) {}
+        }
+    }
+    private func dismiss() {
+        guard let d = director else { return }
+        d.end(self); director = nil
+        hold(d)
+    }
     private func put(_ c: LoadedCourse) {
-        director?.end(self); director = nil
+        dismiss()
         stage?.rig.root.removeFromParent()
-        troupe.clear()
+        hold((stage, troupe.clear()))
         stage = c; troupe.night = c.night
         c.rig.root.isEnabled = true
         anchor.addChild(c.rig.root)
         if let sky = c.sky { view.environment.background = .skybox(sky); view.environment.lighting.resource = sky }
         if next?.id == c.id { next = nil }
+        if making?.id == c.id { making = nil }
         SceneStore.shared.trim(textures: c.pictures)
     }
     private func take(_ d: any Director, _ c: LoadedCourse, from: Shot?) {
-        director?.end(self)
+        dismiss()
         director = d
         // home was here before: its own picture stands in until it is
         if !live, cover == nil, let k = d.still { cover = Stills.find(k) }
@@ -164,6 +185,7 @@ final class Theatre {
     }
 
     private func frame(_ dt: Double) {
+        frames += 1
         guard let director else { return }
         troupe.step(min(dt, 0.1))
         director.frame(min(dt, 0.1), self)
@@ -171,7 +193,7 @@ final class Theatre {
         guard !live || cover != nil, director.ready else { return }
         // a new course is seen once a few of its frames have been drawn behind the cover
         drawn += 1
-        if drawn == 3 { withAnimation(.easeInOut(duration: UIAccessibility.isReduceMotionEnabled ? 0.2 : 0.35)) { live = true; cover = nil } }
+        if drawn == 3 { withAnimation(.easeInOut(duration: UIAccessibility.isReduceMotionEnabled ? 0.2 : 0.35)) { seen.value = (true, nil) } }
     }
 
     /// the camera, set from a director
@@ -229,13 +251,13 @@ final class Theatre {
     /// makes a course while another is played, to be put on in one frame
     func ready(_ h: Hole, night: Bool) {
         let id = LoadedCourse.id(h.key, night: night)
-        guard stage?.id != id, next?.id != id, making?.id != id, SceneStore.shared.has(h.key), Memory.room else { return }
+        guard !waiting, stage?.id != id, next?.id != id, making?.id != id, SceneStore.shared.has(h.key), Memory.room else { return }
         next = nil
         let t = begin(h, night: night)
         Task { @MainActor in if let c = await t.value, stage?.id != c.id { next = c; making = nil } }
     }
     /// the phone is short of memory: what is not on screen goes
-    func shed() { next = nil; Stills.drop(); making?.task.cancel(); making = nil; SceneStore.shared.trim(textures: stage?.pictures ?? []) }
+    func shed() { next = nil; Stills.drop(); if !waiting { making?.task.cancel(); making = nil }; SceneStore.shared.trim(textures: stage?.pictures ?? []) }
 }
 
 /// the last picture of a scene that always opens the same way: up at once the next time, and the scene itself fades in
@@ -294,20 +316,28 @@ struct TheatreStage: View {
             .offset(x: lefty ? 0 : -shift)
             if !theatre.live, theatre.cover == nil { HeroPicture(course: course, bare: true).transition(.opacity) }
         }
-        .ignoresSafeArea().accessibilityHidden(true)
-        .onAppear { theatre.held += 1 }
-        .onDisappear { theatre.held -= 1; if theatre.held == 0 { theatre.leave() } }
+        .accessibilityHidden(true)
     }
 
     private struct Host: UIViewRepresentable {
         let theatre: Theatre, hung: CGFloat
-        func makeUIView(context: Context) -> Holder { let h = Holder(); h.isUserInteractionEnabled = false; h.backgroundColor = .black; h.hold(theatre.view); return h }
-        func updateUIView(_ h: Holder, context: Context) { theatre.hung = hung; if theatre.view.superview !== h { h.hold(theatre.view) } }
+        func makeUIView(context: Context) -> Holder { let h = Holder(); h.isUserInteractionEnabled = false; h.backgroundColor = .black; h.hung = hung; return h }
+        func updateUIView(_ h: Holder, context: Context) { h.hung = hung; if theatre.view.superview === h { theatre.hung = hung } }
     }
+    /// where the view stands. For a moment there may be two of these, one on its way out: the last to have come into the window
+    /// has the view, and one that goes hands it to any that is still there
     private final class Holder: UIView {
-        private weak var held: UIView?
-        func hold(_ v: UIView) { held = v; addSubview(v); setNeedsLayout() }
+        private static let up = NSHashTable<Holder>.weakObjects()
+        private static var count = 0
+        private var came = 0
+        var hung: CGFloat = 0
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window != nil { Holder.count += 1; came = Holder.count; Holder.up.add(self) } else { Holder.up.remove(self) }
+            guard let last = Holder.up.allObjects.max(by: { $0.came < $1.came }), Theatre.shared.view.superview !== last else { return }
+            last.addSubview(Theatre.shared.view); Theatre.shared.hung = last.hung; last.setNeedsLayout()
+        }
         // it keeps the size it had until this has one: the camera's lens is worked out from it
-        override func layoutSubviews() { super.layoutSubviews(); if bounds.width > 0, let v = held, v.superview === self { v.frame = bounds } }
+        override func layoutSubviews() { super.layoutSubviews(); if bounds.width > 0 { for v in subviews { v.frame = bounds } } }
     }
 }

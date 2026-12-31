@@ -201,7 +201,8 @@ final class Troupe {
     func hop(_ id: String) { if !still, on[id] != nil { on[id]!.hop = 0 } }
     /// they drop out of sight, and are gone
     func leave() { for k in on.keys where on[k]!.gone == nil { on[k]!.gone = 0 } }
-    func clear() { for m in on.values { m.f.root.removeFromParent() }; on = [:] }
+    /// everyone off at once; who they were, for the stage to let go of when it can
+    func clear() -> Any { let gone = on; for m in on.values { m.f.root.removeFromParent() }; on = [:]; return gone }
     var isEmpty: Bool { on.isEmpty }
     /// where one of them stands, and how high it reaches
     func stand(_ id: String) -> (feet: SIMD3<Float>, height: Float, wide: Float)? { on[id].map { ($0.f.root.position, $0.f.root.scale.y, Float($0.f.wide) * $0.f.root.scale.x) } }

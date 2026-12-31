@@ -132,22 +132,13 @@ struct HoleView: View {
             }
         }
         .onAppear {
-            play.onFinish = { [weak play] score in
-                guard let play else { return }
-                play.record = app.finished(play, score: score)
-            }
             // the finish is decoded while the hole is played
             CastStore.shared.warm(course: Catalog.course(of: play.hole.key), px: st.s(ClubLayout(st).home.stand.unit) * UITraitCollection.current.displayScale)
-            if app.staged { Theatre.shared.open(HoleDirector(play: play)) }
-            play.start()
-            app.controllers.onBack = { app.go(.map(Catalog.course(of: play.hole.key))) }
-            app.controllers.attach(play)
         }
-        .onDisappear { play.stop(); app.controllers.detach() }
         // the next hole is made while this one is played, so going on to it is one frame
         .task {
             try? await Task.sleep(for: .seconds(3))
-            guard !Task.isCancelled, app.staged, let k = app.catalog.nextKey(play.hole.key), play.daily == nil, let n = app.catalog.hole(k) else { return }
+            guard !Task.isCancelled, app.play === play, app.staged, let k = app.catalog.nextKey(play.hole.key), play.daily == nil, let n = app.catalog.hole(k) else { return }
             Theatre.shared.ready(n, night: play.night)
         }
         .animation(Club.ease(Club.state), value: play.canHurry)

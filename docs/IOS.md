@@ -86,7 +86,7 @@ buttons, `UI/ClubKit.swift` the parts (`GlassBar`, `Plate`, `Lab`, `Against`, `S
   camera and loads nothing. A course is made off the main thread where RealityKit allows (`ScenePrep`), the next hole's
   while this one is played (`Theatre.ready`, dropped on a memory warning), and until a new course has drawn three frames
   the last thing seen stays over it: never an empty frame. `Stills` keeps home's last picture for the next launch.
-- Where a camera may stand and how it gets from one place to another is worked out in PuttXCore (`HeroShot`, `Flight`,
+- Where a camera may stand and how it gets from one place to another is worked out in PuttXCore (`HeroShot`, `CameraFlight`,
   `Skyline`) and tested on every hole: nothing of the scenery between it and the flag, no way through a hill.
 - `Pace` is how often the course is drawn: 30 a second while home stands by the flag, 60 as its camera moves, the screen's
   own rate in play, and not at all when something covers home or the phone is hot or on Low Power Mode. RealityKit has no
@@ -109,6 +109,13 @@ buttons, `UI/ClubKit.swift` the parts (`GlassBar`, `Plate`, `Lab`, `Against`, `S
 - Screens change in one way (`UI/Passing.swift`, its sums `Passage` in PuttXCore). A new route needs a depth there, and a
   pair of spots if it shares something with its neighbour. Between home and a hole, or two holes, the zoom is the camera's:
   `ScreenChange` only slides the glass away. To and from any other screen the stage goes with the glass on it.
+- What is on screen is one value, `AppModel.place`: the route, which visit it is, and the play, set in one step in `go()`.
+  It is a `Told` (PuttXCore), written before anyone hears of it. A plain `@Observable` property tells first and writes after,
+  and with another change waiting SwiftUI draws in between and never looks again: the app stood on home with a hole asked
+  for. Use `Told` for anything a screen hangs on. Each visit is a screen of its own, since one called back before it had
+  quite left never appears; and who directs the stage is said in `AppModel.direct()`, not as a screen appears.
+- What leaves the stage is kept until a few more frames are drawn (`Theatre.hold`): RealityKit draws on its own thread, and
+  the ground is a `LowLevelMesh`, which is freed the moment nothing in Swift holds it.
 - The shop's stage (`Scenes/Studio.swift`) is one RealityKit scene for the whole visit.
 - A shop picture is a file in the bundle (`Resources/Gear`), drawn by `ShopImage` in `Scenes/Shop.swift`. `ShopArt` decodes
   it off the main thread at about the size it is shown and keeps it; the pages either side of the open one are readied too.
