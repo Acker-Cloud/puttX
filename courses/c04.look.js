@@ -112,15 +112,111 @@ function c4Blocks(group, h, on) {
     }
   });
 }
+/* a lump of coal: a snowman's button */
+function c4Coal(p) {
+  const m = new THREE.Mesh(new THREE.DodecahedronGeometry(p.r * 1.02, 0), mat('#2a2622', { roughness: 0.55, flatShading: true }));
+  m.position.y = p.r * 0.62; m.rotation.set(p.x * 3, p.z * 5, 0.4); m.castShadow = true;
+  return m;
+}
+/* a glass ball off the Christmas tree, or a big red nose: shiny, with a gold cap when it is a bauble */
+function c4Ball(p, col, cap) {
+  const g = new THREE.Group(), b = new THREE.Mesh(new THREE.SphereGeometry(p.r, 28, 20), new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.12, metalness: 0.25, clearcoat: 1 }));
+  b.position.y = p.r * 0.94; b.castShadow = true; g.add(b);
+  if (cap) {
+    const gold = mat('#f2c14e', { roughness: 0.3, metalness: 0.6 }), c = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.24, p.r * 0.28, p.r * 0.26, 16), gold), o = new THREE.Mesh(new THREE.TorusGeometry(p.r * 0.13, p.r * 0.035, 8, 18), gold);
+    c.position.y = p.r * 1.98; o.position.y = p.r * 2.2; g.add(c, o);
+  }
+  return g;
+}
+/* a marshmallow: soft, white and a little squashed */
+function c4Mallow(p) {
+  const pts = [[0, 0], [0.86, 0], [0.99, 0.05], [1, 0.12], [0.99, 0.19], [0.86, 0.235], [0, 0.245]].map(([r, y]) => new THREE.Vector2(r * p.r, y)), m = new THREE.Mesh(new THREE.LatheGeometry(pts, 26), mat(p.x > 0 ? '#ffd9df' : '#fff6ee', { roughness: 0.95, side: THREE.DoubleSide }));
+  m.castShadow = true;
+  return m;
+}
+/* a gumdrop: a dome of coloured sugar */
+function c4Gumdrop(p) {
+  const col = ['#e4572e', '#76b041', '#ffc23d', '#c04c9b'][Math.abs(Math.round(p.x * 7 + p.z * 3)) % 4], pts = [[1, 0], [0.98, 0.06], [0.86, 0.15], [0.66, 0.22], [0.36, 0.265], [0, 0.28]].map(([r, y]) => new THREE.Vector2(r * p.r, y));
+  const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), mat(col, { roughness: 0.45, side: THREE.DoubleSide })); m.castShadow = true;
+  return m;
+}
+/* a jewel in a gold setting */
+function c4Gem(p) {
+  const g = new THREE.Group(), col = ['#d3302c', '#2f7fd0', '#2fa36b'][Math.abs(Math.round(p.x * 5 + p.z * 3)) % 3];
+  const set = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.94, p.r, 0.09, 8), mat('#f2c14e', { roughness: 0.3, metalness: 0.6 })), gem = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.46, p.r * 0.86, p.r * 0.8, 8), new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.06, clearcoat: 1, flatShading: true, emissive: new THREE.Color(col), emissiveIntensity: 0.25 }));
+  set.position.y = 0.045; gem.position.y = 0.09 + p.r * 0.4; set.castShadow = gem.castShadow = true; g.add(set, gem);
+  return g;
+}
+const C4_POSTS = {
+  snowman: c4Snowman, coal: c4Coal, mallow: c4Mallow, gumdrop: c4Gumdrop, gem: c4Gem, nose: p => c4Ball(p, '#e0322b', false),
+  bauble: p => c4Ball(p, ['#d3302c', '#f2c14e', '#3a7bd0', '#c04c9b'][Math.abs(Math.round(p.x * 7 + p.z * 5)) % 4], true),
+};
+/* paint on the turf and the ice: a ribbon w wide along a line of points, following the ground, left open round the cup, the caves, the bells and the water */
+function c4Paint(group, h, lines, w, col) {
+  const pos = [], ok = (x, z) => onFloor(h, x, z) && Math.hypot(x - h.cup[0], z - h.cup[1]) > 0.17 && h.tubes.every(t => [t.a, t.b, ...(t.outs || []).map(o => o.b)].every(q => Math.hypot(x - q[0], z - q[1]) > 0.16)) && (h.keys || []).every(k => Math.hypot(x - k.x, z - k.z) > k.r + 0.04) && (zoneAt(h, x, z) || {}).surf !== 'water';
+  for (const L of lines) for (let i = 0; i + 1 < L.length; i++) {
+    const [ax, az] = L[i], [bx, bz] = L[i + 1], d = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(d / 0.06)), nx = (bz - az) / d * w / 2, nz = -(bx - ax) / d * w / 2;
+    for (let k = 0; k < n; k++) {
+      const q = t => [ax + (bx - ax) * t / n, az + (bz - az) * t / n], a = q(k), b = q(k + 1), v = [[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]];
+      if (!v.every(o => ok(o[0], o[1]))) continue;
+      const u = v.map(o => [o[0], groundH(h, o[0], o[1]) + 0.007, o[1]]);
+      for (const j of [0, 2, 1, 0, 3, 2]) pos.push(...u[j]);
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  for (let i = 0, n = g.attributes.normal; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
+  const m = new THREE.Mesh(g, mat(col, { roughness: 0.85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })); m.receiveShadow = true; group.add(m);
+}
+/* an arc of points round (cx, cz), headings in degrees, and a zigzag from x0 to x1 round z */
+const c4Bend = (cx, cz, r, a0, a1, n = 30, rz = r) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + Math.sin(a) * r, cz + Math.cos(a) * rz]; });
+const c4Zig = (x0, x1, z, d, n) => Array.from({ length: n + 1 }, (_, i) => [x0 + (x1 - x0) * i / n, z + (i % 2 ? d : -d)]);
+const C4_RED = '#d3302c', C4_GOLD = '#f2c14e', C4_ICE = '#d6eef8';
+/* what is painted on the greens that are shaped like something */
+const C4_PAINT = {
+  /* the snowman's scarf, his smile and the carrot round the end of his nose */
+  '4-1': (g, h) => { c4Paint(g, h, [[[-0.48, 3.98], [0.48, 3.98]], [[0.3, 3.95], [0.52, 3.35]]], 0.15, C4_RED); c4Paint(g, h, [c4Bend(0, 4.95, 0.42, 125, 235, 16)], 0.05, '#2a2622'); c4Paint(g, h, [c4Bend(0, 4.95, 0.21, 0, 360, 30)], 0.06, '#f08a3c'); },
+  /* the carpet up the hall to the throne */
+  '4-18': (g, h) => { c4Paint(g, h, [[[0, 4.4], [0, 8.4]]], 0.46, '#b3313f'); c4Paint(g, h, [[[-0.26, 4.4], [-0.26, 8.4]], [[0.26, 4.4], [0.26, 8.4]]], 0.035, C4_GOLD); },
+  /* the crystal: six ribs with their needles */
+  '14-1': (g, h) => { const at = (a, r, o) => [Math.sin(a) * r + Math.cos(a) * o, 3 + Math.cos(a) * r - Math.sin(a) * o], L = []; for (let k = 0; k < 6; k++) { const a = Math.PI * (1 + k / 3); L.push([at(a, 0.28, 0), at(a, 2.3, 0)]); for (const [r, n] of [[0.75, 0.2], [1.25, 0.4], [1.7, 0.3]]) for (const s of [-1, 1]) L.push([at(a, r, 0), at(a, r + n, s * n)]); } c4Paint(g, h, L, 0.05, C4_ICE); },
+  /* tinsel on every tier, and the star at the top */
+  '14-13': (g, h) => {
+    for (const [z, w, col] of [[1.75, 1.45, C4_GOLD], [2.55, 0.9, C4_RED], [3.75, 1.15, C4_GOLD], [4.45, 0.7, C4_RED], [5.4, 0.85, C4_GOLD]]) c4Paint(g, h, [Array.from({ length: 25 }, (_, i) => { const t = i / 12 - 1; return [t * w, z + 0.1 - 0.16 * (1 - (((t * 1.5 + 1.5) % 1) * 2 - 1) ** 2)]; })], 0.05, col);
+    c4Paint(g, h, [Array.from({ length: 11 }, (_, i) => { const a = i * Math.PI / 5, r = i % 2 ? 0.2 : 0.42; return [Math.sin(a) * r * 0.8, 6.5 + Math.cos(a) * r * 0.8]; })], 0.05, '#ffe27a');
+  },
+  /* the snow line under the summit, and the strata of the ledges */
+  '14-18': (g, h) => { c4Paint(g, h, [c4Zig(-0.95, 0.95, 7.62, 0.12, 8)], 0.07, C4_SNOW); c4Paint(g, h, [c4Zig(-1.5, 1.5, 5.75, 0.07, 12), c4Zig(-2.0, 2.0, 3.75, 0.07, 14), c4Zig(-2.5, 2.5, 1.45, 0.07, 18)], 0.035, '#9dc3a0'); },
+  /* the knitting: a striped cuff and a zigzag round the palm */
+  '24-1': (g, h) => { c4Paint(g, h, [[[-0.75, 0.95], [0.75, 0.95]], [[-0.78, 1.25], [0.78, 1.25]]], 0.12, C4_RED); c4Paint(g, h, [c4Zig(-1.0, 1.0, 3.2, 0.1, 12), c4Zig(-0.95, 0.95, 5.35, 0.08, 12)], 0.05, C4_SNOW); },
+  /* the stripes of the cane */
+  '24-2': (g, h) => {
+    const mid = t => t < 3.6 ? [1.0, 0.35 + t, 0] : t < 3.6 + Math.PI ? [Math.cos(t - 3.6), 3.95 + 0.25 + Math.sin(t - 3.6), t - 3.6] : [-1.0, 4.2 - (t - 3.6 - Math.PI), Math.PI], L = [];
+    for (let t = 0.75; t < 8; t += 0.46) { const [x, z, a] = mid(t), c = Math.cos(a), s = Math.sin(a), p = (o, d) => [x + o * c - d * s, z + o * s + d * c]; L.push([p(-0.42, -0.14), p(0.42, 0.14)]); }
+    c4Paint(g, h, L, 0.17, C4_RED);
+  },
+  /* a heart on the mug */
+  '24-5': (g, h) => c4Paint(g, h, [Array.from({ length: 41 }, (_, i) => { const a = i * Math.PI / 20; return [-0.15 + 0.42 * Math.sin(a) ** 3, 2.15 + 0.027 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a))]; })], 0.08, C4_RED),
+  /* the reindeer's muzzle, his brows and the grain of his antlers */
+  '24-10': (g, h) => { c4Paint(g, h, [c4Bend(0, 1.1, 0.6, 0, 360, 44, 0.62)], 0.05, '#c99a63'); c4Paint(g, h, [-1, 1].map(s => c4Bend(s * 0.38, 2.32, 0.2, -50, 50, 10)), 0.05, '#6d4c30'); c4Paint(g, h, [-1, 1].flatMap(s => [[[s * 0.8, 3.15], [s * 1.65, 3.7], [s * 1.95, 4.9], [s * 1.9, 5.6]], [[s * 1.65, 3.6], [s * 2.8, 3.52]]]), 0.05, '#a9835a'); },
+  /* icing along the eaves and the walls */
+  '24-15': (g, h) => { c4Paint(g, h, [[[2.1, 4.78], [0, 7.2], [-0.85, 6.2]], c4Zig(-1.95, 0.6, 4.4, 0.05, 16), c4Zig(0.8, 2.0, 4.4, 0.05, 8), c4Zig(-2.0, -0.5, 1.36, 0.05, 10), c4Zig(0.8, 2.0, 1.36, 0.05, 8)], 0.05, C4_SNOW); },
+  /* the gold of the crown */
+  '24-18': (g, h) => { c4Paint(g, h, [[[-2.4, 1.2], [2.4, 1.2]], [[-2.45, 2.3], [-0.5, 2.3]], [[0.5, 2.3], [2.45, 2.3]], c4Bend(2.7, 5.65, 0.42, 0, 360, 40), c4Bend(-2.7, 5.65, 0.42, 0, 360, 40), c4Bend(0, 6.95, 0.55, 0, 360, 44)], 0.05, C4_GOLD); c4Paint(g, h, [c4Zig(-2.35, 2.35, 1.75, 0.2, 20)], 0.03, C4_GOLD); },
+};
 WORLD_LOOK[4] = {
   felt: '#3c7f35', wall: '#6fc0df', ground: C4_SNOW, sky: ['#9fcde6', '#f4f8fa'], fog: true, flag: '#ef7d6d', icon: C4_FLAKE_SVG,
   ice: '#4a94b5', water: '#24507e', fast: '#5a9470', skirt: '#d5e6ef', jingle: [659, 784, 988, 1175, 1319],
   prop: r => { const k = r(), o = k < 0.6 ? c4Pine(r) : k < 0.8 ? c4Drift(r) : c4Snowman({ r: 0.14 + r() * 0.03 }); o.userData.prop = true; return o; },
-  post: (p, look) => p.look === 'snowman' ? c4Snowman(p) : defaultPost(p, look),
+  post: (p, look) => C4_POSTS[p.look] ? C4_POSTS[p.look](p) : defaultPost(p, look),
   decor(group, h) {
     c4Tidy(group, h, lookOf(4).prop); c4Rims(group, h);
+    /* an island in the ice is a zone of plain felt: nothing is laid over the turf there */
+    for (const o of group.children.slice()) if ('zoneColor' in o.userData && !o.userData.zoneColor) { group.remove(o); disposeGroup(o); }
     if (h.key === '4-5') c4Lines(group, h, -1.33, 1.33, [[6.35, 0.03, C4_SNOW], [6.8, 0.018, '#b9d3e2'], [7.2, 0.018, '#b9d3e2'], [7.6, 0.018, '#b9d3e2'], [8.0, 0.018, '#b9d3e2']]);
     if (h.key === '4-13') c4Blocks(group, h, (x, z) => Math.hypot(x - 0, z - 4.6) < 0.7);
+    if (h.key === '14-6') c4Blocks(group, h, (x, z) => Math.hypot(x, z - 3.2) > 1.32 && z > 2.6);
+    if (h.key === '4-18') c4Blocks(group, h, (x, z) => Math.hypot(Math.abs(x) - 2.3, z - 3.0) < 0.9 && Math.abs(x) > 1.52);
+    if (C4_PAINT[h.key]) C4_PAINT[h.key](group, h);
     if (h.key === '4-15') c4Rings(group, h, 0, 6.2, [[0.36, 0.05, C4_SNOW], [0.6, 0.018, '#b9d3e2'], [0.84, 0.018, '#b9d3e2']]);
     if (h.key === '14-3') c4Rings(group, h, h.cup[0], h.cup[1], [[0.8, 0.03, '#6fc0df'], [0.5, 0.03, C4_SNOW], [0.24, 0.025, '#ef7d6d']]);
     /* far peaks in a ring, well beyond the props and the camera */
