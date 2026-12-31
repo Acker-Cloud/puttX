@@ -108,7 +108,7 @@ final class AppModel {
             p.reduceMotion = UIAccessibility.isReduceMotionEnabled
             // the extras: its lost ball, if not found yet, pays a token and 15 coins when rolled over
             p.lostGot = progress.lost[key] != nil
-            p.setGhost(progress.ghosts[key])
+            p.setGhost(progress.ghost(key))
             p.gear = (progress.wornGear("putter", shop: .shared), progress.wornGear("ball", shop: .shared))
             p.worn = GoldWorn(progress, shop: .shared, party: party != nil)
             p.night = progress.neon; p.beatOn = progress.sound

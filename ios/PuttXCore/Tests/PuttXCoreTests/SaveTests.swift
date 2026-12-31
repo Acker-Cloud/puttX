@@ -8,17 +8,6 @@ private func today(_ c: FakeCloud, _ n: Int) -> any Handset { TodaysPhone(c) }
 private func now(_ c: FakeCloud, _ n: Int) -> any Handset { var t = 1000 * n; return Phone(c, n) { t += 5; return t } }
 private typealias Make = (FakeCloud, Int) -> any Handset
 
-/// everything written gets where it is going, in rounds: how many it took, or nil if it never stopped
-@discardableResult
-private func settle(_ c: FakeCloud, rounds: Int = 12) -> Int? {
-    for n in 0..<rounds {
-        if c.links.allSatisfy({ $0.out.isEmpty && $0.due.isEmpty }) { return n }
-        for l in c.links { l.sendAll() }
-        for l in c.links { l.takeAll() }
-    }
-    return nil
-}
-
 @Suite struct SavesOnTwoDevices {
     // each scene is played by the app as it was, which fails it, and by the app now
 

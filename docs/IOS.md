@@ -131,6 +131,10 @@ Notes:
   - Joining gives the same whatever comes first, late or twice, and a device writes only when iCloud lacks something it
     has (values, not bytes), so it always goes quiet.
   - A setting's last change wins, on every device.
+  - A hole rebuilt since it shipped (`courses/editions.json`, written by `scripts/editions.cjs`, and `ed` in holes.json)
+    starts its best score, its ghost and all totals again. Its runs are filed under "7-1@2" (`Catalog.runs`), beside those on
+    it as it was, under "7-1". Stars, open doors, aces and first-clear payments are of both. An older build is told of the
+    hole as it was, and what it writes is of that too. For a third edition: `editions.cjs --shipped <dir> --edition 3`.
   - An erase notes exactly what it saw (each device's stamps), and that is gone everywhere for good. What it had not seen,
     or came after, stays. No two devices' clocks are ever compared for it, so a wrong clock cannot wipe a profile.
   - `puttx.save.<slot>` is the copy older builds read and write. It is not made until iCloud has answered, and never on

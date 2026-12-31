@@ -30,7 +30,7 @@ struct CardView: View {
     private func solo(_ holes: [Hole]) -> some View {
         let next = nextCourse, box = ClubLayout(st).card(holes: holes.count, players: 1, onward: next != nil), segs = box.bar.segs
         let scores = holes.map { app.progress.holes[$0.key]?.best }, line = Leaderboard.rows(pars: holes.map(\.par), cards: [scores])[0], stars = app.progress.stars(course: course, catalog: app.catalog)
-        let feats = holes.compactMap { h in app.progress.holes[h.key].map { ($0.best, h.par) } }
+        let feats = zip(scores, holes).compactMap { n, h in n.map { ($0, h.par) } }
         let tally = [("ace", feats.filter { $0.0 == 1 }.count), ("eagle", feats.filter { $0.0 > 1 && $0.0 <= $0.1 - 2 }.count), ("birdie", feats.filter { $0.0 > 1 && $0.0 == $0.1 - 1 }.count)]
         return ZStack(alignment: .topLeading) {
             place(box, glad: line.against <= 0)

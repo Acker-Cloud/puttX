@@ -13,7 +13,7 @@ struct MapView: View {
         // a party plays the whole course from the first tee: no locks, stars or bests, and any hole tees it off
         let open = app.open(course: course), many = app.isParty && open, plain = many || app.practice
         let next = holes.first { app.progress.holes[$0.key] == nil } ?? holes[0], tee = many ? holes[0] : next
-        let done = holes.filter { app.progress.holes[$0.key] != nil }, spent = done.reduce(0) { $0 + app.progress.holes[$1.key]!.best }, diff = spent - done.reduce(0) { $0 + $1.par }
+        let done = holes.filter { app.progress.holes[$0.key] != nil }, card = app.progress.card(course: course, catalog: app.catalog)
         ZStack(alignment: .topLeading) {
             Backdrop(course: course, dim: 0.34)
             ClubButton(glyph: .back, id: "mapBack", label: "back") { app.go(app.catalog.isExtra(course) ? .worlds : .world(app.catalog.world(of: course))) }.at(box.back, st)
@@ -31,12 +31,12 @@ struct MapView: View {
                     Snug {
                         if many { PartyBalls(n: app.progress.players, size: 46) }
                         else if app.practice { Ic(.target).foregroundStyle(Club.accent) }
-                        // the card so far, or what the course asks for before the first hole is in
-                        else if done.isEmpty { Labelled(.par, holes.reduce(0) { $0 + $1.par }, Club.fig, label: 27.5) }
-                        else { HStack(spacing: 8) { Labelled(.tot, spent, Club.fig, label: 27.5); Against(diff: diff, size: 36) } }
+                        // the card so far, or what the course asks for before the first score is in
+                        else if card.holes == 0 { Labelled(.par, holes.reduce(0) { $0 + $1.par }, Club.fig, label: 27.5) }
+                        else { HStack(spacing: 8) { Labelled(.tot, card.total, Club.fig, label: 27.5); Against(diff: card.against, size: 36) } }
                     }
                     .foregroundStyle(.white).padding(.horizontal, 4).at(segs[0], st)
-                    .accessibilityElement(children: .ignore).tag("mapSum", many ? "\(app.progress.players) players" : app.practice ? "practice" : done.isEmpty ? "par \(holes.reduce(0) { $0 + $1.par })" : "total \(spent), \(ScoreText.spoken(diff))")
+                    .accessibilityElement(children: .ignore).tag("mapSum", many ? "\(app.progress.players) players" : app.practice ? "practice" : card.holes == 0 ? "par \(holes.reduce(0) { $0 + $1.par })" : "total \(card.total), \(ScoreText.spoken(card.against))")
                     Ticks(holes.map { !plain && app.progress.holes[$0.key] != nil }).padding(.horizontal, 24).at(segs[1], st)
                         .accessibilityElement(children: .ignore).accessibilityLabel("\(done.count) of \(holes.count) holes").accessibilityHidden(plain)
                 } end: { Stacked(.hole, Catalog.number(of: tee.key), 60); PlayMark() }
@@ -81,7 +81,8 @@ struct MapView: View {
                         if !open { Ic(.lock, 26).opacity(0.85) }
                         else if let rec {
                             HStack(spacing: 0) {
-                                ScoreCell(score: rec.best, par: h.par, size: small ? 32 : 40)
+                                // its stars alone when it has been rebuilt and not finished since
+                                if let best = rec.best { ScoreCell(score: best, par: h.par, size: small ? 32 : 40) }
                                 Spacer(minLength: 2)
                                 HStack(spacing: 1) { ForEach(0..<3) { Star(small ? 15 : 20, $0 < rec.stars ? Club.earned : Club.unearned) } }
                             }
@@ -96,6 +97,6 @@ struct MapView: View {
                 .background(shape.fill(.black.opacity(0.01)).shadow(color: .black.opacity(0.35), radius: 6, y: 4))
         }
         .buttonStyle(ClubButtonStyle(kind: .clear, locked: !open, feel: .card))
-        .tag("node\(i + 1)", "hole \(i + 1), par \(h.par)" + (h.data.crazy ? ", wild" : "") + (rec.map { ", best \($0.best), \(ScoreText.spoken($0.best - h.par)), \($0.stars) stars" } ?? "") + (open ? "" : ", locked")).at(r, st)
+        .tag("node\(i + 1)", "hole \(i + 1), par \(h.par)" + (h.data.crazy ? ", wild" : "") + (rec.map { ($0.best.map { ", best \($0), \(ScoreText.spoken($0 - h.par))" } ?? ", no score yet") + ", \($0.stars) stars" } ?? "") + (open ? "" : ", locked")).at(r, st)
     }
 }
