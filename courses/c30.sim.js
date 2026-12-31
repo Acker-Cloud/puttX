@@ -154,7 +154,7 @@ registerWorld(30, { holes: [
     movers: [{ kind: 'gate', ax: 1.8, az: 1.7, bx: 2.7, bz: 1.7, len: 0.35, ang: 90, period: 2.8, phase: 0, look: 'goldgate' }, { kind: 'pop', x: -2.1, z: 5.9, r: 0.18, period: 2.8, phase: 0, look: 'tulip' }] },
   /* 18. the sky throne: everything at once. Ring the gold switch past the storm, cross the bridge it lights and win the coral one over the hoop; the last gun wakes, throws you over the wall into the throne court, and the turning wheel guards the steps to the cup */
   { par: 7, crazy: true, sol: [[309,1,0],[110,0.75,0],[-1.5,0.825,0],[199,0.905,0],[158.5,0.835,0]], tee: [0, 0.5], cup: [0, 12.2], aim0: 0, regalia: ['throne', -2.6, 12.0, 0.85],
-    bumps: [{ x: 0, z: 12.2, r: 0.55, h: 0.04 }],
+    bumps: [{ x: 0, z: 12.2, r: 0.55, h: 0.05 }],
     floors: [rect(-1.8, 0, 1.8, 3.6), rect(3.2, 0.7, 5.6, 3.3), rect(3.4, 4.9, 5.4, 8.6), rect(-2.0, 6.0, 2.0, 10.4), rect(-1.1, 10.4, 1.1, 13.1)],
     walls: [...C10_RAIL(-1.8, 0, 1.8, 3.6, ['e', 1.64, 2.46]), ...C10_RAIL(3.2, 0.7, 5.6, 3.3, ['w', 1.64, 2.46], ['n', 4.0, 4.8]), ...C10_RAIL(3.4, 4.9, 5.4, 8.6, ['s', 4.0, 4.8]), [[3.4, 6.6], [4.26, 6.6]], [[4.68, 6.6], [5.4, 6.6]], [[-2.0, 6.0], [2.0, 6.0], [2.0, 10.4], [1.1, 10.4], [1.1, 11.6], [1.1, 13.1], [-1.1, 13.1], [-1.1, 11.6], [-1.1, 10.4], [-2.0, 10.4], [-2.0, 6.0]], [[-1.1, 10.4], [-0.4, 10.4]], [[0.4, 10.4], [1.1, 10.4]]],
     tiers: [{ poly: C10_PAD(-2.0, 6.0, 2.0, 10.4), h: 0.2 }, { poly: rect(-1.2, 11.6, 1.2, 13.2), h: 0.4 }],
