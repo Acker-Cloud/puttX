@@ -1892,6 +1892,20 @@ function gadgetGroup(h) {
     const disc = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: wellTexture(w.a > 0 ? '#8a5cff' : '#ff8a3d', w.a < 0), transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 }));
     disc.position.y = 0.006; disc.renderOrder = 1; disc.userData.spin = w.a > 0 ? 1.1 : -1.1; o.add(disc);
   }));
+  /* what a switch will bring up leaves its mark in the switch's colour: a ring where a pad or a well will be, a strip
+     across each bank where a bridge will land */
+  const mark = (x, z, on, geo, turn) => {
+    if (!onFloor(h, x, z)) return;
+    const m = new THREE.Mesh(geo, mat(KEY_COLORS[on % 4], { roughness: 0.4, emissive: KEY_COLORS[on % 4], emissiveIntensity: 0.3 })), g = new THREE.Group();
+    if (turn) m.rotation.x = Math.PI / 2;
+    g.name = 'keymark'; g.position.set(x, groundH(h, x, z) + 0.004, z); m.receiveShadow = true; g.add(m); out.push(g);
+  };
+  for (const k of d.kicks || []) if (k.on !== undefined) mark(k.x, k.z, k.on, new THREE.TorusGeometry(k.r + 0.02, 0.008, 8, 48), true);
+  for (const w of d.wells || []) if (w.on !== undefined) mark(w.x, w.z, w.on, new THREE.TorusGeometry(w.r, 0.008, 8, 72), true);
+  for (const q of d.bridges || []) if (q.on !== undefined) {
+    const xs = q.poly.map(p => p[0]), zs = q.poly.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, along = z1 - z0 >= x1 - x0;
+    for (const sd of [-1, 1]) mark(along ? mx : (sd < 0 ? x0 : x1) + sd * 0.035, along ? (sd < 0 ? z0 : z1) + sd * 0.035 : mz, q.on, along ? new THREE.BoxGeometry(x1 - x0 - 0.02, 0.006, 0.05) : new THREE.BoxGeometry(0.05, 0.006, z1 - z0 - 0.02), false);
+  }
   (d.keys || []).forEach((k, i) => {
     const col = KEY_COLORS[i % 4];
     const base = new THREE.Group(); base.name = 'keybase'; base.position.set(k.x, groundH(h, k.x, k.z), k.z);
