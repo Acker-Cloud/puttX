@@ -239,7 +239,8 @@ import Testing
             #expect(h.bar.segs.count == 3 && h.bar.go.minX == h.bar.frame.minX && h.bar.go.width >= h.bar.segs[0].width - 0.01, "\(h.bar.go.width) at \(s)")
             holds("play", s, h.bar.go, [("", 0), (FigureWidth.hole, 44), ("", 0)], icon: 84, k: h.bar.k)
             // ten steps of 10 and more, 4 apart; a small hole and a week of days; a picture, the coins there are and the price
-            #expect(h.bar.segs[0].width * st.scale >= 10 * 10 + 9 * 4, "\(h.bar.segs[0]) at \(s)")
+            let climb: CGFloat = 10 * 10 + 9 * 4
+            #expect(h.bar.segs[0].width * st.scale >= climb, "\(h.bar.segs[0]) at \(s)")
             holds("day", s, h.bar.segs[1], [], icon: 104, k: h.bar.k)
             holds("prize", s, h.bar.segs[2], [("99,999", 30), ("99,999", 20)], icon: 64, k: h.bar.k)
             line("the name", s, h.logo, [[("PUTTX", 46)]])
