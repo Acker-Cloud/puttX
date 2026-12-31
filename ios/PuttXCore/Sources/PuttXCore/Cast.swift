@@ -37,6 +37,7 @@ public struct CastPose: Sendable {
     public var s = 1.0, sx = 1.0, sy = 1.0
     /// over the ground, and leaning, degrees
     public var up = 0.0, rot = 0.0
+    public init(mood: CastMood = .idle, s: Double = 1, sx: Double = 1, sy: Double = 1, up: Double = 0, rot: Double = 0) { self.mood = mood; self.s = s; self.sx = sx; self.sy = sy; self.up = up; self.rot = rot }
 }
 
 public enum CastMotion {
@@ -75,6 +76,8 @@ public enum CastAct: Equatable, Sendable {
     case cheer(delay: Double, height: Double, beat: Double)
     /// over par: lands, then sags
     case slump(delay: Double)
+    /// a score: falls from `from` units up, hits the ground at `at`, and stands, or is left leaning (degrees)
+    case drop(at: Double, from: Double, lean: Double)
 
     public func pose(_ t: Double) -> CastPose {
         func gone() -> CastPose { CastPose(s: 0) }
@@ -104,14 +107,22 @@ public enum CastAct: Equatable, Sendable {
             if q < 0.55 { var p = CastMotion.idle(0); p.s = CastMotion.ease(q / 0.22); return p }
             let z = q - 0.55
             return CastPose(mood: .aww, sy: 1.05 - 0.05 * CastMotion.spring(z * 1.2) + 0.008 * sin(t * 1.8), rot: 2.5 * sin(t * 1.5) * CastMotion.ease(z / 0.6))
+        case .drop(let at, let from, let lean):
+            // a third of a second in the air, faster and faster
+            let q = t - at, air = 0.34
+            if q <= -air { return gone() }
+            if q < 0 { let u = 1 + q / air; return CastPose(sx: 1 - 0.05 * u, sy: 1 + 0.09 * u, up: from * 206 * (1 - u * u)) }
+            // flat as it hits, then up again past itself, and still
+            let k = q > 1.2 ? 0 : exp(-7 * q) * cos(17 * q)
+            return CastPose(sx: 1 + 0.12 * k, sy: 1 - 0.2 * k, rot: lean * CastMotion.spring(q * 0.8))
         }
     }
     /// under Reduce Motion: there, in its last state
     public var rest: CastPose {
-        switch self { case .cheer: CastPose(mood: .yay); case .slump: CastPose(mood: .aww); default: CastPose() }
+        switch self { case .cheer: CastPose(mood: .yay); case .slump: CastPose(mood: .aww); case .drop(_, _, let lean): CastPose(rot: lean); default: CastPose() }
     }
     /// it has arrived and will not move again
-    public func still(_ t: Double) -> Bool { switch self { case .rise(let d), .statue(let d): t > d + 1.5; default: false } }
+    public func still(_ t: Double) -> Bool { switch self { case .rise(let d), .statue(let d), .drop(let d, _, _): t > d + 1.5; default: false } }
 }
 
 /// one piece of the confetti that flies once from both sides of the flag, in points at 956 across: x from the flag, y from

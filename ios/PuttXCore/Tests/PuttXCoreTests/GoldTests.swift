@@ -298,8 +298,9 @@ import Testing
     }
 
     @Test func aPlainDropEndsOnTime() {
-        var e = HoleEnd(); e.drop()
+        var e = HoleEnd()
         #expect(!e.canSkip && !e.skip())
+        e.drop()
         let r = run(&e)
         #expect(r.next == .bank && abs(r.t - 1.45) < 0.04 && isOver(&e))
     }
@@ -318,15 +319,18 @@ import Testing
         let first = e.replayed()
         #expect(first && isOver(&e))
     }
-    @Test func aTapSkipsAWornAceAndItsReplay() {
+    @Test func aTapSkipsTheDropAndItsReplay() {
         var e = HoleEnd(); e.drop(ace: .dragon, sink: .treasure, replay: true)
         _ = e.step(1)
         #expect(e.canSkip && e.ace)
         let first = e.skip()
         #expect(first && isOver(&e))
-        // a worn sink alone is not skipped, as on the web
-        var s = HoleEnd(); s.drop(sink: .treasure)
-        #expect(!s.canSkip && !s.skip() && s.stage == .sinking)
+        // nor does any other drop keep a player waiting who taps: a worn sink, a plain one, an ace with its replay to come
+        for start in [{ (e: inout HoleEnd) in e.drop(sink: .treasure) }, { $0.drop() }, { $0.drop(replay: true) }] {
+            var s = HoleEnd(); start(&s); _ = s.step(0.2)
+            let out = s.canSkip && s.skip()
+            #expect(out && isOver(&s))
+        }
     }
     /// going home, or the app going to the background, at any moment: banked then, and not again on the way back
     @Test func leavingBanksOnceAtAnyMoment() {
