@@ -90,6 +90,19 @@ void flagWave(realitykit::geometry_parameters params) {
     params.geometry().set_model_position_offset(float3(0.0, -0.01 * k * k, sin(p.x * 28.0 - t * 6.0) * 0.012 * k));
 }
 
+/// the pin flag's cloth: its picture and nothing else. Its own shader, so it can be compiled ahead of the first hole
+[[visible]]
+void flagSurface(realitykit::surface_parameters params) {
+    float2 uv = params.geometry().uv0();
+    uv.y = 1.0 - uv.y;
+    // its number reads the right way round from behind as well: there the picture runs from right to left on the screen
+    float2 dx = dfdx(uv), dy = dfdy(uv);
+    float2 at = dx.x * dy.y - dx.y * dy.x < 0.0 ? float2(1.0 - uv.x, uv.y) : uv;
+    params.surface().set_base_color(params.textures().base_color().sample(tiled, at, gradient2d(dx, dy)).rgb * half3(params.material_constants().base_color_tint()));
+    params.surface().set_roughness(half(params.material_constants().roughness_scale()));
+    params.surface().set_metallic(0.0h);
+}
+
 // MARK: the real-world surfaces (iOS only): sand, mud and water grown from the zone's own colour,
 // with detail made in world space so it never tiles, and faded out where a pixel covers more than
 // the detail (far away or edge on) so it never sparkles.

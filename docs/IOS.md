@@ -55,6 +55,8 @@ Also from the web, so the app never re-authors what the web already draws:
   spots, daily keys) and the shop (coins per finish, every putter's feel), held bit-exact by `swift test`.
 - `scripts/export-cast.cjs` photographs each world's character and its numbers 1 to 18 (`ios/PuttX/Resources/Cast`, with
   their sizes in `cast.json`).
+- `scripts/export-cast3d.cjs` writes the same characters and digits as geometry (`ios/PuttX/Scene/cast`), so they can stand
+  on the course itself. Rerun it, then `pack-scene.cjs`, when `src/cast.js` changes.
 
 The UI is glass and broadcast (`docs/design/glass/spec.md`, with ten pictures, and `geometry.md`): the course fills the
 screen, one bar of glass stands at its foot with a coloured end, and every number is a heavy slanted figure.
@@ -74,9 +76,23 @@ buttons, `UI/ClubKit.swift` the parts (`GlassBar`, `Plate`, `Lab`, `Against`, `S
 - The one colour is named by what it says, in `Club` only: `accent` (the main action, chosen) and `earned` (stars,
   progress), each with the ink read on it. `under` is the leaderboard's red, for under par and nothing else. A world's own
   tint (`Club.tints`, the web's `WORLD_TINT`) is for the wordmark's X and the ring round what is selected.
+- There is one 3D view, `Theatre`, kept for the life of the app. Home, a hole in play and its result are all on it: the
+  course on the stage changes (`LoadedCourse`) and who directs it (`HomeDirector`, `HoleDirector`), so play moves the
+  camera and loads nothing. A course is made off the main thread where RealityKit allows (`ScenePrep`), the next hole's
+  while this one is played (`Theatre.ready`, dropped on a memory warning), and until a new course has drawn three frames
+  the last thing seen stays over it: never an empty frame. `Stills` keeps home's last picture for the next launch.
+- Where a camera may stand and how it gets from one place to another is worked out in PuttXCore (`HeroShot`, `Flight`,
+  `Skyline`) and tested on every hole: nothing of the scenery between it and the flag, no way through a hill.
+- `Pace` is how often the course is drawn: 30 a second while home stands by the flag, 60 as its camera moves, the screen's
+  own rate in play, and not at all when something covers home or the phone is hot or on Low Power Mode. RealityKit has no
+  setting for it, so `Pace` watches at launch for the engine's own display link; if it finds none everything runs at full rate.
+- A frame is worth a number of the physics' steps (`Pacer`), the same steps whatever the number: slow motion near the cup,
+  and three times as many while a finger holds a slow ball (`Hurry`).
+- How each kind of finish is told is `Finish` in PuttXCore: when the number lands, how hard, the chip, the stars, the coins.
+  `HoleDirector` plays it on the course and `DoneCard` on the glass, off the same clock. `PuttReplay` is the putt behind it.
 - The cast (`UI/Cast.swift`): numbers made of the world's stuff and its character, on home, the worlds, a world and a
   finished hole. How they move is `CastMotion` in PuttXCore, the same curves as `src/cast.js`; `CastStage` plays it on
-  layers, and holds the last pose under Reduce Motion. Pictures are decoded off the main thread, a hole's while it is played.
+  layers, `Troupe` on the course, and holds the last pose under Reduce Motion. Pictures are decoded off the main thread, a hole's while it is played.
 - Glass blurs what is behind it only over the live course and home's picture. Menus stand on a room, a course's
   picture blurred once and kept, so their plates are plain ink. Under Reduce Transparency every plate is 88% ink.
 - A shop picture is a file in the bundle (`Resources/Gear`), drawn by `ShopImage` in `Scenes/Shop.swift`. `ShopArt` decodes

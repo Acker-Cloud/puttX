@@ -14,43 +14,41 @@ struct HoleView: View {
     var body: some View {
         GeometryReader { geo in
             let lefty = app.progress.hand == "L"
+            // nothing to press before there is a course to play: a picture may still stand in for it (Theatre)
+            let coming = play.arriving || (app.staged && !(Theatre.shared.live && Theatre.shared.cover == nil))
             // the course fits the room the controls leave: the top bar above, the pad's column on the
             // player's side, the aim buttons below
             let pad = st.s(ClubLayout(st).m + 143), view = TopView(hole: play.hole, size: geo.size, top: st.s(130), bottom: st.s(124),
                                                          left: lefty ? pad : st.s(24), right: lefty ? st.s(24) : pad)
             ZStack(alignment: .topLeading) {
-                Color(hex: play.look.ground ?? play.look.skirt).ignoresSafeArea()
-                if app.renderer == .top || (app.renderer == .exported && !SceneStore.shared.has(play.hole.key)) {
+                if !app.staged {
                     // from above, straight from the sim: for holes whose scenery is not exported yet
+                    Color(hex: play.look.ground ?? play.look.skirt).ignoresSafeArea()
                     TopCanvas(play: play, view: view, draw: draw)
                         .contentShape(Rectangle())
                         .gesture(aimDrag)
                 } else {
-                    // the web's lens shift: the picture's centre sits 60 stage px toward the aim buttons, clear
-                    // of the swing pad. The same picture: a view 120 px wider, hung off the far edge.
-                    GeometryReader { full in
-                        let shift = st.s(120)
-                        ZStack(alignment: .topLeading) {
-                            CourseView(play: play, renderer: app.renderer == .hand ? .hand : .exported, covered: play.phase == .done && app.party == nil)
-                                .frame(width: full.size.width + shift, height: full.size.height)
-                                .offset(x: lefty ? 0 : -shift)
-                            // the row that introduces the hole says how far it is, so the tag waits
-                            if app.party?.board != play.hole.key, play.intro == nil { PinLayer(play: play, dx: lefty ? 0 : shift, inset: geo.safeAreaInsets, lefty: lefty) }
-                        }
-                        .contentShape(Rectangle())
-                        .gesture(aimDrag)
+                    // the course itself is on the stage behind (TheatreStage): here are its touches and the cup's tag
+                    ZStack(alignment: .topLeading) {
+                        Color.clear
+                        // the row that introduces the hole says how far it is, so the tag waits
+                        if app.party?.board != play.hole.key, !coming { PinLayer(play: play, dx: lefty ? 0 : st.s(120), inset: geo.safeAreaInsets, lefty: lefty) }
                     }
+                    .contentShape(Rectangle())
+                    .gesture(aimDrag)
                     .ignoresSafeArea()
                 }
                 // what shows when (shell.html #hole[data-phase]): the pad and the shot readout go while the
                 // hole introduces itself, under the done card and in the replay; the aim controls only
                 // while the ball is the player's to aim or watch. With Reduce Motion nothing flies, so all are live at once
                 let club = ClubLayout(st), box = club.hud(lefty: lefty, tools: play.canGuide ? 3 : 2)
-                let boarding = app.party?.board == play.hole.key, padUp = play.phase != .done && play.phase != .replay && play.intro == nil && !boarding
+                let boarding = app.party?.board == play.hole.key, padUp = play.phase != .done && play.phase != .replay && !coming && !boarding
                 // solid while the ball is yours to aim, gone while it rolls: nothing half-faded over the course
-                let aimUp = play.phase == .aim && play.intro == nil && !boarding
+                let aimUp = play.phase == .aim && !coming && !boarding
+                // they come from their own edges when the hole opens, and only a little way after each putt
+                let far = play.round.strokes == 0 ? st.s(110) : st.s(18)
                 // the swing pad on the player's side, the aim buttons and the overview on the other
-                if padUp { SwingPad(play: play, feel: app.feel).at(box.pad, st).transition(.opacity) }
+                if padUp { SwingPad(play: play, feel: app.feel).at(box.pad, st).transition(.slip(lefty ? .leading : .trailing, st.s(110))) }
                 if aimUp {
                     let tools = (play.canGuide ? 0 : 1)..<3, each = (0..<tools.count).map { box.tools.divided(into: tools.count, $0) }
                     Plate(boxes: each, live: true) {
@@ -65,20 +63,26 @@ struct HoleView: View {
                             .at(each[i], st)
                         }
                     }
-                    .transition(.opacity)
+                    .transition(.slip(lefty ? .trailing : .leading, far))
                     let l = CGRect(x: box.aim.minX, y: box.aim.minY, width: box.aim.width / 2, height: box.aim.height), r = l.offsetBy(dx: l.width, dy: 0)
                     Plate(boxes: [l, r], live: true) {
                         AimButton(glyph: .back, id: "aimL", label: "aim left") { turn($0) }.at(l, st)
                         AimButton(glyph: .fwd, id: "aimR", label: "aim right") { turn(-$0) }.at(r, st)
                     }
-                    .transition(.opacity)
+                    .transition(.slip(.bottom, far))
                 }
                 if padUp, let shot = play.lastStroke {
                     ShotPanel(stroke: shot, width: box.panel.width).at(box.panel, st).allowsHitTesting(false)
                 }
+                // a finger held anywhere below the top bar hurries a slow ball along, the pad where the thumb is already as well
+                if play.phase == .roll || play.phase == .drift {
+                    Color.clear.contentShape(Rectangle()).ignoresSafeArea()
+                        .gesture(DragGesture(minimumDistance: 0).onChanged { _ in play.pressed = true }.onEnded { _ in play.pressed = false })
+                        .onDisappear { play.pressed = false }.accessibilityHidden(true)
+                }
                 // the top bar: home, the bug, the mulligan beside it; the mode or the party on the right. Gone
                 // under the dock, which has its own way home
-                if play.phase != .done && !boarding {
+                if play.phase != .done && !boarding && !coming { ZStack(alignment: .topLeading) {
                     ClubButton(glyph: .home, id: "homeBtn", label: "map", live: true) { app.go(.map(Catalog.course(of: play.hole.key))) }.at(box.home, st)
                     HudBug(play: play, box: box)
                     // the mulligan: the last putt back, for a token
@@ -97,10 +101,15 @@ struct HoleView: View {
                     }
                     .allowsHitTesting(false)
                 }
+                // it steps back while the ball rolls, and out of the way as it drops
+                .opacity(play.phase == .aim ? 1 : play.phase == .sinking ? 0 : 0.42).animation(.easeOut(duration: play.phase == .aim ? 0.22 : 0.5), value: play.phase)
+                .transition(.slip(.top, st.s(120))) }
+                // a slow ball: hold anywhere, and it goes three times as fast
+                if play.canHurry { HurryTag(on: play.hurrying).position(x: geo.size.width / 2, y: geo.size.height - st.s(64)).allowsHitTesting(false).transition(.opacity) }
                 if play.lostPop { LostPop().position(x: geo.size.width / 2, y: st.s(club.bar + club.far + 44)).allowsHitTesting(false) }
                 // the lower third, while the hole introduces itself
                 if play.banner {
-                    let live = play.intro == nil
+                    let live = !play.arriving
                     HoleIntro(hole: play.hole, brief: live && club.short).at(live ? club.introBeside(lefty: lefty, tools: play.canGuide ? 3 : 2) : club.intro, st)
                         .transition(play.reduceMotion ? .opacity : .rise(st))
                         .onTapGesture { withAnimation(Club.ease(Club.state)) { play.skipIntro() } }
@@ -111,9 +120,9 @@ struct HoleView: View {
                         .accessibilityAddTraits(.isButton).accessibilityLabel("skip replay")
                     ReplayTag().position(x: geo.size.width / 2, y: st.s(club.bar + club.far + 44)).allowsHitTesting(false)
                 }
-                // a worn hole in one: any tap goes straight to the card
-                if play.canSkipGold {
-                    Color.clear.contentShape(Rectangle()).onTapGesture { play.skipGold() }
+                // it is in: any tap goes straight to the result
+                if play.canSkipDrop {
+                    Color.clear.contentShape(Rectangle()).onTapGesture { play.skipDrop() }
                         .accessibilityAddTraits(.isButton).accessibilityLabel("skip")
                 }
                 if app.party != nil {
@@ -128,11 +137,20 @@ struct HoleView: View {
             }
             // the finish is decoded while the hole is played
             CastStore.shared.warm(course: Catalog.course(of: play.hole.key), px: st.s(ClubLayout(st).home.stand.unit) * UITraitCollection.current.displayScale)
+            if app.staged { Theatre.shared.open(HoleDirector(play: play)) }
             play.start()
             app.controllers.onBack = { app.go(.map(Catalog.course(of: play.hole.key))) }
             app.controllers.attach(play)
         }
         .onDisappear { play.stop(); app.controllers.detach() }
+        // the next hole is made while this one is played, so going on to it is one frame
+        .task {
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled, app.staged, let k = app.catalog.nextKey(play.hole.key), play.daily == nil, let n = app.catalog.hole(k) else { return }
+            Theatre.shared.ready(n, night: play.night)
+        }
+        .animation(Club.ease(Club.state), value: play.canHurry)
+        .animation(Club.ease(Club.arrive), value: Theatre.shared.live && Theatre.shared.cover == nil)
     }
 
     // MARK: input
@@ -149,7 +167,7 @@ struct HoleView: View {
         // no dead zone: the aim follows the finger from the first point, with nothing to catch up on
         DragGesture(minimumDistance: 0)
             .onChanged { g in
-                if play.banner { withAnimation { play.skipIntro() } }
+                if play.banner || play.arriving { play.skipIntro() }
                 guard play.phase == .aim else { return }
                 let from = aimFrom ?? play.aim
                 aimFrom = from

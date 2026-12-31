@@ -127,6 +127,31 @@ struct BarButton<Content: View>: View {
     }
 }
 
+// MARK: coming and going
+private struct AwayKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
+extension EnvironmentValues {
+    /// 1 while a screen is leaving or not here yet: its glass is off the edge it belongs to (GlassSlide, `slides`)
+    var away: CGFloat { get { self[AwayKey.self] } set { self[AwayKey.self] = newValue } }
+}
+/// a screen whose glass slides off its edges and leaves the course behind it as it is
+struct GlassSlide: Transition { func body(content: Content, phase: TransitionPhase) -> some View { content.environment(\.away, phase.isIdentity ? 0 : 1) } }
+private struct Slides: ViewModifier {
+    @Environment(\.away) private var away
+    @Environment(\.accessibilityReduceMotion) private var still
+    let edge: Edge, by: CGFloat
+    func body(content: Content) -> some View {
+        let d = still ? 0 : away * by
+        content.offset(x: edge == .leading ? -d : edge == .trailing ? d : 0, y: edge == .top ? -d : edge == .bottom ? d : 0).opacity(1 - away)
+    }
+}
+extension View { func slides(_ edge: Edge, by: CGFloat = 130) -> some View { modifier(Slides(edge: edge, by: by)) } }
+extension AnyTransition {
+    /// a piece of glass from its own edge
+    static func slip(_ edge: Edge, _ by: CGFloat) -> AnyTransition {
+        UIAccessibility.isReduceMotionEnabled ? .opacity : .offset(x: edge == .leading ? -by : edge == .trailing ? by : 0, y: edge == .top ? -by : edge == .bottom ? by : 0).combined(with: .opacity)
+    }
+}
+
 // MARK: marks
 /// the play triangle, solid
 struct PlayMark: View {
@@ -455,7 +480,7 @@ struct HoleMap: View {
         Canvas { ctx, s in draw(ctx, s) }.frame(width: side, height: side).offset(x: -x.lowerBound).frame(width: x.upperBound - x.lowerBound, alignment: .leading).accessibilityHidden(true)
     }
     /// stage to a square `side` wide: the tee at its foot, the cup up, the floors filling it
-    private func plan(_ side: CGFloat) -> (to: (Vec2) -> CGPoint, x: ClosedRange<CGFloat>)? {
+    func plan(_ side: CGFloat) -> (to: (Vec2) -> CGPoint, x: ClosedRange<CGFloat>)? {
         let a = (hole.data.aim0 ?? atan2(hole.cup.x - hole.tee.x, hole.cup.z - hole.tee.z) * 180 / .pi) * .pi / 180
         let fx = sin(a), fz = cos(a), rx = -cos(a), rz = sin(a)
         func P(_ p: Vec2) -> CGPoint { CGPoint(x: p.x * rx + p.z * rz, y: -(p.x * fx + p.z * fz)) }

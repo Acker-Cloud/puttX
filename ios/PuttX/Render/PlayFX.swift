@@ -50,7 +50,7 @@ final class PlayFX {
         play.fx.removeAll()
         // the trail: a dot every 30 ms while rolling, each fading over 0.4 s
         trailClock += dt
-        let rolling = play.phase == .roll || play.phase == .drift || play.phase == .replay
+        let rolling = play.phase == .roll || play.phase == .drift || play.phase == .replay || (play.phase == .done && play.againRolls)
         if !calm && play.worn.trail == nil && rolling && b.tube == nil && trailClock >= trailNext && hypot(b.vx, b.vz) > 0.3, let i = trail.firstIndex(where: { !$0.e.isEnabled }) ?? trail.indices.first {
             trailNext = trailClock + 0.03
             trail[i].life = night ? 0.8 : 0.4; trail[i].e.isEnabled = true
@@ -99,12 +99,14 @@ final class PlayFX {
         if let f = flag {
             let near = hypot(b.x - h.cup.x, b.z - h.cup.z)
             let want: Double = switch play.phase {
-            case .sinking, .auto, .done, .replay: 1
+            case .sinking, .auto, .replay: 1
+            // behind the result it stands in the cup again, but for the ball coming by once more
+            case .done: play.againRolls && near < 1.2 ? 1 : 0
             case .roll, .drift: b.tube == nil && near < 1.2 ? 1 : 0
             case .aim: near < 0.72 ? 1 : 0
             }
             pin += (want - pin) * (calm ? 1 : 1 - exp(-8 * dt))
-            if play.phase == .sinking && !calm { sunkT = sunkT < 0 ? 0 : sunkT + dt } else if play.phase != .done { sunkT = -1 }
+            if play.phase == .sinking && !calm { sunkT = sunkT < 0 ? 0 : sunkT + dt } else if play.phase == .done { if sunkT >= 0 { sunkT += dt } } else { sunkT = -1 }
             let t = sunkT, pop = t >= 0 && t < 0.9 ? sin(t / 0.9 * .pi) * 0.2 : 0
             let side = simd_normalize(SIMD3(cameraRight.x, 0, cameraRight.z) + SIMD3(1e-6, 0, 0))
             f.position = flagBase + SIMD3(side.x * Float(0.32 * pin), Float(0.14 * pin + pop), side.z * Float(0.32 * pin))

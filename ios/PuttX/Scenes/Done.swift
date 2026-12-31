@@ -1,8 +1,8 @@
 // After a hole (docs/design/glass/3-done, 3b-over, 3c-birdie): once the ball has dropped and had its moment, bought
-// celebration and all, the scene gives way to the course's picture. The strokes stand left of the flag, made of the
-// world, and its characters mind how you did; the bar has the challenges, the pay and the way on. A party gets its
-// leaderboard, over the course itself. Between players the pass screen waits for a tap. Boxes from
-// ClubLayout.
+// celebration and all, the camera goes round to the flag (Render/HoleDirector.swift). The strokes fall beside it, made of
+// the world, its characters mind how you did, and the putt that went in is played again behind them; the bar has the
+// challenges, the pay and the way on, from the first moment. A party gets its leaderboard, over the course itself.
+// Between players the pass screen waits for a tap. Boxes from ClubLayout.
 import SwiftUI
 import PuttXCore
 
@@ -36,35 +36,55 @@ struct NextFace: View {
 struct DoneCard: View {
     @Environment(AppModel.self) private var app
     @Environment(\.stage) private var st
+    @Environment(\.accessibilityReduceMotion) private var still
     let play: HolePlay
     let rec: HoleRecord
+    /// what has happened so far, in the order of Finish.Beats
+    private enum Beat: Int, Comparable { case open, chip, star1, star2, star3, coins, all; static func < (a: Beat, b: Beat) -> Bool { a.rawValue < b.rawValue } }
+    @State private var beat = Beat.open
+    /// the flat cast's own touches, where the course is not on the stage
     @State private var pokes = 0
 
     var body: some View {
-        let score = play.round.score ?? 0, stars = Scoring.stars(score, play.hole.par), diff = score - play.hole.par, coins = play.coinsWon > 0, paid = coins || play.tokenWon
+        let score = play.strokes, stars = Scoring.stars(score, play.hole.par), diff = score - play.hole.par, coins = play.coinsWon > 0, paid = coins || play.tokenWon, f = play.finish
         let c = Catalog.course(of: play.hole.key), box = ClubLayout(st).done(paid: paid, trio: diff < 0), segs = box.bar.segs, map = segs[segs.count - 2], again = segs[segs.count - 1]
         let next: NextFace.Face = play.daily != nil ? .glyph(.map) : app.catalog.nextKey(play.hole.key).flatMap(app.catalog.hole).map { .hole($0) } ?? .glyph(.card)
         ZStack(alignment: .topLeading) {
-            HeroPicture(course: c, settle: false)
-            CastStage(actors: cast(score, diff, c, box), poke: ("buddy", pokes), confetti: diff < 0 ? (st.s(box.stand.flag), st.s(box.stand.ground) + 16, st.s(box.stand.unit)) : nil, running: !app.optionsOpen)
+            if app.staged { FinishLight(finish: f, on: beat >= .chip) } else {
+                HeroPicture(course: c, settle: false)
+                CastStage(actors: cast(score, diff, c, box), poke: ("buddy", pokes), confetti: diff < 0 ? (st.s(box.stand.flag), st.s(box.stand.ground) + 16, st.s(box.stand.unit)) : nil, running: !app.optionsOpen)
+            }
+            // a tap anywhere: all of it at once; after that, on someone, they hop
+            Color.clear.contentShape(Rectangle()).ignoresSafeArea().onTapGesture(coordinateSpace: .global) { p in
+                if beat < .all { play.hurryUp() } else if app.staged ? Theatre.shared.poke(at: p) : { pokes += 1; return true }() { SFX.boing(2); Haptics.tap() }
+            }
+            .accessibilityHidden(true)
             HoleLine(hole: play.hole).overPicture(st).frame(maxWidth: .infinity, alignment: .leading).at(box.hole, st)
             Color.clear.at(CGRect(x: box.chip.maxX, y: box.stand.ground - box.stand.unit, width: box.stand.flag - box.chip.maxX, height: box.stand.unit), st).allowsHitTesting(false)
                 .accessibilityElement(children: .ignore).tag("doneStrokes", "\(score) strokes")
-            // as on a leaderboard: red under par, E at it, a plus over it
-            Fig(ScoreText.relative(diff), 71.5).foregroundStyle(.white).frame(maxWidth: .infinity, maxHeight: .infinity).background(AgainstFace(diff: diff)).at(box.chip, st).modifier(SlideIn(delay: 0.45)).accessibilityElement(children: .ignore)
+            // as on a leaderboard: red under par, E at it, a plus over it; a hole in one on gold
+            Fig(ScoreText.relative(diff), 71.5).foregroundStyle(f == .ace ? Club.onEarned : .white).frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background { if f == .ace { Slant().fill(Club.earned) } else { AgainstFace(diff: diff) } }.at(box.chip, st)
+                .modifier(Slam(on: beat >= .chip, from: .leading, hard: f == .ace || f == .eagle || f == .double)).accessibilityElement(children: .ignore)
                 .tag("doneDiff", (play.bird.map { Feat.name($0) + ", " } ?? "") + ScoreText.spoken(diff))
-            BuddyButton(stand: ClubStand(flag: box.stand.flag, ground: box.stand.ground, unit: box.stand.unit, off: box.lead - box.stand.flag), label: "say hello", pokes: $pokes)
             ZStack(alignment: .topLeading) {
-                ForEach(0..<3) { k in Star(k == 1 ? 88 : 71.5, k < stars ? Club.earned : Club.unearned).shadow(color: .black.opacity(0.18), radius: st.s(6), y: st.s(2)).modifier(PunchIn(on: k < stars, delay: 0.75 + Double(k) * 0.2)).at(box.stars[k], st) }
+                ForEach(0..<3) { k in
+                    let won = k < stars
+                    ZStack {
+                        Star(k == 1 ? 88 : 71.5, Club.unearned).opacity(beat > .open || !won ? 1 : 0)
+                        if won { Star(k == 1 ? 88 : 71.5, Club.earned).modifier(PunchIn(on: beat.rawValue > k + 1)) }
+                    }
+                    .shadow(color: .black.opacity(0.18), radius: st.s(6), y: st.s(2)).at(box.stars[k], st)
+                }
             }
             .allowsHitTesting(false).accessibilityElement(children: .ignore).accessibilityLabel("\(stars) stars")
             GlassBar(bar: box.bar, id: "doneNext", label: "next hole", live: true, action: { app.go(play.daily != nil ? app.afterDaily(play.hole.key) : app.next(after: play.hole.key)) }) {
-                GoalsRow(all: play.goals?.all ?? 0, fresh: play.goals?.fresh ?? 0).at(segs[0], st)
+                GoalsRow(all: play.goals?.all ?? 0, fresh: play.goals?.fresh ?? 0, on: beat >= .coins).at(segs[0], st)
                 if paid {
                     Snug {
                         HStack(spacing: 16) {
-                            if coins { Amount(won: .coin, play.coinsWon).accessibilityElement(children: .ignore).tag("doneCoins", "\(play.coinsWon) coins won") }
-                            if play.tokenWon { Amount(won: .token, 1).accessibilityElement(children: .ignore).tag("doneTok", "a mulligan won") }
+                            if coins { Earned(kind: .coin, n: play.coinsWon, on: beat >= .coins, seconds: play.rush ? 0 : f.beats.count).accessibilityElement(children: .ignore).tag("doneCoins", "\(play.coinsWon) coins won") }
+                            if play.tokenWon { Amount(won: .token, 1).opacity(beat >= .coins ? 1 : 0).accessibilityElement(children: .ignore).tag("doneTok", "a mulligan won") }
                         }
                     }
                     .foregroundStyle(.white).at(segs[1], st)
@@ -72,12 +92,35 @@ struct DoneCard: View {
                 BarButton(id: "doneMap", label: "map", action: { app.go(.map(c)) }) { Ic(.map) }.at(map, st)
                 BarButton(id: "doneRetry", label: "play this hole again", action: { app.retry(play) }) { Ic(.retry) }.at(again, st)
             } end: { NextFace(face: next) }
+            // there from the first moment: whoever only wants the next hole never waits
+            .modifier(RiseIn(by: 60, t: Club.sheet))
         }
-        .modifier(FadeIn(seconds: 0.35))
+        .modifier(FadeIn(seconds: 0.25))
         .accessibilityElement(children: .contain)
-        .onAppear { sounds(stars, coins: coins) }
+        .task { await tell(f, stars: stars, coins: coins) }
+        .onChange(of: play.rush) { if play.rush { withAnimation(still ? nil : .easeOut(duration: 0.2)) { beat = .all } } }
     }
-    /// the strokes, and the character: under par two more join it and all of them leap, at par it waves, over par it sags
+    /// one thing after another, in time with the course behind (HoleDirector)
+    private func tell(_ f: Finish, stars: Int, coins: Bool) async {
+        let b = f.beats, start = Date.now.addingTimeInterval(-play.resultAge)
+        if still || play.rush { beat = .all; if stars > 0 { SFX.star(stars - 1); Haptics.star() }; return }
+        func wait(_ t: Double) async -> Bool { try? await Task.sleep(for: .seconds(max(0, t - Date.now.timeIntervalSince(start)))); return !Task.isCancelled && !play.rush }
+        guard await wait(b.chip) else { return }
+        beat = .chip; Haptics.knock(f == .par ? 0.6 : 1.4)
+        // (a hole in one had its fanfare as it dropped)
+        switch f { case .eagle: SFX.fanfare(); case .ace, .birdie: SFX.star(2); case .double: SFX.sigh(); default: SFX.tick() }
+        for k in 0..<max(0, stars) {
+            guard await wait(b.star + Double(k) * b.step) else { return }
+            beat = [.star1, .star2, .star3][min(k, 2)]; SFX.star(k); if k == stars - 1 { Haptics.star() } else { Haptics.knock(0.8) }
+        }
+        guard await wait(b.coins) else { return }
+        beat = .coins; if coins { SFX.coin() }
+        guard await wait(b.coins + b.count) else { return }
+        if coins, b.count > 0.45 { SFX.coin(); Haptics.tap() }
+        beat = .all
+    }
+    /// where the course is not on the stage: the strokes and the character as pictures. Under par two more join it and all of
+    /// them leap, at par it waves, over par it sags
     private func cast(_ score: Int, _ diff: Int, _ c: Int, _ box: ClubLayout.Done) -> [CastActor] {
         let w = CastInfo.cast(of: c, app.catalog), at = box.stand, foot = st.s(at.ground), u = at.unit
         let number = CastActor(id: "strokes", world: w, kind: .number(score), x: st.s(box.strokes(CastStore.shared.info?.number(w, score)?.wide ?? 1)), ground: foot, unit: st.s(u), act: .rise(delay: 0.1))
@@ -87,39 +130,66 @@ struct DoneCard: View {
         return [number, buddy("left", box.lead - box.flank, 0.58, -0.048, .cheer(delay: 0.5, height: 24, beat: 0.6)), buddy("right", box.lead + box.flank, 0.58, -0.048, .cheer(delay: 0.62, height: 24, beat: 0.62)),
                 buddy("buddy", box.lead, 0.88, 0.01, .cheer(delay: 0.35, height: 40, beat: 0.68))]
     }
-    private func sounds(_ stars: Int, coins: Bool) {
-        func at(_ t: Double, _ f: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + t, execute: f) }
-        for k in 0..<stars { at(0.75 + Double(k) * 0.2) { SFX.star(k); if k == stars - 1 { Haptics.star() } } }
-        if let b = play.bird { at(0.45) { if b == "birdie" { SFX.star(2) } else { SFX.fanfare() } } }
-        if coins { at(1.4) { SFX.coin() } }
-    }
 }
 
-/// in from the left edge, then a small swell
-private struct SlideIn: ViewModifier {
+/// the light a result is seen in: gold from the flag for a hole in one, a little of it for an eagle, a cold shade over a
+/// hole that went badly. Always enough shade at the head for what is written there
+private struct FinishLight: View {
     @Environment(\.accessibilityReduceMotion) private var still
-    let delay: Double
-    @State private var there = false
-    @State private var swell = false
-    func body(content: Content) -> some View {
-        content.scaleEffect(swell ? 1.12 : 1).opacity(there || still ? 1 : 0).offset(x: there || still ? 0 : -60)
-            .onAppear {
-                guard !still else { return }
-                withAnimation(.timingCurve(0.215, 0.61, 0.355, 1, duration: 0.35).delay(delay)) { there = true }
-                withAnimation(.easeOut(duration: 0.12).delay(delay + 0.35)) { swell = true }
-                withAnimation(.easeIn(duration: 0.13).delay(delay + 0.47)) { swell = false }
+    let finish: Finish, on: Bool
+    var body: some View {
+        ZStack {
+            PictureShade(dark: 0.34)
+            switch finish {
+            case .ace, .eagle:
+                EllipticalGradient(stops: [.init(color: Club.earned.opacity(finish == .ace ? 0.5 : 0.26), location: 0), .init(color: Club.earned.opacity(finish == .ace ? 0.16 : 0.07), location: 0.5), .init(color: .clear, location: 1)], center: UnitPoint(x: 0.5, y: 0.62), startRadiusFraction: 0, endRadiusFraction: 0.75)
+                    .blendMode(.plusLighter).opacity(on ? 1 : 0)
+            case .bogey, .double:
+                LinearGradient(colors: [Color(hex: "#0A1526").opacity(finish == .double ? 0.66 : 0.3), Color(hex: "#0A1526").opacity(finish == .double ? 0.34 : 0.12)], startPoint: .top, endPoint: .bottom).opacity(on ? 1 : 0)
+            default: Color.clear
             }
+        }
+        .animation(still ? nil : .easeOut(duration: 0.7), value: on)
+        .ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
     }
 }
-/// a star earned punches in from close by; the others are there from the start
+/// a number that counts up from nothing to what was won
+private struct Earned: View {
+    @Environment(\.accessibilityReduceMotion) private var still
+    let kind: Money.Kind, n: Int, on: Bool, seconds: Double
+    @State private var since: Date?
+    var body: some View {
+        // as wide as the whole of it from the start, so the row stands still
+        HStack(spacing: 8) {
+            Money(kind)
+            Fig("+\(ScoreText.number(n))", Club.fig, even: true).opacity(0).overlay(alignment: .leading) {
+                if on {
+                    TimelineView(.animation(paused: over(.now))) { t in
+                        let u = still || seconds <= 0 ? 1 : min(1, max(0, t.date.timeIntervalSince(since ?? t.date) / seconds))
+                        Fig("+\(ScoreText.number(Int((Double(n) * (1 - pow(1 - u, 2))).rounded())))", Club.fig, even: true).fixedSize()
+                    }
+                }
+            }
+        }
+        .opacity(on ? 1 : 0.35).onChange(of: on, initial: true) { if on { since = .now } }
+    }
+    private func over(_ d: Date) -> Bool { since.map { d.timeIntervalSince($0) > seconds + 0.2 } ?? false }
+}
+/// in from an edge, fast, and stops dead
+private struct Slam: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var still
+    let on: Bool, from: Edge, hard: Bool
+    func body(content: Content) -> some View {
+        content.scaleEffect(on || still ? 1 : hard ? 1.9 : 1.25).opacity(on ? 1 : 0).offset(x: on || still ? 0 : hard ? 0 : -60)
+            .animation(still ? nil : hard ? .spring(duration: 0.32, bounce: 0.34) : .timingCurve(0.215, 0.61, 0.355, 1, duration: 0.28), value: on)
+    }
+}
+/// a star earned punches in from close by
 private struct PunchIn: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var still
-    let on: Bool, delay: Double
-    @State private var there = false
+    let on: Bool
     func body(content: Content) -> some View {
-        let up = there || still || !on
-        content.scaleEffect(up ? 1 : 1.7).rotationEffect(.degrees(up ? 0 : -24)).opacity(up ? 1 : 0)
-            .onAppear { withAnimation(.timingCurve(0.215, 0.61, 0.355, 1, duration: 0.3).delay(delay)) { there = true } }
+        content.scaleEffect(on || still ? 1 : 2.1).rotationEffect(.degrees(on || still ? 0 : -30)).opacity(on ? 1 : 0).animation(still ? nil : .spring(duration: 0.34, bounce: 0.38), value: on)
     }
 }
 private struct FadeIn: ViewModifier {
@@ -133,13 +203,15 @@ private struct FadeIn: ViewModifier {
 private struct GoalsRow: View {
     @Environment(\.stage) private var st
     let all: Int, fresh: Int
+    /// the new ones are stamped
+    var on = true
     var body: some View {
         Snug {
             HStack(spacing: 16) {
                 ForEach(0..<3, id: \.self) { i in
-                    let on = all & (1 << i) != 0
-                    Ic([.under, .nowall, .ballg][i]).frame(width: st.s(Club.icon)).foregroundStyle(on ? Club.earned : Club.faint).modifier(StampIn(on: on && fresh & (1 << i) != 0, delay: 0.7))
-                        .accessibilityElement(children: .ignore).accessibilityLabel(["under par", "no walls", "lost ball"][i] + (on ? ", done" : ""))
+                    let got = all & (1 << i) != 0, new = fresh & (1 << i) != 0
+                    Ic([.under, .nowall, .ballg][i]).frame(width: st.s(Club.icon)).foregroundStyle(got && (on || !new) ? Club.earned : Club.faint).scaleEffect(new && !on ? 0.86 : 1).animation(.spring(duration: 0.3, bounce: 0.4), value: on)
+                        .accessibilityElement(children: .ignore).accessibilityLabel(["under par", "no walls", "lost ball"][i] + (got ? ", done" : ""))
                 }
             }
         }

@@ -5,7 +5,7 @@ import PuttXCore
 struct PuttXApp: App {
     @State private var app = AppModel()
     @Environment(\.scenePhase) private var phase
-    init() { Figures.check() }
+    init() { Figures.check(); Theatre.shared.pace.watch(); Task { await CourseBuilder.warm() } }
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -25,8 +25,10 @@ struct RootView: View {
     var body: some View {
         Stage { _ in
             ZStack {
+                // home and the holes are played on one stage, so going from one to the other moves only the camera
+                if app.staged { TheatreStage(theatre: .shared, course: app.here, lefty: app.progress.hand == "L").transition(.opacity) }
                 switch app.route {
-                case .title: TitleView()
+                case .title: TitleView().transition(GlassSlide())
                 case .profiles: ProfilesView()
                 case .worlds: WorldsView()
                 case .world(let w): WorldView(world: w)

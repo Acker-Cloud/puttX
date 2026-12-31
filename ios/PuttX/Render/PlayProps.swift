@@ -90,7 +90,7 @@ final class PlayProps {
     func update(_ play: HolePlay, now: CFTimeInterval) {
         let h = play.hole, b = play.ball
         // the ball, turned by its own spin over the sim time that passed; a resting ball does not turn
-        let visible = b.tube == nil && play.phase != .done && !play.swallowed
+        let visible = b.tube == nil && (play.phase != .done || (play.again != nil && !play.againHidden)) && !play.swallowed
         ball.isEnabled = visible
         // teed up with its face to the player, who looks down at it from behind (src/game.js startHole)
         if lastSimTime == nil || play.time < lastSimTime! {
@@ -101,7 +101,7 @@ final class PlayProps {
         let w = SIMD3(Float(b.wx), Float(b.wy), Float(b.wz)), wl = simd_length(w)
         // the ace replay turns it too, at the replay's 70% pace (the hole clock runs at full speed there)
         let spinDt = play.phase == .replay ? simDt * 0.7 : simDt
-        if (play.phase == .roll || play.phase == .drift || (play.phase == .replay && play.replay?.done == false)) && wl > 1e-6 {
+        if (play.phase == .roll || play.phase == .drift || (play.phase == .replay && play.replay?.done == false) || (play.phase == .done && play.againRolls)) && wl > 1e-6 {
             ball.orientation = simd_quatf(angle: wl * Float(spinDt), axis: w / wl) * ball.orientation
         }
         let d = play.drawBall
