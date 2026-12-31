@@ -57,14 +57,14 @@ registerWorld(14, { holes: [
     zones: [{ surf: 'water', poly: rect(-1.6, 3.7, 1.2, 4.7) }], posts: [C14_MAN(0.5, 5.8), C14_MAN(-1.2, 7.7)] },
   /* 6. the igloo village: three igloos round a yard. The cup is in the big one straight ahead, and its door is shut: the bell is in the one on the left. Or drop down the chimney of the one on the
      right, which comes out by the cup */
-  { par: 4, sol: [[37.5,1,0],[100.35,0.09,0]], tee: [0, 0.5], cup: [0, 5.35], aim0: 0,
+  { par: 3, sol: [[37.5,1,0],[100.35,0.09,0]], tee: [0, 0.5], cup: [0, 5.35], aim0: 0,
     shape: [[0.5, 0], [0.5, 2.0], ...C14_IGLOOS(0, 3.2, 1.3, 0.85, 1.95).reverse(), [-0.5, 2.0], [-0.5, 0]],
     keys: [{ x: 1.5, z: 4.0, r: 0.16 }], doors: [{ line: [[-0.44, 4.423], [0.44, 4.423]], off: 0 }],
     tubes: [{ a: [-2.3, 3.45], b: [-0.5, 5.3], dir: 20, keep: 0, add: 0.5 }], posts: [C14_MAN(-0.75, 3.1)] },
   /* 7. the frozen lake: glare ice from bank to bank, where a ball hardly slows. Skate from one green island to the next, mind the fishing holes, and stop on the last one, which is a little mound */
-  { par: 2, sol: [[24,0.855,0]], tee: [0, 0.5], cup: [-0.9, 6.6], aim0: 0,
+  { par: 2, sol: [[72,0.77,0]], tee: [0, 0.5], cup: [-0.9, 6.6], aim0: 0,
     shape: C14_ARC(0, 4.0, 3.7, 192, 528, 26).map(([x, z]) => [+(x * 0.6).toFixed(3), z]),
-    bumps: [{ x: -0.9, z: 6.6, r: 0.55, h: 0.07 }], zones: [{ surf: 'felt', poly: C14_POOL(0, 0.6, 0.8, 0.7) }, { surf: 'felt', poly: C14_POOL(0.9, 3.9, 0.6, 0.6) }, { surf: 'felt', poly: C14_POOL(-0.9, 6.5, 0.5, 0.5) },
+    bumps: [{ x: -0.9, z: 6.6, r: 0.55, h: 0.05 }], zones: [{ surf: 'felt', poly: C14_POOL(0, 0.6, 0.8, 0.7) }, { surf: 'felt', poly: C14_POOL(0.9, 3.9, 0.8, 0.75) }, { surf: 'felt', poly: C14_POOL(-0.9, 6.5, 0.5, 0.5) },
       { surf: 'water', poly: C14_POOL(-1.2, 4.3, 0.95, 0.45) }, { surf: 'water', poly: C14_POOL(0.1, 5.4, 0.45, 0.35) }, { surf: 'water', poly: C14_POOL(-0.35, 2.9, 0.45, 0.35) }, { surf: 'ice', poly: rect(-2.3, 0, 2.3, 7.8) }] },
   /* 8. avalanche bowl: one narrow ramp up to the shelf, and the icy bowl before it gathers every ball that misses, square in front of it for another go; two penguins cross the shelf, and the cup is tucked away in the corner */
   { par: 3, sol: [[184.5,0.865,0]], tee: [0, 0.5], cup: [-0.95, 7.75], shape: rect(-1.4, 0, 1.4, 8.2),
@@ -89,7 +89,7 @@ registerWorld(14, { holes: [
     zones: [{ surf: 'ice', poly: [[-1.15, 3.8], [0, 3.8], [0, 2.8], [1.15, 2.8], ...C14_ARC(0, 4.6, 1.15, 90, -90)] }] },
   /* 11. the long traverse: a broad green that leans hard left and turns the corner of the mountain, so the cup is out of sight from the tee. A wide swale at the corner gathers a good lay-up, and
      a crevasse beyond it, open only on the far side, a careless one */
-  { par: 2, sol: [[24,0.95,0],[89,0.74,0]], tee: [-0.8, 0.5], cup: [1.4, 11.0], aim0: 12, shape: [[-1.8, 0], [1.8, 0], [1.8, 4.6], [3.8, 6.2], [3.8, 11.8], [0.8, 11.8], [0.8, 7.8], [-1.8, 6]],
+  { par: 3, sol: [[24,0.95,0],[89,0.74,0]], tee: [-0.8, 0.5], cup: [1.4, 11.0], aim0: 12, shape: [[-1.8, 0], [1.8, 0], [1.8, 4.6], [3.8, 6.2], [3.8, 11.8], [0.8, 11.8], [0.8, 7.8], [-1.8, 6]],
     zones: [{ surf: 'water', poly: [[0.8, 9.3], [2.3, 9.5], [2.2, 9.9], [0.8, 9.9]] }], tiers: [{ poly: [[-1.8, 0], [1.8, 0], [1.8, 4.6], [3.8, 6.2], [3.8, 11.8], [0.8, 11.8], [0.8, 7.8], [-1.8, 6]], h: 0.04, sx: 0.016, sz: 0.008 }],
     bumps: [{ x: 1.6, z: 6.4, r: 1.6, h: -0.12 }, { x: 0.6, z: 3.2, r: 1.1, h: 0.12 }, { x: 2.6, z: 9.0, r: 1.2, h: 0.1 }] },
   /* 12. the slalom: off the start deck and down the steep run through a field of snowmen; the fences at the bottom funnel every ball out to the finish, and the lodge is round the corner */
@@ -109,14 +109,14 @@ registerWorld(14, { holes: [
     tubes: [{ a: [-0.9, 1.8], b: [-0.9, 2.9], dir: 0 }], keys: [{ x: 1.05, z: 4.7, r: 0.15 }], doors: [{ line: [[-1.4, 5.2], [-0.75, 5.2]], off: 0 }],
     movers: [{ kind: 'gate', ax: -0.4, az: 3.8, bx: 0.6, bz: 3.8, len: 0.3, ang: 90, period: 3, phase: 0, look: 'iceblock' }],
     zones: [{ surf: 'water', poly: C14_POOL(0.3, 6.8, 0.35) }, { surf: 'ice', poly: rect(-1.4, 5.2, 1.4, 8.4) }], posts: [C14_MAN(-0.2, 1.2), C14_MAN(-1.0, 6.7)] },
-  /* 15. the half-pipe: the bell is up on the rim. Ride the bank with just the pace to reach it, and the gate at the bottom of the pipe is open; the seal down there likes the middle */
-  { par: 4, crazy: true, sol: [[303,1,0],[350,0.595,0]], tee: [0, 0.5], cup: [-0.5, 7.8], aim0: 0, shape: [[-1.2, 0], [1.2, 0], [1.2, 2.6], [1.8, 2.6], [1.8, 4.4], [1.2, 4.4], [1.2, 8.8], [-1.2, 8.8]],
+  /* 15. the half-pipe: the bell is up on the rim. Ride the bank with just the pace to reach it, and the gate at the bottom of the pipe is open; the seal down there likes the middle, and there is open water behind it */
+  { par: 4, crazy: true, sol: [[303,1,0],[-16.42,0.42,0]], tee: [0, 0.5], cup: [-0.5, 7.8], aim0: 0, shape: [[-1.2, 0], [1.2, 0], [1.2, 2.6], [1.8, 2.6], [1.8, 4.4], [1.2, 4.4], [1.2, 8.8], [-1.2, 8.8]],
     inner: [[[1.2, 6.0], [0.4, 6.0]], [[-0.4, 6.0], [-1.2, 6.0]]],
     tiers: [{ poly: rect(-1.2, 0, 1.2, 1.4), h: 0.35 }, { poly: rect(1.2, 2.6, 1.8, 4.4), h: 0.35 }, { poly: rect(-1.2, 1.4, 1.2, 6.0), h: 0.15 }],
     ramps: [{ x0: 0.6, z0: 1.4, x1: 1.2, z1: 6.0, axis: 'x', h0: 0.15, h1: 0.35 }, { x0: -1.2, z0: 1.4, x1: -0.6, z1: 6.0, axis: 'x', h0: 0.35, h1: 0.15 }],
     keys: [{ x: 1.5, z: 3.5, r: 0.16 }], doors: [{ line: [[-0.4, 6.0], [0.4, 6.0]], off: 0 }],
-    posts: [C14_MAN(-0.3, 2.8), C14_MAN(0.3, 4.0), C14_MAN(0.7, 7.6)], movers: [{ kind: 'pop', x: 0, z: 5.3, r: 0.17, period: 3, phase: 0, look: 'seal' }],
-    zones: [{ surf: 'water', poly: C14_POOL(0.4, 7.0, 0.35, 0.3) }] },
+    posts: [C14_MAN(-0.3, 2.8), C14_MAN(0.3, 4.0), C14_MAN(-0.1, 7.3)], movers: [{ kind: 'pop', x: 0, z: 5.3, r: 0.17, period: 3, phase: 0, look: 'seal' }],
+    zones: [{ surf: 'water', poly: C14_POOL(0.4, 7.0, 0.35, 0.3) }, { surf: 'water', poly: [[-1.2, 6.7], [-0.35, 6.7], [-0.35, 7.0], [-1.2, 7.0]] }] },
   /* 16. the glacier green: three long tiers stepping down the mountain, each tilted its own way, with a crevasse across the middle one and another across the lowest: round the left end of the first and the right end of the second */
   { par: 3, sol: [[157.5,0.8,0],[339.5,0.895,0]], tee: [0, 0.5], cup: [-0.9, 11.2], shape: rect(-1.8, 0, 1.8, 12.2),
     tiers: [{ poly: rect(-1.8, 0, 1.8, 3.8), h: 0.3, sx: 0.01 }, { poly: rect(-1.8, 5.0, 1.8, 7.6), h: 0.15, sx: -0.012 }, { poly: rect(-1.8, 8.8, 1.8, 12.2), h: 0, sx: 0.012 }],

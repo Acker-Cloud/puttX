@@ -53,10 +53,10 @@ registerWorld(24, { holes: [
     zones: [{ surf: 'fast', poly: [[-1.85, 0.9], [-1.2, 0.9], [-1.2, 3.5], ...C24_ARC(-0.3, 3.5, 1.55, -30, -90, 6)] }],
     posts: [{ x: -0.1, z: 3.6, r: 0.17, e: 1.15, look: 'bumper' }, { x: -0.65, z: 2.8, r: 0.17, e: 1.15, look: 'bumper' }, { x: 0.45, z: 2.8, r: 0.17, e: 1.15, look: 'bumper' }] },
   /* 8. crevasse: cross one of the two ice bridges over the crevasse, then up the narrow ramp to the cup shelf */
-  { par: 3, sol: [[18,0.95,0]], tee: [0, 0.5], cup: [0.75, 7.1], aim0: 0,
+  { par: 3, sol: [[18,0.98,0]], tee: [0, 0.5], cup: [0.85, 7.4], aim0: 0,
     floors: [rect(-0.8, 0, 0.8, 3.0), rect(-0.8, 3.0, -0.4, 4.2), rect(0.4, 3.0, 0.8, 4.2), rect(-1.2, 4.2, 1.2, 7.8)],
     walls: [[[-0.8, 4.2], [-0.8, 0], [0.8, 0], [0.8, 4.2]], [[-0.8, 4.2], [-1.2, 4.2], [-1.2, 7.8], [1.2, 7.8], [1.2, 4.2], [0.8, 4.2]]],
-    tiers: [{ poly: rect(-1.2, 6.2, 1.2, 7.8), h: 0.2 }], ramps: [{ x0: -0.3, z0: 5.6, x1: 0.3, z1: 6.2, axis: 'z', h0: 0, h1: 0.2 }],
+    tiers: [{ poly: rect(-1.2, 6.2, 1.2, 7.8), h: 0.2 }], ramps: [{ x0: -0.24, z0: 5.6, x1: 0.24, z1: 6.2, axis: 'z', h0: 0, h1: 0.2 }],
     zones: [{ surf: 'ice', poly: rect(-0.8, 3.0, -0.4, 4.2) }, { surf: 'ice', poly: rect(0.4, 3.0, 0.8, 4.2) }],
     bumps: [{ x: 0.6, z: 5.0, r: 0.3, h: 0.1 }], posts: [C24_MAN(-0.5, 7.2)] },
   /* 9. the summit train: one putt into the cave, and the cave takes the ball to the top of the mountain, over the bell; the gate that the bell opens is halfway down the run, and the bowl at the bottom swirls it
@@ -79,15 +79,14 @@ registerWorld(24, { holes: [
   { par: 2, sol: [[336,0.835,0]], tee: [1.4, 0.5], cup: [-1.1, 9.6], shape: rect(-2.2, 0, 2.2, 10.6),
     tiers: [{ poly: rect(-2.2, 0, 2.2, 10.6), h: 0.04, sx: -0.01, sz: 0.004 }],
     posts: [C24_MAN(-0.7, 8.6), C24_MAN(-1.2, 8.3)], bumps: [{ x: 0, z: 3.4, r: 1.1, h: 0.16 }, { x: -0.1, z: 5.4, r: 1.2, h: 0.18 }, { x: 0.1, z: 7.4, r: 1.0, h: 0.14 }, { x: -1.2, z: 7.6, r: 1.0, h: -0.07 }] },
-  /* 12. twin chutes: the icy chute past the open water or the mogul chute, onto the terrace. The gate in the fence is shut, and its bell is at the bottom of the mogul chute: the quick way down is not the one that opens it, and a penguin walks up and down in front */
-  { par: 4, sol: [[36,0.5,0],[261,0.77,0.5]], tee: [0, 0.5], cup: [-0.7, 8.5], aim0: 0, shape: rect(-1.4, 0, 1.4, 9.2),
-    inner: [[[0, 1.6], [0, 5.6]], [[-1.4, 7.0], [-0.35, 7.0]], [[0.35, 7.0], [1.4, 7.0]]],
+  /* 12. twin chutes: the icy chute past the open water or the mogul chute, onto the terrace. The gate in the fence is shut, and its bell is at the bottom of the mogul chute: the quick way down is not the one that opens it, a penguin walks up and down in front, and the cup is round the end of a short fence behind */
+  { par: 4, sol: [[48,0.875,0],[279,0.945,0]], tee: [0, 0.5], cup: [-0.7, 8.75], aim0: 0, shape: rect(-1.4, 0, 1.4, 9.2),
+    inner: [[[0, 1.6], [0, 5.6]], [[-1.4, 7.0], [-0.35, 7.0]], [[0.35, 7.0], [1.4, 7.0]], [[-1.4, 7.6], [-0.35, 7.6]]],
     tiers: [{ poly: rect(-1.4, 0, 1.4, 1.4), h: 0.42 }, { poly: rect(-1.4, 5.6, 1.4, 7.0), h: 0.14 }],
     ramps: [{ x0: -1.4, z0: 1.4, x1: 1.4, z1: 5.6, axis: 'z', h0: 0.42, h1: 0.14 }],
     zones: [{ surf: 'water', poly: C24_POOL(-0.7, 3.6, 0.3, 0.35) }, { surf: 'ice', poly: rect(-1.4, 1.4, 0, 5.6) }],
     bumps: [{ x: 0.5, z: 2.6, r: 0.3, h: 0.12 }, { x: 0.9, z: 3.6, r: 0.3, h: 0.12 }, { x: 0.4, z: 4.6, r: 0.3, h: 0.12 }],
-    keys: [{ x: 1.1, z: 6.3, r: 0.17 }], doors: [{ line: [[-0.35, 7.0], [0.35, 7.0]], off: 0 }], posts: [C24_MAN(-0.1, 8.0)],
-    movers: [{ kind: 'slide', ax: -0.8, az: 6.5, bx: 0.5, bz: 6.5, r: 0.17, period: 3, phase: 0, rest: 0.2, look: 'penguin' }] },
+    keys: [{ x: 1.1, z: 6.3, r: 0.17 }], doors: [{ line: [[-0.35, 7.0], [0.35, 7.0]], off: 0 }], movers: [{ kind: 'slide', ax: -0.8, az: 6.5, bx: 0.5, bz: 6.5, r: 0.17, period: 3, phase: 0, rest: 0.2, look: 'penguin' }] },
   /* 13. snowball skee-ball: up the ramp and over the gutter onto the board; the two far corner rings pay best, their caves come out past the pool, round the fence from the cup, the near ones leave a longer way
      home */
   { par: 3, crazy: true, sol: [[6,0.875,0],[64.47,0.18,0],[-19.31,0.02,0]], tee: [0, 0.5], cup: [2.7, 5.6], aim0: 0,
