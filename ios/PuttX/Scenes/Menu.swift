@@ -47,7 +47,7 @@ struct MenuView: View {
                     .padding(.horizontal, st.s(28)).frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 .buttonStyle(ClubButtonStyle(kind: .accent)).tag("career", "career, world \(app.catalog.world(of: c)), course \(app.catalog.badge(c)), hole \(Catalog.number(of: key))").at(box.career, st)
-                tile(.quick, Lab.Word.anyHole.rawValue, "quickPlay", "quick play, pick any hole you have reached", box.quick, { app.go(.pick) }) { Ic(.flag, 42) }
+                tile(.quick, Lab.Word.anyHole.rawValue, "quickPlay", "quick play, pick any hole you have reached", box.quick, { app.go(.pick) }) { Ic(.flag, 38) }
                 daily(box.daily)
                 tile(.multi, Lab.Word.two.rawValue, "multi", "multiplayer, two to four players on this phone", box.multi, low: true, { app.go(.multi) }) { PartyBalls(n: 4, size: 30) }
                 tile(.cosmic, extra(Catalog.bonus, .retro), "bonusBtn", "cosmic, \(p.stars(course: Catalog.bonus, catalog: app.catalog)) stars", box.cosmic, low: true, { app.go(.map(Catalog.bonus)) }) { Ic(.emblem(course: Catalog.bonus), 36) }
@@ -62,7 +62,7 @@ struct MenuView: View {
         let d = app.dailyToday, done = d.best != nil, days = d.streak ?? 0
         return tile(.daily, (done ? Lab.Word.newTomorrow : .newDaily).rawValue, "dailyBtn", "hole of the day" + (done ? ", done" : ", pays \(Daily.pay) coins") + (days > 0 ? ", \(days) days in a row" : ""), r, { app.playDaily() }) {
             HStack(spacing: st.s(12)) {
-                CalendarPage(day: Daily.calendar.component(.day, from: .now), size: 42)
+                CalendarPage(day: Daily.calendar.component(.day, from: .now), size: 38)
                 if done { CheckMark(34).foregroundStyle(Club.earned) } else { Amount(won: .coin, Daily.pay, 32) }
                 if days > 0 { HStack(spacing: st.s(5)) { Ic(.flame, 30).foregroundStyle(Club.earned); Fig(days, 32) } }
             }
@@ -72,11 +72,11 @@ struct MenuView: View {
         let m = mark()
         return Button(action: action) {
             VStack(spacing: st.s(low ? 9 : 12)) {
-                ZStack { m }.frame(height: st.s(low ? 32 : 42))
+                Snug { m }.frame(height: st.s(low ? 32 : 38))
                 Snug { Fig(word.rawValue, low ? 23 : 27.5) }
                 Snug { Fig(what, 20).opacity(0.78) }.padding(.top, -st.s(low ? 1 : 2))
             }
-            .padding(.horizontal, st.s(5)).frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, st.s(low ? 5 : 12)).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .buttonStyle(ClubButtonStyle(live: true)).tag(id, label).at(r, st)
     }

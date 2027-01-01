@@ -244,7 +244,7 @@ final class AppModel {
     private func anyHole() -> String { var dice = SystemRandomNumberGenerator(); return QuickPlay.pick(QuickPlay.pool(progress, catalog), after: lately, using: &dice) }
     private(set) var picking = false
     func quickPlay() { let first = anyHole(); quick = first; picking = true; go(.hole(first)) }
-    func pick(_ key: String) { quick = nil; picking = true; go(.hole(key)) }
+    func pick(_ key: String) { quick = nil; picking = true; picked = Catalog.course(of: key); go(.hole(key)) }
     /// the course on quick play's screen
     private var picked: Int?
     var pickCourse: Int { QuickPlay.opens(progress, catalog, last: picked) }
