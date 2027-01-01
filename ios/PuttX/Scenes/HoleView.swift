@@ -50,7 +50,7 @@ struct HoleView: View {
                 if padUp { SwingPad(play: play, feel: app.feel).at(box.pad, st).transition(.slip(lefty ? .leading : .trailing, st.s(110))) }
                 if aimUp {
                     let tools = (play.canGuide ? 0 : 1)..<3, each = (0..<tools.count).map { box.tools.divided(into: tools.count, $0) }
-                    Plate(boxes: each, live: true) {
+                    Plate(boxes: each, live: true, raised: true) {
                         ForEach(Array(tools.enumerated()), id: \.element) { i, tool in
                             Group {
                                 switch tool {
@@ -64,7 +64,7 @@ struct HoleView: View {
                     }
                     .transition(.slip(lefty ? .trailing : .leading, far))
                     let l = CGRect(x: box.aim.minX, y: box.aim.minY, width: box.aim.width / 2, height: box.aim.height), r = l.offsetBy(dx: l.width, dy: 0)
-                    Plate(boxes: [l, r], live: true) {
+                    Plate(boxes: [l, r], live: true, raised: true) {
                         AimButton(glyph: .back, id: "aimL", label: "aim left") { turn($0) }.at(l, st)
                         AimButton(glyph: .fwd, id: "aimR", label: "aim right") { turn(-$0) }.at(r, st)
                     }

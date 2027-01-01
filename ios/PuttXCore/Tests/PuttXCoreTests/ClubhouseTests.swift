@@ -269,8 +269,9 @@ import Testing
             line("career", s, m.career.insetBy(dx: 11, dy: 0), [[("WORLD 10", 18), ("HOLE 18", 18)]], icon: 40)
             line("the name", s, m.logo, [[("PUTTX", 46)]])
             // a face, and beside it the player's name over what a tap does
-            let q: CGFloat = l.short ? 1 : 1.375, chip = 40 * q + 8 + FigureWidth.of("SWITCH PLAYER", 14.55) * q + 16
-            #expect(m.player.width * k >= chip, "\(m.player.width * k) at \(s)")
+            // as far from either end as from each other, or farther
+            let chip = m.face + m.beside + FigureWidth.of("SWITCH PLAYER", 20)
+            #expect((m.player.width - chip) / 2 >= m.beside && m.face <= m.player.height - 16, "\(m.player.width) for \(chip) at \(s)")
         }
     }
     /// quick play: any hole that is open. The course and the dice on the top row, the ten worlds in one strip under it, and the

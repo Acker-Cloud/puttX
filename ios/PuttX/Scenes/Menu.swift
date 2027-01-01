@@ -17,18 +17,18 @@ struct MenuView: View {
             Wordmark().overPicture(st).frame(maxWidth: .infinity, alignment: .leading).at(box.logo, st).slides(.top)
             Group {
                 Button { app.go(.profiles) } label: {
-                    HStack(spacing: st.s(11)) {
-                        FaceIcon(world: app.face(p), size: 62).frame(width: st.s(52))
+                    // the picture and the words stand in the middle together, as far from either end
+                    HStack(spacing: st.s(box.beside)) {
+                        Portrait(world: app.face(p), size: box.face)
                         VStack(alignment: .leading, spacing: st.s(11)) {
-                            Snug { Fig(who, 29) }
-                            HStack(spacing: st.s(7)) { Fig(Lab.Word.switchPlayer.rawValue, 20).opacity(0.86) }
+                            Snug { Fig(who, 30) }
+                            Fig(Lab.Word.switchPlayer.rawValue, 20).opacity(0.86)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(width: st.s(20) * Ink.figure(Lab.Word.switchPlayer.rawValue, even: false).width, alignment: .leading)
                     }
-                    .padding(.horizontal, st.s(14)).frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .buttonStyle(ClubButtonStyle(live: true)).tag("homeProfile", "\(who) is playing, switch player").at(box.player, st)
-                Plate(boxes: [box.shop, box.options], live: true) {
+                .buttonStyle(ClubButtonStyle(live: true, leans: true)).tag("homeProfile", "\(who) is playing, switch player").at(box.player, st)
+                Plate(boxes: [box.shop, box.options], live: true, raised: true) {
                     PlateButton(glyph: .bag, word: .shop, id: "homeShop", label: "pro shop, \(p.coins) coins, \(app.goldBalls) gold balls") { app.go(.shop) }.at(box.shop, st)
                     PlateButton(glyph: .gear, word: .options, id: "homeSet", label: "options") { app.showOptions() }.at(box.options, st)
                 }
@@ -46,7 +46,7 @@ struct MenuView: View {
                     }
                     .padding(.horizontal, st.s(28)).frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .buttonStyle(ClubButtonStyle(kind: .accent)).tag("career", "career, world \(app.catalog.world(of: c)), course \(app.catalog.badge(c)), hole \(Catalog.number(of: key))").at(box.career, st)
+                .buttonStyle(ClubButtonStyle(kind: .accent, leans: true)).tag("career", "career, world \(app.catalog.world(of: c)), course \(app.catalog.badge(c)), hole \(Catalog.number(of: key))").at(box.career, st)
                 tile(.quick, Lab.Word.anyHole.rawValue, "quickPlay", "quick play, pick any hole you have reached", box.quick, { app.go(.pick) }) { Ic(.flag, 38) }
                 daily(box.daily)
                 tile(.multi, Lab.Word.two.rawValue, "multi", "multiplayer, two to four players on this phone", box.multi, low: true, { app.go(.multi) }) { PartyBalls(n: 4, size: 30) }
@@ -78,7 +78,7 @@ struct MenuView: View {
             }
             .padding(.horizontal, st.s(low ? 5 : 12)).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .buttonStyle(ClubButtonStyle(live: true)).tag(id, label).at(r, st)
+        .buttonStyle(ClubButtonStyle(live: true, leans: true)).tag(id, label).at(r, st)
     }
 }
 
@@ -108,6 +108,19 @@ struct Wordmark: View {
     }
 }
 
+/// who somebody is: their character in a round window on its own sky
+struct Portrait: View {
+    @Environment(\.stage) private var st
+    let world: Int, size: CGFloat
+    var body: some View {
+        let d = st.s(size)
+        SkyView(course: world, night: false).frame(width: d, height: d)
+            .overlay { FaceIcon(world: world, size: size * 0.98).offset(y: d * 0.06) }
+            .clipShape(Circle())
+            .overlay { Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.18)], startPoint: .top, endPoint: .bottom), lineWidth: 1.5) }
+            .accessibilityHidden(true)
+    }
+}
 /// a world's character, small: whose page or button it is. `size` is the height of the whole figure, stage px
 struct FaceIcon: View {
     @Environment(\.stage) private var st

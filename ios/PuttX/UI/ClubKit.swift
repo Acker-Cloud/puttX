@@ -57,19 +57,21 @@ struct Plate<Content: View>: View {
     @Environment(\.stage) private var st
     let boxes: [CGRect]
     var live = false
+    /// all of it is buttons: it stands on an edge, as a button of its own does
+    var raised = false
     @ViewBuilder let content: Content
     var body: some View {
         let all = boxes.dropFirst().reduce(boxes[0]) { $0.union($1) }
         ZStack(alignment: .topLeading) {
-            Color.clear.glass(st, live: live).at(all, st)
-            content
+            if raised { GlassKey(shape: RoundedRectangle(cornerRadius: st.s(Club.rBar), style: .continuous), live: live).environment(\.sunk, false).at(all, st) } else { Color.clear.glass(st, live: live).at(all, st) }
+            content.environment(\.lip, raised ? Slab.lip : 0)
             ForEach(1..<max(1, boxes.count), id: \.self) { i in
                 let a = boxes[i - 1], b = boxes[i]
                 // side by side, or one over the other
                 if b.minY >= a.maxY - 1 { Rectangle().fill(Club.hair).frame(width: st.s(44), height: 1.5).position(st.pt(b.midX, b.minY)) }
                 else { Hair(length: b.height - 44).position(st.pt(b.minX, b.midY)) }
             }
-            .allowsHitTesting(false)
+            .offset(y: raised ? -Slab.lip / 2 : 0).allowsHitTesting(false)
         }
     }
 }

@@ -52,7 +52,9 @@ Rooms and course colours come only from the pictures; the ten room dyes go.
 ## Parts
 
 - **Button**: a glass square, 88 stage px, one line icon (stroke 2). Neighbours that belong together share one glass
-  plate with a hairline between them.
+  plate with a hairline between them. In the app what can be pressed stands on an edge, 4 pt of it (the gold key 5). Under the
+  thumb the face goes down into its bed with a knock, and comes back up with a lighter one; the large ones of the main menu also
+  lean to where they are touched, and are lit there. With Reduce Motion the light changes and nothing moves.
 - **Bar**: 24 clear of the foot, side to side inside the safe area. The gold end is at the left on home (play) and at
   the right everywhere else (next). Its inner edge is cut at the slant.
 - **Picture card**: the course's picture, a dark fade up from the foot, the number low on the left, stars low on the
@@ -94,8 +96,10 @@ Where this disagrees with the pictures, this wins.
   what it is. Career, large and gold, with where it is; then the two that are one hole at a time, quick play (PICK ANY HOLE) and
   the hole of the day (NEW EVERY DAY: today's page of the calendar, what it pays, the days in a row, and a tick and NEW TOMORROW
   once it is played); then, lower, multiplayer (2-4 PLAYERS), Cosmic (9 RETRO HOLES) and Par 2 (18 EASY HOLES). In the corner who is
-  playing, a button of its own (the face, the name, SWITCH PLAYER), and off it the shop and options. The number is not there: it
-  comes up as the lens goes on to career, which is the same place. The hole of the day is only here.
+  playing, a button of its own (the character in a round window on its own sky, the name, SWITCH PLAYER: 16 stage px between them,
+  and as much or more at either end), and off it the shop and options. The number is not there: it comes up as the lens goes on to
+  career, which is the same place. The lens stays by the flag and the character, which stand clear of the buttons: the putt that
+  plays itself is on the career screen only. The hole of the day is only here.
 - **Players** (iOS): PICK A PLAYER. Three, each with a name and one of the ten characters, and a save of their own. A touch on a card
   makes the game theirs and goes back to the main menu, and the end of the plate under it says so: PLAYING with a tick, or SWITCH in
   gold. Erase and edit beside it.

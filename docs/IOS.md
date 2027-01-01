@@ -25,7 +25,8 @@ fails while the exported JSON is stale; the `ios` workflow runs the parity tests
 
 The app takes launch arguments for testing: `-route title|career|pick:N|picked:N-M|quick|multi|profiles|editor:N|worlds|world:N|map:N|hole:N-M|card:N|shop`,
 `-demo` (a profile with every course played), `-mid` (one part way through world 2), `-players N`, `-hand L`,
-`-neon`, `-name ZAC -face 8` (the player's name and character), `-options` (the options sheet open) and `-about` with it.
+`-neon`, `-name ZAC -face 8` (the player's name and character), `-options` (the options sheet open) and `-about` with it,
+`-down 0.1,0.5` (the main menu's buttons held down there).
 `-then career,title` goes on to those routes, four seconds apart. A profile any of these makes up is never saved, here or in iCloud.
 The routes `done:N-M`, `pass:N-M`, `board:N-M`, `partycard:N` and `tiecard:N` open the end-of-hole and party screens
 directly. `-route market:g7` opens the shop on a gold item, and `market:g7@2.8` holds its preview 2.8 seconds in.

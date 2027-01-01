@@ -122,17 +122,17 @@ enum Haptics {
         guard enabled else { return }
         if supported {
             switch k {
-            case .glass: play([tap(0.5, 0.75)])
-            case .key: play([tap(0.95, 0.42), hum(0.35, 0.1, at: 0.005, for: 0.035)])
-            case .card: play([tap(0.6, 0.35)])
+            case .glass: play([tap(0.72, 0.55), hum(0.28, 0.15, at: 0.004, for: 0.022)])
+            case .key: play([tap(1, 0.38), hum(0.55, 0.08, at: 0.005, for: 0.05)])
+            case .card: play([tap(0.7, 0.32), hum(0.2, 0.1, at: 0.004, for: 0.02)])
             case .toggle: play([tap(0.35, 0.8)])   // `select` is its other half
             }
-        } else { (k == .key ? rigid : light).impactOccurred(intensity: k == .key ? 0.9 : 0.55) }
+        } else { (k == .key ? rigid : light).impactOccurred(intensity: k == .key ? 1 : 0.7) }
     }
-    /// the gold key comes back up
-    static func release() {
-        guard enabled else { return }
-        if supported { play([tap(0.3, 0.7)]) } else { light.impactOccurred(intensity: 0.3) }
+    /// and comes back up against its stop: always the lighter of the two
+    static func release(_ k: PressKind) {
+        guard enabled, k != .toggle else { return }   // a switch's other half is `select`
+        if supported { play([k == .key ? tap(0.45, 0.72) : tap(0.3, 0.85)]) } else { light.impactOccurred(intensity: k == .key ? 0.4 : 0.25) }
     }
     /// it will not go
     static func locked() {
