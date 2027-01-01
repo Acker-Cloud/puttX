@@ -23,7 +23,7 @@ fails while the exported JSON is stale; the `ios` workflow runs the parity tests
     cd ios/PuttXCore && swift test -c release       # parity, about 2 s
     cd ios && xcodegen && open PuttX.xcodeproj      # the app (brew install xcodegen)
 
-The app takes launch arguments for testing: `-route title|career|quick|multi|profiles|editor:N|worlds|world:N|map:N|hole:N-M|card:N|shop`,
+The app takes launch arguments for testing: `-route title|career|pick:N|picked:N-M|quick|multi|profiles|editor:N|worlds|world:N|map:N|hole:N-M|card:N|shop`,
 `-demo` (a profile with every course played), `-mid` (one part way through world 2), `-players N`, `-hand L`,
 `-neon`, `-name ZAC -face 8` (the player's name and character), `-options` (the options sheet open) and `-about` with it.
 `-then career,title` goes on to those routes, four seconds apart. A profile any of these makes up is never saved, here or in iCloud.

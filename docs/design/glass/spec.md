@@ -90,12 +90,19 @@ Where this disagrees with the pictures, this wins.
 
 ## Screens
 
-- **Main menu** (iOS): the next hole's picture, moved aside for the buttons at the left: career, large and gold, with where it
-  is; quick play and multiplayer; Cosmic and Par 2. In the corner the hole of the day, the shop, the player and options. The
-  number is not there: it comes up as the lens goes on to career, which is the same place.
-- **Players** (iOS): three, each with a name and one of the ten characters, and a save of their own. Erase, edit, play.
-- **Quick play** (iOS): any hole that is open, never one of the last dozen; what is scored counts as ever. Next is another. Somebody new
-  has only one open, so Par 2's are in it too.
+- **Main menu** (iOS): the next hole's picture, moved aside for one column of buttons at the left, each with its name and under it
+  what it is. Career, large and gold, with where it is; then the two that are one hole at a time, quick play (PICK ANY HOLE) and
+  the hole of the day (NEW EVERY DAY: today's page of the calendar, what it pays, the days in a row, and a tick and NEW TOMORROW
+  once it is played); then, lower, multiplayer (2-4 PLAYERS), Cosmic (9 RETRO HOLES) and Par 2 (18 EASY HOLES). In the corner who is
+  playing, a button of its own (the face, the name, SWITCH PLAYER), and off it the shop and options. The number is not there: it
+  comes up as the lens goes on to career, which is the same place. The hole of the day is only here.
+- **Players** (iOS): PICK A PLAYER. Three, each with a name and one of the ten characters, and a save of their own. A touch on a card
+  makes the game theirs and goes back to the main menu, and the end of the plate under it says so: PLAYING with a tick, or SWITCH in
+  gold. Erase and edit beside it.
+- **Quick play** (iOS): PICK A HOLE. The ten worlds in one strip, the world's three courses and RANDOM on the top row, and the course's
+  holes as on its map; what is closed has a lock. It opens on the course you last picked from, or else the one you are in. A touch
+  plays the hole, what is scored counts as ever, next is the next of the course, and the way out is back here (HOLES). RANDOM is any
+  hole that is open, never one of the last dozen, and next is another. Somebody new has only one open, so Par 2's are in it too.
 - **Multiplayer** (iOS): how many, which course, play. Career is always for one.
 - **Career** (Home on the web): the course's picture; the hole's number left of the flag and the character right of it, both the same way
   off from it. Top row: the wordmark, a hairline, the world's icon with the course, the flag with par; settings at the

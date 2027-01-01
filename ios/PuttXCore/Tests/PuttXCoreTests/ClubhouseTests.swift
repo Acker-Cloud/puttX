@@ -235,15 +235,13 @@ import Testing
             check("the top row", s, [h.back, h.name, h.settings, h.bar.frame], targets: false)
             grid("home", s, [h.back, h.name, h.settings, h.bar.frame, h.bar.go]); topRow("home", s, [h.back, h.name, h.settings])
             gaps("home", s, [h.back, h.name, h.settings, h.bar.frame]); stands("home", s, h.stand, l, bar: h.bar.frame)
-            // play is the widest thing on the bar, at its left: HOLE 18 and the triangle
-            #expect(h.bar.segs.count == 3 && h.bar.go.minX == h.bar.frame.minX && h.bar.segs.allSatisfy { h.bar.go.width >= $0.width - 0.01 }, "\(h.bar.go.width) at \(s)")
+            // play is the widest thing on the bar, at its left: HOLE 18 and the triangle. The hole of the day is not here: it is on
+            // the main menu, and only there
+            #expect(h.bar.segs.count == 2 && h.bar.go.minX == h.bar.frame.minX && h.bar.segs.allSatisfy { h.bar.go.width >= $0.width - 0.01 }, "\(h.bar.go.width) at \(s)")
             holds("play", s, h.bar.go, [(FigureWidth.hole, 52)], icon: 34, k: h.bar.k)
-            // each of the others is a picture and, beside it, its name over what it has: the world's emblem, a page of the
-            // calendar, the next thing in the shop
+            // each of the others is a picture and, beside it, its name over what it has: the world's emblem, the next thing in the shop
             holds("world", s, h.bar.segs[0], [("WORLD", 20)], icon: 36, k: h.bar.k)
-            // what the day pays, and a run of up to 999 days
-            holds("today", s, h.bar.segs[1], [("+25", 26), ("999", 26)], icon: 40 + 22 + 8 + 20, k: h.bar.k)
-            holds("shop", s, h.bar.segs[2], [("99,999", 30)], icon: 48 + 8 + 22, k: h.bar.k)
+            holds("shop", s, h.bar.segs[1], [("99,999", 30)], icon: 48 + 8 + 22, k: h.bar.k)
             line("the name", s, h.name, [[("CAREER", 32)]])
         }
         // an iPhone 17 Pro Max in points: the design's own numbers
@@ -251,19 +249,43 @@ import Testing
         #expect(near(l.bar.frame.minY * k, 336) && near(l.bar.frame.height * k, 80) && near(l.settings.minX * k, 768))
         #expect(abs(l.stand.ground * k - 313) < 1 && abs(l.stand.unit * k - 206) < 1 && abs(l.stand.number(0.4) * k - 168) < 1 && abs(l.stand.buddy * k - 664) < 1)
     }
-    /// the main menu: five ways to play in one column at the left, career over the other four; the flag and the character of the
-    /// hole behind stand clear of them
+    /// the main menu: every way to play in one column at the left. Career across its head; under it the two that are one hole at a
+    /// time, quick play and the hole of the day; under those multiplayer and the two extras. Who is playing is a button of its
+    /// own in the corner, off the plate with the shop and the options; the flag and the character behind stand clear of it all
     @Test func menu() {
         each { s, st, l in
-            let m = l.menu, k = st.scale, four = [m.quick, m.multi, m.cosmic, m.par2], corner = [m.today, m.shop, m.player, m.options]
-            check("menu", s, [m.career] + four + corner + [l.touch(m.stand)])
+            let m = l.menu, k = st.scale, two = [m.quick, m.daily], three = [m.multi, m.cosmic, m.par2], ways = [m.career] + two + three, corner = [m.player, m.shop, m.options]
+            check("menu", s, ways + corner + [l.touch(m.stand)])
             check("menu's name", s, [m.logo] + corner, targets: false); topRow("menu", s, [m.logo] + corner)
-            grid("menu", s, [m.logo, m.career] + four + corner); gaps("menu", s, [m.logo, m.career] + four + corner); equal("the four", s, four)
-            #expect(near(m.career.minX, l.m) && near(m.career.width, m.multi.maxX - m.quick.minX) && near(m.cosmic.maxY, l.foot) && m.career.height > m.quick.height, "\(s)")
+            grid("menu", s, [m.logo, m.career] + two + corner); grid("menu", s, three, x: false); gaps("menu", s, [m.logo] + ways + corner); equal("one hole", s, two); equal("the rest", s, three)
+            for row in [[m.career], two, three] { #expect(near(row[0].minX, l.m) && near(row.last!.maxX, m.career.maxX), "\(row) at \(s)") }
+            #expect(near(m.cosmic.maxY, l.foot) && m.career.height > m.quick.height && m.quick.height > m.multi.height, "\(s)")
             #expect(m.career.maxX <= m.stand.flag - l.near, "\(m.career.maxX) at \(s)")
-            for r in four { line("a way to play", s, r.insetBy(dx: 11, dy: 0), [[("MULTIPLAYER", 20)]]) }
+            #expect(near(m.shop.minX - m.player.maxX, l.far) && near(m.shop.maxX, m.options.minX) && near(m.options.maxX, st.w - l.m), "\(s)")
+            // each has its name, and under it what it is
+            func tile(_ r: CGRect, _ name: String, _ size: CGFloat, _ what: String) { line(name, s, r.insetBy(dx: 5.5, dy: 0), [[(name, size)]]); line(what, s, r.insetBy(dx: 5.5, dy: 0), [[(what, 14.55)]]) }
+            tile(m.quick, "QUICK PLAY", 20, "PICK ANY HOLE"); tile(m.daily, "HOLE OF THE DAY", 18, "NEW EVERY DAY"); tile(m.daily, "HOLE OF THE DAY", 18, "NEW TOMORROW")
+            tile(m.multi, "MULTIPLAYER", 16, "2-4 PLAYERS"); tile(m.cosmic, "COSMIC", 16, "9 RETRO HOLES"); tile(m.par2, "PAR 2", 16, "18 EASY HOLES")
             line("career", s, m.career.insetBy(dx: 11, dy: 0), [[("WORLD 10", 18), ("HOLE 18", 18)]], icon: 40)
             line("the name", s, m.logo, [[("PUTTX", 46)]])
+            // a face, and beside it the player's name over what a tap does
+            let q: CGFloat = l.short ? 1 : 1.375, chip = 40 * q + 8 + FigureWidth.of("SWITCH PLAYER", 14.55) * q + 16
+            #expect(m.player.width * k >= chip, "\(m.player.width * k) at \(s)")
+        }
+    }
+    /// quick play: any hole that is open. The course and the dice on the top row, the ten worlds in one strip under it, and the
+    /// picked course's holes down to the bar's own foot: nothing else is on the screen, and a hole is played by touching it
+    @Test func picker() {
+        each { s, st, l in
+            let p = l.picker, k = st.scale
+            let thirds: [CGRect] = (0..<3).map { CGRect(x: p.courses.minX + CGFloat($0) * p.courses.width / 3, y: p.courses.minY, width: p.courses.width / 3, height: p.courses.height) }
+            check("picker", s, [p.back, p.random] + thirds + p.worlds + p.cells)
+            topRow("picker", s, [p.back, p.name, p.courses, p.random]); grid("picker", s, [p.back, p.name, p.courses, p.random]); gaps("picker", s, [p.back, p.name, p.courses, p.random])
+            #expect(p.worlds.count == 10 && p.cells.count == 18, "\(s)"); equal("worlds", s, p.worlds); equal("holes", s, p.cells)
+            for r in [p.worlds, p.cells] { #expect(near(r[0].minX, l.m) && near(r.last!.maxX, st.w - l.m), "\(s)") }
+            for (a, b) in zip(p.worlds, p.worlds.dropFirst()) { #expect(near(a.maxX, b.minX) && near(a.minY, b.minY), "\(s)") }
+            #expect(near(p.cells[17].maxY, l.foot) && (p.cells[0].minY - p.worlds[0].maxY) * k > 7.97, "\(s)")
+            line("picker's name", s, p.name, [[("QUICK PLAY", 26)]]); line("what to do", s, p.name, [[("PICK A HOLE", 16)]])
         }
     }
     /// two to four on one phone: how many, which course, and off. The courses stand in one strip between the rows
@@ -595,7 +617,8 @@ import Testing
             func part(_ r: CGRect, _ n: Int) -> CGRect { r.width >= r.height ? CGRect(x: r.minX, y: r.minY, width: r.width / CGFloat(n), height: r.height) : CGRect(x: r.minX, y: r.minY, width: r.width, height: r.height / CGFloat(n)) }
             func half(_ r: CGRect) -> CGRect { part(r, 2) }
             fits(["HOME"], layout.home.back); fits(["OPTIONS"], layout.home.settings)
-            let mm = layout.menu; fits(["TODAY"], mm.today); fits(["SHOP"], mm.shop); fits(["OPTIONS"], mm.options); fits(["PLAYER 3"], mm.player)
+            let mm = layout.menu; fits(["SHOP"], mm.shop); fits(["OPTIONS"], mm.options)
+            let pk = layout.picker; fits(["RANDOM"], pk.random); fits(["COURSE"], part(pk.courses, 3)); fits(["WORLD 10"], pk.worlds[9])
             let ws = layout.worlds; fits(["STARS"], ws.stars); fits(["SHOP"], ws.shop)
             let w = layout.world(current: 1); fits(["WORLD"], w.mark); fits(["STARS"], w.stars); fits(["NIGHT"], w.night); fits(["TROPHIES"], w.trophy)
             let m = layout.map(holes: 18); fits(["WORLD", "COURSE"], half(m.mark)); fits(["STARS"], m.stars); fits(["GOLD"], m.lost); fits(["PRACTICE"], m.practice)
@@ -608,10 +631,10 @@ import Testing
             #expect(o.titles[0].minY >= o.close.maxY, "\(s)")
             fits(["PUTTERS", "BALLS", "GOLD"], part(layout.shop(tabs: 4).tabs, 4), 13); fits(["MULLIGANS"], part(layout.shop(tabs: 4).tabs, 4), 12.4)
             fits(["TROPHIES"], layout.tracker.cup); fits(["BIRDIES", "EAGLES", "ALBATROSS", "ACES"], layout.tracker.totals[0])
-            let p = layout.profiles; fits(["ERASE"], p.bin(0)); fits(["EDIT"], p.edit(0))
+            let p = layout.profiles; fits(["ERASE"], p.bin(0)); fits(["EDIT"], p.edit(0)); fits(["SWITCH", "PLAYING"], p.play(0))
             for lefty in [false, true] { for n in [2, 3] {
                 let h = layout.hud(lefty: lefty, tools: n)
-                fits(["MAP"], h.home); fits(["GUIDE", "SLOPE", "VIEW"], part(h.tools, n))
+                fits(["MAP", "HOLES"], h.home); fits(["GUIDE", "SLOPE", "VIEW"], part(h.tools, n))
             } }
             fits(["PRACTICE", "TODAY"], layout.mode(streak: false))
         }

@@ -60,6 +60,7 @@ struct RootView: View {
         case .profiles: ProfilesView()
         case .editor(let n): EditorView(slot: n)
         case .multi: MultiView()
+        case .pick: PickerView()
         case .worlds: WorldsView()
         case .world(let w): WorldView(world: w)
         case .map(let c): MapView(course: c)

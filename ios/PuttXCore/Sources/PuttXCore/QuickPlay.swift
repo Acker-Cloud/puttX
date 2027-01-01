@@ -1,8 +1,19 @@
 // What the main menu needs to know: which hole quick play picks, and how a player's name is written.
 import Foundation
 
-/// one hole after another from anywhere you have been
+/// any hole you have reached: the one you pick, or one after another by the dice
 public enum QuickPlay {
+    /// the course its screen opens on: the one you last picked from, or else the one you are in
+    public static func opens(_ p: PlayerProgress, _ c: Catalog, last: Int?) -> Int {
+        func open(_ n: Int) -> Bool { !c.isExtra(n) && p.worlds.contains(n) }
+        if let last, open(last) { return last }
+        return p.nextHole(catalog: c).map { Catalog.course(of: $0) } ?? c.allCourses.last(where: open) ?? 1
+    }
+    /// the course a world opens on: the one on screen if it is one of its own, or else the last of them you have reached. None, and it is closed
+    public static func course(inWorld w: Int, _ p: PlayerProgress, _ c: Catalog, on: Int) -> Int? {
+        let open = c.courses(ofWorld: w).filter(p.worlds.contains)
+        return open.contains(on) ? on : open.last
+    }
     /// every hole that is open in the ten worlds. With only a few of those, Par 2 as well, where every hole always is
     public static func pool(_ p: PlayerProgress, _ c: Catalog) -> [String] {
         let open = c.allCourses.filter { !c.isExtra($0) }.flatMap { c.holes(course: $0) }.map(\.key).filter { p.unlocked($0, catalog: c) }

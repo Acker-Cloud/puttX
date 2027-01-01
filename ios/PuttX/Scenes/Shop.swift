@@ -197,6 +197,10 @@ struct ShopView: View {
             withAnimation(turning ? .easeOut(duration: 0.2) : nil) { place.scrollTo(x: stops[min(to, stops.count - 1)]) }
             turning = false
         }
+        // as the shop opens there is no strip yet to go along: the page is said again once there is
+        .onScrollGeometryChange(for: Bool.self) { $0.contentSize.width > $0.containerSize.width } action: { _, there in
+            if there, !dragged { place.scrollTo(x: stops[min(page[tab] ?? 0, stops.count - 1)]) }
+        }
         .id(tab)
         // and no further: a page beyond the edge would show under the screen's side
         .frame(width: w + 2 * out, height: st.s(box.grid.height) + 2 * out).clipped()

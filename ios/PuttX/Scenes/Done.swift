@@ -48,7 +48,7 @@ struct DoneCard: View {
     var body: some View {
         let score = play.strokes, stars = Scoring.stars(score, play.hole.par), diff = score - play.hole.par, coins = play.coinsWon > 0, paid = coins || play.tokenWon, f = play.finish
         let c = Catalog.course(of: play.hole.key), box = ClubLayout(st).done(paid: paid, trio: diff < 0 || app.staged), segs = box.bar.segs, map = segs[segs.count - 2], again = segs[segs.count - 1]
-        let next: NextFace.Face = play.daily != nil ? .glyph(Way.glyph(play.out)) : play.then.flatMap(app.catalog.hole).map { .hole($0) } ?? .glyph(.card)
+        let ends = app.ends(play), next: NextFace.Face = ends ? .glyph(Way.glyph(play.out)) : play.then.flatMap(app.catalog.hole).map { .hole($0) } ?? .glyph(.card)
         ZStack(alignment: .topLeading) {
             if app.staged { FinishLight(finish: f, on: beat >= .chip) } else {
                 HeroPicture(course: c, settle: false)
@@ -78,7 +78,7 @@ struct DoneCard: View {
                 }
             }
             .allowsHitTesting(false).accessibilityElement(children: .ignore).accessibilityLabel("\(stars) stars")
-            GlassBar(bar: box.bar, id: "doneNext", label: play.daily != nil ? Way.label(play.out) : "next hole", live: true, action: { app.onward(play) }) {
+            GlassBar(bar: box.bar, id: "doneNext", label: ends ? Way.label(play.out) : "next hole", live: true, action: { app.onward(play) }) {
                 GoalsRow(all: play.goals?.all ?? 0, fresh: play.goals?.fresh ?? 0, on: beat >= .coins).at(segs[0], st)
                 if paid {
                     Snug {
