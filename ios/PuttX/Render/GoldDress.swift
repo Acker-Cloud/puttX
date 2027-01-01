@@ -11,12 +11,12 @@ enum GoldDress {
     /// the stick and cloth of flag `id` in place of what `stick` holds, and its rim in `cup` (at the cup's
     /// middle, on the green). `hole` lays the rim over the green's slope; nil on the shop's flat stage.
     /// Returns how far up the stick it burns (0: it does not)
-    static func flag(_ id: String, number: String, stick: Entity, cup: Entity, hole: Hole?, look: GoldLook) -> Double {
+    static func flag(_ id: String, number: String, stick: Entity, cup: Entity, hole: Hole?, look: GoldLook, glow: Float = 0) -> Double {
         guard let m = look.model(id) else { return 0 }
         for c in Array(stick.children) { c.removeFromParent() }
         for p in m.parts(of: "stick") {
             var mat = m.material(p.mat, driven: false, look: look)
-            if p.cloth > 0, let t = m.mats[p.mat].map, let tex = cloth(id, t.t, number: number, m.num) { mat = clothMaterial(m.mats[p.mat], tex, back: p.cloth == 2) }
+            if p.cloth > 0, let t = m.mats[p.mat].map, let tex = cloth(id, t.t, number: number, m.num) { mat = clothMaterial(m.mats[p.mat], tex, back: p.cloth == 2, glow: glow) }
             let e = ModelEntity(mesh: p.mesh, materials: [mat]); e.transform = Transform(matrix: p.x)
             if m.mats[p.mat].transparent { GoldLook.order(e, 4) }
             stick.addChild(e)
@@ -48,13 +48,22 @@ enum GoldDress {
         e.transform = Transform(rotation: lean * e.transform.rotation, translation: lean.act(e.transform.translation) + [0, around ? under - lean.act(SIMD3(q.x, 0, q.z)).y : edge, 0])
     }
 
-    private static func clothMaterial(_ m: SceneMat, _ tex: TextureResource, back: Bool) -> any Material {
+    private static func clothMaterial(_ m: SceneMat, _ tex: TextureResource, back: Bool, glow: Float) -> any Material {
+        // waving, it is the plain flag's own shader: that keeps the number the right way round from behind, and its light the picture's
+        if !UIAccessibility.isReduceMotionEnabled, let lib = CourseBuilder.library,
+           var c = CourseBuilder.programs["flagSurface"].map({ CustomMaterial(program: $0) })
+            ?? (try? CustomMaterial(surfaceShader: .init(named: "flagSurface", in: lib), geometryModifier: .init(named: "flagWave", in: lib), lightingModel: .lit)) {
+            c.baseColor = .init(tint: .white, texture: .init(tex)); c.roughness = .init(scale: Float(m.roughness ?? 0.8))
+            c.opacityThreshold = 0.5; c.faceCulling = back ? .front : .back; c.custom.value = [glow, 1, 0, 0]
+            return c
+        }
         var p = PhysicallyBasedMaterial()
         p.baseColor = .init(tint: .white, texture: .init(tex)); p.roughness = .init(floatLiteral: Float(m.roughness ?? 0.8)); p.metallic = 0.0; p.specular = 0.0   // black cloth stays black
         p.opacityThreshold = 0.5; p.faceCulling = back ? .front : .back
+        // its light is the picture's: a colour here would be added to it
+        if glow > 0 { p.emissiveColor = .init(color: .black, texture: .init(tex)); p.emissiveIntensity = glow }
         // the picture runs the other way on the back, so the number reads right from there
         if back { p.textureCoordinateTransform = .init(offset: SIMD2(1, 0), scale: SIMD2(-1, 1)) }
-        if !UIAccessibility.isReduceMotionEnabled, let lib = CourseBuilder.library, let c = try? CustomMaterial(from: p, geometryModifier: CustomMaterial.GeometryModifier(named: "flagWave", in: lib)) { return c }
         return p
     }
     private static var cloths: [String: TextureResource] = [:]

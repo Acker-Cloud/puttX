@@ -42,7 +42,7 @@ registerWorld(5, (() => {
         { kind: 'slide', ax: -0.22, az: 5.2, bx: 0.72, bz: 5.2, r: 0.15, period: 3.4, phase: 1.8, rest: 0.4, look: 'cannon' }, { kind: 'slide', ax: -1.48, az: 4.4, bx: -2.32, bz: 4.4, r: 0.15, period: 2.8, phase: 0.5, look: 'barrel' }],
       zones: [sand(rect(-2.6, 5.2, -1.85, 6.2))], posts: [MAST(-0.85, 2.2), MAST(-0.85, 4.6), BARREL(-1.95, 2.75), BARREL(-1.55, 2.0)] },
     /* 5 the treasure map: X marks the spot, twice. Dig up the key first and the gate on the dune path opens; the straight way back to the path runs over the false X, and its pit drops you on the far beach */
-    { par: 4, sol: [[217.5,0.675,0],[107,0.875,0],[50,0.97,0]], tee: [0, 0.6], cup: [-1.3, 7.6], aim0: 322,
+    { par: 4, crazy: true, sol: [[217.5,0.675,0],[107,0.875,0],[50,0.97,0]], tee: [0, 0.6], cup: [-1.3, 7.6], aim0: 322,
       shape: [[-1.0, 0], [1.0, 0], [1.5, 1.2], [2.3, 2.2], [2.5, 4.2], [2.3, 6.4], [1.6, 8.2], [0.2, 8.9], [-1.6, 8.6], [-2.4, 7.2], [-2.4, 6.4], [-2.5, 5.0], [-2.1, 3.0], [-1.4, 1.4]],
       tiers: [{ poly: rect(-2.6, 6.4, 2.6, 9), h: 0.22 }], ramps: [{ x0: 0.7, z0: 5.2, x1: 2.6, z1: 6.4, axis: 'z', h0: 0, h1: 0.22 }], inner: [[[-2.4, 6.4], [0.7, 6.4], [0.7, 4.9]]],
       keys: [{ x: -1.5, z: 2.5, r: 0.15 }], doors: [{ line: [[0.7, 4.9], [2.43, 4.9]], off: 0 }],
@@ -70,7 +70,7 @@ registerWorld(5, (() => {
       bumps: [{ x: 0.9, z: 3.2, r: 1.5, h: 0.16 }, { x: -1.1, z: 4.8, r: 1.1, h: -0.08 }, { x: 0.6, z: 8.9, r: 0.7, h: 0.08 }],
       zones: [sand(rect(-0.4, 5.0, 0.5, 5.8)), lagoon(rect(-1.4, 9.8, 2, 10.4)), sand(rect(-5, 9.6, -3.4, 10.4))], inner: [[[-2.3, 10.4], [-2.3, 8.75]]], posts: [ANCHOR(1.5, 8.2)] },
     /* 9 skull rock volcano: the cup is in the crater on top of the cone, and a skull stands dead in line with it; go by on one side, then pace it over the lip; short, and it rolls back down into the sand moat */
-    { par: 3, crazy: true, sol: [[156,0.925,0],[-0.5,0.47,0]], tee: [0, 0.5], cup: [0, 5.0], shape: [[-0.7, 0], [0.7, 0], ...arc(0, 5.0, 1.9, 158.4, -158.4, 36)],
+    { par: 3, sol: [[156,0.925,0],[-0.5,0.47,0]], tee: [0, 0.5], cup: [0, 5.0], shape: [[-0.7, 0], [0.7, 0], ...arc(0, 5.0, 1.9, 158.4, -158.4, 36)],
       bumps: [{ x: 0, z: 5.0, r: 0.85, h: 0.34 }, { x: 0, z: 5.0, r: 0.45, h: -0.12 }], posts: [{ x: 0, z: 2.7, r: 0.2, top: 0.45, look: 'skull' }],
       zones: [sand(arc(0, 5.0, 1.75, 0, 360, 36).concat(arc(0, 5.0, 1.3, 360, 0, 36)))] },
     /* 10 plinko: tap it off the top deck and it rattles down through the mooring posts; the middle slot runs on down to the flag, the other two are full of sand */
@@ -81,17 +81,17 @@ registerWorld(5, (() => {
       inner: [[[-0.4, 4.4], [-0.4, 5.6]], [[0.4, 4.4], [0.4, 5.6]]],
       zones: [sand(rect(-1.3, 4.6, -0.4, 5.6)), sand(rect(0.4, 4.6, 1.3, 5.6)), lagoon(rect(-1.3, 7.3, -0.5, 8.7))] },
     /* 11 the smugglers' cave: one mouth in the cliff, three passages behind it, and your pace picks the one you ride. Firm comes out on the high ledge with a clear sight of the flag */
-    { par: 3, sol: [[24,0.675,0],[100.5,0.925,0]], tee: [-0.9, 0.5], cup: [-0.9, 7.3], aim0: 22, shape: rect(-1.8, 0, 1.8, 8.2),
+    { par: 3, crazy: true, sol: [[24,0.675,0],[100.5,0.925,0]], tee: [-0.9, 0.5], cup: [-0.9, 7.3], aim0: 22, shape: rect(-1.8, 0, 1.8, 8.2),
       inner: [[[-1.8, 3], [1.8, 3]], [[-0.5, 3], [-0.5, 5.2]], [[0.5, 3], [0.5, 5.2]], [[0.5, 5.2], [0.9, 5.2]], [[-1.3, 5.2], [-0.5, 5.2]], [[0.2, 8.2], [0.2, 6.9]]],
       tubes: [{ a: [0, 2.6], b: [0, 3.5], dir: 0, keep: 0.8, add: 0.4, outs: [{ under: 1.9, b: [-1.2, 3.4], dir: 0 }, { under: 2.45, b: [1.3, 5.6], dir: 0, keep: 0.3 }] }],
       zones: [sand(rect(-1.8, 3.8, -0.5, 4.6)), lagoon(rect(-0.4, 7.6, 0.15, 8.2))], posts: [BARREL(-0.15, 6.4), BARREL(-1.35, 6.4), ANCHOR(0.9, 1.4)] },
     /* 12 the kraken: over the lagoon gap into its arena, where five curling arms guard the mouth; ride a channel in along an arm or pick your way round to the next one */
-    { par: 3, crazy: true, kraken: true, sol: [[174,0.8,0],[20,0.655,0]], tee: [0, 0.5], cup: [0, 6.6], aim0: 0,
+    { par: 3, kraken: true, sol: [[174,0.8,0],[20,0.655,0]], tee: [0, 0.5], cup: [0, 6.6], aim0: 0,
       shape: [[-0.9, 0], [0.9, 0], [0.9, 3.4], ...arc(0, 6.6, 2.2, 154, -154, 30), [-0.9, 3.4]],
       inner: [0, 72, 144, 216, 288].map(a0 => Array.from({ length: 9 }, (_, i) => { const u = i / 8, r = 0.45 + 1.25 * u, a = (a0 + 56 + 120 * u) * Math.PI / 180; return [dsin(a) * r, 6.6 + dcos(a) * r]; })),
       zones: [lagoon(rect(-0.9, 2.0, 0.13, 3.0)), lagoon(rect(0.47, 2.0, 0.9, 3.0))] },
     /* 13 the rope bridges: no rails, and the trade wind blows across both of them, so set off upwind and let it carry you back to the middle */
-    { par: 4, crazy: true, sol: [[0,0.625,0],[98.5,0.74,0]], tee: [0, 0.5], cup: [4.3, 5.9], aim0: -4,
+    { par: 4, sol: [[0,0.625,0],[98.5,0.74,0]], tee: [0, 0.5], cup: [4.3, 5.9], aim0: -4,
       floors: [rect(-1.0, 0, 1.0, 1.9), rect(-0.31, 1.8, 0.31, 4.4), arc(0, 5.2, 1.0, 22.5, 382.5, 8), rect(0.8, 4.89, 3.2, 5.51), arc(4.0, 5.2, 1.2, 22.5, 382.5, 8)],
       walls: [[[-0.31, 1.9], [-1.0, 1.9], [-1.0, 0], [1.0, 0], [1.0, 1.9], [0.31, 1.9]], arc(0, 5.2, 1.0, 67.5, -112.5, 4), arc(4.0, 5.2, 1.2, 157.5, -67.5, 5)],
       zones: [{ push: [0.2, 0], poly: rect(-0.31, 1.95, 0.31, 4.3) }, { push: [0, -0.2], poly: rect(0.95, 4.89, 2.85, 5.51) }],
@@ -120,7 +120,7 @@ registerWorld(5, (() => {
       bumps: [{ x: 1.4, z: 5.0, r: 1.2, h: 0.1 }, { x: -1.3, z: 7.4, r: 1.2, h: 0.1 }, { x: 0.2, z: 11.4, r: 1.0, h: -0.08 }],
       zones: [lagoon([[-2.2, 3.6], [-0.3, 3.7], [0.4, 4.2], [0.55, 5.0], [0.2, 5.8], [-0.8, 6.1], [-2.2, 6.0]]), lagoon([[2.2, 8.2], [0.9, 8.3], [0.3, 8.8], [0.15, 9.5], [0.5, 10.2], [1.1, 10.5], [2.2, 10.5]]), sand(rect(-2.2, 12.4, -0.9, 13.2))], posts: [{ x: 1.7, z: 7.2, r: 0.28, top: 0.5, look: 'skull' }] },
     /* 18 board the ship: gangplank up, past the wheel, down the hatch (or walk the plank and jump) to treasure island */
-    { par: 5, crazy: true, sol: [[330,1,0.5],[50,0.75,0],[258.5,0.48,0]], tee: [0, 0.5], cup: [-0.8, 12.0], aim0: -20,
+    { par: 5, sol: [[330,1,0.5],[50,0.75,0],[258.5,0.48,0]], tee: [0, 0.5], cup: [-0.8, 12.0], aim0: -20,
       shape: [[-2, 0], [2, 0], [2, 4], [2, 8.4], [2, 13], [-2, 13], [-2, 8.4], [-2, 4]],
       tiers: [{ poly: rect(-2.1, 4, 2.1, 8.4), h: 0.4 }, { poly: rect(-0.2, 8.4, 0.2, 9.2), h: 0.4 }],
       ramps: [{ x0: -2, z0: 2.5, x1: -1.2, z1: 4, axis: 'z', h0: 0, h1: 0.4 }],

@@ -205,8 +205,8 @@ import Testing
         each { s, st, l in
             let left = CGRect(x: l.m, y: l.top, width: 88, height: 88), right = CGRect(x: st.w - l.m - 88, y: l.top, width: 88, height: 88)
             func same(_ a: CGRect, _ b: CGRect) -> Bool { near(a.minX, b.minX) && near(a.minY, b.minY) && near(a.width, b.width) && near(a.height, b.height) }
-            for r in [l.profiles.back, l.worlds.home, l.world(current: 0).back, l.map(holes: 18).back, l.shop(tabs: 4).back, l.hud(lefty: false, tools: 2).home, l.hud(lefty: true, tools: 2).home] { #expect(same(r, left), "\(r) at \(s)") }
-            for r in [l.home.settings, l.worlds.shop] { #expect(same(r, right), "\(r) at \(s)") }
+            for r in [l.home.back, l.profiles.back, l.editor.back, l.multi.back, l.worlds.home, l.world(current: 0).back, l.map(holes: 18).back, l.shop(tabs: 4).back, l.hud(lefty: false, tools: 2).home, l.hud(lefty: true, tools: 2).home] { #expect(same(r, left), "\(r) at \(s)") }
+            for r in [l.home.settings, l.menu.options, l.worlds.shop] { #expect(same(r, right), "\(r) at \(s)") }
             // the way on is in the bar's right corner, and one width on the map and the card; home's play is at the left
             let ends = [l.map(holes: 18).bar.go, l.card(holes: 18, players: 1).bar.go, l.card(holes: 18, players: 3).bar.go]
             for r in ends { #expect(same(r, ends[0]), "\(r) at \(s)") }
@@ -231,24 +231,59 @@ import Testing
     @Test func home() {
         each { s, st, l in
             let h = l.home
-            check("home", s, h.bar, with: [h.profile, h.settings, l.touch(h.stand)])
-            check("the top row", s, [h.logo, h.profile, h.settings, h.bar.frame], targets: false)
-            grid("home", s, [h.logo, h.profile, h.settings, h.bar.frame, h.bar.go]); topRow("home", s, [h.logo, h.profile, h.settings])
-            gaps("home", s, [h.logo, h.profile, h.settings, h.bar.frame]); stands("home", s, h.stand, l, bar: h.bar.frame)
-            // play is the widest thing on the bar's left, wide enough for the hole's layout, HOLE 18 and the triangle
-            #expect(h.bar.segs.count == 3 && h.bar.go.minX == h.bar.frame.minX && h.bar.go.width >= h.bar.segs[0].width - 0.01, "\(h.bar.go.width) at \(s)")
-            holds("play", s, h.bar.go, [("", 0), (FigureWidth.hole, 44), ("", 0)], icon: 84, k: h.bar.k)
-            // ten steps of 10 and more, 4 apart; a small hole and a week of days; a picture, the coins there are and the price
-            let climb: CGFloat = 10 * 10 + 9 * 4
-            #expect(h.bar.segs[0].width * st.scale >= climb, "\(h.bar.segs[0]) at \(s)")
-            holds("day", s, h.bar.segs[1], [], icon: 104, k: h.bar.k)
-            holds("prize", s, h.bar.segs[2], [("99,999", 30), ("99,999", 20)], icon: 64, k: h.bar.k)
-            line("the name", s, h.logo, [[("PUTTX", 46)]])
+            check("home", s, h.bar, with: [h.back, h.settings, l.touch(h.stand)])
+            check("the top row", s, [h.back, h.name, h.settings, h.bar.frame], targets: false)
+            grid("home", s, [h.back, h.name, h.settings, h.bar.frame, h.bar.go]); topRow("home", s, [h.back, h.name, h.settings])
+            gaps("home", s, [h.back, h.name, h.settings, h.bar.frame]); stands("home", s, h.stand, l, bar: h.bar.frame)
+            // play is the widest thing on the bar, at its left: HOLE 18 and the triangle
+            #expect(h.bar.segs.count == 3 && h.bar.go.minX == h.bar.frame.minX && h.bar.segs.allSatisfy { h.bar.go.width >= $0.width - 0.01 }, "\(h.bar.go.width) at \(s)")
+            holds("play", s, h.bar.go, [(FigureWidth.hole, 52)], icon: 34, k: h.bar.k)
+            // each of the others is a picture and, beside it, its name over what it has: the world's emblem, a page of the
+            // calendar, the next thing in the shop
+            holds("world", s, h.bar.segs[0], [("WORLD", 20)], icon: 36, k: h.bar.k)
+            // what the day pays, and a run of up to 999 days
+            holds("today", s, h.bar.segs[1], [("+25", 26), ("999", 26)], icon: 40 + 22 + 8 + 20, k: h.bar.k)
+            holds("shop", s, h.bar.segs[2], [("99,999", 30)], icon: 48 + 8 + 22, k: h.bar.k)
+            line("the name", s, h.name, [[("CAREER", 32)]])
         }
         // an iPhone 17 Pro Max in points: the design's own numbers
         let l = ClubLayout(Layouts.stage(CGSize(width: 832, height: 419))).home, k = StageMetrics.minScale
         #expect(near(l.bar.frame.minY * k, 336) && near(l.bar.frame.height * k, 80) && near(l.settings.minX * k, 768))
         #expect(abs(l.stand.ground * k - 313) < 1 && abs(l.stand.unit * k - 206) < 1 && abs(l.stand.number(0.4) * k - 168) < 1 && abs(l.stand.buddy * k - 664) < 1)
+    }
+    /// the main menu: five ways to play in one column at the left, career over the other four; the flag and the character of the
+    /// hole behind stand clear of them
+    @Test func menu() {
+        each { s, st, l in
+            let m = l.menu, k = st.scale, four = [m.quick, m.multi, m.cosmic, m.par2], corner = [m.today, m.shop, m.player, m.options]
+            check("menu", s, [m.career] + four + corner + [l.touch(m.stand)])
+            check("menu's name", s, [m.logo] + corner, targets: false); topRow("menu", s, [m.logo] + corner)
+            grid("menu", s, [m.logo, m.career] + four + corner); gaps("menu", s, [m.logo, m.career] + four + corner); equal("the four", s, four)
+            #expect(near(m.career.minX, l.m) && near(m.career.width, m.multi.maxX - m.quick.minX) && near(m.cosmic.maxY, l.foot) && m.career.height > m.quick.height, "\(s)")
+            #expect(m.career.maxX <= m.stand.flag - l.near, "\(m.career.maxX) at \(s)")
+            for r in four { line("a way to play", s, r.insetBy(dx: 11, dy: 0), [[("MULTIPLAYER", 20)]]) }
+            line("career", s, m.career.insetBy(dx: 11, dy: 0), [[("WORLD 10", 18), ("HOLE 18", 18)]], icon: 40)
+            line("the name", s, m.logo, [[("PUTTX", 46)]])
+        }
+    }
+    /// two to four on one phone: how many, which course, and off. The courses stand in one strip between the rows
+    @Test func multi() {
+        each { s, st, l in
+            let m = l.multi, k = st.scale
+            check("multi", s, m.bar, with: [m.back, m.count]); check("multi's strip", s, [m.back, m.name, m.count, m.strip, m.bar.frame], targets: false)
+            topRow("multi", s, [m.back, m.name, m.count]); grid("multi", s, [m.back, m.name, m.count, m.bar.frame, m.bar.go]); gaps("multi", s, [m.back, m.name, m.count, m.strip, m.bar.frame])
+            #expect(m.count.width / 3 * k >= 63.99 && m.card.width * k >= 120 && m.card.width < m.strip.width / 2 && near(m.card.height, m.strip.height), "\(m.card) at \(s)")
+            line("multi's name", s, m.name, [[("MULTIPLAYER", 26)]]); line("a course", s, CGRect(origin: .zero, size: m.card).insetBy(dx: 11, dy: 0), [[("WORLD 10", 16)]])
+        }
+    }
+    /// who you are: a name, and one of the ten characters
+    @Test func editor() {
+        each { s, st, l in
+            let e = l.editor
+            check("editor", s, [e.back, e.name, e.done] + e.faces); topRow("editor", s, [e.back, e.name, e.done]); gaps("editor", s, [e.back, e.name, e.done] + e.faces)
+            #expect(e.faces.count == 10 && near(e.done.maxX, st.w - l.m) && near(e.faces[9].maxX, st.w - l.m) && near(e.faces[9].maxY, l.foot), "\(s)"); equal("faces", s, e.faces)
+            line("a name", s, e.name, [[("MMMMMMMMMM", 26)]])
+        }
     }
     /// a tab's cards run on in columns, so the view is full on every page, the last as well, and each item is there once
     @Test func noShopPageEndsInAGap() {
@@ -304,6 +339,25 @@ import Testing
         each { s, m, l in #expect(l.shop(tabs: 4).ticks.width * m.scale >= 10 * 36, "\(s)") }
     }
 
+    /// the gold market: all and six named tiles from edge to edge, and under them the picked kind and its choices
+    @Test func goldMarket() {
+        each { s, st, layout in
+            let l = layout.gold, top = layout.shop(tabs: 4), k = st.scale, row = [l.all] + l.slots
+            check("gold", s, [top.back, top.tabs, top.wallet] + row + [l.view, l.shelf]); check("gold's button", s, [l.over, l.buy], targets: false, in: l.view)
+            gaps("gold", s, [top.back, top.tabs, top.wallet] + row + [l.view, l.shelf])
+            #expect(l.slots.count == 6 && near(l.all.minX, layout.m) && near(l.slots[5].maxX, st.w - layout.m) && near(l.shelf.maxX, l.slots[5].maxX), "\(s)")
+            // the two rows share an edge: the item at play ends where a tile over it does
+            #expect(near(l.view.minX, l.all.minX) && row.contains { near($0.maxX, l.view.maxX) } && near(l.view.maxY, layout.foot) && near(l.shelf.maxY, layout.foot), "\(s)")
+            // every name fits its tile, and a target's height of the item is clear of the button
+            for n in ["STREAK", "PUTTER", "ALL", "OFF"] { #expect(FigureWidth.of(n, 27.5) + 16 <= l.all.width, "\(n) at \(s)") }
+            #expect(l.buy.height * k >= 63.99 && l.over.height * k >= 79.99 && near(l.over.maxY + l.gap, l.buy.minY) && l.shelf.height * k >= 143.99, "\(s) \(l.view)")
+            #expect(FigureWidth.of("BUY", 49.5) + 8 + 38.5 + 8 + FigureWidth.of("90", 49.5) + 16 <= l.buy.width, "\(s) \(l.buy.width)")
+            for n in 2...7 {
+                let w = ClubLayout.choice(n, in: l.shelf.size, gap: l.gap), all = CGFloat(n) * w + CGFloat(n - 1) * l.gap
+                #expect(w >= 87.99 && (n > 4 ? all > l.shelf.width + w / 3 : all <= l.shelf.width + 0.01), "\(n) at \(s)")
+            }
+        }
+    }
     /// golf's units: whole feet to the cup, never none while there is a putt left, and whole inches up or down
     @Test func distancesAreFeetAndInches() {
         #expect([7.1, 0.3, 0.08, 1.0, 12.4].map(PuttDistance.feet) == [23, 1, 1, 3, 41])
@@ -311,21 +365,42 @@ import Testing
         #expect(PuttDistance.said(7.1, rise: 0) == "23 feet to the cup" && PuttDistance.said(0.3, rise: 0) == "1 foot to the cup")
         #expect(PuttDistance.said(7.1, rise: 0.41) == "23 feet to the cup, 16 inches up" && PuttDistance.said(7.1, rise: -0.0254) == "23 feet to the cup, 1 inch down")
     }
-    /// a cup round the corner: its distance tag stays on the stage and beside the pad, and its caret leans to the cup
-    @Test func distanceTagStaysInSight() {
+    /// how far it is stands in the top right corner, over the pad and as wide, whatever stands beside it: never on the course
+    @Test func distanceStandsInTheCorner() {
         each { s, m, l in
             for lefty in [false, true] {
-                for w in [l.pinWidth(far: 1, rise: 0), l.pinWidth(far: 41, rise: 16), l.pinWidth(far: 99, rise: 99)] {
-                    let pad = l.hud(lefty: lefty, tools: 3).pad
-                    for cup in stride(from: CGFloat(-200), through: m.w + 200, by: 20) {
-                        let t = l.pin(cup: cup, width: w, lefty: lefty), tag = CGRect(x: t.x - w / 2, y: pad.minY, width: w, height: 52)
-                        #expect(tag.minX >= 12 && tag.maxX <= m.w - 12 && !tag.intersects(pad) && abs(t.caret) <= w / 2 - 24, "\(s) \(cup)")
-                        if t.caret == 0 { #expect(t.x == cup) }
-                    }
-                    let mid = l.pin(cup: m.w / 2, width: w, lefty: lefty)
-                    #expect(mid.x == m.w / 2 && mid.caret == 0)
+                let h = l.hud(lefty: lefty, tools: 2)
+                #expect(near(h.far.maxX, m.w - l.m) && near(h.far.width, h.pad.width) && near(h.far.minY, h.home.minY) && near(h.far.height, h.home.height), "\(s)")
+                #expect(FigureWidth.of("99", ClubLayout.Hud.feet) + 17 + 8 + 4 + FigureWidth.of("FT", 22) + 24 <= h.far.width, "\(s) \(h.far.width)")
+                #expect(FigureWidth.of("99", ClubLayout.Hud.inches) + 19 + 4 + 4 + FigureWidth.of("IN", 22) + 24 <= h.far.width, "\(s) \(h.far.width)")
+            }
+        }
+    }
+    /// straight ahead of the ball, to the top of the screen, there is only the course: whichever hand, whoever plays
+    @Test func nothingStandsInTheLineOfSight() {
+        each { s, m, l in
+            for lefty in [false, true] {
+                // the picture hangs 60 stage px off the middle, away from the pad (TheatreStage)
+                let h = l.hud(lefty: lefty, tools: 3), x = m.w / 2 + (lefty ? 60 : -60)
+                let party = (2...4).flatMap { [l.party($0).now, l.party($0).order] }
+                for r in [h.home, h.hole, h.par, h.shot, h.far, h.tools, h.aim, h.pad, l.mode(streak: true), l.mode(streak: false), l.mulligan(practice: true), l.mulligan(practice: false)] + party {
+                    #expect((r.minX > x ? r.minX - x : x - r.maxX) * m.scale >= 12, "\(r) is in the way of \(x) at \(s), \(lefty ? "left" : "right")")
                 }
             }
+        }
+    }
+    /// a cup out of the picture is pointed at from the very top edge, over everything else; one in the picture is left alone
+    @Test func aCupOutOfSightIsPointedAt() throws {
+        let r = CGRect(x: 87, y: 0, width: 844, height: 390)
+        #expect(CupMark.place(CGPoint(x: 400, y: 200), in: r, inset: 60) == nil && CupMark.place(CGPoint(x: 90, y: 5), in: r, inset: 60) == nil)
+        let up = try #require(CupMark.place(CGPoint(x: 465, y: -80), in: r, inset: 60))
+        #expect(up.x == 465 && abs(up.turn) < 1e-9)
+        let right = try #require(CupMark.place(CGPoint(x: 1400, y: 150), in: r, inset: 60)), left = try #require(CupMark.place(CGPoint(x: -300, y: -20), in: r, inset: 60))
+        #expect(right.x == 871 && right.turn > .pi / 2 && right.turn < .pi * 0.75 && left.x == 147 && left.turn < 0 && left.turn > -.pi / 2)
+        // behind the player there is nowhere to point but round to its side
+        for side in [-1.0, 1] {
+            let b = try #require(CupMark.place(behind: side, in: r, inset: 60))
+            #expect(b.x == (side < 0 ? 147 : 871) && b.turn * side > .pi / 2 && b.turn * side < .pi)
         }
     }
     /// the last shot's panel leaves the ball and the putter's head in the open, whichever hand holds the club
@@ -343,30 +418,29 @@ import Testing
     @Test func options() {
         each { s, st, layout in
             let l = layout.options, k = st.scale
-            check("options", s, [l.close, l.players, l.sound, l.night, l.hand], in: l.panel); check("panel", s, [l.panel])
-            gaps("options", s, [l.close, l.players, l.sound, l.night, l.hand]); equal("switches", s, [l.sound, l.night, l.hand])
+            check("options", s, [l.about, l.close, l.sound, l.night, l.hand], in: l.panel); check("panel", s, [l.panel])
+            gaps("options", s, [l.about, l.close, l.sound, l.night, l.hand]); gaps("titles", s, [l.close] + l.titles); equal("switches", s, [l.sound, l.night, l.hand])
             // centred on the screen, and one inset all round (rule 4)
             #expect(near(l.panel.midX, st.w / 2) && near(l.panel.midY * k, (st.h * k + st.below) / 2), "\(s)")
-            let p = l.players.minX - l.panel.minX
-            #expect(near(l.panel.maxX - l.players.maxX, p) && near(l.close.minY - l.panel.minY, p) && near(l.panel.maxY - l.hand.maxY, p) && near(l.panel.maxX - l.close.maxX, p), "\(s)")
-            #expect(near(l.sound.minX, l.players.minX) && near(l.hand.maxX, l.players.maxX))
-            for v in [p, l.panel.width, l.panel.height, l.players.width, l.players.height, l.sound.width, l.sound.height] { #expect(near((v * k / 8).rounded(), v * k / 8), "\(v * k) at \(s)") }
+            let p = l.sound.minX - l.panel.minX
+            #expect(near(l.close.minY - l.panel.minY, p) && near(l.panel.maxY - l.hand.maxY, p) && near(l.panel.maxX - l.close.maxX, p), "\(s)")
+            #expect(near(l.panel.maxX - l.hand.maxX, p))
+            for v in [p, l.panel.width, l.panel.height, l.sound.width, l.sound.height] { #expect(near((v * k / 8).rounded(), v * k / 8), "\(v * k) at \(s)") }
         }
     }
-    /// the three cards used to run past an iPhone's safe area. A profile set to two or more has the player count
-    /// between the bin and the way on, all on one plate under its own card
+    /// the three cards used to run past an iPhone's safe area. Under each its own plate: the bin, the pencil, and the way on
     @Test func profiles() {
-        each { s, st, layout in for party in [false, true] {
+        each { s, st, layout in
             let l = layout.profiles, three = 0..<3
-            check("profiles", s, [l.back] + l.cards + three.map(l.bin) + three.map { l.play($0, party: party) } + (party ? three.map(l.players) : []))
+            check("profiles", s, [l.back] + l.cards + three.map(l.bin) + three.map(l.edit) + three.map(l.play))
             #expect(l.cards.count == 3)
             topRow("profiles", s, [l.back]); grid("profiles", s, l.cards + l.plates, x: false); gaps("profiles", s, [l.back] + l.cards + l.plates); equal("profiles", s, l.cards)
             #expect(near(l.cards[0].minX, layout.m) && near(l.cards[2].maxX, st.w - layout.m) && near(l.plates[0].maxY, layout.foot), "\(s)")
             for i in three {
-                check("plate", s, [l.bin(i), l.play(i, party: party)] + (party ? [l.players(i)] : []), in: l.plates[i])
-                #expect(l.plates[i].minX == l.cards[i].minX && l.plates[i].width == l.cards[i].width && l.play(i, party: party).minX >= (party ? l.players(i) : l.bin(i)).maxX, "\(s)")
+                check("plate", s, [l.bin(i), l.edit(i), l.play(i)], in: l.plates[i])
+                #expect(l.plates[i].minX == l.cards[i].minX && l.plates[i].width == l.cards[i].width, "\(s)")
             }
-        } }
+        }
     }
     /// with Reduce Motion the controls are live while the hole introduces itself, so its strip keeps off them
     @Test func introLeavesLiveControlsClear() {
@@ -383,8 +457,8 @@ import Testing
     /// holds the way up drawn small
     @Test func worlds() {
         each { s, st, layout in
-            let l = layout.worlds, top = [l.home, l.stars, l.classic, l.bonus, l.shop], k = st.scale
-            check("worlds", s, l.bar, with: top); grid("worlds", s, top + [l.bar.frame, l.bar.go]); topRow("worlds", s, top); gaps("worlds", s, top + [l.bar.frame]); equal("extras", s, [l.classic, l.bonus])
+            let l = layout.worlds, top = [l.home, l.stars, l.shop], k = st.scale
+            check("worlds", s, l.bar, with: top); grid("worlds", s, top + [l.bar.frame, l.bar.go]); topRow("worlds", s, top); gaps("worlds", s, top + [l.bar.frame])
             holds("stars", s, l.stars, [(FigureWidth.stars, 36), (FigureWidth.stars, 24)]); holds("a world's stars", s, l.bar.segs[1], [("162", 36), ("162", 24)], k: l.bar.k)
             #expect(near(l.slab.mid.x, st.w / 2) && l.slab.width * k >= 320, "\(l.slab) at \(s)")
             // the ground is a quarter of the picture deep: all of it over the bar, with a number on it under the top row
@@ -417,8 +491,8 @@ import Testing
         } }
     }
     @Test func map() {
-        each { s, st, layout in for holes in [9, 18] { for neon in [false, true] {
-            let l = layout.map(holes: holes, neon: neon), top = [l.back, l.mark, l.stars, l.lost, l.practice, l.players]
+        each { s, st, layout in for holes in [9, 18] { do {
+            let l = layout.map(holes: holes), top = [l.back, l.mark, l.stars, l.lost, l.practice]
             // the whole cell is the target
             check("map", s, l.bar, with: top + l.cells)
             topRow("map", s, top); grid("map", s, top + [l.bar.frame, l.bar.go]); gaps("map", s, top + l.cells + [l.bar.frame]); equal("map", s, l.cells); equal("counts", s, [l.stars, l.lost])
@@ -432,8 +506,9 @@ import Testing
     @Test func hud() {
         each { s, st, layout in for lefty in [false, true] { for tools in [2, 3] {
             let l = layout.hud(lefty: lefty, tools: tools)
-            for right in [[layout.party(4).now, layout.party(4).order], [layout.mode(streak: true)]] {
-                let top = [l.home, l.hole, l.par, l.shot, l.mulligan] + right
+            // a party and the hole of the day have no putt back; practice always has, and so has a hole played alone
+            for right in [[layout.party(4).now, layout.party(4).order], [layout.mode(streak: true)], [layout.mode(streak: false), layout.mulligan(practice: true)], [layout.mulligan(practice: false)]] {
+                let top = [l.home, l.hole, l.par, l.shot, l.far] + right
                 check("hud", s, top + [l.tools, l.aim, l.pad]); topRow("hud", s, top); grid("hud", s, top + [l.tools, l.aim, l.pad]); gaps("hud", s, top + [l.tools, l.aim, l.pad])
             }
             #expect(near(l.pad.maxY, layout.foot) && near(l.aim.maxY, layout.foot), "\(s)")
@@ -510,6 +585,36 @@ import Testing
                 }
             }
         } } } }
+    }
+    /// every button has its name under its picture, and every count its name over it: each fits the box it stands in with 5 clear
+    /// either side, in points
+    @Test func everythingHasItsName() {
+        each { s, st, layout in
+            let k = st.scale, q: CGFloat = layout.short ? 1 : 1.375
+            func fits(_ words: [String], _ r: CGRect, _ size: CGFloat = 14.55) { for w in words { #expect(FigureWidth.of(w, size) * q + 10 <= r.width * k + 0.01, "\(w) in \(r.width * k) at \(s)") } }
+            func part(_ r: CGRect, _ n: Int) -> CGRect { r.width >= r.height ? CGRect(x: r.minX, y: r.minY, width: r.width / CGFloat(n), height: r.height) : CGRect(x: r.minX, y: r.minY, width: r.width, height: r.height / CGFloat(n)) }
+            func half(_ r: CGRect) -> CGRect { part(r, 2) }
+            fits(["HOME"], layout.home.back); fits(["OPTIONS"], layout.home.settings)
+            let mm = layout.menu; fits(["TODAY"], mm.today); fits(["SHOP"], mm.shop); fits(["OPTIONS"], mm.options); fits(["PLAYER 3"], mm.player)
+            let ws = layout.worlds; fits(["STARS"], ws.stars); fits(["SHOP"], ws.shop)
+            let w = layout.world(current: 1); fits(["WORLD"], w.mark); fits(["STARS"], w.stars); fits(["NIGHT"], w.night); fits(["TROPHIES"], w.trophy)
+            let m = layout.map(holes: 18); fits(["WORLD", "COURSE"], half(m.mark)); fits(["STARS"], m.stars); fits(["GOLD"], m.lost); fits(["PRACTICE"], m.practice)
+            // an extra has its emblem, 8, and its name, on one line
+            #expect(24 * q + 8 + FigureWidth.of("COSMIC", 29) * q + 16 <= m.mark.width * k, "\(s)")
+            let o = layout.options
+            fits(["ON", "OFF"], half(o.sound)); fits(["DAY", "NIGHT"], half(o.night)); fits(["LEFT", "RIGHT"], half(o.hand)); fits(["ABOUT"], o.about)
+            fits(["PLAYERS"], part(layout.multi.count, 3))
+            #expect(o.titles.count == 3); for (t, b) in zip(o.titles, [o.sound, o.night, o.hand]) { #expect(near(t.minX, b.minX) && near(t.width, b.width) && near(t.maxY, b.minY) && t.height * k >= 24, "\(t) at \(s)") }
+            #expect(o.titles[0].minY >= o.close.maxY, "\(s)")
+            fits(["PUTTERS", "BALLS", "GOLD"], part(layout.shop(tabs: 4).tabs, 4), 13); fits(["MULLIGANS"], part(layout.shop(tabs: 4).tabs, 4), 12.4)
+            fits(["TROPHIES"], layout.tracker.cup); fits(["BIRDIES", "EAGLES", "ALBATROSS", "ACES"], layout.tracker.totals[0])
+            let p = layout.profiles; fits(["ERASE"], p.bin(0)); fits(["EDIT"], p.edit(0))
+            for lefty in [false, true] { for n in [2, 3] {
+                let h = layout.hud(lefty: lefty, tools: n)
+                fits(["MAP"], h.home); fits(["GUIDE", "SLOPE", "VIEW"], part(h.tools, n))
+            } }
+            fits(["PRACTICE", "TODAY"], layout.mode(streak: false))
+        }
     }
     @Test func tracker() {
         each { s, st, layout in

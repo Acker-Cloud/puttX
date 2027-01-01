@@ -98,6 +98,7 @@ function grabHole([key, neon]) {
     }
     if (uses(11)) for (const o of G.children) for (const c of o.children) if (c.userData.c11spin) ch(c, 'ry', [c.rotation.y, c.userData.c11spin]);
     for (const b of ud.c30bands || []) { A.mats.push({ m: b.m.material, p: 'op', ch: [0.25, 0, 0.12, 0.4, b.ph] }); ch(b.m, 'rz', [0, 0, 0.08, 0.15, b.ph]); }
+    if (uses(98)) for (const o of G.children) if (o.userData.c98bulbs) for (const c of o.children) if (c.userData.c98run !== undefined) A.mats.push({ m: c.material, p: 'ei', ch: [1.3, 0, 0.55, 2.4, -c.userData.c98run * 2.1] });
     if (uses(98)) for (const o of G.children) if (o.userData.c98sign) for (const c of o.children) if (c.userData.c98flag) ch(c, 'ry', [0, 0, 0.35, 1.7, 0, 0.12, 4.3, 0]);
     if (uses(99)) for (const o of G.children) if (o.userData.c99spin) o.children.forEach((c, i) => { if (c.material && c.material.emissive && i > 0) A.mats.push({ m: c.material, p: 'ei', ch: [0.5, 0, 0.5, 3, -i * 0.6], relu: 1 }); });
   }
@@ -111,14 +112,14 @@ function grabHole([key, neon]) {
      amplitude times exp(-5 x the beat's phase), 118 to the minute) */
   const night = !!G.getObjectByName('neonDrift');
   if (night) {
-    for (const p of G.getObjectByName('lasers').children) { const ph = p.userData.phase, sd = p.userData.side; ch(p, 'rx', [0, 0, 0.45, 0.6, ph]); ch(p, 'rz', [-sd * 0.45, 0, -sd * 0.3, 0.42, 0.7 * ph]); }
+    for (const p of G.getObjectByName('lasers').children) { const ph = p.userData.phase, sd = p.userData.side; ch(p, 'rx', [0, 0, 0.45, 0.6, ph]); ch(p, 'rz', [-sd * 2.5, 0, -sd * 0.3, 0.42, 0.7 * ph]); }
     const disco = G.getObjectByName('disco'); ch(disco, 'ry', [disco.rotation.y, 0.8]);
     const spots = G.getObjectByName('spots');
     for (const m of spots.children) { let r = A.objs.get(m); if (!r) A.objs.set(m, r = { ch: {} }); r.orbit = [m.userData.a, m.userData.r, spots.position.x, spots.position.z]; }
     for (const o of G.getObjectByName('neonDrift').children) { ch(o, 'rx', [o.rotation.x, o.userData.spin]); ch(o, 'ry', [o.rotation.y, o.userData.spin * 0.7]); }
     const glow = G.getObjectByName('cupGlow'); if (glow) A.mats.push({ m: glow.material, p: 'op', ch: [0.6, 0], beat: 0.4 });
     const walls = G.getObjectByName('walls'), seen = new Set();
-    if (walls) for (const c of walls.children) if (c.name === 'halo' && !seen.has(c.material)) { seen.add(c.material); A.mats.push({ m: c.material, p: 'op', ch: [0.1, 0], beat: 0.22 }); }
+    if (walls) for (const c of walls.children) if (c.name === 'halo' && !seen.has(c.material)) { seen.add(c.material); A.mats.push({ m: c.material, p: 'op', ch: [0.6, 0], beat: 0.35 }); }
   }
   const beatK = t => Math.exp(-((t * BPM / 60) % 1) * 5);
   const orbitAt = (o, t) => { const [a0, r, cx, cz] = o, a = a0 + t * 0.35, x = Math.cos(a) * r, z = Math.sin(a) * r; return { x, z, y: groundH(h, cx + x, cz + z) + 0.006, vis: onFloor(h, cx + x, cz + z) }; };
@@ -279,7 +280,7 @@ function grabHole([key, neon]) {
   const look = lookOf(holeWorld(h));
   out.env = { sky: look.sky, fog: scene.fog ? { color: lin(scene.fog.color), near: scene.fog.near, far: scene.fog.far } : null,
     sun: { dir: Array.from(sun.position.clone().sub(sun.target.position).normalize().toArray()), color: lin(sun.color), intensity: sun.intensity },
-    hemi: { sky: lin(hemi.color), ground: lin(hemi.groundColor), intensity: hemi.intensity }, environmentIntensity: scene.environmentIntensity, night: !!look.night, wallKind: wallKindNow };
+    hemi: { sky: lin(hemi.color), ground: lin(hemi.groundColor), intensity: hemi.intensity }, environmentIntensity: scene.environmentIntensity, night: !!look.night, dark: !!look.dark, wallKind: wallKindNow };
   out.mats = mats;
   return { out, geos: Object.fromEntries(geos), texs: Object.fromEntries(texs), warn };
 }

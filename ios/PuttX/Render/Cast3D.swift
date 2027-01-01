@@ -200,7 +200,8 @@ final class Troupe {
     func arrive() { for k in on.keys { on[k]!.t = max(on[k]!.t, 30) } }
     func hop(_ id: String) { if !still, on[id] != nil { on[id]!.hop = 0 } }
     /// they drop out of sight, and are gone
-    func leave() { for k in on.keys where on[k]!.gone == nil { on[k]!.gone = 0 } }
+    func leave() { for k in on.keys { leave(k) } }
+    func leave(_ id: String) { if on[id] != nil, on[id]!.gone == nil { on[id]!.gone = 0 } }
     /// everyone off at once; who they were, for the stage to let go of when it can
     func clear() -> Any { let gone = on; for m in on.values { m.f.root.removeFromParent() }; on = [:]; return gone }
     var isEmpty: Bool { on.isEmpty }

@@ -10,7 +10,7 @@ const path = require('path');
 const http = require('http');
 const { build, ROOT } = require('./build.cjs');
 
-const HOLES = ['1-1', '1-17', '10-18', '19-9', '29-8', '99-6', '99-7'];
+const HOLES = ['1-1', '1-17', '10-18', '19-9', '29-8', '99-5', '99-6', '99-7'];
 const OUT = path.join(ROOT, 'ios/PuttXCore/Tests/PuttXCoreTests/Resources/terrain.json');
 const courses = [...new Set(HOLES.map(k => Number(k.split('-')[0])))];
 fs.mkdirSync(path.join(ROOT, 'preview'), { recursive: true });

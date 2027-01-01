@@ -11,7 +11,7 @@ const C29_PAD = (x, z, up = 2.6, r = 0.18) => ({ x, z, r, up });
 const C29_ROPE = (z, x0, x1, n, look, o) => Array.from({ length: n }, (_, i) => Object.assign({ kind: 'slide', ax: x0 + i * 0.42, az: z, bx: x1 - (n - 1 - i) * 0.42, bz: z, r: 0.16, look: i === n - 1 ? 'engine' : look }, o));
 registerWorld(29, { holes: [
   /* 1: the sherbet fans: a vent blows across each wafer, from the right, from the left and from the right again, and there is no edge to save you; aim into the wind and let it straighten you */
-  { par: 5, sol: [[6,0.75,0],[17,0.375,0],[307,0.625,0],[351.5,0.445,0]], tee: [0, 0.5], cup: [0.4, 11.6], aim0: 0,
+  { par: 5, crazy: true, sol: [[6,0.75,0],[17,0.375,0],[307,0.625,0],[351.5,0.445,0]], tee: [0, 0.5], cup: [0.4, 11.6], aim0: 0,
     floors: [rect(-0.8, 0, 0.8, 1.5), rect(-0.3, 1.49, 0.3, 3.2), rect(-0.9, 3.19, 1.3, 4.7), rect(0.58, 4.69, 1.14, 6.4), rect(-0.9, 6.39, 1.3, 7.9), rect(-0.8, 7.89, -0.16, 9.6), rect(-1.3, 9.59, 1.2, 12.4)],
     walls: [[[-0.3, 1.5], [-0.8, 1.5], [-0.8, 0], [0.8, 0], [0.8, 1.5], [0.3, 1.5]], [[-0.3, 3.2], [-0.9, 3.2], [-0.9, 4.7], [0.58, 4.7]], [[1.14, 6.4], [1.3, 6.4], [1.3, 7.9], [-0.16, 7.9]], [[-0.8, 9.6], [-1.3, 9.6], [-1.3, 12.4], [1.2, 12.4], [1.2, 9.6], [-0.16, 9.6]]],
     wells: [{ x: -0.65, z: 2.4, r: 0.85, a: -2.0 }, { x: 1.5, z: 5.6, r: 0.85, a: -2.0 }, { x: -1.12, z: 8.8, r: 0.85, a: -2.0 }],
@@ -37,7 +37,7 @@ registerWorld(29, { holes: [
     bumps: [{ x: -0.6, z: 7.6, r: 1.2, h: 0.08 }],
     zones: [C29_WATER(-2.32, 1.6, -1.5, 4.6), C29_WATER(1.3, 5.8, 2.32, 9), C29_WATER(-2.32, 12.8, 2.32, 13.32), C29_WATER(-2.32, 10.2, -1.7, 12.8)] },
   /* 5: the gobstopper: a sweet as wide as the corridor rolls up it and down it. Follow it, dive into the alcoves for the two switches, and be out of the far door before it comes back */
-  { par: 5, crazy: true, sol: [[12,0.875,1],[331.5,0.925,0],[150,0.75,1.5],[51.5,0.73,0]], tee: [0, 0.5], cup: [2.6, 6.9], aim0: 0,
+  { par: 5, sol: [[12,0.875,1],[331.5,0.925,0],[150,0.75,1.5],[51.5,0.73,0]], tee: [0, 0.5], cup: [2.6, 6.9], aim0: 0,
     shape: [[-0.8, 0], [0.8, 0], [0.8, 1.6], [0.38, 1.6], [0.38, 2.8], [1.5, 2.8], [1.5, 3.7], [0.38, 3.7], [0.38, 7.6], [3.4, 7.6], [3.4, 5.0], [1.9, 5.0], [1.9, 8.8], [-0.38, 8.8], [-0.38, 5.9], [-1.5, 5.9], [-1.5, 5.0], [-0.38, 5.0], [-0.38, 1.6], [-0.8, 1.6]].slice(0, 9).concat([[1.7, 7.6], [1.7, 5.0], [3.6, 5.0], [3.6, 8.8], [-0.38, 8.8], [-0.38, 5.9], [-1.5, 5.9], [-1.5, 5.0], [-0.38, 5.0], [-0.38, 1.6], [-0.8, 1.6]]),
     keys: [{ x: 1.15, z: 3.25, r: 0.13 }, { x: -1.15, z: 5.45, r: 0.13 }], doors: [{ line: [[0.38, 7.6], [0.38, 8.8]], off: 0 }, { line: [[1.7, 7.6], [1.7, 8.8]], off: 1 }],
     posts: [C29_GUM(2.2, 7.6)],
@@ -52,7 +52,7 @@ registerWorld(29, { holes: [
     doors: [{ line: [[1.2, 2.5], [1.75, 2.5]], off: 0 }, { line: [[-0.28, 5.2], [0.28, 5.2]], off: 1 }],
     zones: [C29_WATER(-1.92, 3.98, -0.73, 5.12), C29_MUD(-0.8, 5.5, 0.8, 5.9)], posts: [C29_GUM(0.0, 6.5)] },
   /* 7: the candy-cane bridges: crest the humpback bridge to the island and die in the caramel, then turn across the second bridge, and across a third as thin as a cane to the cup */
-  { par: 5, sol: [[180,0.825,0],[90,0.875,0],[175.5,0.72,0]], tee: [0, 0.5], cup: [4.6, 3.0], aim0: 0,
+  { par: 5, crazy: true, sol: [[180,0.825,0],[90,0.875,0],[175.5,0.72,0]], tee: [0, 0.5], cup: [4.6, 3.0], aim0: 0,
     floors: [rect(-1.0, 0, 1.0, 2.2), rect(-0.26, 2.19, 0.26, 4.2), rect(-1.3, 4.19, 1.2, 6.2), rect(1.19, 5.5, 2.9, 5.94), rect(2.89, 4.9, 5.2, 6.7), rect(4.05, 3.79, 4.47, 4.91), rect(3.0, 1.6, 5.4, 3.8)],
     walls: [[[0.26, 2.2], [1.0, 2.2], [1.0, 0], [-1.0, 0], [-1.0, 2.2], [-0.26, 2.2]], [[-0.26, 4.2], [-1.3, 4.2], [-1.3, 6.2]], [[0.26, 4.2], [1.2, 4.2], [1.2, 5.5]], [[1.2, 5.94], [1.2, 6.2]], [[2.9, 5.5], [2.9, 4.9], [4.05, 4.9]], [[4.47, 4.9], [5.2, 4.9], [5.2, 6.7]], [[2.9, 5.94], [2.9, 6.7]], [[4.05, 3.8], [3.0, 3.8], [3.0, 1.6]], [[4.47, 3.8], [5.4, 3.8], [5.4, 1.6], [3.0, 1.6]]],
     bumps: [{ x: 0, z: 3.2, r: 0.7, h: 0.1 }, { x: 2.05, z: 5.72, r: 0.55, h: 0.05 }],
@@ -69,7 +69,7 @@ registerWorld(29, { holes: [
     drains: [{ x: 2.6, z: 6.3, r: 1.2, depth: 0.3, flat: 0.13 }, { x: -0.6, z: 10.4, r: 1.2, depth: 0.3, flat: 0.12 }],
     tubes: [C29_PIPE([0, 3.95], [1.35, 7.3], 90, 0, 1.2), C29_PIPE([2.6, 6.3], [0.65, 11.4], 270, 0, 1.2)] },
   /* 9: the cannon battery: the left gun fires at the wafer with the switch, and a plank leads from there to the wafer with the bridge it puts out; or take the right gun and hit the little one at the far edge, with nothing but chocolate past it */
-  { par: 4, crazy: true, sol: [[138,0.95,0],[288.5,0.325,0],[289,0.99,0]], tee: [0, 0.5], cup: [1.3, 8.9], aim0: 0,
+  { par: 4, sol: [[138,0.95,0],[288.5,0.325,0],[289,0.99,0]], tee: [0, 0.5], cup: [1.3, 8.9], aim0: 0,
     floors: [rect(-1.5, 0, 1.5, 3.0), rect(0.4, 4.4, 2.0, 6.2), rect(-2.0, 4.4, -0.4, 6.2), rect(-0.41, 5.6, 0.41, 5.95), rect(-2.0, 7.0, 1.7, 9.4)],
     walls: [[[-1.5, 3.0], [-1.5, 0], [1.5, 0], [1.5, 3.0]], [[2.0, 4.4], [2.0, 6.2], [0.4, 6.2]], [[-2.0, 6.2], [-2.0, 4.4]], [[-2.0, 7.0], [-2.0, 9.4], [1.7, 9.4], [1.7, 7.0]]],
     kicks: [{ x: 0.95, z: 2.5, r: 0.18, up: 3.4, v: 3.2, dir: 3 }, { x: -0.95, z: 2.5, r: 0.18, up: 3.4, v: 3.2, dir: 0 }, { x: -0.62, z: 5.95, r: 0.1, up: 3.4, v: 3.0, dir: 355 }],
@@ -81,7 +81,7 @@ registerWorld(29, { holes: [
     bumps: [{ x: 0.2, z: 5.4, r: 2.4, h: -0.17 }, { x: -0.2, z: 8.7, r: 1.2, h: 0.08 }],
     zones: [C29_WATER(-2.12, 7.2, -1.3, 11.92), C29_WATER(0.5, 7.2, 2.12, 11.92), C29_WATER(-1.3, 11.1, 0.5, 11.92)] },
   /* 11: the pinball table: plunge it up the lane and round the top arch, down the belt through the gumdrops and the jelly, and out between the flippers: too fast and it goes down the chocolate drain, and the cup is tucked in behind the left one */
-  { par: 3, crazy: true, sol: [[345,1,0],[78.5,0.97,0]], tee: [-1.5, 0.5], cup: [1.35, 1.15], aim0: 0,
+  { par: 3, sol: [[345,1,0],[78.5,0.97,0]], tee: [-1.5, 0.5], cup: [1.35, 1.15], aim0: 0,
     shape: [[-1.8, 0], [1.8, 0], ...Array.from({ length: 13 }, (_, i) => [+(1.8 * dcos(i * Math.PI / 12)).toFixed(3), +(4.2 + 1.8 * dsin(i * Math.PI / 12)).toFixed(3)]), ],
     inner: [[[-1.2, 0], [-1.2, 4.0]], [[1.8, 2.5], [0.95, 1.9]], [[-1.2, 2.5], [-0.35, 1.9]]],
     tiers: [{ poly: rect(-1.95, -0.1, 1.95, 1.9), h: 0.076 }, { poly: rect(-1.95, 1.9, 1.95, 6.2), h: 0, sz: 0.04 }],
@@ -103,7 +103,7 @@ registerWorld(29, { holes: [
     movers: [{ kind: 'slide', ax: -0.8, az: 5.4, bx: 0.8, bz: 5.4, r: 0.22, period: 3.4, rest: 0.25, look: 'gummy' }],
     posts: [{ x: -0.75, z: 4.35, r: 0.14, top: 0.5, look: 'turret' }, { x: 0.62, z: 4.35, r: 0.14, top: 0.5, look: 'turret' }] },
   /* 14: the grand station: two sugar trains, two platforms. Cross behind the first train to the switch on platform one, cross before the second to the switch on platform two, and leave by the plank */
-  { par: 7, crazy: true, sol: [[37.5,1,0],[278.5,0.825,0],[0,0.925,1.5],[88.5,0.95,0],[10,0.425,0],[68.5,0.855,0]], tee: [0, 0.5], cup: [-0.9, 9.0], aim0: 20, shape: rect(-1.7, 0, 1.7, 9.8),
+  { par: 7, sol: [[37.5,1,0],[278.5,0.825,0],[0,0.925,1.5],[88.5,0.95,0],[10,0.425,0],[68.5,0.855,0]], tee: [0, 0.5], cup: [-0.9, 9.0], aim0: 20, shape: rect(-1.7, 0, 1.7, 9.8),
     inner: [[[-1.7, 3.6], [-0.3, 3.6]], [[0.3, 3.6], [1.7, 3.6]], [[-1.7, 6.6], [0.5, 6.6]], [[1.1, 6.6], [1.7, 6.6]]],
     zones: [C29_MUD(-1.7, 2.7, 1.7, 3.55), C29_MUD(-1.7, 5.6, 1.7, 6.55), C29_WATER(-1.62, 7.2, 0.6, 8.2), C29_WATER(1.0, 7.2, 1.62, 8.2)],
     keys: [{ x: 1.4, z: 3.2, r: 0.13 }, { x: -1.4, z: 6.2, r: 0.13 }], doors: [{ line: [[-0.3, 3.6], [0.3, 3.6]], off: 0 }, { line: [[0.5, 6.6], [1.1, 6.6]], off: 1 }],

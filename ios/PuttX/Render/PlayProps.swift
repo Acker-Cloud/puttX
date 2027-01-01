@@ -165,7 +165,7 @@ final class PlayProps {
 
     /// neon night: the ball lights up under the black light, inside a soft halo (src/game.js tickNight)
     func glow() {
-        PlayProps.litInTheDark(putter)
+        PlayProps.litInTheDark(putter, 0.6)
         if var m = ball.model?.materials.first as? PhysicallyBasedMaterial {
             // a skin that glows brings its own light; any other shines in its own colours under the black light
             // (a texture adds to the colour here), and a party's plain ball in its player's
@@ -179,7 +179,7 @@ final class PlayProps {
         var h = UnlitMaterial(color: UIColor(red: 0.85, green: 0.96, blue: 1, alpha: 1)); h.writesDepth = false; h.readsDepth = false
         guard let t = try? TextureResource.generate(from: PlayProps.haloRing(), options: .init(semantic: .raw)) else { return }
         h.blending = .transparent(opacity: .init(scale: 1, texture: .init(t)))
-        let wide = Float(Sim.BALL_R * 12), halo = ModelEntity(mesh: .generatePlane(width: wide, height: wide), materials: [h])
+        let wide = Float(Sim.BALL_R * 8), halo = ModelEntity(mesh: .generatePlane(width: wide, height: wide), materials: [h])
         halo.components.set(BillboardComponent())
         ball.addChild(halo)
     }

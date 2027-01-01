@@ -118,8 +118,10 @@ registerWorld(N, { g: 1, feltMu: 0.075, holes: [
 
 ## Showpiece flags
 
-- **`crazy: true`** marks a course's 3 to 6 wildest holes. The tracker records birdies, eagles and
-  albatrosses on them, and the map marks them. Every course needs 3 to 6.
+- **`crazy: true`** marks a course's four hardest holes, by playing them: an average player's strokes over par, which
+  `tune.cjs --hardest` measures and `scripts/hardest.cjs` writes in. Never set it by hand or for how a hole looks. The
+  tracker records birdies, eagles and albatrosses on them, and the map marks them (the app adds the word HARD).
+  `holes-check` allows 3 to 6 a course; Cosmic has two and Par 2 none.
 - **`auto: true`** marks an "automatic" hole: a long, absurd, multi-stage route (ramps, banked
   turns, rails, tubes, funnels) that a well-struck putt rides all the way into the cup. It must
   look mental and play easy. Its `sol` is a single ace, and `holes-check` requires at least half of
@@ -251,7 +253,7 @@ course's look file (`courses/c01.look.js` to `c10.look.js`, and `c99.look.js`), 
 | 8 space | airlock, laser, satellite, robotarm, ufo, asteroid, martian, rover |
 | 9 candy | wagon, engine, lollipop, donut, cane, press, gumball, jelly, gummy |
 | 10 sky | sails, bee, tulip, wicket, goldgate, swan, balloon, hedge, cloud |
-| bonus nine | neonsign, flipper, popper, fan, dodgem, mallet |
+| bonus nine | neonsign, flipper, popper, fan, dodgem, mallet, raider, mothership |
 
 - **Where it stands:** on y = 0, its middle (or its hinge) at the origin, facing +z.
 - **What the ball meets** is what is drawn at ball height: a bar of half-length `len` and half-width 0.05 along local z (a swing's from the hinge to +z, a

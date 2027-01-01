@@ -1,4 +1,4 @@
-// The tracker, behind the trophy on a world: the feats for life, and every crazy hole of the world with the best
+// The tracker, behind the trophy on a world: the feats for life, and every hard hole of the world with the best
 // score it has given up. Boxes from ClubLayout.tracker.
 import SwiftUI
 import PuttXCore
@@ -16,10 +16,10 @@ struct TrackerPanel: View {
             SheetShade(close: close)
             ZStack(alignment: .topLeading) {
                 Color.clear.glass(st, radius: Club.rSheet).at(box.sheet, st)
-                Ic(.trophy, 44).foregroundStyle(.white).at(box.cup, st)
-                ForEach(Array(TrackerPanel.kinds.enumerated()), id: \.element) { i, k in Snug { FeatCount(kind: k, n: t[k] ?? 0, size: Club.fig) }.foregroundStyle(.white).at(box.totals[i], st) }
+                Titled(.trophies) { Ic(.trophy, 38) }.foregroundStyle(.white).at(box.cup, st)
+                ForEach(Array(TrackerPanel.kinds.enumerated()), id: \.element) { i, k in Over(Feat.word(k)) { FeatCount(kind: k, n: t[k] ?? 0, size: Club.fig) }.foregroundStyle(.white).at(box.totals[i], st) }
                 Button(action: close) { CheckMark(47) }.buttonStyle(ClubButtonStyle(kind: .accent, radius: Club.rCard)).tag("trackClose", "close").at(box.close, st)
-                // a phone shows three rows, so a world with few crazy holes gets wider cells
+                // a phone shows three rows, so a world with few of them gets wider cells
                 let list = cells, most = max(6, Int(box.grid.width / 112)), across = min(most, max(6, (list.count + 2) / 3))
                 ScrollView {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: across), spacing: 8) { ForEach(list, id: \.hole.key) { cell($0) } }.padding(1)
@@ -42,7 +42,7 @@ struct TrackerPanel: View {
         let n = Catalog.number(of: c.hole.key), shape = RoundedRectangle(cornerRadius: st.s(Club.rCell), style: .continuous)
         return HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
-                Fig(n, 36)
+                HStack(alignment: .bottom, spacing: 3) { Fig(n, 36); Ic(.flame, 26) }
                 Ticks(c.course, of: 3, height: 7).frame(width: st.s(38))
             }
             Spacer(minLength: 0)
