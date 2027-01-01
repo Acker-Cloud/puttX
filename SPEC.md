@@ -1,18 +1,22 @@
 # PuttX v2
 
 Hard 3D mini golf for players around 12. Browser, single generated `index.html`, no network.
-Hosted on GitHub Pages at `zacker3310.github.io/puttX`. Quality bar: a first-party Nintendo
-putting game on an iPad. v1 (27 gentle holes for a 3-5 year old) is superseded.
+Hosted on GitHub Pages at `acker-cloud.github.io/puttX`. A native iPhone and iPad app plays the same
+holes with the same physics (`docs/IOS.md`). Quality bar: a first-party Nintendo putting game on an
+iPad. v1 (27 gentle holes for a 3-5 year old) is superseded.
 
 ## Design rules (non-negotiable)
 
-- Zero required reading. Icons, pictures and numerals only. `aria-label`s are fine.
+- Zero required reading on the web: icons, pictures and numerals. The only words are the wordmark and golf's
+  own scoreboard labels (HOLE, PAR, SHOT and so on: `LABELS` in `tests/lib.cjs`). `aria-label`s are fine.
+- The app names its menus and buttons in plain words.
 - Real scoring, no fail states. Strokes count against par, but every hole always finishes
   (double par auto-sinks) and stars and bests only go up.
 - Every tap target is at least 64 px rendered at iPad landscape (1024x768).
 - Every touch answers instantly with motion and a synthesized sound.
-- Clubhouse UI: club green rooms, ivory scorecard paper, one brass accent, serif numerals, soft shadows.
-  Exact tokens and components: `docs/design/ui-overhaul/final-spec.md`.
+- Glass and broadcast UI, web and app: the course fills the screen, one glass bar at its foot, heavy slanted
+  figures, one accent. In play nothing covers the aim line or the hole. Tokens and components:
+  `docs/design/glass/spec.md`; where everything sits: `docs/design/glass/geometry.md`.
 - Real course: the 3D scene looks like a real mini golf course (turf with fibre and nap, timber,
   stone, brick and steel borders, landscaping, a real cup and flag), all drawn procedurally.
 - Honour `prefers-reduced-motion` for anything decorative. No em dashes anywhere.
@@ -51,7 +55,9 @@ putting game on an iPad. v1 (27 gentle holes for a 3-5 year old) is superseded.
 
 ## Courses
 
-| # | Course | Signature |
+Ten worlds of three courses each, 30 in all: world w is courses w, w + 10 and w + 20, each more intricate.
+
+| # | World | Signature |
 |---|---|---|
 | 1 | Construction Yard | conveyors, crane arms, scaffold tiers, boom gates |
 | 2 | Desert Canyon | mesas, canyon drop-offs, tilted floors, tumbleweeds |
@@ -65,13 +71,14 @@ putting game on an iPad. v1 (27 gentle holes for a 3-5 year old) is superseded.
 | 10 | Sky Kingdom | everything, floating islands, the finale |
 
 Two extra courses sit outside the worlds, always open, and unlock nothing:
-- **The Classic (98):** the original Putt-Putt kind of course. Flat green carpet, aluminium
-  bumpboards, simple geometric blockers, hills and pipes, every hole a par 2 with an ace possible
-  but rare.
-- **The bonus nine (99):** nine unhinged stunt holes.
+- **PAR 2 (98):** the original Putt-Putt kind of course, on a summer night with every light on. Flat
+  green carpet, aluminium bumpboards, simple geometric blockers, hills and pipes, 18 holes, every one
+  a par 2 with an ace possible but rare.
+- **COSMIC (99):** an arcade after dark. Nine holes, each one a machine, always in neon.
 
-Each course has 18 holes, par 2 to 5, at least five 3-4 part holes, and difficulty climbing
-through the course and across courses. At most 2% of tee shots ace any hole. Finishing hole 18
+Each course of a world has 18 holes, par 2 to 7, at least five 3-4 part holes, and difficulty climbing
+through the course and across courses. Its four hardest holes, measured by a bot with human error, are
+marked. At most 4% of tee shots ace any hole. Finishing hole 18
 unlocks the next course in the same world. The next world opens only when every hole of all three
 of this world's courses is finished.
 
@@ -91,8 +98,15 @@ of this world's courses is finished.
   cup floor.
 - **Readout.** After each putt: path arrow, strike dot, tempo needle and power. The putt's whole line
   stays painted on the green (coloured by pace) until the next putt.
-- **Pin tag.** While aiming, a tag over the flag gives the distance to the cup in metres and the rise
-  or fall in centimetres.
+- **Pin tag.** While aiming, a tag by the flag gives the distance to the cup in feet and the rise or
+  fall in inches.
+
+## The app's main menu
+
+- **CAREER** carries on with the hole you are on, in the ten worlds. **QUICK PLAY** is a hole picked from the ones you
+  have open. **MULTIPLAYER** is two to four players on one phone. **COSMIC** and **PAR 2** open those courses.
+- In the corner: the hole of the day, the shop, who is playing, and the options (with the About page: privacy and licence).
+- Three players, each with a name and a character of their own.
 
 ## Extras
 
@@ -109,7 +123,7 @@ of this world's courses is finished.
   Opening it plays that hole with the putts as a pink ghost and their score in the HUD.
 - **Practice.** The target on the map: every hole of an open course, free take-backs, nothing saved.
 - **Neon night.** A display mode for any course (the moon on a world map, or in settings): black-light
-  carpet, neon tube walls, a glowing ball and a lit cup. Saved with the progress.
+  carpet, neon tube walls, a glowing ball and a lit cup. Saved with the progress. COSMIC is always in it.
 
 - **Pass and play.** The three balls on a course map start a round for 2 to 4 players on one device.
   Each plays the hole out in turn with their own ball colour; a scoreboard crowns the best score and
@@ -127,14 +141,16 @@ of this world's courses is finished.
 
 Coins from every hole (more for under par and aces). Putters change the look and how forgiving
 the stroke is (sweet spot, tempo band, toe loss, twist, path), never the physics. Balls are
-cosmetic. Wordless, prices in numerals.
+cosmetic. Gold balls buy trails, flags and cup and ace animations, also cosmetic, one of each kind on at
+a time (`docs/GOLD_BALLS.md`). Prices in numerals.
 
 ## Persistence
 
 Three profiles, one save each: `puttx.v2` (profile 1, so older saves carry over), `puttx.v2.p2`,
 `puttx.v2.p3`; `puttx.slot` remembers the last one played. Each save holds per-hole best and stars, unlocked courses, sound, coins and gear,
 mulligan tokens, lost balls found, goal bits per hole, the daily record, ghosts and the neon setting.
-Missing or corrupt data falls back to a fresh save. v1 saves are left alone.
+Missing or corrupt data falls back to a fresh save. v1 saves are left alone. The app keeps its own three
+profiles and joins them across devices through iCloud (`docs/IOS.md`).
 
 ## Verification
 
@@ -143,13 +159,13 @@ Missing or corrupt data falls back to a fresh save. v1 saves are left alone.
 | Suite | What it checks |
 |---|---|
 | build | `index.html` matches the sources |
-| boot | the page boots with no network and no words |
+| boot | the page boots with no network and no words but the logo |
 | physics | every sim behaviour above |
 | round | scoring and unlocks |
 | holes | well formed, nothing stuffed, `sol` sinks within par, not a gimme, fuzz |
 | play | stroke model, real gestures, putter and aim clipping, pin, live loop matches the sim |
 | render | scene, walls, camera and looks |
-| ui | flow, no words, tap targets, no overlaps |
+| ui | flow, no words but the labels, tap targets, no overlaps |
 | fx | effects |
 | audio | sounds |
 | save | persistence |

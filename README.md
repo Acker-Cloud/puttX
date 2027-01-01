@@ -1,8 +1,8 @@
 # PuttX
 
-Hard 3D mini golf for 12 year olds: ten courses of 18 holes, from a construction yard to a sky
-kingdom, with a real putter stroke and a pro shop. One `index.html`, no reading, works offline.
-Play at **https://zacker3310.github.io/puttX/**.
+Hard 3D mini golf for 12 year olds: ten worlds of three 18-hole courses, from a construction yard to a
+sky kingdom, with a real putter stroke and a pro shop. One `index.html`, no reading, works offline.
+Play at **https://acker-cloud.github.io/puttX/**. The native iPhone and iPad app is in `ios/`.
 
 ## How to play
 
@@ -16,8 +16,8 @@ Play at **https://zacker3310.github.io/puttX/**.
 - **Real physics:** the ball slides off the putter before it rolls, checks off the rails, and the cup is a
   real hole: hit it too hard and it hops out or lips round the edge.
 - **Against the rail?** Real mini golf lets you move it out a putter head. PuttX does it for you.
-- **The Classic:** a real Putt-Putt style course next to the bonus nine: green carpet, aluminium rails,
-  eighteen par 2s.
+- **Two extras, always open.** Par 2: a real Putt-Putt style course on a summer night, green carpet,
+  aluminium rails, eighteen par 2s. Cosmic: nine holes in neon, each one an arcade machine.
 - **Friends:** pick 1 to 4 players in the options (the gear, or the three balls on a course map). With two or
   more, a course tees off as pass and play: a crown for each hole's best, a scorecard and a rematch.
 - Coins from every hole buy putters (more forgiving) and balls (pure style) in the pro shop.

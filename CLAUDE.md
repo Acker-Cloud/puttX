@@ -1,7 +1,8 @@
 # PuttX: notes for Claude Code
 
-Hard one-file 3D mini golf for players around 12: ten courses of 18 holes, a DS-style putter
-swing, a pro shop. The shipped `index.html` is **generated** by `npm run build` from:
+Hard one-file 3D mini golf for players around 12: ten worlds of three 18-hole courses, two extras (PAR 2 is
+course 98, COSMIC course 99), a DS-style putter swing, a pro shop. The shipped `index.html` is
+**generated** by `npm run build` from:
 
 - `src/shell.html`: CSS and scene markup
 - `src/game.js`: the game script (sim, save, audio, render, play, scenes, fx, boot)
@@ -15,14 +16,15 @@ Never hand-edit or Read `index.html` (the three.js line is ~690 KB). Edit the so
 
 ## Rules the suites enforce
 
-- Zero words on screen: numerals and symbols only. `aria-label`s are fine. The one exception is the
-  logo on the title sign (`data-logo`).
+- Zero words on the web page: numerals and symbols only. `aria-label`s are fine. The exceptions are the
+  logo on the title sign (`data-logo`) and golf's scoreboard labels (`LABELS` in `tests/lib.cjs`).
+  The iOS app is different: it names its menus and buttons in plain words.
 - No fail states: every hole finishes (the stroke cap, double par, auto-sinks); stars and bests only go up.
 - Tap targets at least 64 px rendered at 1024x768 (88 stage px buttons).
-- Clubhouse UI: the tokens and components in `docs/design/ui-overhaul/final-spec.md` (green rooms, paper, brass, one serif).
-  Two-stop faces, soft shadows, one accent. No numeral under 20 stage px, no endless animation. Each world has its own room
-  colours and emblem. `contrast-check` measures every pair. The 3D course is realistic: procedural turf, material
-  borders, landscaping, a real cup.
+- Glass and broadcast UI, web and app: the tokens and components in `docs/design/glass/spec.md`, exact placement in
+  `docs/design/glass/geometry.md` (`layout-check` measures it). The course fills the screen, one glass bar at its foot, heavy
+  slanted figures, one accent. In play nothing covers the aim line or the hole. `contrast-check` measures every pair.
+  The 3D course is realistic: procedural turf, material borders, landscaping, a real cup.
 - The `// #region sim` block is DOM-free, THREE-free and deterministic (no Math.random, no
   clocks). `tests/sim.cjs` runs it in Node straight from `src/` and `courses/`. Keep it that way.
   The pro shop may change how a swing gesture becomes (angle, power) via `FEEL`, never the sim.
