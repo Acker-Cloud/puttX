@@ -2445,6 +2445,10 @@ function clearView() {
   return [play.cam.yaw, 1];
 }
 const AHEAD_MIN = 1.4, AHEAD_MAX = 5.5;
+/* the flag's top over its cup, how far up the picture it may stand, and the lowest the aiming camera comes to see it */
+const FLAG_TOP = 0.76, FLAG_UNDER = 0.93, AIM_LOWEST = 21 * Math.PI / 180;
+/* how much larger the flag is drawn from afar, so that its stick is not a hair: by how far off the camera is, over the ground */
+const flagGrow = away => 1 + clamp((away - 4.5) / 9, 0, 0.7);
 /* the castle's gates slide into the walls, and a tower stands there, higher than the wall (c7Gatehouses): is this spot of a wall in one? */
 const TOWER_SEEN = 0.5, castle = h => !!h.key && +h.key.split('-')[0] % 10 === 7;
 function slidesInto(m, x, z) {
@@ -2552,6 +2556,15 @@ function cameraGoal() {
   const pipe = b.tube && !b.tube.def.loop, by = b.tube ? groundH(h, b.tube.def.b[0], b.tube.def.b[1]) : b.y, bx = pipe ? b.tube.def.b[0] : b.x, bz = pipe ? b.tube.def.b[1] : b.z;
   const z = play.camZoom || 0;
   let back = (aiming ? 0.62 + 0.2 * ahead : 1.25) * (1 + z * 0.9), high = (aiming ? 0.6 + 0.27 * ahead : 1.0) * (1 + z * 1.3);
+  /* the flag, when it is that way: the camera comes down round the ball until the whole of it is under the picture's top (AimView in Flight.swift) */
+  const half = Math.tan(camera.fov * Math.PI / 360), low = Math.atan(BALL_LOW * half), room = Math.atan(FLAG_UNDER * half), top = away => groundH(h, ...h.cup) + FLAG_TOP * flagGrow(away);
+  const off = cd > 0.05 ? Math.acos(clamp((cdx * ux + cdz * uz) / cd, -1, 1)) * 180 / Math.PI : 180, turned = aiming && !z ? clamp((35 - off) / 15, 0, 1) : 0, facing = turned * turned * (3 - 2 * turned);
+  if (facing > 0) {
+    const r = Math.hypot(back, high), high0 = Math.atan2(high, back), past = a => a - Math.atan2(by + r * Math.sin(a) - top(r * Math.cos(a) + cd), r * Math.cos(a) + cd) - low - room;
+    let lo = AIM_LOWEST, hi = high0;
+    if (past(hi) > 0) for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (past(m) > 0) hi = m; else lo = m; } else lo = hi;
+    const a = high0 + (Math.min(high0, lo) - high0) * facing; back = r * Math.cos(a); high = r * Math.sin(a);
+  }
   /* something stands between: up and over it, as far from the ball as before */
   if (!b.tube) [back, high] = clearOf(variantOf(h, b.keys), back, high, bx, by, bz, ux, uz);
   const pos = new THREE.Vector3(bx - ux * back, by + high, bz - uz * back);
@@ -2561,7 +2574,8 @@ function cameraGoal() {
   const ty = groundH(h, bx + ux * ahead, bz + uz * ahead) + (ahead === cd ? 0.4 : 0);
   const aBall = Math.atan2(pos.y - by, back), aFar = Math.atan2(pos.y - ty, back + ahead);
   /* ball in the lower third, the putter behind it in frame; looking steeply down, never lower than that */
-  const pitch = Math.max(aBall * 0.62 + aFar * 0.38, aBall - Math.atan(BALL_LOW * Math.tan(camera.fov * Math.PI / 360)));
+  const steep = aBall * 0.62 + aFar * 0.38, tip = Math.atan2(pos.y - top(back + cd), back + cd) + room;
+  const pitch = Math.max(steep + (Math.min(steep, tip) - steep) * facing, aBall - low);
   return { pos, look: pos.clone().add(new THREE.Vector3(ux * Math.cos(pitch), -Math.sin(pitch), uz * Math.cos(pitch)).multiplyScalar(3)) };
 }
 function applyCamera() { camera.position.copy(camNow.pos); camera.lookAt(camNow.look); }
@@ -4692,6 +4706,7 @@ function updateFx(dt) {
     const side = camera ? new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0) : new THREE.Vector3(1, 0, 0);
     const t = play.phase === 'sunk' && !calm ? play.fx.sunkT : -1, pop = t >= 0 && t < 0.9 ? Math.sin(t / 0.9 * Math.PI) * 0.2 : 0;
     flagGroup.position.set(side.x * 0.32 * pin, 0.14 * pin + pop, side.z * 0.32 * pin);
+    flagGroup.scale.setScalar(flagGrow(Math.hypot(camera.position.x - play.hole.cup[0], camera.position.z - play.hole.cup[1])));
     flagGroup.rotation.set(0, t >= 0 && t < 0.9 ? t / 0.9 * Math.PI * 2 : 0, -0.25 * pin * Math.sign(side.x || 1));
   }
   /* confetti */

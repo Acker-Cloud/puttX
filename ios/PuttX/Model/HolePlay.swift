@@ -48,6 +48,8 @@ final class HolePlay {
     @ObservationIgnored var contactPose: (x: Double, y: Double, z: Double, aim: Double, speed: Double)?
     /// the 3D view says where to point at a cup out of the picture (CupMark); nil while it is in it
     var cupMark: (x: CGFloat, turn: Double)?
+    /// and where on the screen the flag stands while aiming, its top and its foot, so that what lies over it steps aside
+    var flagAt: (top: CGPoint, foot: CGPoint)?
 
     // MARK: the extras (src/game.js 6c)
     /// the hole of the day: its date (no mulligans on it)

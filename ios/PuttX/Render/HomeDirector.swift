@@ -80,7 +80,7 @@ final class HomeDirector: Director {
         Task { [weak self] in
             guard let look = await GoldLook.load(), let self, course?.rig === rig else { return }
             let cup = Entity(); cup.position = SIMD3(Float(hole.cup.x), Float(hole.groundH(hole.cup.x, hole.cup.z)), Float(hole.cup.z)); rig.root.addChild(cup)
-            _ = GoldDress.flag(id, number: String(number), stick: stick, cup: cup, hole: hole, look: look)
+            _ = GoldDress.flag(id, number: String(number), stick: stick, cup: cup, hole: hole, look: look, glow: rig.clothGlow)
         }
     }
 

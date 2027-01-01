@@ -91,6 +91,25 @@ struct CupPointer: View {
     }
 }
 
+/// a panel the flag stands behind goes faint, so that the flag is never covered
+private struct AsideOfFlag: ViewModifier {
+    @Environment(\.stage) private var st
+    let play: HolePlay, box: CGRect
+    @State private var origin = CGPoint.zero
+    func body(content: Content) -> some View {
+        content.opacity(covers ? 0.16 : 1).animation(Club.ease(Club.state), value: covers)
+            .onGeometryChange(for: CGPoint.self) { $0.frame(in: .global).origin } action: { origin = $0 }
+    }
+    private var covers: Bool {
+        guard let f = play.flagAt else { return false }
+        let a = st.pt(box.minX, box.minY), r = CGRect(x: origin.x + a.x, y: origin.y + a.y, width: st.s(box.width), height: st.s(box.height)).insetBy(dx: -6, dy: -2)
+        // the cloth flies to one side of the stick or the other
+        let w = (f.foot.y - f.top.y) * 0.3
+        return r.intersects(CGRect(x: f.top.x - w, y: f.top.y, width: w * 2, height: max(1, f.foot.y - f.top.y)))
+    }
+}
+extension View { func asideOfFlag(_ play: HolePlay, _ box: CGRect) -> some View { modifier(AsideOfFlag(play: play, box: box)) } }
+
 /// a slow ball can be hurried: three arrows, dim while it only could be, lit one after another while a finger holds it
 struct HurryTag: View {
     @Environment(\.stage) private var st

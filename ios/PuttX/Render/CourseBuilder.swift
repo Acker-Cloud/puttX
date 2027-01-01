@@ -28,6 +28,8 @@ final class CourseRig {
     /// the gold flag its cup has been dressed with
     var worn: String?
     private(set) var flagAt: Transform?
+    /// how much of its own light the flag's cloth gives: after dark, and in space, it would be a shadow on the sky
+    var clothGlow: Float = 0
     /// the flagstick back in its cup, as the hole was made
     func stand() { guard let f = anim.named("flag") else { return }; if let t = flagAt { f.transform = t } else { flagAt = f.transform } }
     /// conveyors flow the way their arrows point: RealityKit turns a picture upside down against the web's, so its offset
@@ -136,6 +138,8 @@ enum CourseBuilder {
         }
 
         light(rig, hole.env)
+        rig.clothGlow = glow(hole.env)
+        if let f = rig.anim.named("flag") { lit(f, rig.clothGlow) }
         if let e = cupDepth(rig) { e.position = SIMD3(Float(h.cup.x), Float(h.groundH(h.cup.x, h.cup.z)), Float(h.cup.z)); rig.root.addChild(e) }
         // the lamps (three's candela to RealityKit's lumens, 4 pi): over neon night's cup at the scene's scale, after dark as
         // bright against the moon as on the web
@@ -179,6 +183,25 @@ enum CourseBuilder {
         m.color = .init(tint: .white, texture: .init(t)); m.blending = .transparent(opacity: 1.0); m.faceCulling = .none; m.writesDepth = false
         let e = ModelEntity(mesh: mesh, materials: [m]); e.name = "cupDepth"
         return e
+    }
+
+    private static func glow(_ e: SceneEnv) -> Float {
+        if e.night { return 0.9 }
+        if e.dark == true { return 0.55 }
+        var c: (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0); horizon(e.sky).getRed(&c.0, green: &c.1, blue: &c.2, alpha: &c.3)
+        return 0.3 * c.0 + 0.6 * c.1 + 0.1 * c.2 < 0.2 ? 0.45 : 0.12
+    }
+    /// the plain flag: its cloth, and after dark its white stick, a little lit
+    private static func lit(_ e: Entity, _ k: Float) {
+        if let m = e as? ModelEntity, let was = m.model?.materials {
+            m.model?.materials = was.map { x in
+                if var c = x as? CustomMaterial { c.custom.value.x = k; return c }
+                guard var p = x as? PhysicallyBasedMaterial, k > 0.2 || p.baseColor.texture != nil else { return x }
+                p.emissiveColor = .init(color: p.baseColor.texture == nil ? p.baseColor.tint : .black, texture: p.baseColor.texture); p.emissiveIntensity = k * (p.baseColor.texture == nil ? 0.5 : 1)
+                return p
+            }
+        }
+        for c in e.children { lit(c, k) }
     }
 
     // MARK: what each piece is made from, worked out the same way ahead (ScenePrep) and here

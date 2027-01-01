@@ -46,7 +46,7 @@ final class HoleDirector: Director {
         let f = PlayFX(flag: flag, night: r.night)
         t.anchor.addChild(f.root)
         fx = f
-        let g = GoldPlay(play, flag: flag, putter: props.putter)
+        let g = GoldPlay(play, flag: flag, putter: props.putter, clothGlow: r.clothGlow)
         t.anchor.addChild(g.root)
         gold = g
         if let w = play.worn.flag { r.worn = w }
@@ -133,6 +133,7 @@ final class HoleDirector: Director {
         gold?.update(snap ? 0 : dt, ball: props.ball, camera: camera.transform.matrix)
         rig.fog(from: camPos!)
         pointAtCup()
+        markFlag()
     }
 
     // MARK: how it ends
@@ -225,6 +226,18 @@ final class HoleDirector: Director {
             them[i].stand(at: SIMD3(p.x, y, p.z), yaw: face - 0.2, scale: s.scale * small); t.troupe.enter("friend \(i)", them[i], act(i)); i += 1
         }
         if play.rush { t.troupe.arrive() }
+    }
+
+    /// where the flag stands on the screen, for the panels over it
+    private func markFlag() {
+        let h = play.hole
+        guard play.phase == .aim, !play.overview, play.cupMark == nil, let v = theatre?.view, v.window != nil else { if play.flagAt != nil { play.flagAt = nil }; return }
+        let foot = SIMD3(Float(h.cup.x), Float(h.groundH(h.cup.x, h.cup.z)), Float(h.cup.z)), eye = camera.position(relativeTo: nil)
+        let tall = Float(AimView.flag * AimView.grow(hypot(Double(eye.x) - h.cup.x, Double(eye.z) - h.cup.z)))
+        guard let a = v.project(foot + [0, tall, 0]), let b = v.project(foot) else { return }
+        let top = v.convert(a, to: nil), low = v.convert(b, to: nil)
+        if let o = play.flagAt, hypot(o.top.x - top.x, o.top.y - top.y) < 1.5, hypot(o.foot.x - low.x, o.foot.y - low.y) < 1.5 { return }
+        play.flagAt = (top, low)
     }
 
     /// a cup out of the picture is pointed at from the screen's top edge, while aiming

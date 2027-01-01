@@ -84,8 +84,8 @@ struct HoleView: View {
                 // beside it, then the mulligan: nothing over the course straight ahead. Gone
                 // under the dock, which has its own way home
                 if play.phase != .done && !boarding && !coming { ZStack(alignment: .topLeading) {
-                    ClubButton(glyph: .map, id: "homeBtn", label: "map", word: .map, live: true) { app.go(.map(Catalog.course(of: play.hole.key))) }.at(box.home, st)
-                    HudBug(play: play, box: box)
+                    ClubButton(glyph: .map, id: "homeBtn", label: "map", word: .map, live: true) { app.go(.map(Catalog.course(of: play.hole.key))) }.at(box.home, st).asideOfFlag(play, box.home)
+                    HudBug(play: play, box: box).asideOfFlag(play, box.hole.union(box.shot))
                     // the mulligan: the last putt back, for a token
                     if play.canTakeBack && aimUp && (play.practice || app.progress.mulligans > 0) {
                         MulliganButton(tokens: play.practice ? nil : app.progress.mulligans) {
@@ -101,6 +101,7 @@ struct HoleView: View {
                             if let mode { ModeChip(practice: play.practice, streak: streak).at(mode, st) }
                             FarCell(hole: play.hole, at: play.round.at).at(box.far, st)
                         }
+                        .asideOfFlag(play, [party?.now, party?.order, mode, box.far].compactMap { $0 }.reduce(box.far) { $0.union($1) })
                     }
                     .allowsHitTesting(false)
                 }
