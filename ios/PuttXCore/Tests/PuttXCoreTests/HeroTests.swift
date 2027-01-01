@@ -30,6 +30,18 @@ final class HeroTests: XCTestCase {
         }
     }
 
+    /// the whole flag is in the picture on every hole, over the number, and as large as there is room for
+    func testTheFlagIsInThePicture() {
+        var small = 0
+        for h in holes {
+            let s = HeroShot.find(h, wide: Catalog.number(of: h.key) > 9 ? 1.05 : 0.6), k = s.flag
+            for v in [s, s.turned(by: 0.08, back: 1.04, high: 1.08), s.turned(by: -0.08, back: 0.96, high: 0.92)] { XCTAssertLessThan(v.seen(s.cup + SIMD3(0, AimView.flag * k, 0)).y, 0.88, h.key) }
+            XCTAssertLessThanOrEqual(k, 1, h.key); XCTAssertGreaterThan(AimView.flag * k, s.scale, "\(h.key) lower than its number")
+            if k < 1 { small += 1; XCTAssertGreaterThan(s.seen(s.cup + SIMD3(0, AimView.flag * k, 0)).y, 0.75, h.key) }
+        }
+        print("a smaller flag in the picture of \(small) of \(holes.count)")
+    }
+
     /// nothing drifts across the number or the character, but on the few holes that leave no other view
     func testNothingMovesInFrontOfTheCast() {
         var hid: [String] = [], moving = 0
