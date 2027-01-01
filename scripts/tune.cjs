@@ -5,7 +5,9 @@
    The numbers are held to the curve of docs/COURSE_GUIDE.md (`target`). The fewest strokes anyone's perfect
    putts needed is `best`; --write stores that line as the hole's `sol` when the old one no longer sinks.
    Usage: node scripts/tune.cjs --hole 25-3[,25-4] | --course 25  [--runs 12] [--write] [--jobs 3]
-   Exit 1 when a hole misses its par or its band. */
+   Exit 1 when a hole misses its par or its band.
+   --hardest --course 1,2: only how hard each hole is for the average player, no proof; --out <file> keeps the
+   numbers as JSON (scripts/hardest.cjs marks each course's hardest holes from it). */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const { simSource } = require('./build.cjs');
@@ -55,7 +57,7 @@ function ways(S, h0) {
   return V;
 }
 const WHO = { new: [3, 0.14, 0.3], avg: [1.7, 0.08, 0.15], pro: [0.8, 0.035, 0.07] };
-function measure(S, Q, key, runs) {
+function measure(S, Q, key, runs, hardest) {
   const T = Date.now(), h = S.holeAt(key), hq = Q.holeAt(key), V = ways(S, h), plans = new Map(), moving = h.movers.length > 0;
   const val = (r, at, K) => r.end === 'sunk' ? -1 : r.end === 'oob' ? V(K)(at[0], at[1]) + 3 : V(r.keys)(r.x, r.z);
   /* where the hole's own line plays from: people learn a hole, so its line is one of the putts they weigh up there */
@@ -80,6 +82,7 @@ function measure(S, Q, key, runs) {
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, gs = () => Math.sqrt(-2 * Math.log(Math.max(1e-9, rnd()))) * Math.cos(2 * Math.PI * rnd());
   const o = { key, par: h.par };
   for (const [who, [sa, sp, sw]] of Object.entries(WHO)) {
+    if (hardest && who !== 'avg') continue;
     const sc = [], roll = []; let oob = 0, back = 0, put = 0, cap = 0, ace = 0, sh = 0, sin = 0;
     for (let run = 0; run < runs; run++) {
       let at = h.tee.slice(), st = 0, t = 0, K = 0;
@@ -98,6 +101,7 @@ function measure(S, Q, key, runs) {
     const f = v => +v.toFixed(2), mean = sc.reduce((a, b) => a + b) / runs;
     o[who] = { mean: f(mean), over: f(mean - h.par), cap: f(cap / runs), ace: f(ace / runs), oob: f(oob / runs), back: f(back / put), wait: f(roll.reduce((a, b) => a + b) / roll.length), short: sh ? f(sin / sh) : null, atPar: f(sc.filter(s => s <= h.par).length / runs) };
   }
+  if (hardest) { o.s = +((Date.now() - T) / 1000).toFixed(1); return o; }
   /* the proof: the old line if it still sinks within par, else perfect putts down the plans, best line kept */
   const play = sol => { let at = h.tee, cost = 0, K = 0; for (const [a, p, t0] of sol || []) { const r = S.simulatePutt(h, at, a, p, t0 || 0, K); cost += r.end === 'oob' ? 2 : 1; K = r.keys; if (r.end === 'sunk') return cost; if (r.end === 'stop') at = [r.x, r.z]; else if (r.end !== 'oob') return Infinity; } return Infinity; };
   let best = play(h.sol) <= h.par ? { sol: h.sol, n: play(h.sol) } : null; const old = !!best, until = Date.now() + (h.auto ? 0 : 9000);
@@ -121,7 +125,7 @@ function measure(S, Q, key, runs) {
 }
 if (!isMainThread && workerData.only) {
   const S = load(workerData.only), Q = load(workerData.only, 100);
-  parentPort.on('message', k => parentPort.postMessage(measure(S, Q, k, workerData.runs)));
+  parentPort.on('message', k => parentPort.postMessage(measure(S, Q, k, workerData.runs, workerData.hardest)));
   return;
 }
 module.exports = { target, stepOf, ways };
@@ -144,13 +148,15 @@ function write(rows) {
     fs.writeFileSync(f, src);
   }
 }
+const hardest = args.includes('--hardest');
 const rows = [], q = keys.slice(), jobs = Math.min(keys.length, Number(val('--jobs')) || 3); let bad = 0, live = jobs;
 console.log('hole   par best |  new   avg   pro | target | avg: cap  oob  back  roll  <1m  ace  par% |');
 for (let i = 0; i < jobs; i++) {
-  const w = new Worker(__filename, { workerData: { only, runs } }), next = () => { if (q.length) w.postMessage(q.shift()); else { w.terminate(); if (!--live) finish(); } };
+  const w = new Worker(__filename, { workerData: { only, runs, hardest } }), next = () => { if (q.length) w.postMessage(q.shift()); else { w.terminate(); if (!--live) finish(); } };
   w.on('error', e => { console.error(e); process.exit(2); });
   w.on('message', o => {
-    rows.push(o); const c = Number(o.key.split('-')[0]), t = target(c), notes = [], a = o.avg;
+    rows.push(o); if (hardest) { console.log(`${o.key.padEnd(6)} ${pad(o.par, 3)} | ${sg(o.avg.over)}  ${o.s} s`); next(); return; }
+    const c = Number(o.key.split('-')[0]), t = target(c), notes = [], a = o.avg;
     if (!o.best || o.best > o.par) notes.push(`PAR NOT PROVEN (best ${o.best})`);
     if (!S.isExtra(c)) { if (a.over < t - 0.6) notes.push('too easy'); if (a.over > t + 0.8) notes.push('too hard'); }
     if (a.short !== null && a.short < 0.7) notes.push('short putts miss: is the cup on a slope?');
@@ -162,6 +168,7 @@ for (let i = 0; i < jobs; i++) {
   next();
 }
 function finish() {
+  if (hardest) { if (val('--out')) fs.writeFileSync(val('--out'), JSON.stringify(rows.map(o => ({ key: o.key, par: o.par, over: o.avg.over, cap: o.avg.cap, oob: o.avg.oob })))); process.exit(0); }
   const m = f => rows.reduce((s, r) => s + f(r), 0) / rows.length;
   if (rows.length > 1) console.log(`mean   ${m(r => r.par).toFixed(2)}      | ${sg(m(r => r.new.over))} ${sg(m(r => r.avg.over))} ${sg(m(r => r.pro.over))} |  par total ${rows.reduce((s, r) => s + r.par, 0)}`);
   if (args.includes('--write')) write(rows);
