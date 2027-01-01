@@ -46,7 +46,7 @@ registerWorld(30, { holes: [
     posts: [{ x: -0.2, z: 10.6, r: 0.14, look: 'star' }, { x: -0.35, z: 12.6, r: 0.12, look: 'star' }],
     movers: [[2.4, 2.8, 0], [5.5, 2.5, 1], [8.6, 2.2, 2]].map(([z, period, phase]) => ({ kind: 'slide', ax: -0.88, az: z, bx: 0.88, bz: z, r: 0.2, period, phase, look: 'comet' })) },
   /* 6. the constellation: six star islands and a cannon on each, every one pointing at the next star; land in the stardust, line up the next gun, and the last flight is the long one */
-  { par: 5, crazy: true, sol: [[62.5,0.925,0],[165,0.155,0],[177,0.375,0],[1,0.72,0]], tee: [0, 0.6], cup: [3.6, 12.3], aim0: 0,
+  { par: 5, sol: [[62.5,0.925,0],[165,0.155,0],[177,0.375,0],[1,0.72,0]], tee: [0, 0.6], cup: [3.6, 12.3], aim0: 0,
     floors: [C10_PEN(0, 0.9, 1.2, 10), C10_PEN(3.0, 2.4, 1.25, 10), C10_PEN(0.2, 5.0, 1.25, 10), C10_PEN(3.4, 7.2, 1.25, 10), C10_PEN(-0.6, 9.5, 1.5, 10), C10_PEN(3.0, 11.7, 1.6, 10)],
     walls: [ring(C10_PEN(0, 0.9, 1.2, 10)), C10_ARC(3.0, 2.4, 1.25, -20, 170, 10), C10_ARC(0.2, 5.0, 1.25, 190, 380, 10), C10_ARC(3.4, 7.2, 1.25, -20, 170, 10), C10_ARC(-0.6, 9.5, 1.5, 180, 400, 12), C10_ARC(3.0, 11.7, 1.6, -20, 170, 12)],
     tiers: [[3.0, 2.4, 1.55], [0.2, 5.0, 1.55], [3.4, 7.2, 1.55], [-0.6, 9.5, 1.8], [3.0, 11.7, 1.9]].map(([x, z, r], i) => ({ poly: C10_PEN(x, z, r, 10), h: 0.15 * (i + 1) })),
@@ -62,7 +62,7 @@ registerWorld(30, { holes: [
     posts: [{ x: -2.2, z: 1.7, r: 0.12, look: 'star' }],
     movers: [{ kind: 'orbit', x: 0, z: 4.6, rx: 2.3, r: 0.16, w: -0.8, phase: 2, look: 'comet' }] },
   /* 8. the cannon duel: the gold gun fires you to the west tower, whose switch spikes it and loads the coral one; that fires you east, and the east switch loads the last gun, aimed at the keep */
-  { par: 6, crazy: true, sol: [[219,0.875,0],[50,0.375,0],[230,0.875,2],[33,1,0],[3.45,0.4,0],[146,0.99,0]], tee: [0, 0.5], cup: [0.6, 7.8], aim0: 0,
+  { par: 6, sol: [[219,0.875,0],[50,0.375,0],[230,0.875,2],[33,1,0],[3.45,0.4,0],[146,0.99,0]], tee: [0, 0.5], cup: [0.6, 7.8], aim0: 0,
     floors: [rect(-1.3, 0, 1.3, 3.2), rect(-5.2, 0.4, -2.6, 2.6), rect(2.6, 0.4, 5.2, 2.6), rect(-1.6, 4.6, 1.6, 8.7)],
     walls: [...C10_RAIL(-1.3, 0, 1.3, 3.2), ...C10_RAIL(-5.2, 0.4, -2.6, 2.6), ...C10_RAIL(2.6, 0.4, 5.2, 2.6), ...C10_RAIL(-1.6, 4.6, 1.6, 8.7), [[-1.6, 6.6], [0.5, 6.6]]],
     tiers: [{ poly: C10_PAD(-5.2, 0.4, -2.6, 2.6), h: 0.3 }, { poly: C10_PAD(2.6, 0.4, 5.2, 2.6), h: 0.3 }, { poly: C10_PAD(-1.6, 4.6, 1.6, 8.7), h: 0.45 }],
@@ -86,7 +86,7 @@ registerWorld(30, { holes: [
       { a: [5.1, 1.0], b: [4.33, 5.6], dir: 330, keep: 0, add: 1.0, color: '#6fc0df' },
       { a: [3.2, 5.6], b: [1.33, 8.4], dir: 240, keep: 0, add: 2.4, color: '#ef7d6d' }] },
   /* 10. the star tower: three ramps wind up round the tower with a square landing at every corner and the storm on two of them, then along the battlement and in by the little door to the roof, where the wheel of the north turns in front of the cup */
-  { par: 6, crazy: true, sol: [[15,0.96,0],[253,1,0],[200,0.95,0],[250,1,0],[291,0.615,0]], tee: [2.55, 0.5], cup: [-0.9, 4.1], aim0: 0,
+  { par: 6, sol: [[15,0.96,0],[253,1,0],[200,0.95,0],[250,1,0],[291,0.615,0]], tee: [2.55, 0.5], cup: [-0.9, 4.1], aim0: 0,
     bumps: [{ x: -0.9, z: 4.1, r: 0.6, h: 0.065 }],
     floors: [[[3.05, 0], [3.05, 6.0], [-3.05, 6.0], [-3.05, 1.4], [-2.05, 1.4], [-2.05, 5.0], [2.05, 5.0], [2.05, 0]], [[1.85, 0], [1.85, 4.8], [-2.05, 4.8], [-2.05, 1.4], [-3.05, 1.4], [-3.05, 0]]],
     walls: [[[1.85, 0], [-3.05, 0], [-3.05, 1.4], [-3.05, 3.0], [-3.05, 4.7], [-3.05, 6.0], [-1.9, 6.0], [0, 6.0], [1.9, 6.0], [3.05, 6.0], [3.05, 4.7], [3.05, 3.0], [3.05, 1.4], [3.05, 0], [2.05, 0], [2.05, 1.0], [2.05, 3.0], [2.05, 5.0], [0, 5.0], [-2.05, 5.0], [-2.05, 3.0], [-2.05, 1.0], [1.05, 1.0]], [[1.55, 1.0], [1.85, 1.0]], [[1.85, 0], [1.85, 4.8], [-2.05, 4.8]]],
@@ -104,7 +104,7 @@ registerWorld(30, { holes: [
     movers: [{ kind: 'spin', x: 0, z: 2.4, len: 0.48, blades: 2, w: 1.9, phase: 0, look: 'starwheel' }, { kind: 'slide', ax: -0.75, az: 4.9, bx: 0.75, bz: 4.9, r: 0.17, period: 2.6, phase: 0, look: 'thunder' }, { kind: 'pop', x: 0.85, z: 8.3, r: 0.17, period: 2.6, phase: 0, look: 'tulip' }, { kind: 'pop', x: 1.35, z: 9.2, r: 0.17, period: 2.6, phase: 1.3, look: 'tulip' }, { kind: 'slide', ax: -1.1, az: 12.3, bx: 0.35, bz: 12.3, r: 0.15, period: 2.3, phase: 0, rest: 0.2, look: 'comet' }],
     posts: [{ x: -0.95, z: 13.5, r: 0.12, look: 'star' }] },
   /* 12. the four hoops: a loop out of every island and no rail behind the next: enough pace to get over the top, not so much that you roll off the far side */
-  { par: 6, sol: [[36,1,0],[98.5,0.7,0],[120,1,0],[230,0.5,0],[189.5,0.52,0]], tee: [0, 0.5], cup: [2.4, -1.3], aim0: 0,
+  { par: 6, crazy: true, sol: [[36,1,0],[98.5,0.7,0],[120,1,0],[230,0.5,0],[189.5,0.52,0]], tee: [0, 0.5], cup: [2.4, -1.3], aim0: 0,
     floors: [rect(-0.9, 0, 0.9, 3.0), rect(-1.2, 3.0, 1.3, 5.9), rect(1.3, 3.6, 4.2, 6.0), rect(1.8, 0.8, 4.2, 3.6), rect(1.8, -2.0, 4.2, 0.8)],
     walls: [[[-0.13, 3.0], [-0.9, 3.0], [-0.9, 0], [0.9, 0], [0.9, 3.0], [0.27, 3.0]], [[-0.9, 3.0], [-1.2, 3.0], [-1.2, 4.6]], [[0.9, 3.0], [1.3, 3.0], [1.3, 4.5]], [[1.3, 4.9], [1.3, 5.9]], [[1.3, 3.6], [3.3, 3.6]], [[3.7, 3.6], [4.2, 3.6], [4.2, 4.2]], [[1.8, 3.6], [1.8, 1.8]], [[4.2, 3.6], [4.2, 2.6]], [[1.8, 1.8], [1.8, 0.8], [2.4, 0.8]], [[2.8, 0.8], [4.2, 0.8]], [[1.8, 0.8], [1.8, -0.7]], [[4.2, 0.8], [4.2, -0.2]]],
     tubes: [{ a: [0.07, 3.0], b: [-0.15, 3.21], dir: 0, loop: 0.35, min: 2.1, keep: 0.38, color: '#7ee0b5' }, { a: [1.3, 4.7], b: [1.51, 4.48], dir: 90, loop: 0.42, min: 2.5, keep: 0.36, color: '#b7a7e0' }, { a: [3.5, 3.6], b: [3.28, 3.39], dir: 180, loop: 0.5, min: 2.6, keep: 0.3, color: '#ff9ac0' }, { a: [2.6, 0.8], b: [2.82, 0.59], dir: 180, loop: 0.55, min: 2.7, keep: 0.28, color: '#ffd66e' }],
@@ -117,7 +117,7 @@ registerWorld(30, { holes: [
     zones: [C10_PEN(0.5, 3.6, 0.42, 14), C10_PEN(1.1, 7.6, 0.42, 14), C10_PEN(-0.3, 10.9, 0.42, 14), C10_PEN(0.5, 13.9, 0.4, 14)].map(poly => ({ surf: 'sand', poly })),
     bumps: [{ x: 0.5, z: 3.6, r: 0.6, h: -0.08 }, { x: 1.1, z: 7.6, r: 0.6, h: -0.08 }, { x: -0.3, z: 10.9, r: 0.6, h: -0.08 }, { x: 1.5, z: 5.8, r: 0.9, h: 0.14 }, { x: 0.1, z: 9.3, r: 0.8, h: 0.14 }, { x: 0.3, z: 12.6, r: 0.8, h: 0.12 }, { x: 1.3, z: 14.6, r: 0.7, h: 0.1 }, { x: 1.3, z: 14.6, r: 0.26, h: -0.05 }] },
   /* 14. plinko falls: down the tilted board through the pegs, three times: the middle bay and the right bay each hold a switch and a pipe back up to the high deck, and with both pressed the left bay stands open to the cup */
-  { crazy: true, par: 5, sol: [[157,1,0],[230.5,0.905,0],[160,0.875,1],[8.5,0.345,0]], tee: [0, 0.7], cup: [-0.75, 10.2], aim0: 0,
+  { par: 5, sol: [[157,1,0],[230.5,0.905,0],[160,0.875,1],[8.5,0.345,0]], tee: [0, 0.7], cup: [-0.75, 10.2], aim0: 0,
     bumps: [{ x: -0.75, z: 10.2, r: 0.6, h: 0.07 }],
     shape: [[-1.4, 0], [1.4, 0], [1.4, 2.0], [1.4, 3.8], [1.4, 5.6], [1.4, 7.9], [1.4, 11.0], [-1.4, 11.0], [-1.4, 7.9], [-1.4, 5.6], [-1.4, 3.8], [-1.4, 2.0]],
     inner: [[[-0.47, 5.1], [-0.47, 7.9]], [[0.47, 5.1], [0.47, 7.9]], [[-1.4, 7.9], [-1.12, 7.9]], [[-0.68, 7.9], [1.4, 7.9]]],
@@ -128,7 +128,7 @@ registerWorld(30, { holes: [
     tubes: [{ a: [0, 7.5], b: [0.95, 0.4], dir: 0, keep: 0, add: 0.5, color: '#b7a7e0' }, { a: [0.93, 7.5], b: [-0.95, 0.4], dir: 0, keep: 0, add: 0.5, color: '#6fc0df' }],
     movers: [{ kind: 'slide', ax: -1.1, az: 8.7, bx: 0.6, bz: 8.7, r: 0.18, period: 2.5, phase: 0, rest: 0.2, look: 'comet' }] },
   /* 15. ribbons of the northern lights: three bare ribbons of cloud-ice, each leaning the other way; start it high and let it slide, there is felt to rest on at every end, and the cup is round the corner from the last */
-  { par: 5, sol: [[9.51,0.55,0],[219,0.895,0],[58.5,0.77,0]], tee: [0, 0.5], cup: [-0.1, 13.9], aim0: 0,
+  { par: 5, crazy: true, sol: [[9.51,0.55,0],[219,0.895,0],[58.5,0.77,0]], tee: [0, 0.5], cup: [-0.1, 13.9], aim0: 0,
     bumps: [{ x: -0.1, z: 13.9, r: 0.6, h: 0.06 }],
     floors: [rect(-0.8, 0, 0.8, 1.5), rect(-0.6, 1.5, 0.6, 3.9), rect(-0.9, 3.9, 1.6, 5.6), rect(0.4, 5.6, 1.6, 8.0), rect(-0.8, 8.0, 1.6, 9.6), rect(-0.6, 9.6, 0.35, 10.9), rect(-0.9, 10.9, 1.7, 14.8)],
     walls: [...C10_RAIL(-0.8, 0, 0.8, 1.5, ['n', -0.6, 0.6]), ...C10_RAIL(-0.9, 3.9, 1.6, 5.6, ['s', -0.6, 0.6], ['n', 0.4, 1.6]), ...C10_RAIL(-0.8, 8.0, 1.6, 9.6, ['s', 0.4, 1.6], ['n', -0.6, 0.35]), ...C10_RAIL(-0.9, 10.9, 1.7, 14.8, ['s', -0.6, 0.35]), [[-0.9, 12.7], [1.0, 12.7]]],

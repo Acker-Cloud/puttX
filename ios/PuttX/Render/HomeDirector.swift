@@ -18,9 +18,23 @@ final class HomeDirector: Director {
     private(set) var ready = false
     /// how far through its slow drift the camera is, seconds. It holds still until its picture has been taken
     private var drift = 0.0, posed = false, since = 0.0
-    let still: String?
+    private let key: String
+    /// the main menu keeps a picture of its own
+    var still: String? { (menu ? "menu " : "home ") + key }
+    /// on the main menu the hole stands clear of the buttons, and its number stays away until the career is opened
+    private(set) var menu: Bool
+    private var aside: Double
+    static let over = (right: 0.06, down: 0.11)
+    /// the middle of the picture on the screen, -1 to 1
+    private func middle(_ away: Double = 0) -> SIMD2<Float> {
+        let k = aside * aside * (3 - 2 * aside)
+        return [theatre!.centre * Float(1 - away) + Float(k * HomeDirector.over.right), Float(-k * HomeDirector.over.down)]
+    }
+    /// how far the camera is from the flag's own view, 0 to 1
+    private var gone = 0.0
+    func same(_ o: HomeDirector) -> Bool { key == o.key }
     var settled: Bool { posed && time > since + 1.5 }
-    var pace: Pace.Rate { if case .flag = scene, opening == nil, (theatre?.live ?? false) { return .idle }; return .smooth }
+    var pace: Pace.Rate { if case .flag = scene, opening == nil, aside == (menu ? 1 : 0), (theatre?.live ?? false) { return .idle }; return .smooth }
 
     // the demo putt
     private enum Scene { case flag(until: Double), out(CameraFlight, from: Double, to: Double), putt, back(CameraFlight, from: Double, to: Double) }
@@ -28,7 +42,8 @@ final class HomeDirector: Director {
     private var line: DemoLine?, planning: Task<Void, Never>?, turn = 0.0, chase: CameraFlight.End?, holed: Double?, glad = false, lastAt: SIMD3<Double>?
     static let glide = 5.0, rest = (first: 9.0, then: 20.0)
 
-    init(hole: Hole, night: Bool, flag: String?, ball id: String, look: String) {
+    init(hole: Hole, night: Bool, flag: String?, ball id: String, look: String, menu: Bool) {
+        self.menu = menu; aside = menu ? 1 : 0
         self.hole = hole; self.night = night; self.flag = flag; ballID = id
         number = Catalog.number(of: hole.key); world = CastInfo.cast(of: Catalog.course(of: hole.key), .shared)
         skin = ModelEntity(mesh: Gear.sphere(radius: Float(Sim.BALL_R)), materials: [Gear.ballMaterial(id) ?? Gear.ballMaterial("b1") ?? SimpleMaterial()])
@@ -37,7 +52,7 @@ final class HomeDirector: Director {
         m.blending = .transparent(opacity: 1.0); m.writesDepth = false
         shade = ModelEntity(mesh: .generatePlane(width: Float(Sim.BALL_R * 2.5), depth: Float(Sim.BALL_R * 2.5)), materials: [m])
         ball.addChild(skin); props.addChild(ball); props.addChild(shade)
-        still = "\(hole.key) \(night) \(flag ?? "") \(id) \(look)"
+        key = "\(hole.key) \(night) \(flag ?? "") \(id) \(look)"
         let n = number, w = world
         cast = Task { async let a = Cast3D.number(n, world: w), b = Cast3D.buddy(w); return await (a, b) }
     }
@@ -56,12 +71,23 @@ final class HomeDirector: Director {
             let s = c.hero, face = s.yaw + .pi, seen = !(theatre?.live ?? false) || theatre?.cover != nil
             // under a picture that has them standing they are simply there; else they arrive
             n?.stand(at: s.number, yaw: face + 0.24, scale: s.scale); b?.stand(at: s.buddy, yaw: face - 0.2, scale: s.scale * ClubStand.small)
-            if let n { t.troupe.enter("number", n, .rise(delay: seen ? -4 : 0.15)) }
+            digits = n
+            if let n, !menu { t.troupe.enter("number", n, .rise(delay: seen ? -4 : 0.15)) }
             if let b { t.troupe.enter("buddy", b, .leap(delay: seen ? -4 : 0.4, seed: 1)) }
             ready = true
         }
         scene = calm ? .flag(until: .infinity) : .flag(until: HomeDirector.rest.first)
         plan(HomeDirector.rest.first)
+    }
+    private var digits: CastFigure?
+    /// from the main menu to the career, or back: the hole goes over, and its number comes up or drops away
+    func show(menu m: Bool) {
+        guard m != menu else { return }
+        menu = m
+        // whatever picture was still to be taken would be of neither
+        if !posed { posed = true; since = time }
+        if calm { aside = m ? 1 : 0 }
+        if m { theatre?.troupe.leave("number") } else if let digits { theatre?.troupe.enter("number", digits, .rise(delay: 0.1)) }
     }
     private var opening: (Shot, Double, Double)?
     private func fly(_ from: Shot, _ length: Double) { opening = (from, 0, length) }
@@ -92,12 +118,14 @@ final class HomeDirector: Director {
         if !calm { if !c.rig.anim.isEmpty { c.rig.anim.update(time) }; c.rig.flow(dt) }
         play(dt)
         c.rig.anim.machinery(keys: keys, dt: dt, kicked: line?.pad(time - dt, time))
+        aside = menu ? min(1, aside + dt / 0.55) : max(0, aside - dt / 0.55)
         var shot = camera(dt, c.hero)
         if let (from, at, length) = opening {
             let k = min(1, at / length), e = Float(k * k * (3 - 2 * k))
             shot = Shot.mix(from, shot, e); opening = k < 1 ? (from, at + dt, length) : nil
         }
         t.film(shot)
+        c.rig.anim.named("flag")?.scale = SIMD3(repeating: Float(c.hero.stick(1 - gone).size))
         pose(t)
         c.rig.fog(from: shot.pos)
     }
@@ -117,6 +145,7 @@ final class HomeDirector: Director {
         let home = self.home(s)
         switch scene {
         case .flag:
+            gone = 0
             if posed { drift += dt * min(1, (time - since) / 3) }
             return home
         case .out(let f, let a, let b), .back(let f, let a, let b):
@@ -130,13 +159,14 @@ final class HomeDirector: Director {
     /// a view from the course: `away` 0 is the flag's own lens, 1 the one a hole is played through
     private func shot(_ e: CameraFlight.End, _ away: Double) -> Shot {
         let v = theatre!.heroFov
-        return Shot(pos: SIMD3<Float>(e.eye), look: SIMD3<Float>(e.look), fov: v + (Theatre.fov - v) * Float(away), lens: [theatre!.centre * Float(1 - away), 0])
+        gone = away
+        return Shot(pos: SIMD3<Float>(e.eye), look: SIMD3<Float>(e.look), fov: v + (Theatre.fov - v) * Float(away), lens: middle(away))
     }
     private func home(_ s: HeroShot) -> Shot {
         // a slow sway, a breath nearer and higher as it goes
         let a = calm ? 0 : sin(drift * 2 * .pi / 27) * 0.085, b = calm ? 0 : sin(drift * 2 * .pi / 41) * 0.04
         let v = s.turned(by: a, back: 1 + b, high: 1 + b * 2)
-        return Shot(pos: SIMD3<Float>(v.eye), look: SIMD3<Float>(v.look), fov: theatre!.heroFov, lens: [theatre!.centre, 0])
+        return Shot(pos: SIMD3<Float>(v.eye), look: SIMD3<Float>(v.look), fov: theatre!.heroFov, lens: middle())
     }
 
     // MARK: the demo putt
@@ -211,11 +241,12 @@ final class HomeDirector: Director {
     private var up = 0.0
     /// the flagstick eases out of the way of a ball that is coming
     private func stick(_ want: Double, _ dt: Double) {
-        guard let f = course?.rig.anim.named("flag"), let base = course?.rig.flagAt else { return }
+        guard let c = course, let f = c.rig.anim.named("flag"), let base = c.rig.flagAt else { return }
         up += (want - up) * (1 - exp(-6 * dt))
         let right = theatre!.camera.transform.matrix.columns.0, side = simd_normalize(SIMD3(right.x, 0, right.z) + SIMD3(1e-6, 0, 0))
-        f.position = base.translation + side * Float(0.3 * up) + SIMD3(0, Float(0.12 * up), 0)
-        f.orientation = base.rotation * simd_quatf(angle: Float(-0.22 * up) * (side.x >= 0 ? 1 : -1), axis: [0, 0, 1])
+        let to = c.hero.stick(1 - gone)
+        f.position = base.translation + side * Float(to.right * up) + SIMD3(0, Float(to.up * up), 0)
+        f.orientation = base.rotation * simd_quatf(angle: Float(-to.lean * up) * (side.x >= 0 ? 1 : -1), axis: [0, 0, 1])
     }
     private var tee: SIMD3<Double> { SIMD3(hole.tee.x, hole.groundH(hole.tee.x, hole.tee.z), hole.tee.z) }
     /// from close behind and low, looking past the ball to where it is going: the ground runs away to the horizon, and the

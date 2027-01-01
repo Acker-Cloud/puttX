@@ -63,7 +63,7 @@ registerWorld(4, { holes: [
     inner: [[[1.4, 4.9], [0, 4.9]]], ramps: [{ x0: -1.5, z0: 6.3, x1: 1.5, z1: 8.4, axis: 'z', h0: 0, h1: 0.58 }],
     bumps: [{ x: -0.7, z: 3.0, r: 0.5, h: 0.09 }], posts: [C4_MAN(-0.95, 4.9)] },
   /* 6. frozen pond: glare ice round open water, the cup on a snowy island with water behind it */
-  { par: 3, sol: [[210,0.75,0],[2.32,0.17,0]], tee: [0, 0.5], cup: [-0.3, 5.1], shape: rect(-1.4, 0, 1.4, 6.4),
+  { par: 3, crazy: true, sol: [[210,0.75,0],[2.32,0.17,0]], tee: [0, 0.5], cup: [-0.3, 5.1], shape: rect(-1.4, 0, 1.4, 6.4),
     zones: [{ surf: 'water', poly: C4_POOL(0.05, 3.0, 0.55, 0.5) }, { surf: 'water', poly: C4_POOL(-0.4, 6.0, 0.55, 0.22) }, { surf: 'water', poly: C4_POOL(0.85, 4.5, 0.3, 0.35, 8) },
       { surf: 'ice', poly: rect(-1.4, 1.6, 1.4, 3.7) }], bumps: [{ x: -0.3, z: 5.1, r: 0.6, h: 0.1 }] },
   /* 7. terraces: drop off the tee deck onto an ice shelf, then drop again and come back to the cup */
@@ -79,7 +79,7 @@ registerWorld(4, { holes: [
     keys: [{ x: 0.1, z: 7.2, r: 0.16 }], doors: [{ line: [[-1.1, 2.7], [0, 2.7]], off: 0 }] },
   /* 9. the bobsleigh run: a push at the start, and the ball does the rest: down the mountain on blue ice, bend after bend up the walls, through the finish tunnel and round and round the
      bowl by the start where the crowd is waiting */
-  { par: 3, auto: true, crazy: true, sol: [[0, 0.6, 0]], tee: [0.75, 0.5], cup: [3.0, 4.2], aim0: 0,
+  { par: 3, auto: true, sol: [[0, 0.6, 0]], tee: [0.75, 0.5], cup: [3.0, 4.2], aim0: 0,
     floors: [C4_LANE(Array.from({ length: 40 }, (_, i) => [0.75 * dcos(i * Math.PI / 13), 0.2 * i]), i => i > 35 ? 0.45 - (i - 35) * 0.045 : 0.45, [[-0.47, 8.3], [-1.03, 8.3]]), C4_ARC(3.0, 4.2, 1.35, 0, 345, 23)],
     walls: [ring(C4_LANE(Array.from({ length: 40 }, (_, i) => [0.75 * dcos(i * Math.PI / 13), 0.2 * i]), i => i > 35 ? 0.45 - (i - 35) * 0.045 : 0.45, [[-0.47, 8.3], [-1.03, 8.3]])), ring(C4_ARC(3.0, 4.2, 1.35, 0, 345, 23))],
     tiers: [{ poly: rect(-2, -1, 1.5, 8.6), h: 1.482, sz: -0.19 }, { poly: rect(-2, 7.9, 1.5, 8.7), h: -0.019 }], zones: [{ surf: 'ice', poly: rect(-2, 1.2, 1.5, 7.6) }],
@@ -91,7 +91,7 @@ registerWorld(4, { holes: [
     zones: [{ surf: 'water', poly: C4_POOL(-1.0, 7.0, 0.75, 0.5) }, { surf: 'water', poly: C4_POOL(0.5, 9.2, 0.7, 0.4) }], posts: [C4_MAN(-0.9, 10.2), C4_MAN(-0.3, 10.6, 0.13)],
     bumps: [{ x: -0.6, z: 3.6, r: 1.3, h: 0.14 }, { x: 0.9, z: 6.6, r: 1.5, h: 0.12 }, { x: -0.4, z: 8.4, r: 1.6, h: -0.1 }] },
   /* 11. ski jump: fly the gap off the kicker, or creep over the narrow ice bridge */
-  { par: 4, crazy: true, sol: [[4.5,0.95,0],[298.5,0.595,0]], tee: [0, 0.5], cup: [-0.7, 7.4], aim0: 0,
+  { par: 4, sol: [[4.5,0.95,0],[298.5,0.595,0]], tee: [0, 0.5], cup: [-0.7, 7.4], aim0: 0,
     floors: [rect(-0.7, 0, 1.7, 3.6), rect(1.1, 3.6, 1.5, 4.4), rect(-1.2, 4.4, 1.8, 8.2)],
     walls: [[[-0.7, 3.6], [-0.7, 0], [1.7, 0], [1.7, 3.6], [1.5, 3.6]], [[1.1, 3.6], [0.7, 3.6], [0.7, 1.6]],
       [[1.5, 4.4], [1.8, 4.4], [1.8, 8.2], [-1.2, 8.2], [-1.2, 4.4], [-0.8, 4.4]], [[0.8, 4.4], [1.1, 4.4]]],
@@ -111,13 +111,13 @@ registerWorld(4, { holes: [
     posts: [C4_MAN(0, 6.0)],
     zones: [{ surf: 'water', poly: C4_POOL(-1.0, 3.6, 0.3, 0.4) }, { surf: 'ice', poly: rect(-1.5, 2.6, 1.5, 4.0) }], drains: [{ x: 0, z: 4.55, r: 0.55, depth: 0.03, flat: 0.12 }] },
   /* 14. creek bridge: the brave line is the narrow humpback bridge straight over the open creek; the safe one is the ledge round its end. Then time the snowball through the gap */
-  { par: 3, sol: [[24,0.75,0],[49.5,0.845,0]], tee: [0, 0.5], cup: [-0.75, 8.5], aim0: 0,
+  { par: 3, crazy: true, sol: [[24,0.75,0],[49.5,0.845,0]], tee: [0, 0.5], cup: [-0.75, 8.5], aim0: 0,
     shape: [[-0.7, 0], [0.7, 0], [0.7, 1.6], [1.6, 2.5], [1.6, 9.4], [-1.2, 9.4], [-1.2, 5.4], [-1.6, 5.0], [-1.6, 2.5], [-0.7, 1.6]],
     ramps: [{ x0: -0.25, z0: 2.7, x1: 0.25, z1: 3.75, axis: 'z', h0: 0, h1: 0.16 }, { x0: -0.25, z0: 3.75, x1: 0.25, z1: 4.8, axis: 'z', h0: 0.16, h1: 0 }],
     zones: [{ surf: 'water', poly: [[-0.25, 2.8], [-0.25, 4.7], [-1.6, 4.7], [-1.6, 2.8]] }, { surf: 'water', poly: rect(0.25, 2.8, 0.85, 4.7) }],
     inner: [[[-1.2, 7.2], [0.6, 7.2]]], bumps: [{ x: -0.75, z: 8.5, r: 0.5, h: 0.06 }, { x: 0.9, z: 6.2, r: 0.8, h: 0.08 }], movers: [{ kind: 'slide', ax: 1.0, az: 7.7, bx: 1.0, bz: 6.3, r: 0.19, period: 3.6, phase: 0, rest: 0.3, look: 'snowball' }], posts: [{ x: -0.33, z: 4.88, r: 0.06 }, { x: 0.33, z: 4.88, r: 0.06 }] },
   /* 15. the summit: a snow cone with the cup in the crater on top; putt past the snowman and pace it exactly, for too soft rolls back and too hard runs off the far side */
-  { par: 3, sol: [[0,0.845,0]], tee: [-0.2, 0.5], cup: [0, 6.2],
+  { par: 3, crazy: true, sol: [[0,0.845,0]], tee: [-0.2, 0.5], cup: [0, 6.2],
     shape: [[-0.7, 0], [0.7, 0], [0.7, 4.35], [1.85, 5.43], [1.85, 6.97], [0.77, 8.05], [-0.77, 8.05], [-1.85, 6.97], [-1.85, 5.43], [-0.7, 4.35]],
     bumps: [{ x: 0, z: 6.2, r: 0.95, h: 0.26 }, { x: -0.5, z: 2.6, r: 0.9, h: 0.07 }], drains: [{ x: 0, z: 6.2, r: 0.33, depth: 0.05, flat: 0.12 }],
     zones: [{ surf: 'fast', poly: C4_POOL(0, 6.2, 1.1, 1.1, 12) }], posts: [C4_MAN(0.1, 3.6)] },
@@ -138,7 +138,7 @@ registerWorld(4, { holes: [
     movers: [{ kind: 'slide', ax: 1.2, az: 5.56, bx: 1.2, bz: 6.44, r: 0.17, period: 2.4, phase: 0, look: 'snowball' }] },
   /* 18. the ice palace: the great door is shut, and its bell hangs in the left tower. Ring it, then up the hall between the skating penguins to the throne. Mind the moat across the court. The same bell opens the right
      tower: a firm putt straight across the court takes the secret stair up to the throne itself */
-  { par: 5, crazy: true, sol: [[318,0.95,0],[140,0.8,0],[50,1,0]], tee: [0, 0.5], cup: [0, 8.6], aim0: 0,
+  { par: 5, sol: [[318,0.95,0],[140,0.8,0],[50,1,0]], tee: [0, 0.5], cup: [0, 8.6], aim0: 0,
     shape: [[-0.6, 0], [0.6, 0], [0.6, 1.8], [1.5, 1.8], [1.5, 2.6], ...C4_ARC(2.3, 3.0, 0.8, 240, -60, 12), [1.5, 3.4], [1.5, 4.2], [1.7, 4.2], [1.7, 7.6], [1.1, 7.6], [1.1, 8.7], [0.6, 9.3], [-0.6, 9.3], [-1.1, 8.7], [-1.1, 7.6], [-1.7, 7.6], [-1.7, 4.2], [-1.5, 4.2], [-1.5, 3.4], ...C4_ARC(-2.3, 3.0, 0.8, 60, -240, 12), [-1.5, 2.6], [-1.5, 1.8], [-0.6, 1.8]],
     inner: [[[-1.6, 4.2], [-0.35, 4.2]], [[0.35, 4.2], [1.6, 4.2]]],
     keys: [{ x: 2.45, z: 3.0, r: 0.15 }], doors: [{ line: [[-0.35, 4.2], [0.35, 4.2]], off: 0 }, { line: [[-1.5, 2.6], [-1.5, 3.4]], off: 0 }],

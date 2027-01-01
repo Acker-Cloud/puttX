@@ -90,7 +90,14 @@ Where this disagrees with the pictures, this wins.
 
 ## Screens
 
-- **Home**: the course's picture; the hole's number left of the flag and the character right of it, both the same way
+- **Main menu** (iOS): the next hole's picture, moved aside for the buttons at the left: career, large and gold, with where it
+  is; quick play and multiplayer; Cosmic and Par 2. In the corner the hole of the day, the shop, the player and options. The
+  number is not there: it comes up as the lens goes on to career, which is the same place.
+- **Players** (iOS): three, each with a name and one of the ten characters, and a save of their own. Erase, edit, play.
+- **Quick play** (iOS): any hole that is open, never one of the last dozen; what is scored counts as ever. Next is another. Somebody new
+  has only one open, so Par 2's are in it too.
+- **Multiplayer** (iOS): how many, which course, play. Career is always for one.
+- **Career** (Home on the web): the course's picture; the hole's number left of the flag and the character right of it, both the same way
   off from it. Top row: the wordmark, a hairline, the world's icon with the course, the flag with par; settings at the
   right, and the way into profiles beside it, showing the slot's number. The bar: play, the hole of the day, stars (to
   the worlds), players, wallet (to the shop). With two or more players the bar's play end shows their balls.
@@ -107,14 +114,15 @@ Where this disagrees with the pictures, this wins.
 - **World**: its three courses as three steps up through its sky, each over a plate: stars, the strokes against par (what
   it asks before it is played), how hard, and a tick a hole. The one with the next hole is larger and has the gold end.
 - **Map**: every hole's picture from above fills its cell, with its number and par over it and its best and stars under it.
-  A flame marks a wild hole, a gold edge and foot the next one; a closed one is in shade.
+  A flame (on iOS with the word HARD) marks the course's hardest holes, a gold edge and foot the next one; a closed one is in shade.
 - **Scorecard**: the course, its number and its character stand behind the card's top edge under their own sky.
 - **Shop**: the picked item stands on a round of turf with a gold edge, under a softbox. A finger turns it, a tap tries it.
   Buying: the coins leave the wallet as it counts down, the item rises, and it lands with a ring and a first stroke.
 - **Between screens**: the lens goes in to what was touched and out of it again, .32 s, and a touch on the way is taken.
   What two screens share (a world's ground) stays one thing in one place all the way. Reduce Motion: a fade.
 - **Playing**: as `4-play`. The swing pad's contact line is gold. Every tool that exists today stays, in glass.
-- **Options**: as pictured. The shop's stage and cards are dark (`#1B1D22`,
+- **Options**: as pictured; on iOS also About, which has what an app for children must say of privacy, and the font's licence.
+  The shop's stage and cards are dark (`#1B1D22`,
   `#23262C`), so gear is lit like a product photo.
 - **Profiles, pass, party board, party card, tracker, gold market, hole intro, banners**: the same parts. Pass: the
   player's ball large over the dimmed course, one row of glass beneath. Boards and cards: rows like `9-card`.

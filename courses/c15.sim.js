@@ -29,18 +29,18 @@ registerWorld(15, (() => {
       zones: [sand(rect(-0.8, 2.0, 0.1, 2.8))], bumps: [{ x: 0.9, z: 5.3, r: 0.45, h: 0.14 }],
       tubes: [{ a: [-0.45, 5.6], b: [2.25, 4.6], dir: 0 }], posts: [BARREL(1.3, 4.6)] },
     /* 2 the bell on the hill: putt up the slope to ring it and the ball rolls home to you while the gangplank comes up; over the gap to the smugglers' rock, and along the bare spit to the cove behind it */
-    { par: 4, sol: [[90,1,0],[8.5,0.575,0],[-106.69,0.42,0]], tee: [-0.6, 1.0], cup: [-4.0, 5.3], aim0: 90,
+    { par: 4, crazy: true, sol: [[90,1,0],[8.5,0.575,0],[-106.69,0.42,0]], tee: [-0.6, 1.0], cup: [-4.0, 5.3], aim0: 90,
       floors: [rect(-1.2, 0, 1.2, 2.6), rect(1.1, 0.6, 3.1, 1.4), [[-0.9, 3.6], [0.7, 3.6], [1.3, 4.6], [1.3, 6.5], [-1.5, 6.5], [-1.5, 4.4]], rect(-2.9, 5.45, -1.45, 6.1), arc(-3.7, 5.75, 1.15, 22.5, 382.5, 8)],
       walls: [[[-0.35, 2.6], [-1.2, 2.6], [-1.2, 0], [1.2, 0], [1.2, 0.6], [3.1, 0.6], [3.1, 1.4], [1.2, 1.4], [1.2, 2.6], [0.35, 2.6]], [[0.35, 3.6], [0.7, 3.6], [1.3, 4.6], [1.3, 6.5], [-1.5, 6.5], [-1.5, 6.1]], [[-1.5, 5.45], [-1.5, 4.4], [-0.9, 3.6], [-0.35, 3.6]], arc(-3.7, 5.75, 1.15, 112.5, 427.5, 7)],
       ramps: [{ x0: 1.3, z0: 0.6, x1: 2.4, z1: 1.4, axis: 'x', h0: 0, h1: 0.22 }], tiers: [{ poly: rect(2.4, 0.5, 3.2, 1.5), h: 0.22 }],
       keys: [{ x: 2.75, z: 1.0, r: 0.14 }], bridges: [{ poly: rect(-0.35, 2.59, 0.35, 3.61), on: 0 }], doors: [{ line: [[-0.35, 2.6], [0.35, 2.6]], off: 0 }],
       posts: [BARREL(-0.6, 5.2), ANCHOR(0.7, 0.45), PEG(-3.6, 6.1)], bumps: [{ x: 0.5, z: 5.5, r: 0.5, h: 0.1 }] },
     /* 3 the compass rose: two rings of wall about the flag, one door in each, on opposite sides; ride the round boards from door to door until you are in the middle */
-    { par: 4, sol: [[18,0.825,0],[311.5,0.675,0],[281.5,0.945,0]], tee: [0, 0.5], cup: [0, 4.0], aim0: 45,
+    { par: 4, crazy: true, sol: [[18,0.825,0],[311.5,0.675,0],[281.5,0.945,0]], tee: [0, 0.5], cup: [0, 4.0], aim0: 45,
       shape: [[-0.6, 0], [0.6, 0], ...arc(0, 4.0, 2.5, 166, -166, 40)],
       inner: [arc(0, 4.0, 1.65, 99, 441, 34), arc(0, 4.0, 0.85, -72, 252, 24)], posts: [PEG(-1.2, 4.0)], zones: [sand(rect(-0.35, 6.0, 0.35, 6.5))] },
     /* 4 cannon deck: up the plank, dodge the cannonball, off the end to the green */
-    { par: 3, sol: [[6,0.75,0],[48.5,0.845,0]], tee: [0, 0.5], cup: [-0.6, 7.8], shape: rect(-1.2, 0, 1.2, 8.6),
+    { par: 3, crazy: true, sol: [[6,0.75,0],[48.5,0.845,0]], tee: [0, 0.5], cup: [-0.6, 7.8], shape: rect(-1.2, 0, 1.2, 8.6),
       ramps: [{ x0: -0.4, z0: 1.8, x1: 0.4, z1: 3, axis: 'z', h0: 0, h1: 0.3 }], tiers: [{ poly: rect(-1.3, 3, 1.3, 6), h: 0.3 }],
       inner: [[[-1.2, 3], [-0.4, 3]], [[0.4, 3], [1.2, 3]], [[-1.2, 6], [0.45, 6]]],
       movers: [{ kind: 'slide', ax: -0.8, az: 4.5, bx: 0.8, bz: 4.5, r: 0.21, period: 2.2, phase: 0, look: 'barrel' }], zones: [lagoon(rect(0.5, 7.6, 1.2, 8.6))],
@@ -92,7 +92,7 @@ registerWorld(15, (() => {
       inner: [ring([[0, 3.7], [0.5, 4.7], [0.55, 5.6], [0.42, 6.5], [-0.42, 6.5], [-0.55, 5.6], [-0.5, 4.7]])], tiers: [{ poly: [[0, 3.7], [0.5, 4.7], [0.55, 5.6], [0.42, 6.5], [-0.42, 6.5], [-0.55, 5.6], [-0.5, 4.7]], h: 0.12 }],
       zones: [lagoon([[1.7, 5.4], [1.2, 5.6], [0.98, 6.0], [1.2, 6.4], [1.7, 6.6]]), lagoon([[-1.7, 4.4], [-1.2, 4.6], [-0.95, 5.0], [-1.2, 5.4], [-1.7, 5.6]])], posts: [MAST(0, 4.9), MAST(0, 5.8), BARREL(0.45, 7.75), BARREL(-0.5, 7.25)] },
     /* 13 the secret cave: ring the loose stone behind the rock to open the hidden door, and the cave behind it climbs to the ledge below the flag; or go down the alley, up the steps and all the way round by the clifftop */
-    { par: 3, crazy: true, sol: [[297,1,0],[340,0.97,0]], tee: [0.4, 0.5], cup: [-0.2, 8.3], aim0: 0,
+    { par: 3, sol: [[297,1,0],[340,0.97,0]], tee: [0.4, 0.5], cup: [-0.2, 8.3], aim0: 0,
       shape: [[-2, 0], [2, 0], [2, 4.2], [2, 9.2], [-2, 9.2], [-2, 4.2]], tiers: [{ poly: rect(-2.1, 4.2, 2.1, 9.3), h: 0.35 }],
       ramps: [{ x0: -2, z0: 2.8, x1: -1.3, z1: 4.2, axis: 'z', h0: 0, h1: 0.35 }],
       inner: [[[-1.3, 1.5], [-1.3, 4.2], [2, 4.2]], [[0.7, 4.2], [0.7, 3.0]], [[0.3, 4.2], [0.3, 6.6], [1.2, 6.6]]], keys: [{ x: -0.95, z: 0.5, r: 0.13 }], doors: [{ line: [[0.7, 3.0], [2, 3.0]], off: 0 }],
@@ -110,14 +110,14 @@ registerWorld(15, (() => {
     ],
       zones: [sand(rect(0.55, 2.7, 1.1, 4.2)), lagoon(rect(-1.1, 5.1, -0.55, 6.6))], posts: [BARREL(-0.2, 8.45)] },
     /* 15 the listing wreck: the whole deck leans to port and two of its planks are gone. High along the starboard rail past the first hole, then down across her to the open side past the second */
-    { par: 5, crazy: true, sol: [[211.5,0.8,0],[100,1,0],[352.5,0.595,0]], tee: [0.4, 0.5], cup: [-0.4, 9.2], aim0: 330,
+    { par: 5, sol: [[211.5,0.8,0],[100,1,0],[352.5,0.595,0]], tee: [0.4, 0.5], cup: [-0.4, 9.2], aim0: 330,
       floors: [rect(-1.3, 0, 1.3, 2.4), rect(-1.3, 2.3, -0.8, 3.6), rect(-1.3, 3.5, 1.3, 5.4), rect(0.5, 5.3, 1.0, 6.6), [[-1.3, 6.5], [1.3, 6.5], [1.3, 8.6], [0.7, 9.9], [0, 10.6], [-0.7, 9.9], [-1.3, 8.6]]],
       walls: [[[1.3, 2.4], [1.3, 0], [-1.3, 0], [-1.3, 5.4]], [[-1.3, 6.5], [-1.3, 8.6], [-0.7, 9.9], [0, 10.6], [0.7, 9.9], [1.3, 8.6], [1.3, 6.5]], [[1.3, 3.5], [1.3, 5.4]]],
       tiers: [{ poly: rect(-1.4, -0.1, 1.4, 10.7), h: 0.1, sx: -0.045 }],
       movers: [{ kind: 'swing', x: 0.1, z: 7.8, len: 0.6, ang: 180, amp: 65, period: 2.8, phase: 0, look: 'sailboom' }],
       posts: [BARREL(0.5, 1.7), BARREL(0.0, 4.4), BARREL(0.8, 4.5), BARREL(0.6, 8.7)] },
     /* 16 storm the fort: over the drawbridge and in at the gate, where the sally port tunnels under the keep to the green; or the long way round the beach end of the moat */
-    { par: 3, crazy: true, sol: [[0,0.84,0],[48,0.92,0]], tee: [0, 0.5], cup: [-1.1, 8.5], aim0: 0,
+    { par: 3, sol: [[0,0.84,0],[48,0.92,0]], tee: [0, 0.5], cup: [-1.1, 8.5], aim0: 0,
       shape: [[-1.8, 0], [1.8, 0], [1.8, 3.0], [1.8, 4.2], [1.8, 6.4], [1.8, 9.2], [-1.8, 9.2], [-1.8, 6.4], [-1.8, 4.2], [-1.8, 3.0]],
       ramps: [{ x0: -0.35, z0: 3.0, x1: 0.35, z1: 4.2, axis: 'z', h0: 0, h1: 0.3 }],
       tiers: [{ poly: rect(-1.2, 4.2, 1.2, 6.4), h: 0.3 }],
@@ -127,12 +127,12 @@ registerWorld(15, (() => {
       posts: [TOWER(-0.9, 4.5), TOWER(0.9, 4.5), TOWER(-0.9, 6.1), TOWER(0.9, 6.1), BARREL(1.5, 6.75)],
       bumps: [{ x: -0.3, z: 7.9, r: 0.6, h: 0.08 }] },
     /* 17 the sandbars: a string of bars in the shallows, each turned away from the last, with a bank at each corner to stop you and open water everywhere else. Bar by bar to the flag */
-    { par: 5, sol: [[0,0.55,0],[80,0.825,0],[-72.82,0.44,0]], tee: [0, 0.5], cup: [-1.7, 9.9], aim0: 0,
+    { par: 5, crazy: true, sol: [[0,0.55,0],[80,0.825,0],[-72.82,0.44,0]], tee: [0, 0.5], cup: [-1.7, 9.9], aim0: 0,
       floors: [rect(-1, 0, 1, 2.0), SPIT(0, 1.9, 0, 4.9, 0.7), arc(0, 4.9, 0.85, 0, 360, 16), SPIT(0, 4.9, 3.3, 6.5, 0.7), arc(3.3, 6.5, 0.85, 0, 360, 16), SPIT(3.3, 6.5, 1.6, 9.2, 0.7), arc(1.6, 9.2, 0.85, 0, 360, 16), SPIT(1.6, 9.2, -1.3, 9.6, 0.7), arc(-1.3, 9.6, 1.3, 0, 360, 20)],
       walls: [[[-0.35, 2.0], [-1, 2.0], [-1, 0], [1, 0], [1, 2.0], [0.35, 2.0]], arc(0, 4.9, 0.85, -110, 25, 7), arc(3.3, 6.5, 0.85, 0, 135, 7), arc(1.6, 9.2, 0.85, -45, 105, 8), arc(-1.3, 9.6, 1.3, 118, 438, 18)],
       posts: [BARREL(-1.0, 9.4), PEG(3.75, 6.9)], zones: [sand(arc(-1.3, 9.6, 1.24, -30, 40, 6).concat(arc(-1.3, 9.6, 0.9, 40, -30, 6)))] },
     /* 18 skull island: jump the creek off the gangplank, feed the skull's cave (or take the plank up the far shore) to the terrace, then the rail-less bridge to the summit green */
-    { par: 4, crazy: true, sol: [[36,1,0],[349.5,0.73,0]], tee: [0, 0.5], cup: [-0.9, 11.6], aim0: 0,
+    { par: 4, sol: [[36,1,0],[349.5,0.73,0]], tee: [0, 0.5], cup: [-0.9, 11.6], aim0: 0,
       shape: [[-2, 0], [2, 0], [2, 3.0], [2, 7.6], [2, 9.0], [2, 10.2], [2, 12.6], [-2, 12.6], [-2, 10.2], [-2, 9.0], [-2, 7.6], [-2, 3.0]],
       ramps: [{ x0: -0.3, z0: 1.8, x1: 0.3, z1: 3.0, axis: 'z', h0: 0, h1: 0.25 }, { x0: -2, z0: 6.4, x1: -1.3, z1: 7.6, axis: 'z', h0: 0, h1: 0.25 },
         { x0: -0.28, z0: 9.0, x1: 0.28, z1: 10.2, axis: 'z', h0: 0.25, h1: 0.4 }],

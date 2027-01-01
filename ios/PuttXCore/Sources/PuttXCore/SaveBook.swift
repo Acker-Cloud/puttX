@@ -256,7 +256,7 @@ extension PlayerProgress {
     /// the settings, as the book keeps them; one nobody chose is not written down
     private static let plain: [String: String] = ["sound": "1", "hand": "R", "neon": "0", "players": "1", "eq.putter": "p1", "eq.ball": "b1"]
     private var settings: [String: String] {
-        var s = ["sound": sound ? "1" : "0", "hand": hand, "neon": neon ? "1" : "0", "players": String(players)]
+        var s = ["sound": sound ? "1" : "0", "hand": hand, "neon": neon ? "1" : "0", "players": String(players), "name": name, "face": face == 0 ? "" : String(face)]
         for (slot, id) in equipped { s["eq." + slot] = id }
         return s
     }
@@ -343,6 +343,7 @@ extension PlayerProgress {
         func set(_ k: String) -> String { b.choice(k)?.v ?? PlayerProgress.plain[k] ?? "" }
         sound = set("sound") == "1"; hand = set("hand") == "L" ? "L" : "R"; neon = set("neon") == "1"
         players = Int(set("players")).flatMap { (1...4).contains($0) ? $0 : nil } ?? 1
+        name = PlayerName.clean(set("name")); face = Int(set("face")).flatMap { (1...10).contains($0) ? $0 : nil } ?? 0
         for k in Set(b.sets.keys).union(PlayerProgress.plain.keys) where k.hasPrefix("eq.") { let id = set(k); if !id.isEmpty { equipped[String(k.dropFirst(3))] = id } }
         coinsSpent = b.total(.spent); coins = min(PlayerProgress.coinMax, max(0, b.total(.earned) - coinsSpent))
         mulligansSpent = b.total(.used); mulligans = min(9999, max(0, PlayerProgress.startTokens + b.total(.got) - mulligansSpent))

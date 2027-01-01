@@ -41,6 +41,17 @@ struct ClubButton: View {
     let action: () -> Void
     var body: some View { Button(action: action) { if let word { Titled(word) { Ic(glyph, Titled<Ic>.icon) } } else { Ic(glyph, size) } }.buttonStyle(ClubButtonStyle(live: live)).tag(id, label) }
 }
+/// the way out of a hole: its course's map, or the menu it was begun from
+enum Way {
+    static func glyph(_ r: Route) -> ClubGlyph { switch r { case .title: .home; case .career: .flag; default: .map } }
+    static func word(_ r: Route) -> Lab.Word { switch r { case .title: .home; case .career: .career; default: .map } }
+    static func label(_ r: Route) -> String { switch r { case .title: "main menu"; case .career: "career"; default: "map" } }
+}
+struct WayOut: View {
+    let to: Route, id: String, action: () -> Void
+    init(_ to: Route, id: String, action: @escaping () -> Void) { self.to = to; self.id = id; self.action = action }
+    var body: some View { ClubButton(glyph: Way.glyph(to), id: id, label: Way.label(to), word: Way.word(to), live: true, action: action) }
+}
 /// buttons that belong together, on one plate with a hairline between them. The content's boxes are the stage's
 struct Plate<Content: View>: View {
     @Environment(\.stage) private var st
@@ -234,6 +245,7 @@ struct Lab: View {
         case sound = "SOUND", on = "ON", light = "LIGHT", day = "DAY", night = "NIGHT", hand = "HAND", left = "LEFT", right = "RIGHT", guide = "GUIDE", slope = "SLOPE", view = "VIEW"
         case putters = "PUTTERS", balls = "BALLS", mulligans = "MULLIGANS", sweet = "SWEET SPOT", tempo = "TEMPO", aim = "AIM", equip = "EQUIP", equipped = "EQUIPPED"
         case birdies = "BIRDIES", eagles = "EAGLES", albatross = "ALBATROSS", aces = "ACES", cosmic = "COSMIC", par2 = "PAR 2"
+        case career = "CAREER", quick = "QUICK PLAY", multi = "MULTIPLAYER", edit = "EDIT", about = "ABOUT", hard = "HARD"
         static let inches = back
         /// an extra course's name
         static func extra(_ course: Int) -> Word { course == Catalog.bonus ? .cosmic : .par2 }
@@ -254,12 +266,14 @@ extension View {
 struct Titled<Content: View>: View {
     @Environment(\.stage) private var st
     @Environment(\.figScale) private var k
-    let word: Lab.Word, size: CGFloat
+    let word: String, size: CGFloat
     @ViewBuilder let content: Content
     /// how large its icon is drawn
     static var icon: CGFloat { 34 }
-    init(_ word: Lab.Word, _ size: CGFloat = 20, @ViewBuilder content: () -> Content) { self.word = word; self.size = size; self.content = content() }
-    var body: some View { VStack(spacing: st.s(10 * k)) { HStack(spacing: st.s(8 * k)) { content }.frame(height: st.s(32 * k)); Fig(word.rawValue, size).opacity(0.86) } }
+    init(_ word: Lab.Word, _ size: CGFloat = 20, @ViewBuilder content: () -> Content) { self.init(word.rawValue, size, content: content) }
+    /// a player's own name
+    init(_ word: String, _ size: CGFloat = 20, @ViewBuilder content: () -> Content) { self.word = word; self.size = size; self.content = content() }
+    var body: some View { VStack(spacing: st.s(10 * k)) { HStack(spacing: st.s(8 * k)) { content }.frame(height: st.s(32 * k)); Fig(word, size).opacity(0.86) } }
 }
 /// a cell of a plate on the top row: its name hangs from one line, and what it has stands on another
 struct Headed<Content: View>: View {

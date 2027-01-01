@@ -32,7 +32,7 @@ registerWorld(25, (() => {
       tubes: [{ a: [-0.78, 4.1], b: [-0.575, 4.1], dir: 0, loop: 0.4, min: 2.2, keep: 0.8 }, { a: [0.98, 7.5], b: [0.775, 7.5], dir: 0, loop: 0.4, min: 2.2, keep: 0.8 }], posts: [PEG(-0.53, 3.72), PEG(0.73, 7.12), BARREL(-0.4, 9.7)],
       zones: [lagoon(rect(0.5, 3.7, 0.95, 4.3)), lagoon(rect(-0.75, 7.2, -0.3, 7.8)), sand(rect(-1.4, 8.9, -0.8, 10.2))] },
     /* 4 the spiral keep: four legs round the outside, up a plank on each, to the courtyard on top; or storm the breach, straight up the steep ramp on the far side */
-    { par: 3, sol: [[350,0.96,0],[174,0.64,0]], tee: [0, 0.5], cup: [3.1, 1.6], aim0: 0,
+    { par: 3, crazy: true, sol: [[350,0.96,0],[174,0.64,0]], tee: [0, 0.5], cup: [3.1, 1.6], aim0: 0,
       shape: [[-0.45, 0], [0.3, 0], [0.45, 0], [1.6, 0], [2.8, 0], [4.55, 0], [4.55, 4.6], [4.05, 5.1], [0.05, 5.1], [-0.45, 4.6]],
       inner: [[[0.45, 0], [0.45, 4.2], [2.34, 4.2]], [[2.86, 4.2], [3.65, 4.2], [3.65, 0.9], [1.35, 0.9], [1.35, 3.0]], [[4.05, 0], [4.55, 0.5]], [[0.45, 0.5], [0.95, 0]]],
       ramps: [{ x0: 0.45, z0: 4.2, x1: 1.65, z1: 5.1, axis: 'x', h0: 0, h1: 0.11 }, { x0: 3.65, z0: 2.6, x1: 4.55, z1: 3.8, axis: 'z', h0: 0.22, h1: 0.11 }, { x0: 1.6, z0: 0, x1: 2.8, z1: 0.9, axis: 'x', h0: 0.33, h1: 0.22 },
@@ -76,7 +76,7 @@ registerWorld(25, (() => {
       bumps: [{ x: 0.7, z: 3.4, r: 1.3, h: 0.12 }, { x: 2.0, z: 6.8, r: 1.0, h: 0.1 }, { x: -0.6, z: 10.4, r: 1.0, h: -0.08 }],
       zones: [lagoon([[0.1, 6.0], [0.1, 7.6], [-0.4, 8.2], [0.5, 8.1], [1.0, 7.4], [1.06, 6.4], [0.6, 5.6], [-0.4, 5.47]]), lagoon([[1.4, 10.0], [2.12, 9.0], [1.4, 9.5], [0.6, 10.3], [0.46, 11.2], [0.8, 12.0], [1.4, 12.2]])] },
     /* 10 the ship's wheel: four spokes to get past, open at the rim, at the hub, at the rim, at the hub. The flag is just over the wall from the tee, and all the way round */
-    { par: 5, crazy: true, sol: [[78,1,0],[270,1,0],[350,0.825,0],[-19.43,0.16,0]], tee: [0, 1.2], cup: [-1.65, 2.5], aim0: 60,
+    { par: 5, sol: [[78,1,0],[270,1,0],[350,0.825,0],[-19.43,0.16,0]], tee: [0, 1.2], cup: [-1.65, 2.5], aim0: 60,
       shape: arc(0, 3.2, 2.6, 180, -174, 59),
       inner: [arc(0, 3.2, 0.3, 0, 360, 10), SPOKE(144, 0.3, 1.9), SPOKE(72, 1.0, 2.6), SPOKE(0, 0.3, 1.9), SPOKE(-72, 1.0, 2.6), SPOKE(-144, 0.3, 2.6)],
       zones: [sand(arc(0, 3.2, 2.55, 20, 52, 6).concat(arc(0, 3.2, 2.0, 52, 20, 6)))], posts: [{ x: 0, z: 3.2, r: 0.12, top: 1.3, look: 'mast' }] },
@@ -96,7 +96,7 @@ registerWorld(25, (() => {
       tiers: [{ poly: rect(-1.9, 7.8, 1.9, 10.5), h: 0.2 }],
       bumps: [{ x: 0.1, z: 9.0, r: 0.6, h: 0.08 }], posts: [BARREL(1.1, 3.8), ANCHOR(-1.1, 3.8)] },
     /* 13 the capstan: time it past the turning capstan bar into the wheelhouse door and the tunnel drops it by the cup; or take the stairs, two decks down */
-    { par: 3, crazy: true, sol: [[48,1,0],[12.85,0.21,0]], tee: [-0.3, 0.5], cup: [0.9, 9.1], aim0: 0,
+    { par: 3, sol: [[48,1,0],[12.85,0.21,0]], tee: [-0.3, 0.5], cup: [0.9, 9.1], aim0: 0,
       shape: [[-1.5, 0], [1.5, 0], [1.5, 4.4], [1.5, 6.8], [1.5, 9.8], [-1.5, 9.8], [-1.5, 6.8], [-1.5, 4.4]],
       tiers: [{ poly: rect(-1.6, -0.1, 1.6, 4.4), h: 0.4 }, { poly: rect(-1.6, 4.4, 1.6, 6.8), h: 0.2 }],
       ramps: [{ x0: 0.9, z0: 4.4, x1: 1.5, z1: 5.6, axis: 'z', h0: 0.4, h1: 0.2 }, { x0: -1.5, z0: 6.8, x1: -0.9, z1: 8.0, axis: 'z', h0: 0.2, h1: 0 }],

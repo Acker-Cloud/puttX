@@ -84,7 +84,7 @@ struct HoleView: View {
                 // beside it, then the mulligan: nothing over the course straight ahead. Gone
                 // under the dock, which has its own way home
                 if play.phase != .done && !boarding && !coming { ZStack(alignment: .topLeading) {
-                    ClubButton(glyph: .map, id: "homeBtn", label: "map", word: .map, live: true) { app.go(.map(Catalog.course(of: play.hole.key))) }.at(box.home, st).asideOfFlag(play, box.home)
+                    WayOut(play.out, id: "homeBtn") { app.go(play.out) }.at(box.home, st).asideOfFlag(play, box.home)
                     HudBug(play: play, box: box).asideOfFlag(play, box.hole.union(box.shot))
                     // the mulligan: the last putt back, for a token
                     if play.canTakeBack && aimUp && (play.practice || app.progress.mulligans > 0) {
@@ -141,7 +141,7 @@ struct HoleView: View {
         // the next hole is made while this one is played, so going on to it is one frame
         .task {
             try? await Task.sleep(for: .seconds(3))
-            guard !Task.isCancelled, app.play === play, app.staged, let k = app.catalog.nextKey(play.hole.key), play.daily == nil, let n = app.catalog.hole(k) else { return }
+            guard !Task.isCancelled, app.play === play, app.staged, let k = play.then, play.daily == nil, let n = app.catalog.hole(k) else { return }
             Theatre.shared.ready(n, night: play.night)
         }
         .animation(Club.ease(Club.state), value: play.canHurry)

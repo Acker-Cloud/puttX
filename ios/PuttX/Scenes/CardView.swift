@@ -95,7 +95,7 @@ struct CardView: View {
                 .accessibilityChildren {
                     HStack { ForEach(rows, id: \.player) { r in Rectangle().accessibilityLabel("place \(r.place), player \(r.player + 1), \(ScoreText.spoken(r.against)), total \(r.total)" + (party.winner == r.player ? ", winner" : "")) } }
                 }
-                BarButton(id: "cardMap", label: "map", action: { app.endParty(); app.go(.map(party.course)) }) { Titled(.map) { Ic(.map, 34) } }.at(segs[1], st)
+                BarButton(id: "cardMap", label: "main menu", action: { app.go(.title) }) { Titled(.home) { Ic(.home, 34) } }.at(segs[1], st)
             } end: { Titled(.retry, 24) { Ic(.retry, 44) }; PartyBalls(n: party.n, size: 44, rim: true) }
         }
     }

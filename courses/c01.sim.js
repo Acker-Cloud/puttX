@@ -33,7 +33,7 @@ registerWorld(1, { holes: [
     bumps: [{ x: 0.1, z: 3.95, r: 0.45, h: 0.16 }],
     zones: [{ surf: 'sand', poly: rect(-4, 4.25, -3, 4.6) }] },
   /* 3: the plank bridge. Straight over the flooded footing on a bare plank with no rails, or the long dry way round the pond */
-  { par: 2, sol: [[32,0.92,0]], tee: [0, 0.5], cup: [-0.3, 6.4], shape: rect(-1.6, 0, 1.6, 7.4),
+  { par: 2, crazy: true, sol: [[32,0.92,0]], tee: [0, 0.5], cup: [-0.3, 6.4], shape: rect(-1.6, 0, 1.6, 7.4),
     tiers: [{ poly: rect(-0.42, 3.2, 0.42, 4.2), h: 0.12 }],
     ramps: [{ x0: -0.42, z0: 2.55, x1: 0.42, z1: 3.2, axis: 'z', h0: 0, h1: 0.12 }, { x0: -0.42, z0: 4.2, x1: 0.42, z1: 4.85, axis: 'z', h0: 0.12, h1: 0 }],
     zones: [{ surf: 'water', poly: [[0.42, 2.66], ...c01Arc(0, 3.7, 1.05, 156, 24, 8), [0.42, 4.74]] },
@@ -71,7 +71,7 @@ registerWorld(1, { holes: [
     zones: [{ surf: 'sand', poly: rect(0.5, 0, 1.5, 0.5) }] },
   /* 9: the spoil heap. The cup sits in the crater on top of a gravel mound with four turf gullies: lag to the foot of
      one, then pace it up to the rim. Too soft rolls back down to the foot, too hot flies over the top */
-  { par: 3, sol: [[0,0.72,0]], tee: [0, 0.5], cup: [0, 5.2],
+  { par: 3, crazy: true, sol: [[0,0.72,0]], tee: [0, 0.5], cup: [0, 5.2],
     shape: [[-0.8, 0], [0.8, 0], ...c01Arc(0, 5.2, 2, 156.4, -156.4, 14)],
     bumps: [{ x: 0, z: 5.2, r: 0.9, h: 0.32 },
             ...[45, 135, 225, 315].flatMap(a => [1.25, 1, 0.75, 0.5].map((d, i) => ({ x: c01Arc(0, 5.2, d, a, a, 1)[0][0], z: c01Arc(0, 5.2, d, a, a, 1)[0][1], r: 0.26, h: i ? -0.05 : -0.04 })))],
@@ -92,7 +92,7 @@ registerWorld(1, { holes: [
     tiers: [{ poly: rect(-2, -0.1, 2.2, 10.1), h: 0.05, sx: 0.026 }],
     bumps: [{ x: -0.6, z: 4.5, r: 1.8, h: 0.12 }, { x: 1.1, z: 7.4, r: 1.2, h: -0.06 }] },
   /* 12: gap jump (3 parts, open). Launch off the plank ramp over the trench, or creep round the side plank */
-  { crazy: true, par: 3, sol: [[358,1,0]], tee: [0, 0.5], cup: [0, 7.2],
+  { par: 3, crazy: true, sol: [[358,1,0]], tee: [0, 0.5], cup: [0, 7.2],
     floors: [rect(-0.8, 0, 0.8, 3.5), rect(0.75, 2.6, 1.35, 5.3), rect(-0.8, 4.3, 0.8, 8)],
     walls: [[[0.8, 2.6], [0.8, 0], [-0.8, 0], [-0.8, 3.5]], [[-0.8, 4.3], [-0.8, 8], [0.8, 8], [0.8, 5.3]]],
     ramps: [{ x0: -0.35, z0: 2.4, x1: 0.35, z1: 3.5, axis: 'z', h0: 0, h1: 0.22 }],
@@ -100,7 +100,7 @@ registerWorld(1, { holes: [
     bumps: [{ x: -0.35, z: 5.6, r: 0.35, h: 0.1 }] },
   /* 13: the site coaster (auto, 5 parts). Down off the tee deck, over the first loop, round the banked boards at the top, over the
      second loop the other way and into the round hopper, where the ball winds down to the cup. A firm straight putt rides it all */
-  { par: 3, auto: true, crazy: true, sol: [[0,0.8,0]], tee: [0, 0.5], cup: [-3.22, 1.9], aim0: 0,
+  { par: 3, auto: true, sol: [[0,0.8,0]], tee: [0, 0.5], cup: [-3.22, 1.9], aim0: 0,
     shape: [[-0.35, 0], [0.35, 0], [0.35, 2.3], [0.2, 3.15], [0.5, 3.25], [0.5, 5.2], ...c01Arc(-0.95, 5.2, 1.45, 90, -90, 24), [-2.22, 3.9], [-2.6, 3.7], ...c01Arc(-3.22, 1.9, 1.41, 26, -270, 32), [-1.81, 3.9], [-1.55, 5.2], ...c01Arc(-0.95, 5.2, 0.6, -90, 90, 12), [-0.35, 2.3]],
     tiers: [{ poly: rect(-0.45, -0.1, 0.45, 1), h: 0.35 }],
     ramps: [{ x0: -0.45, z0: 1, x1: 0.45, z1: 2.1, axis: 'z', h0: 0.35, h1: 0 }],
@@ -116,7 +116,7 @@ registerWorld(1, { holes: [
     zones: [{ surf: 'sand', poly: rect(-1.9, 3.4, -1.3, 4.6) }],
     bumps: [{ x: 0.85, z: 6.9, r: 0.5, h: -0.03 }] },
   /* 15: boom gate climb (3 parts). Ramp to the deck, beat the barrier, then the chute or the pipe to the green */
-  { crazy: true, par: 3, sol: [[0.5,0.93,0]], tee: [0, 0.5], cup: [0.6, 8.7], shape: rect(-1.4, 0, 1.4, 9.6),
+  { par: 3, sol: [[0.5,0.93,0]], tee: [0, 0.5], cup: [0.6, 8.7], shape: rect(-1.4, 0, 1.4, 9.6),
     tiers: [{ poly: rect(-1.4, 3.6, 1.4, 6.4), h: 0.35 }],
     ramps: [{ x0: -0.5, z0: 2.4, x1: 0.5, z1: 3.6, axis: 'z', h0: 0, h1: 0.35 }],
     inner: [[[-1.4, 3.6], [-0.5, 3.6]], [[0.5, 3.6], [1.4, 3.6]], [[-1.4, 4.6], [-0.3, 4.6]], [[0.3, 4.6], [1.4, 4.6]], [[-1.4, 6.4], [-0.45, 6.4]], [[0.35, 6.4], [1.4, 6.4]]],
@@ -132,7 +132,7 @@ registerWorld(1, { holes: [
     zones: [{ surf: 'sand', poly: rect(-0.8, 8.4, -0.35, 9.8) }] },
   /* 17: the quarry (3 parts). Drop two gravel benches into the pit, past the crane, and straight up the haul ramp;
      or walk the turf rim round the left, where one soft putt too wide falls in. Then over the spoil hump to the cup */
-  { crazy: true, par: 3, sol: [[338,0.92,0],[20,1,0]], tee: [0, 0.5], cup: [1, 7.8], aim0: 0, shape: [[-1.7, 0], [1.7, 0], [1.7, 8.6], [-1.7, 8.6], [-1.7, 6.4], [-1.7, 1.6]],
+  { par: 3, sol: [[338,0.92,0],[20,1,0]], tee: [0, 0.5], cup: [1, 7.8], aim0: 0, shape: [[-1.7, 0], [1.7, 0], [1.7, 8.6], [-1.7, 8.6], [-1.7, 6.4], [-1.7, 1.6]],
     tiers: [{ poly: rect(-1.8, -0.1, 1.8, 8.7), h: 0.3 }, { poly: rect(-1.8, 1.6, 1.1, 5.5), h: 0.15 }, { poly: rect(-1.8, 2.5, 0.6, 4.6), h: 0 }],
     ramps: [{ x0: -1.8, z0: 4.6, x1: -0.95, z1: 6.4, axis: 'z', h0: 0, h1: 0.3 }],
     inner: [[[-0.95, 6.4], [1.1, 6.4], [1.1, 7.1]]],
@@ -141,7 +141,7 @@ registerWorld(1, { holes: [
     bumps: [{ x: 0, z: 7.6, r: 0.45, h: 0.12 }] },
   /* 18: topping out (4 parts). Over the loop, up the belt and onto the top deck past the crane in one great putt, or round the dirt a
      step at a time. Then through the doorway and along the deck: into the pipe, which spins the ball down the big hopper to the cup, or down the chute to it */
-  { crazy: true, par: 3, sol: [[180,1,0],[309.5,0.78,0]], tee: [1.5, 0.5], cup: [-2, 3.4], aim0: 0,
+  { par: 3, crazy: true, sol: [[180,1,0],[309.5,0.78,0]], tee: [1.5, 0.5], cup: [-2, 3.4], aim0: 0,
     shape: [[0, 0], [2.4, 0], [2.4, 6.14], [2.4, 6.26], [2.4, 8.4], [-3.6, 8.4], [-3.6, 6.2], [-2.5, 6.2], [-2.5, 5.025], ...c01Arc(-2, 3.4, 1.7, -17.1, -342.9, 36), [-1.5, 6.2], [0, 6.2]],
     inner: [[[2.4, 1.7], [1.7, 2.95], [2.4, 3.15]], [[0.85, 1.9], [1.3, 2.95], [1.3, 3.6]], [[0, 6.2], [1.15, 6.2]], [[2.05, 6.2], [2.4, 6.2]], [[-0.7, 6.2], [-0.7, 7.45]], [[-0.7, 8], [-0.7, 8.4]], [[-2.2, 8.4], [-2.9, 7.52], [-3.6, 7.52]], [[-2.5, 6.2], [-2.9, 7.08], [-3.6, 7.08]]],
     tiers: [{ poly: rect(-3.7, 6.2, 2.5, 8.5), h: 0.35 }],

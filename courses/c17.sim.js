@@ -32,7 +32,7 @@ registerWorld(17, { holes: [
     bumps: [{ x: 1.0, z: 2.4, r: 1.4, h: -0.08 }, { x: -0.9, z: 7.4, r: 1.2, h: 0.1 }, { x: -0.2, z: 11.3, r: 0.8, h: 0.15 }] },
   /* 5: hop, skip and turn: two springs not quite in a line, over the first gap and the second in one hard putt down the one line that
      catches both, or one at a time; then turn to face the last island, and fly the screen there too if you can */
-  { par: 4, sol: [[178.5,0.825,0],[101.78,0.79,0]], tee: [0, 0.5], cup: [3.4, 6.35], aim0: 0,
+  { par: 4, crazy: true, sol: [[178.5,0.825,0],[101.78,0.79,0]], tee: [0, 0.5], cup: [3.4, 6.35], aim0: 0,
     floors: [rect(-0.8, 0, 0.8, 2.6), rect(-0.8, 3.1, 0.8, 5.3), rect(-0.8, 5.8, 0.8, 8.0), rect(1.3, 5.9, 3.9, 8.0)], moat: [rect(-1.7, 2.66, 1.7, 3.04), rect(-1.7, 5.36, 1.24, 5.74), rect(0.86, 5.74, 1.24, 8.4)],
     walls: [[[-0.3, 2.6], [-0.8, 2.6], [-0.8, 0], [0.8, 0], [0.8, 2.6], [0.3, 2.6]], [[-0.8, 3.1], [-0.8, 5.3], [-0.2, 5.3]], [[0.8, 3.1], [0.8, 5.3], [0.4, 5.3]],
       [[-0.8, 5.8], [-0.8, 8.0], [0.8, 8.0], [0.8, 7.25]], [[0.8, 5.8], [0.8, 6.65]], [[1.3, 5.9], [2.1, 5.9], [3.9, 5.9], [3.9, 8.0], [1.3, 8.0]], [[2.1, 5.9], [2.1, 7.2]]],
@@ -91,7 +91,7 @@ registerWorld(17, { holes: [
     movers: [{ kind: 'slide', ax: -1.2, az: 8.05, bx: 1.2, bz: 8.05, r: 0.17, period: 2.6, phase: 0, look: 'ghost' }] },
   /* 12: the night shift: two rows of graves with something climbing out between them, a candle to light round the back of the yard, and
      then the mausoleum stands open: down its coffin and up in the crypt next door */
-  { par: 5, crazy: true, sol: [[312.5,0.93,0],[260,0.925,0],[107,0.625,0],[85.13,0.16,0]], tee: [0, 0.5], cup: [3.3, 6.8], aim0: 0, shape: [[-2, 0], [2, 0], [2, 4.2], [3.8, 4.2], [3.8, 7.4], [-2, 7.4]],
+  { par: 5, sol: [[312.5,0.93,0],[260,0.925,0],[107,0.625,0],[85.13,0.16,0]], tee: [0, 0.5], cup: [3.3, 6.8], aim0: 0, shape: [[-2, 0], [2, 0], [2, 4.2], [3.8, 4.2], [3.8, 7.4], [-2, 7.4]],
     inner: [[[2, 4.2], [2, 7.4]], [[0.5, 7.4], [0.5, 6.32]], [[0.5, 5.87], [0.5, 4.8], [2, 4.8]], [[-2, 5.9], [-0.7, 5.9]]],
     keys: [{ x: -1.5, z: 6.6, r: 0.13 }], doors: [{ line: [[0.5, 5.87], [0.5, 6.32]], off: 0 }],
     tubes: [{ a: [1.6, 5.2], b: [2.4, 4.7], dir: 0, keep: 0.4, add: 0.5 }],
@@ -108,7 +108,7 @@ registerWorld(17, { holes: [
     movers: [{ kind: 'slide', ax: -1, az: 3.7, bx: 1, bz: 3.7, r: 0.17, period: 3.4, phase: 0, look: 'rook' }, { kind: 'slide', ax: 1, az: 4.45, bx: -1, bz: 4.45, r: 0.17, period: 3.8, phase: 0.8, rest: 0.35, look: 'knight' }] },
   /* 14: the trebuchets: load one with the stone in the corner and it throws you over the moat; load the next and it throws
      you onto the roof of the keep */
-  { par: 5, crazy: true, sol: [[54,0.825,0],[280,0.75,0],[300,0.75,0],[70,0.97,0]], tee: [-0.9, 0.5], cup: [-0.7, 8.7], aim0: 45,
+  { par: 5, sol: [[54,0.825,0],[280,0.75,0],[300,0.75,0],[70,0.97,0]], tee: [-0.9, 0.5], cup: [-0.7, 8.7], aim0: 45,
     floors: [rect(-1.6, 0, 1.6, 3.6), rect(-1.6, 4.3, 1.6, 9.6)], moat: [rect(-2.5, 3.66, 2.5, 4.24)],
     walls: [[[-1.6, 3.6], [-1.6, 0], [1.6, 0], [1.6, 3.6], [-1.6, 3.6]], [[-1.6, 4.3], [-1.6, 6.8], [-1.6, 9.6], [1.6, 9.6], [1.6, 6.8], [1.6, 4.3]], [[-1.6, 6.8], [1.6, 6.8]]],
     tiers: [{ poly: rect(-1.72, 6.8, 1.72, 9.72), h: 0.3 }],
@@ -132,7 +132,7 @@ registerWorld(17, { holes: [
     bumps: [{ x: -1.2, z: 3.5, r: 1.6, h: 0.12 }, { x: 1.3, z: 7.5, r: 1.6, h: 0.14 }, { x: -0.6, z: 11.0, r: 1.2, h: 0.1 }, { x: 0.4, z: 5.5, r: 1.0, h: -0.06 }] },
   /* 17: the moat walk: a tower in a ward in a moat in a ring road. The lever is on one side of the road and the bridge
      comes down on the other: round and throw it, round again and over, then half round the tower to the cup */
-  { par: 5, crazy: true, sol: [[327,1,0],[340,1,0],[177,0.5,0],[28.5,0.73,0]], tee: [0, 0.5], cup: [0.7, 3.35], aim0: 0,
+  { par: 5, sol: [[327,1,0],[340,1,0],[177,0.5,0],[28.5,0.73,0]], tee: [0, 0.5], cup: [0.7, 3.35], aim0: 0,
     floors: [[[-0.45, 0], [0.45, 0], [0.45, 1.6], [2.75, 1.6], [2.75, 6.5], [2.05, 7.2], [-2.05, 7.2], [-2.75, 6.5], [-2.75, 1.6], [-0.45, 1.6], [-0.45, 2.45], [-1.9, 2.45], [-1.9, 6.35], [1.9, 6.35], [1.9, 2.45], [-0.45, 2.45], [-0.45, 1.6]], rect(-1.4, 2.95, 1.4, 5.75)],
     walls: [[[-0.45, 1.6], [-0.45, 0], [0.45, 0], [0.45, 1.6], [2.75, 1.6], [2.75, 6.5], [2.05, 7.2], [-2.05, 7.2], [-2.75, 6.5], [-2.75, 1.6], [-0.45, 1.6]],
       [[-1.2, 6.35], [-1.9, 6.35], [-1.9, 2.45], [1.9, 2.45], [1.9, 6.35], [-0.6, 6.35]], [[-1.2, 5.75], [-1.4, 5.75], [-1.4, 2.95], [1.4, 2.95], [1.4, 5.75], [-0.6, 5.75]], ring(rect(-0.55, 3.8, 0.55, 4.9))],

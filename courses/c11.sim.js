@@ -51,7 +51,7 @@ registerWorld(11, { holes: [
   /* 6: the hopper run (auto, 5 parts). Up the plank to the deck belt, round the banked girder, down the
      chute to the pipe, which spits the ball into the first hopper; it spirals down that funnel into a
      second pipe and out into the last hopper, round and round into the cup. A firm straight putt rides it all */
-  { par: 3, auto: true, crazy: true, sol: [[0,0.8,0]], tee: [0, 0.5], cup: [-2, 1.6], aim0: 0, shape: [[-6.6, 0], [0.4, 0], [0.4, 7.4], [-3.9, 7.4], [-3.9, 6.6], [-6.6, 6.6]],
+  { par: 3, auto: true, sol: [[0,0.8,0]], tee: [0, 0.5], cup: [-2, 1.6], aim0: 0, shape: [[-6.6, 0], [0.4, 0], [0.4, 7.4], [-3.9, 7.4], [-3.9, 6.6], [-6.6, 6.6]],
     inner: [[[-0.4, 0], [-0.4, 6.6], [-3.9, 6.6]], [[0.4, 6.6], [-0.4, 7.4]], [[-2.4, 6.6], [-2.8, 6.805], [-3.9, 6.805]], [[-2.4, 7.4], [-2.8, 7.195], [-3.9, 7.195]]],
     tiers: [{ poly: rect(-0.4, 3, 0.4, 7.4), h: 0.3 }],
     ramps: [{ x0: -0.4, z0: 1.5, x1: 0.4, z1: 3, axis: 'z', h0: 0, h1: 0.3 },
@@ -76,7 +76,7 @@ registerWorld(11, { holes: [
     bumps: [{ x: -0.6, z: 4.4, r: 0.35, h: 0.1 }] },
   /* 9: the skip chute (3 parts). Off the ramp, over the dirt pit and up the tilted board like a skee ball: the top left pipe
      lands by the cup, the top right one short, the low one at the far end. Miss the lot and the ball rolls back into the pit */
-  { par: 3, sol: [[4,0.84,0],[0,0.6,0]], crazy: true, tee: [0, 0.5], cup: [1.6, 5.6], aim0: 0, shape: [[-1, 0], [1, 0], [1, 1.8], [3, 1.8], [3, 7.2], [1, 7.2], [-1, 7.2], [-1, 3.85], [-1, 3.75]],
+  { par: 3, sol: [[4,0.84,0],[0,0.6,0]], tee: [0, 0.5], cup: [1.6, 5.6], aim0: 0, shape: [[-1, 0], [1, 0], [1, 1.8], [3, 1.8], [3, 7.2], [1, 7.2], [-1, 7.2], [-1, 3.85], [-1, 3.75]],
     inner: [[[1, 1.8], [1, 3.2]], [[1, 3.85], [1, 7.2]], [[-1, 3.2], [-0.45, 3.2]], [[0.45, 3.2], [1, 3.2]]],
     ramps: [{ x0: -0.45, z0: 2, x1: 0.45, z1: 3.2, axis: 'z', h0: 0, h1: 0.3 }],
     tiers: [{ poly: rect(-1.1, 3.8, 1, 7.3), h: -0.212, sz: 0.09 }],
@@ -90,7 +90,7 @@ registerWorld(11, { holes: [
     ramps: [{ x0: -1.9, z0: 4, x1: 1.9, z1: 5.5, axis: 'z', h0: 0.3, h1: 0.12 }],
     bumps: [{ x: 0.8, z: 7.5, r: 2, h: 0.12 }, { x: -1, z: 9.5, r: 1.4, h: 0.1 }] },
   /* 11: scaffold switchback (3 parts). Up the right ramp, across the top, up the middle ramp the wrong way, along the top deck */
-  { par: 4, sol: [[356,1,0],[191.5,1,0],[16.03,0.17,0]], tee: [1.06, 0.5], cup: [-1.06, 4.1], aim0: 0, shape: rect(-1.6, 0, 1.6, 7),
+  { par: 4, crazy: true, sol: [[356,1,0],[191.5,1,0],[16.03,0.17,0]], tee: [1.06, 0.5], cup: [-1.06, 4.1], aim0: 0, shape: rect(-1.6, 0, 1.6, 7),
     inner: [[[0.53, 0], [0.53, 5.6]], [[-0.53, 1.4], [-0.53, 7]]],
     tiers: [{ poly: rect(0.53, 4, 1.6, 7), h: 0.2 }, { poly: rect(-0.53, 5, 0.53, 7), h: 0.2 },
             { poly: rect(-0.53, 0, 0.53, 3), h: 0.4 }, { poly: rect(-1.6, 0, -0.53, 7), h: 0.4 }],
@@ -125,11 +125,11 @@ registerWorld(11, { holes: [
     bumps: [{ x: 1.3, z: 2.6, r: 0.35, h: 0.12 }] },
   /* 15: the back lot (long green). A long dogleg green that leans left, a wide dirt ridge off the tee,
      a swale at the bend and a crown to read past */
-  { par: 2, sol: [[0,0.9,0]], tee: [0, 0.5], cup: [2.2, 12.8], aim0: 0, shape: [[-1.6, 0], [1.6, 0], [1.6, 7], [3.4, 9], [3.4, 14], [-0.6, 14], [-1.6, 9]],
+  { par: 2, crazy: true, sol: [[0,0.9,0]], tee: [0, 0.5], cup: [2.2, 12.8], aim0: 0, shape: [[-1.6, 0], [1.6, 0], [1.6, 7], [3.4, 9], [3.4, 14], [-0.6, 14], [-1.6, 9]],
     tiers: [{ poly: rect(-1.6, 0, 3.4, 14), h: 0, sx: 0.01, sz: 0.006 }],
     bumps: [{ x: -0.8, z: 4, r: 1.8, h: 0.16 }, { x: 1.2, z: 9, r: 1.5, h: -0.08 }, { x: 0.4, z: 11.5, r: 1.2, h: 0.1 }] },
   /* 16: skywalk (3 parts, open). Walk the bare plank over the drop, or take the walled catwalk through the dirt */
-  { par: 3, crazy: true, sol: [[-0.5,1,0.5],[-128.91,0.02,0]], tee: [0, 0.5], cup: [-0.7, 8.3], aim0: 0,
+  { par: 3, sol: [[-0.5,1,0.5],[-128.91,0.02,0]], tee: [0, 0.5], cup: [-0.7, 8.3], aim0: 0,
     floors: [rect(-0.8, 0, 0.8, 2.5), rect(-0.3, 2.45, 0.3, 6), rect(-1.2, 5.95, 1.35, 9), rect(0.75, 1.5, 1.35, 6)],
     walls: [[[-0.3, 5.95], [-1.2, 5.95], [-1.2, 9], [1.35, 9], [1.35, 1.5], [0.8, 1.5], [0.8, 0], [-0.8, 0], [-0.8, 2.5], [-0.3, 2.5]],
             [[0.3, 2.5], [0.75, 2.5], [0.75, 5.95], [0.3, 5.95]]],
@@ -145,7 +145,7 @@ registerWorld(11, { holes: [
     tubes: [{ a: [0, 5.45], b: [0.25, 5.45], dir: 0, loop: 0.55, min: 2, keep: 0.9, add: 0 }],
     bumps: [{ x: -0.6, z: 9.9, r: 0.7, h: -0.04 }] },
   /* 18: topping out (4 parts). Ramp to the crane deck, the boom over the narrow ramp, the top deck and its pocket */
-  { par: 4, crazy: true, sol: [[142,0.68,0],[290,0.96,2],[56,1,0],[78,1,0]], tee: [-1, 0.5], cup: [-1.2, 10], aim0: 0, shape: c11Box(-2, 0, 2, 11, [3.2, 6.4]),
+  { par: 4, sol: [[142,0.68,0],[290,0.96,2],[56,1,0],[78,1,0]], tee: [-1, 0.5], cup: [-1.2, 10], aim0: 0, shape: c11Box(-2, 0, 2, 11, [3.2, 6.4]),
     tiers: [{ poly: rect(-2, 3.2, 2, 6.4), h: 0.22 }, { poly: rect(-2, 6.4, 2, 11), h: 0.44 }],
     ramps: [{ x0: 1, z0: 2, x1: 2, z1: 3.2, axis: 'z', h0: 0, h1: 0.22 }, { x0: -1.5, z0: 5.2, x1: -0.9, z1: 6.4, axis: 'z', h0: 0.22, h1: 0.44 }],
     inner: [[[-2, 3.2], [1, 3.2]], [[-2, 6.4], [-1.5, 6.4]], [[-0.9, 6.4], [2, 6.4]], [[-2, 8.6], [0.8, 8.6]]],
