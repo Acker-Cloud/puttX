@@ -19,13 +19,13 @@ struct WorldView: View {
             clouds(box)
             ClubButton(glyph: .back, id: "worldBack", label: "worlds", live: true) { app.go(.worlds) }.at(box.back, st)
             Plate(boxes: [box.mark, box.stars], live: true) {
-                HStack(spacing: 8) { Ic(ClubGlyph.emblem(course: world)); Fig(world, Club.fig) }.at(box.mark, st).accessibilityElement(children: .ignore).tag("worldBadge", "world \(world)")
-                StarCount(n: stars, of: of).at(box.stars, st).accessibilityElement(children: .ignore).tag("worldStars", "\(stars) of \(of) stars")
+                Headed(.world) { Fig(world, Club.fig) }.at(box.mark, st).accessibilityElement(children: .ignore).tag("worldBadge", "world \(world)")
+                Headed(.stars) { StarCount(n: stars, of: of) }.at(box.stars, st).accessibilityElement(children: .ignore).tag("worldStars", "\(stars) of \(of) stars")
             }
             .foregroundStyle(.white)
             Plate(boxes: [box.night, box.trophy], live: true) {
-                PlateButton(glyph: .moon, id: "neonBtn", label: "neon night", on: app.progress.neon) { app.toggleNeon(); Haptics.select() }.at(box.night, st)
-                PlateButton(glyph: .trophy, id: "trophyBtn", label: "tracker") { withAnimation(Club.ease(Club.state)) { tracking = true } }.at(box.trophy, st)
+                PlateButton(glyph: .moon, word: .night, id: "neonBtn", label: "neon night", on: app.progress.neon) { app.toggleNeon(); Haptics.select() }.at(box.night, st)
+                PlateButton(glyph: .trophy, word: .trophies, id: "trophyBtn", label: "tracker") { withAnimation(Club.ease(Club.state)) { tracking = true } }.at(box.trophy, st)
             }
             ForEach(Array(cs.enumerated()), id: \.element) { k, c in course(c, k, box, layout, now: k == now).modifier(RiseIn(by: k == 0 ? 0 : 36, delay: Double(k) * 0.05)) }
             ForEach(1..<max(1, cs.count), id: \.self) { k in flight(cs, k, box) }
@@ -57,13 +57,13 @@ struct WorldView: View {
     private func plate(_ c: Int, _ k: Int, _ stars: Int, open: Bool, now: Bool, end: CGFloat) -> some View {
         let holes = app.catalog.holes(course: c), card = app.progress.card(course: c, catalog: app.catalog), shape = RoundedRectangle(cornerRadius: st.s(Club.rBar), style: .continuous)
         return HStack(spacing: 0) {
-            VStack(spacing: st.s(16)) {
+            VStack(spacing: st.s(14)) {
                 HStack(spacing: 0) {
-                    if open { HStack(spacing: 6) { Star(30); Fig(stars, 40) } } else { Ic(.lock, 33).opacity(0.8) }
+                    if open { Over(.stars) { Star(30); Fig(stars, 40) } } else { Ic(.lock, 33).opacity(0.8) }
                     Spacer(minLength: 8)
-                    if card.holes == 0 { Labelled(.par, holes.reduce(0) { $0 + $1.par }, 36, label: 22) } else { Against(diff: card.against, size: 30) }
+                    if card.holes == 0 { Over(.par) { Fig(holes.reduce(0) { $0 + $1.par }, 40) } } else { Over(.score) { Against(diff: card.against, size: 30) } }
                     Spacer(minLength: 8)
-                    Steep(level: Climb.steep(world, course: k), height: 30)
+                    Over(.level) { Steep(level: Climb.steep(world, course: k), height: 30) }
                 }
                 Ticks(holes.map { app.progress.holes[$0.key] != nil }, height: 8)
             }

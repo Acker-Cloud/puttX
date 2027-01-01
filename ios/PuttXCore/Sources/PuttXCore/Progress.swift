@@ -36,8 +36,11 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
     public var sound = true
     public var hand = "R"
     public var neon = false
-    /// how many are playing, 1 to 4, chosen in the options: with two or more a course tees off as pass and play
+    /// how many played together last, 2 to 4; 1: nobody has yet
     public var players = 1
+    /// what the player is called (PlayerName), and which world's character is theirs, 1 to 10; 0: none chosen
+    public var name = ""
+    public var face = 0
     public var mulligans = 5
     public var coins = 0
     /// all coins and tokens ever spent: they only grow, so two devices' saves merge without a refund
@@ -61,7 +64,7 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
     /// finished by then counts as paid)
     public var firsts: [String]?
     public var phys = PlayerProgress.physVersion
-    public static let physVersion = 7
+    public static let physVersion = 8
     /// what the player has been shown how to do (Lessons.swift): once learned it never comes back
     public var taught: [String] = []
     /// where all of this came from, so that saves on several devices can be joined (SaveBook.swift). Nil: read from a save an
@@ -73,13 +76,13 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
     public static let coinMax = 999_999
 
     private enum CodingKeys: String, CodingKey {
-        case v, holes, worlds, sound, hand, neon, players, mulligans, coins, coinsSpent, tally, mulligansSpent, owned, equipped, gold, lost, obj, daily, ghosts, firsts, phys, taught, book
+        case v, holes, worlds, sound, hand, neon, players, name, face, mulligans, coins, coinsSpent, tally, mulligansSpent, owned, equipped, gold, lost, obj, daily, ghosts, firsts, phys, taught, book
     }
     /// set in a decoder to read a save whose book is broken as if it had none
     static let bookless = CodingUserInfoKey(rawValue: "bookless")!
 
-    /// a profile in use: a hole finished, or a party set up (a party saves no holes)
-    public var started: Bool { !holes.isEmpty || players > 1 }
+    /// a profile in use: a hole finished, a party set up (a party saves no holes), or somebody's name or face on it
+    public var started: Bool { !holes.isEmpty || players > 1 || !name.isEmpty || face != 0 }
 
     public init(catalog: Catalog) {
         firsts = []; worlds = [catalog.playableWorlds.first ?? catalog.worldOrder[0]]; book = SaveBook()
@@ -102,6 +105,9 @@ public struct PlayerProgress: Sendable, Codable, Equatable {
         neon = try c.decodeIfPresent(Bool.self, forKey: .neon) ?? false
         players = ((try? c.decodeIfPresent(Int.self, forKey: .players)) ?? nil) ?? 1
         if !(1...4).contains(players) { players = 1 }
+        name = PlayerName.clean(((try? c.decodeIfPresent(String.self, forKey: .name)) ?? nil) ?? "")
+        face = ((try? c.decodeIfPresent(Int.self, forKey: .face)) ?? nil) ?? 0
+        if !(1...10).contains(face) { face = 0 }
         mulligans = try c.decodeIfPresent(Int.self, forKey: .mulligans) ?? 5
         coins = Swift.max(0, Swift.min(PlayerProgress.coinMax, try c.decodeIfPresent(Int.self, forKey: .coins) ?? 0))
         let most = 1 << 32

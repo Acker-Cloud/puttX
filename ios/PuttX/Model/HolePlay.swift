@@ -46,8 +46,10 @@ final class HolePlay {
     private(set) var struckAt: CFTimeInterval?
     /// the putter's pose at contact, for the follow-through
     @ObservationIgnored var contactPose: (x: Double, y: Double, z: Double, aim: Double, speed: Double)?
-    /// the 3D view publishes where the cup is on screen (points) for the distance tag; nil when off screen
-    var pinOnScreen: CGPoint?
+    /// the 3D view says where to point at a cup out of the picture (CupMark); nil while it is in it
+    var cupMark: (x: CGFloat, turn: Double)?
+    /// and where on the screen the flag stands while aiming, its top and its foot, so that what lies over it steps aside
+    var flagAt: (top: CGPoint, foot: CGPoint)?
 
     // MARK: the extras (src/game.js 6c)
     /// the hole of the day: its date (no mulligans on it)
@@ -273,6 +275,10 @@ final class HolePlay {
     @ObservationIgnored var wallKind = "wood"
     /// the last hole of a course rings the clubhouse bell
     @ObservationIgnored var lastOfCourse = false
+    /// the hole that comes after this one, if any, and where the way out leads: the course's map, or the main menu when the hole
+    /// was not begun from a map (AppModel)
+    @ObservationIgnored var then: String?
+    @ObservationIgnored var out = Route.title
     /// game feel (pacing only; the putt's start time is fixed, so results are the same to the bit):
     /// the hit-stop at contact (the slow motion near the cup and the hurry are the Pacer's)
     @ObservationIgnored private var hold = 0.0

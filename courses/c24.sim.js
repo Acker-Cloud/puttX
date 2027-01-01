@@ -24,7 +24,7 @@ registerWorld(24, { holes: [
   { par: 3, sol: [[6,1,0],[134.63,0.245,0]], tee: [1.0, 0.5], cup: [-1.0, 3.3], aim0: 0,
     shape: C4_LANE([[1.0, 0], [1.0, 1.4], [1.0, 2.8], ...C24_ARC(0, 4.2, 1.0, 90, -90, 14), [-1.0, 2.8]], () => 0.45), bumps: [{ x: -1.0, z: 3.95, r: 0.4, h: 0.12 }], posts: [C24_GUM(0, 5.15), C24_GUM(-0.75, 3.7, 0.12)] },
   /* 3. cave relay: the first cave fires you across the middle chamber into the second; the lift bar decides */
-  { par: 3, sol: [[30,0.825,0],[20,0.365,0]], tee: [0, 0.5], cup: [0.4, 6.3], aim0: 50, shape: rect(-1.6, 0, 1.6, 7.2), inner: [[[-1.6, 2.4], [1.6, 2.4]], [[-1.6, 4.8], [1.6, 4.8]]],
+  { par: 3, crazy: true, sol: [[30,0.825,0],[20,0.365,0]], tee: [0, 0.5], cup: [0.4, 6.3], aim0: 50, shape: rect(-1.6, 0, 1.6, 7.2), inner: [[[-1.6, 2.4], [1.6, 2.4]], [[-1.6, 4.8], [1.6, 4.8]]],
     tubes: [{ a: [0.9, 1.9], b: [-0.9, 3.0], dir: 90 }, { a: [0.9, 3.0], b: [-0.9, 5.4], dir: 45 }],
     movers: [{ kind: 'orbit', x: 0, z: 3.5, rx: 0.7, rz: 0.5, r: 0.16, w: 1.6, phase: 0, look: 'sled' }], zones: [{ surf: 'ice', poly: rect(-1.6, 4.8, 1.6, 7.2) }],
     bumps: [{ x: 0.4, z: 6.3, r: 0.5, h: 0.08 }], posts: [C24_MAN(-0.2, 6.6), C24_MAN(-0.3, 1.4)] },
@@ -40,13 +40,13 @@ registerWorld(24, { holes: [
     inner: [ring(C24_ARC(1.1, 3.2, 0.65, 180, 0, 10)), [[1.1, 3.2], [0.82, 3.2]], [[0.5, 3.2], [-1.4, 3.2]]],
     zones: [{ surf: 'mud', poly: rect(-1.4, 5.1, 1.1, 5.8) }], posts: [C24_MALLOW(0, 4.2), C24_MALLOW(-0.35, 4.85), C24_MALLOW(-1.1, 4.8), C24_MALLOW(0.6, 4.9)] },
   /* 6. lift tower: up the lift ramp past the gondola onto the deck, then through the gap at the far end of the fence while the seal is down, and off the drop to the lake */
-  { par: 4, sol: [[3,0.75,0],[46,0.72,0]], tee: [0, 0.5], cup: [-0.6, 8.6], shape: rect(-1.4, 0, 1.4, 9.4), inner: [[[-1.4, 6.0], [0.45, 6.0]], [[1.05, 6.0], [1.4, 6.0]]],
+  { par: 4, crazy: true, sol: [[3,0.75,0],[46,0.72,0]], tee: [0, 0.5], cup: [-0.6, 8.6], shape: rect(-1.4, 0, 1.4, 9.4), inner: [[[-1.4, 6.0], [0.45, 6.0]], [[1.05, 6.0], [1.4, 6.0]]],
     ramps: [{ x0: -0.35, z0: 2.0, x1: 0.35, z1: 3.6, axis: 'z', h0: 0, h1: 0.3 }], tiers: [{ poly: rect(-1.4, 3.6, 1.4, 6.0), h: 0.3 }],
     movers: [{ kind: 'gate', ax: -0.8, az: 4, bx: 0.8, bz: 4, len: 0.4, ang: 90, period: 3.2, phase: 0, look: 'gondola' }, { kind: 'pop', x: 0.75, z: 5.75, r: 0.17, period: 2.8, phase: 1, look: 'seal' }],
     zones: [{ surf: 'water', poly: C24_POOL(0.5, 8.0, 0.4, 0.35) }, { surf: 'ice', poly: rect(-1.4, 6.0, 1.4, 7.4) }],
     bumps: [{ x: -0.6, z: 8.6, r: 0.5, h: 0.08 }], posts: [C24_MAN(0.1, 9.0)] },
   /* 7. the snow globe pinball table: fire the plunger lane, ride the arch round the top and drop through the bumpers and between the flippers; the harder the shot, the further round it falls */
-  { par: 2, crazy: true, sol: [[20,1,0]], tee: [-1.66, 0.5], cup: [0.75, 0.55], aim0: 0,
+  { par: 2, sol: [[20,1,0]], tee: [-1.66, 0.5], cup: [0.75, 0.55], aim0: 0,
     shape: [[-1.85, 0], [1.25, 0], [1.25, 2.3], [1.25, 3.5], ...C24_ARC(-0.3, 3.5, 1.55, 90, -90, 18).slice(1), [-1.85, 2.3]],
     inner: [[[-1.2, 0], [-1.2, 1.7], [-1.2, 3.3]], [[-1.2, 1.8], [-0.5, 1.2]], [[1.25, 1.8], [0.3, 1.2]]],
     ramps: [{ x0: -1.9, z0: 1.0, x1: 1.3, z1: 5.1, axis: 'z', h0: 0, h1: 0.59 }],
@@ -89,7 +89,7 @@ registerWorld(24, { holes: [
     keys: [{ x: 1.1, z: 6.3, r: 0.17 }], doors: [{ line: [[-0.35, 7.0], [0.35, 7.0]], off: 0 }], movers: [{ kind: 'slide', ax: -0.8, az: 6.5, bx: 0.5, bz: 6.5, r: 0.17, period: 3, phase: 0, rest: 0.2, look: 'penguin' }] },
   /* 13. snowball skee-ball: up the ramp and over the gutter onto the board; the two far corner rings pay best, their caves come out past the pool, round the fence from the cup, the near ones leave a longer way
      home */
-  { par: 3, crazy: true, sol: [[6,0.875,0],[64.47,0.18,0],[-19.31,0.02,0]], tee: [0, 0.5], cup: [2.7, 5.6], aim0: 0,
+  { par: 3, sol: [[6,0.875,0],[64.47,0.18,0],[-19.31,0.02,0]], tee: [0, 0.5], cup: [2.7, 5.6], aim0: 0,
     shape: [[-0.5, 0], [0.5, 0], [0.5, 2.9], [1.2, 2.9], [1.2, 1.4], [3.3, 1.4], [3.3, 6.2], [1.2, 6.2], [1.2, 6.9], [-1.2, 6.9], [-1.2, 2.9], [-0.5, 2.9]],
     inner: [[[1.2, 2.9], [1.2, 6.2]], [[1.2, 5.2], [2.2, 5.2]]],
     ramps: [{ x0: -0.5, z0: 1.8, x1: 0.5, z1: 2.9, axis: 'z', h0: 0, h1: 0.4 }], tiers: [{ poly: rect(-1.2, 3.5, 1.2, 6.9), h: 0.2 }],
@@ -105,7 +105,7 @@ registerWorld(24, { holes: [
     tubes: [{ a: [0.7, 3.4], b: [0.45, 0.4], dir: 60, keep: 0, add: 0.9 }, { a: [-0.8, 3.9], b: [-1.3, 0.3], dir: 90, keep: 0, add: 0.5 }], keys: [{ x: 1.1, z: 0.75, r: 0.18 }], doors: [{ line: [[0.5, 6.4], [1.6, 6.4]], off: 0 }],
     movers: [{ kind: 'slide', ax: 1.25, az: 5.3, bx: 0.35, bz: 5.3, r: 0.19, period: 3.4, phase: 0, rest: 0.3, look: 'groomer' }], zones: [{ surf: 'fast', poly: rect(-1.6, 1.6, 1.6, 4.9) }], posts: [C24_MAN(0.1, 7.0, 0.14), C24_MAN(-0.7, 7.0, 0.12)] },
   /* 15. the gingerbread house: the bell is in the kitchen on the left, and it opens the stair to the attic, where the cup is. Or go up the chimney, if you can find the fire in the corner behind the two gumdrops */
-  { par: 4, crazy: true, sol: [[33,0.875,0],[0,1,0],[129,1,0]], tee: [0, 0.5], cup: [1.1, 5.3], aim0: 0,
+  { par: 4, sol: [[33,0.875,0],[0,1,0],[129,1,0]], tee: [0, 0.5], cup: [1.1, 5.3], aim0: 0,
     shape: [[-0.45, 0], [0.45, 0], [0.45, 1.2], [2.1, 1.2], [2.1, 4.6], [2.4, 4.6], [0, 7.4], [-0.9, 6.35], [-0.9, 7.0], [-1.6, 7.0], [-1.6, 5.535], [-2.4, 4.6], [-2.1, 4.6], [-2.1, 1.2], [-0.45, 1.2]],
     inner: [[[0.7, 1.2], [0.7, 3.4]], [[2.1, 4.6], [-1.0, 4.6]], [[-1.8, 4.6], [-2.1, 4.6]]],
     tiers: [{ poly: rect(-2.5, 4.6, 2.5, 7.5), h: 0.25 }], ramps: [{ x0: -1.8, z0: 3.6, x1: -1.0, z1: 4.6, axis: 'z', h0: 0, h1: 0.25 }],

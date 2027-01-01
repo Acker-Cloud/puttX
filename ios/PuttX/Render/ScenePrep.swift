@@ -59,7 +59,7 @@ struct ScenePrep: @unchecked Sendable {
         func want(_ j: MeshJob) { if seen.insert(j).inserted { jobs.append(j) } }
         for n in hole.static {
             if n.inst != nil { for (_, j) in CourseBuilder.copies(n) { want(j) }; continue }
-            if CourseBuilder.flat(n, hole), let d = CourseBuilder.draped(try geo(n.g), CourseBuilder.matrix(n.x), h) { drapes.append((CourseBuilder.laid(n), d)); continue }
+            if CourseBuilder.flat(n, hole), let d = CourseBuilder.draped(try geo(n.g), CourseBuilder.matrix(n.x), h, over: CourseBuilder.over(n, hole)) { drapes.append((CourseBuilder.laid(n), d)); continue }
             want(CourseBuilder.job(n, hole))
         }
         let parts = hole.movers.flatMap { $0 } + (hole.rigs ?? []).flatMap(\.parts) + (hole.anims ?? []).flatMap(\.parts)
@@ -131,8 +131,8 @@ extension CourseBuilder {
         S.made = made
         defer { S.made = .init() }
         let rig = try exported(h, prep.hole)
-        let (top, horizon, ground, sun) = (rig.skyTop, rig.skyHorizon, rig.skyGround, rig.sunDirection)
-        let img = await Task.detached(priority: .userInitiated) { Sky.image(top: top, horizon: horizon, ground: ground, sun: sun) }.value
+        let (top, horizon, ground, sun, dark) = (rig.skyTop, rig.skyHorizon, rig.skyGround, rig.sunDirection, rig.dark)
+        let img = await Task.detached(priority: .userInitiated) { Sky.image(top: top, horizon: horizon, ground: ground, sun: sun, dark: dark) }.value
         return LoadedCourse(h, night: night, rig: rig, sky: try? await EnvironmentResource(equirectangular: img), pictures: prep.used, line: prep.sky, hero: prep.hero)
     }
 }

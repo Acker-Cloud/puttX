@@ -18,7 +18,7 @@ registerWorld(26, { holes: [
     bumps: [{ x: 0, z: 3.7, r: 1.4, h: 0.3 }, { x: 2.7, z: 7.6, r: 0.95, h: 0.2 }],
     zones: [V26_LAVA([[-1.6, 2.4], [-1.1, 2.7], [-0.8, 3.7], [-1.1, 4.7], [-1.6, 5.0]]), V26_LAVA([[1.6, 2.4], [1.1, 2.7], [0.8, 3.7], [1.1, 4.7], [1.6, 5.0]]), V26_LAVA([[-1.6, 8.2], [-1.2, 8.5], [0.7, 8.5], [1.0, 8.8], [-1.6, 8.8]]), V26_LAVA([[1.9, 6.4], [2.2, 6.75], [2.7, 6.9], [3.2, 6.75], [3.5, 6.4]]), V26_LAVA([[1.9, 8.8], [2.2, 8.45], [2.7, 8.3], [3.2, 8.45], [3.5, 8.8]])] },
   /* 2: up the ramp to the crater shelf; its tube drops you by the cup green below (3 stages) */
-  { par: 3, sol: [[190.5,0.95,0],[-1.5,0.97,0]], tee: [0, 0.5], cup: [-1.9, 1.6], aim0: 0,
+  { par: 3, crazy: true, sol: [[190.5,0.95,0],[-1.5,0.97,0]], tee: [0, 0.5], cup: [-1.9, 1.6], aim0: 0,
     shape: [[-0.7, 0], [0.7, 0], [0.7, 5.6], [-2.8, 5.6], [-2.8, 0.4], [-1.2, 0.4], [-1.2, 3.6], [-0.7, 3.6]],
     ramps: [{ x0: -0.7, z0: 1.8, x1: 0.7, z1: 3, axis: 'z', h0: 0, h1: 0.3 }],
     tiers: [{ poly: rect(-0.8, 3, 0.8, 5.7), h: 0.3 }, { poly: rect(-1.25, 3.6, -0.7, 5.7), h: 0.3 }],
@@ -29,7 +29,7 @@ registerWorld(26, { holes: [
   { par: 3, sol: [[3,0.875,0],[-88.37,0.25,0]], tee: [0, 0.6], cup: [-1.0, 11.0], aim0: 20, shape: rect(-1.8, 0, 1.8, 11.8), inner: [[[0, 2.6], [0, 7.2]]],
     zones: [{ surf: 'fast', push: [0, 0.8], poly: rect(-1.8, 3.0, 0, 6.6) }, { surf: 'fast', push: [0, -1.0], poly: rect(0, 3.0, 1.8, 6.6) }, V26_LAVA([[-1.8, 8.7], [-0.2, 8.8], [0.25, 9.2], [0.25, 9.6], [-0.2, 10.0], [-1.8, 10.1]]), V26_LAVA(rect(-1.8, 11.55, 0.7, 11.8))], posts: [V26_COL(-0.45, 10.75)] },
   /* 4: two lava rivers, two bridges, a boulder on the second (3 stages) */
-  { par: 3, sol: [[42,0.625,0],[298.5,0.93,0]], tee: [0, 0.5], cup: [0.6, 7.8], shape: rect(-1.5, 0, 1.5, 8.8),
+  { par: 3, crazy: true, sol: [[42,0.625,0],[298.5,0.93,0]], tee: [0, 0.5], cup: [0.6, 7.8], shape: rect(-1.5, 0, 1.5, 8.8),
     bumps: [{ x: -0.3, z: 4.2, r: 0.5, h: 0.26 }, ...V26_CRATER(0.6, 7.8, 0.85)],
     movers: [{ kind: 'pop', x: -0.7, z: 6, r: 0.18, period: 3, phase: 0, look: 'geyser' }],
     zones: [V26_LAVA(rect(-1.5, 2.6, 0.35, 3.1)), V26_LAVA(rect(-0.35, 5.2, 1.5, 5.7)), V26_MUD(rect(0.9, 3.1, 1.5, 3.5)), V26_LAVA(rect(-1.5, 8.5, 0, 8.8))] },
@@ -45,7 +45,7 @@ registerWorld(26, { holes: [
     tubes: [{ a: [1.8, 5.2], b: [1.4, 0.5], dir: 0, keep: 0, add: 1.1 }, { a: [2.3, 2], b: [6.4, 0.6], dir: 0, keep: 0, add: 1.2 }],
     zones: [{ surf: 'fast', poly: rect(-0.4, 1.6, 0.4, 3.2) }] },
   /* 6: the rim road: ride the big wall all the way round the crater, or dare the bare basalt beam straight across the lava to the flag (crazy) */
-  { par: 3, crazy: true, sol: [[180,0.55,0],[58.5,0.22,0]], tee: [0.35, 0.5], cup: [1.4, 3.4], aim0: 0,
+  { par: 3, sol: [[180,0.55,0],[58.5,0.22,0]], tee: [0.35, 0.5], cup: [1.4, 3.4], aim0: 0,
     shape: [[-2.1, 0], [1.2, 0], ...V26_ARC(0, 4.6, 2.1, 145, -90, 24)],
     zones: [V26_LAVA(rect(-1.3, 1.0, 0.2, 2.6)), V26_LAVA(rect(0.47, 1.0, 1.6, 2.6)), V26_LAVA(rect(-1.3, 2.6, -0.1, 4.6)), V26_LAVA(V26_ARC(0, 4.6, 1.4, 0, 360, 30))] },
   /* 7: the rim walk: a bare basalt mesa over the lava, no rails; bank off the one board round the corner and past the column and stop it on the pad */
@@ -54,7 +54,7 @@ registerWorld(26, { holes: [
     inner: [[[-0.6, 3.6], [0.1, 4.09]]],
     zones: [V26_LAVA(rect(-1.6, -0.6, -0.6, 5.6)), V26_LAVA(rect(-0.6, 4.6, 4, 5.6)), V26_LAVA(rect(0.6, -0.6, 4, 2.8)), V26_LAVA(rect(3, 2.8, 4, 4.6))], posts: [V26_COL(1.3, 3.62, 0.15)] },
   /* 8: lava falls: four decks stepping down through offset gaps, a gate on the first (crazy, 4 stages) */
-  { par: 4, crazy: true, sol: [[138,0.875,0],[47.5,0.825,0]], tee: [0, 0.5], cup: [-0.6, 10.4], shape: rect(-1.2, 0, 1.2, 11.2),
+  { par: 4, sol: [[138,0.875,0],[47.5,0.825,0]], tee: [0, 0.5], cup: [-0.6, 10.4], shape: rect(-1.2, 0, 1.2, 11.2),
     inner: [[[-1.2, 2.8], [-0.35, 2.8]], [[0.35, 2.8], [1.2, 2.8]], [[-1.2, 5.6], [0.3, 5.6]], [[-0.3, 8.4], [1.2, 8.4]]],
     tiers: [{ poly: rect(-1.4, -0.2, 1.4, 2.8), h: 0.42 }, { poly: rect(-1.4, 2.8, 1.4, 5.6), h: 0.28 }, { poly: rect(-1.4, 5.6, 1.4, 8.4), h: 0.14 }],
     movers: [{ kind: 'swing', x: 0, z: 2.4, len: 0.6, ang: 180, amp: 65, period: 3, phase: 0, look: 'dragontail' }],
@@ -78,7 +78,7 @@ registerWorld(26, { holes: [
     zones: [V26_LAVA(rect(-1.4, 2.8, 1.4, 4.0)), { surf: 'sand', poly: rect(0.2, 4.4, 1.4, 5.9) }, V26_LAVA(rect(-1.4, 6.5, 1.4, 7.7)), V26_LAVA(rect(1.0, 8.6, 1.4, 9.9))], posts: [V26_COL(-0.4, 1.95), V26_COL(-0.6, 1.3), V26_COL(-0.4, 5.6), V26_COL(0.5, 9.9)] },
   /* 12: the lava cannon: putt down the funnel into the breech and it fires you over the lava lake into the ash;
          your pace sets the range (crazy, 4 stages) */
-  { par: 2, crazy: true, sol: [[-0.56,0.6,0],[127.43,0.21,0]], tee: [0, 0.5], cup: [0.35, 8.7], aim0: 0, shape: rect(-1.2, 0, 1.2, 10.6),
+  { par: 2, sol: [[-0.56,0.6,0],[127.43,0.21,0]], tee: [0, 0.5], cup: [0.35, 8.7], aim0: 0, shape: rect(-1.2, 0, 1.2, 10.6),
     inner: [[[-1.2, 1.4], [-0.3, 2.9]], [[1.2, 1.4], [0.3, 2.9]], [[-1.2, 2.9], [1.2, 2.9]]],
     ramps: [{ x0: -1.2, z0: 3.7, x1: 1.2, z1: 4.7, axis: 'z', h0: 0, h1: 0.3 }],
     tubes: [{ a: [0, 2.68], b: [0, 3.3], dir: 0, keep: 0.39, add: 4 }],
@@ -96,7 +96,7 @@ registerWorld(26, { holes: [
       { x0: -1.2, z0: 5.8, x1: 1.2, z1: 6.4, axis: 'z', h0: 0, h1: 0.1 }, { x0: -1.2, z0: 6.4, x1: 1.2, z1: 7, axis: 'z', h0: 0.1, h1: 0 }],
     zones: [V26_LAVA(rect(0.1, 2.85, 1.2, 3.65)), V26_LAVA(rect(-1.2, 4.95, -0.08, 5.75)), V26_LAVA(rect(0.1, 7.05, 1.2, 7.85))] },
   /* 15: the chimney: two steam lifts, one above the other. Up the first to the ledge, over to the second and up to the roof, then off the roof into the crater far below */
-  { par: 5, crazy: true, sol: [[225,0.875,0],[211.5,1,0],[59,0.885,0]], tee: [-0.6, 0.5], cup: [-0.4, 10.2], aim0: 30, shape: [[-1.4, 0], [1.4, 0], [1.4, 3.1], [1.4, 5.9], [1.4, 6.1], [1.4, 8.6], [1.4, 11.6], [-1.4, 11.6], [-1.4, 8.6], [-1.4, 6.1], [-1.4, 5.9], [-1.4, 3.1]],
+  { par: 5, sol: [[225,0.875,0],[211.5,1,0],[59,0.885,0]], tee: [-0.6, 0.5], cup: [-0.4, 10.2], aim0: 30, shape: [[-1.4, 0], [1.4, 0], [1.4, 3.1], [1.4, 5.9], [1.4, 6.1], [1.4, 8.6], [1.4, 11.6], [-1.4, 11.6], [-1.4, 8.6], [-1.4, 6.1], [-1.4, 5.9], [-1.4, 3.1]],
     kicks: [{ x: 1.0, z: 2.55, r: 0.2, up: 4.1, v: 1.05, dir: 0 }, { x: -0.95, z: 5.55, r: 0.2, up: 4.1, v: 1.05, dir: 0 }], tiers: [{ poly: rect(-1.5, 3.0, 1.5, 6.0), h: 0.44 }, { poly: rect(-1.5, 6.0, 1.5, 8.6), h: 0.88 }, { poly: rect(-1.5, 8.6, 1.5, 11.7), h: 0.44 }],
     inner: [[[-1.4, 3.0], [0.6, 3.0]], [[-0.5, 6.0], [1.4, 6.0]], [[-1.4, 8.6], [0.3, 8.6]], [[0.95, 8.6], [1.4, 8.6]]], bumps: V26_CRATER(-0.4, 10.2, 0.8),
     movers: [{ kind: 'slide', ax: -0.25, az: 7.5, bx: 1.05, bz: 7.5, r: 0.16, period: 2.8, phase: 0, rest: 0.3, look: 'lavaball' }],

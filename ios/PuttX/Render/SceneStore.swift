@@ -55,6 +55,8 @@ struct SceneEnv: Decodable {
     let fog: Fog?
     let sun: Sun
     let night: Bool
+    /// after dark: a moon for a sun, and the course's own lamps light it
+    let dark: Bool?
     let wallKind: String?
 }
 struct SceneHole: Decodable {

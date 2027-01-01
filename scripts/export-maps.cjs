@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* export-maps: small pictures of the real courses for the iOS menus, taken by the web's own renderer
-   (src/game.js buildHoleScene, headless Chromium), always in daylight:
+   (src/game.js buildHoleScene, headless Chromium), in daylight but for the two that are
+   always after dark (PAR 2 and COSMIC):
 
      ios/PuttX/Resources/Maps/h<course>-<hole>.webp   every hole from above, tee at the foot, for the cells of a course's map
      ios/PuttX/Resources/Maps/i<course>.webp          a slice of each course's own ground with its busiest hole on it, on a clear
@@ -63,10 +64,13 @@ function kit() {
     play.hole = h; play.time = 0.8; buildHoleScene(h); updateMovers(0.8);
     scene.fog = null;
     for (const o of scene.children) if (!o.isLight && o !== holeGroup && o !== sun.target) o.visible = false;
+    /* COSMIC's drifting neon hangs between this camera and the hole */
+    const drift = holeGroup.getObjectByName('neonDrift'); if (drift) drift.visible = false;
     ballMesh.visible = ballShadow.visible = true;
     const y = groundH(h, ...h.tee); ballMesh.position.set(h.tee[0], y + BALL_R, h.tee[1]); ballShadow.position.set(h.tee[0], y + 0.002, h.tee[1]); ballShadow.scale.setScalar(1); ballShadow.material.opacity = 1;
     holeGroup.updateMatrixWorld(true);
-    sun.intensity = 4.4; sun.color.set(0xffdcb0); scene.environmentIntensity = 0.85; hemi.intensity = 0.4;
+    /* a course after dark (PAR 2, COSMIC) keeps the light it is played in, a little more of it */
+    if (look.dark || look.night) { sun.intensity *= 1.5; hemi.intensity *= 1.6; } else { sun.intensity = 4.4; sun.color.set(0xffdcb0); scene.environmentIntensity = 0.85; hemi.intensity = 0.4; }
   }
   /* the sun over the lens's left shoulder, its shadow box round these points; each look moves it by a little of its width */
   function light(pts, yaw, el, size) {
@@ -217,7 +221,7 @@ function kit() {
     holeGroup.traverse(o => { if (o.userData.c98sign) o.visible = false; });
     flagGroup.scale.setScalar(S.flag || 2.4);
     /* the undersides of what floats are not black */
-    hemi.intensity = { 6: 0.9, 7: 0.9, 8: 2.4 }[w] || 0.5; const under = hemi.groundColor.getHex(); if (w === 8) hemi.groundColor.set('#8f86c8');
+    if (!look.dark && !look.night) hemi.intensity = { 6: 0.9, 7: 0.9, 8: 2.4 }[w] || 0.5; const under = hemi.groundColor.getHex(); if (w === 8) hemi.groundColor.set('#8f86c8');
     /* across: the line of play runs to the right and a little away */
     const line = Math.atan2(h.cup[0] - h.tee[0], h.cup[1] - h.tee[1]), yaw = line + (S.turn === undefined ? 58 : S.turn) * Math.PI / 180, away = V(Math.sin(yaw), 0, Math.cos(yaw)), right = V(-away.z, 0, away.x);
     const P = h.floors.flat().map(([x, z]) => [x * right.x + z * right.z, x * away.x + z * away.z]), us = P.map(p => p[0]), vs = P.map(p => p[1]), u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs), v1 = Math.max(...vs);

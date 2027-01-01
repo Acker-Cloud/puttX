@@ -98,7 +98,14 @@ void flagSurface(realitykit::surface_parameters params) {
     // its number reads the right way round from behind as well: there the picture runs from right to left on the screen
     float2 dx = dfdx(uv), dy = dfdy(uv);
     float2 at = dx.x * dy.y - dx.y * dy.x < 0.0 ? float2(1.0 - uv.x, uv.y) : uv;
-    params.surface().set_base_color(params.textures().base_color().sample(tiled, at, gradient2d(dx, dy)).rgb * half3(params.material_constants().base_color_tint()));
+    half4 picture = params.textures().base_color().sample(tiled, at, gradient2d(dx, dy));
+    half3 cloth = picture.rgb * half3(params.material_constants().base_color_tint());
+    params.surface().set_base_color(cloth);
+    // after dark it gives a little light of its own (CourseRig.clothGlow)
+    params.surface().set_emissive_color(cloth * half(params.uniforms().custom_parameter().x));
+    // a gold one is cut to its own shape, and has no shine, so that black cloth stays black (GoldDress.clothMaterial)
+    params.surface().set_opacity(picture.a);
+    params.surface().set_specular(0.5h * (1.0h - half(params.uniforms().custom_parameter().y)));
     params.surface().set_roughness(half(params.material_constants().roughness_scale()));
     params.surface().set_metallic(0.0h);
 }

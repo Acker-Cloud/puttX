@@ -264,24 +264,26 @@ final class Theatre {
 /// over it unseen
 @MainActor
 enum Stills {
-    private static var now: (key: String, image: UIImage)?
-    private static let file = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("home.jpg")
+    private static var now: [String: (key: String, image: UIImage)] = [:]
+    /// one of each kind, which is a key's first word
+    private static func kind(_ key: String) -> String { String(key.prefix { $0 != " " }) }
+    private static func file(_ key: String) -> URL? { FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent(kind(key) + ".jpg") }
     /// a picture belongs to one build of the app: the next may have built the course otherwise
     private static let build = "\(Bundle.main.infoDictionary?["CFBundleVersion"] ?? "") \((try? FileManager.default.attributesOfItem(atPath: Bundle.main.executablePath ?? "")[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0)"
     static func find(_ key: String) -> UIImage? {
-        if let n = now, n.key == key { return n.image }
-        guard let file, UserDefaults.standard.string(forKey: "puttx.still") == key + build, let i = UIImage(contentsOfFile: file.path)?.preparingForDisplay() else { return nil }
-        now = (key, i)
+        if let n = now[kind(key)], n.key == key { return n.image }
+        guard let file = file(key), UserDefaults.standard.string(forKey: "puttx.still." + kind(key)) == key + build, let i = UIImage(contentsOfFile: file.path)?.preparingForDisplay() else { return nil }
+        now[kind(key)] = (key, i)
         return i
     }
-    static func drop() { now = nil }
+    static func drop() { now = [:] }
     static func keep(_ i: UIImage, _ key: String) {
-        now = (key, i)
-        guard let file else { return }
-        let name = key + build
+        now[kind(key)] = (key, i)
+        guard let file = file(key) else { return }
+        let name = key + build, slot = "puttx.still." + kind(key)
         Task.detached(priority: .utility) {
             guard let d = i.jpegData(compressionQuality: 0.86), (try? d.write(to: file, options: .atomic)) != nil else { return }
-            UserDefaults.standard.set(name, forKey: "puttx.still")
+            UserDefaults.standard.set(name, forKey: slot)
         }
     }
 }

@@ -28,11 +28,10 @@ struct HoleView: View {
                         .contentShape(Rectangle())
                         .gesture(aimDrag)
                 } else {
-                    // the course itself is on the stage behind (TheatreStage): here are its touches and the cup's tag
+                    // the course itself is on the stage behind (TheatreStage): here are its touches, and a point at a cup out of the picture
                     ZStack(alignment: .topLeading) {
                         Color.clear
-                        // the row that introduces the hole says how far it is, so the tag waits
-                        if app.party?.board != play.hole.key, !coming { PinLayer(play: play, dx: lefty ? 0 : st.s(120), inset: geo.safeAreaInsets, lefty: lefty) }
+                        if app.party?.board != play.hole.key, !coming { CupPointer(play: play) }
                     }
                     .contentShape(Rectangle())
                     .gesture(aimDrag)
@@ -55,9 +54,9 @@ struct HoleView: View {
                         ForEach(Array(tools.enumerated()), id: \.element) { i, tool in
                             Group {
                                 switch tool {
-                                case 0: PlateButton(glyph: .guide, id: "guideBtn", label: "show me the line") { play.showGuide() }
-                                case 1: PlateButton(glyph: .slope, id: "readBtn", label: "read the slope", on: play.reading) { play.reading.toggle() }
-                                default: PlateButton(glyph: .eye, id: "viewBtn", label: "overview", on: play.overview) { play.overview.toggle() }
+                                case 0: PlateButton(glyph: .guide, word: .guide, id: "guideBtn", label: "show me the line") { play.showGuide() }
+                                case 1: PlateButton(glyph: .slope, word: .slope, id: "readBtn", label: "read the slope", on: play.reading) { play.reading.toggle() }
+                                default: PlateButton(glyph: .eye, word: .view, id: "viewBtn", label: "overview", on: play.overview) { play.overview.toggle() }
                                 }
                             }
                             .at(each[i], st)
@@ -81,24 +80,28 @@ struct HoleView: View {
                         .gesture(DragGesture(minimumDistance: 0).onChanged { _ in play.pressed = true }.onEnded { _ in play.pressed = false })
                         .onDisappear { play.pressed = false }.accessibilityHidden(true)
                 }
-                // the top bar: home, the bug, the mulligan beside it; the mode or the party on the right. Gone
+                // the top bar: home, the bug, how far it is in the right corner, the mode or the party
+                // beside it, then the mulligan: nothing over the course straight ahead. Gone
                 // under the dock, which has its own way home
                 if play.phase != .done && !boarding && !coming { ZStack(alignment: .topLeading) {
-                    ClubButton(glyph: .home, id: "homeBtn", label: "map", live: true) { app.go(.map(Catalog.course(of: play.hole.key))) }.at(box.home, st)
-                    HudBug(play: play, box: box)
+                    WayOut(play.out, id: "homeBtn") { app.go(play.out) }.at(box.home, st).asideOfFlag(play, box.home)
+                    HudBug(play: play, box: box).asideOfFlag(play, box.hole.union(box.shot))
                     // the mulligan: the last putt back, for a token
                     if play.canTakeBack && aimUp && (play.practice || app.progress.mulligans > 0) {
                         MulliganButton(tokens: play.practice ? nil : app.progress.mulligans) {
                             if play.practice { play.takeBack() } else if app.progress.spendMulligan() { play.takeBack(); app.save() }
                         }
-                        .at(box.mulligan, st).transition(.opacity)
+                        .at(club.mulligan(practice: play.practice), st).transition(.opacity)
                     }
                     Group {
-                        if let party = app.party { PartyChip(party: party, now: club.party(party.n).now, order: club.party(party.n).order) }
-                        else if play.practice || play.daily != nil {
-                            let streak = play.daily != nil ? app.dailyToday.streak : nil
-                            ModeChip(practice: play.practice, streak: streak).at(club.mode(streak: streak != nil), st)
+                        let streak = play.daily != nil ? app.dailyToday.streak : nil, mode = app.party == nil && (play.practice || play.daily != nil) ? club.mode(streak: streak != nil) : nil
+                        let party = app.party.map { club.party($0.n) }
+                        Plate(boxes: [party?.now, party?.order, mode, box.far].compactMap { $0 }, live: true) {
+                            if let party, let p = app.party { PartyChip(party: p, now: party.now, order: party.order) }
+                            if let mode { ModeChip(practice: play.practice, streak: streak).at(mode, st) }
+                            FarCell(hole: play.hole, at: play.round.at).at(box.far, st)
                         }
+                        .asideOfFlag(play, [party?.now, party?.order, mode, box.far].compactMap { $0 }.reduce(box.far) { $0.union($1) })
                     }
                     .allowsHitTesting(false)
                 }
@@ -138,7 +141,7 @@ struct HoleView: View {
         // the next hole is made while this one is played, so going on to it is one frame
         .task {
             try? await Task.sleep(for: .seconds(3))
-            guard !Task.isCancelled, app.play === play, app.staged, let k = app.catalog.nextKey(play.hole.key), play.daily == nil, let n = app.catalog.hole(k) else { return }
+            guard !Task.isCancelled, app.play === play, app.staged, let k = play.then, play.daily == nil, let n = app.catalog.hole(k) else { return }
             Theatre.shared.ready(n, night: play.night)
         }
         .animation(Club.ease(Club.state), value: play.canHurry)
@@ -374,7 +377,7 @@ struct SwingPad: View {
 }
 
 /// one of `n` equal parts of a box, along its long side
-private extension CGRect {
+extension CGRect {
     func divided(into n: Int, _ i: Int) -> CGRect {
         width > height ? CGRect(x: minX + width / CGFloat(n) * CGFloat(i), y: minY, width: width / CGFloat(n), height: height) : CGRect(x: minX, y: minY + height / CGFloat(n) * CGFloat(i), width: width, height: height / CGFloat(n))
     }
