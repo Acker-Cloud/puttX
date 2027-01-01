@@ -27,40 +27,24 @@ import Testing
         p.takeOffGold("g2", shop: shop)
         #expect(p.goldWorn("sink", shop: shop)?.id == "g6")
     }
-    @Test func takingOffGoldGearPutsTheStarterBack() {
-        var p = save(found: 200)
-        p.coins = 500
-        let bought = p.buy("p2", shop: shop), a = p.buyGold("g15", shop: shop, catalog: c), b = p.buyGold("g16", shop: shop, catalog: c)
-        #expect(bought && a && b && p.wornGear("putter", shop: shop) == "g15" && p.wornGear("ball", shop: shop) == "g16")
-        // the coin tabs still show the starter as the one behind it
-        #expect(p.coinGear("putter", shop: shop) == "p1")
-        p.takeOffGold("g15", shop: shop); p.takeOffGold("g16", shop: shop)
-        #expect(p.equipped["putter"] == "p1" && p.equipped["ball"] == "b1" && p.wornGear("putter", shop: shop) == "p1" && p.wornGear("ball", shop: shop) == "b1")
-        p.equip("p2", shop: shop)
-        #expect(p.wornGear("putter", shop: shop) == "p2")
-    }
-    /// the market's switch: all of it off, and all of it on again
+    /// the market's switch: all of it off, and all of it on again. Your putter and ball are no part of it
     @Test func theSwitchTakesAllGoldOffAndPutsTheSameBack() {
         var p = save(found: 200), rack = GoldRack()
         p.coins = 5000
-        let coin = p.buy("p2", shop: shop) && p.buy("b2", shop: shop)
+        let coin = p.buy("p2", shop: shop) && p.buy("g24", shop: shop)
         #expect(coin && !p.goldOn(shop))
-        rack.note(p, shop: shop)
-        for id in ["g1", "g4", "g3", "g15", "g16"] { let ok = p.buyGold(id, shop: shop, catalog: c); #expect(ok) }
+        for id in ["g1", "g4", "g3"] { let ok = p.buyGold(id, shop: shop, catalog: c); #expect(ok) }
         p.equip("g1", shop: shop)
         let worn = p.equipped, bought = p.gold
         #expect(p.goldOn(shop))
         p.switchGold(&rack, shop: shop)
-        // your own putter and ball come back, not the starters
-        #expect(!p.goldOn(shop) && p.equipped == ["putter": "p2", "ball": "b2"] && p.gold == bought)
+        #expect(!p.goldOn(shop) && p.equipped == ["putter": "p2", "ball": "g24"] && p.gold == bought)
         p.switchGold(&rack, shop: shop)
         #expect(p.equipped == worn && p.gold == bought)
     }
     /// one item on or off: it takes the place of what its kind wore, and leaves every other kind alone
     @Test func oneOfAKindIsWornAndEachGoesOnAndOffAlone() {
         var p = save(found: 0), rack = GoldRack()
-        p.coins = 5000
-        let coin = p.buy("b2", shop: shop); #expect(coin)
         for g in shop.gold { p.gold[g.id] = g.price }
         for g in shop.gold {
             let before = p.equipped
@@ -70,12 +54,6 @@ import Testing
             #expect(shop.gold.filter { p.offer($0, shop: shop, catalog: c).worn && $0.kind == g.kind }.count == 1)
         }
         let flag = p.equipped["flag"]
-        // the choice that is not gold: your own ball and putter, never one you do not have
-        #expect(p.ownGear("ball", rack, shop: shop) == "b2" && p.ownGear("putter", rack, shop: shop) == "p1")
-        var odd = rack; odd.coin = ["ball": "b9", "putter": "b2"]
-        #expect(p.ownGear("ball", odd, shop: shop) == "b1" && p.ownGear("putter", odd, shop: shop) == "p1")
-        p.toggleGold(p.equipped["ball"]!, &rack, shop: shop)
-        #expect(p.equipped["ball"] == "b2" && p.equipped["flag"] == flag)
         p.toggleGold(flag!, &rack, shop: shop)
         #expect(p.equipped["flag"] == nil && p.goldOn(shop))
         // not yours: nothing happens
@@ -87,46 +65,53 @@ import Testing
         var p = save(found: 200), rack = GoldRack()
         p.switchGold(&rack, shop: shop)
         #expect(!p.goldOn(shop) && p.equipped == ["putter": "p1", "ball": "b1"])
-        for id in ["g1", "g9", "g4", "g2", "g15"] { p.gold[id] = shop.gold(id)!.price }
+        for id in ["g1", "g9", "g4", "g2"] { p.gold[id] = shop.gold(id)!.price }
         // never worn: the dearest of each kind
         p.switchGold(&rack, shop: shop)
-        #expect(p.equipped == ["trail": "g9", "sink": "g2", "putter": "g15", "ball": "b1"])
+        #expect(p.equipped == ["trail": "g9", "sink": "g2", "putter": "p1", "ball": "b1"])
     }
     @Test func theSwitchNeverWearsWhatIsNotYours() {
         var p = save(found: 0), rack = GoldRack()
         rack.gold = ["trail": "g12", "flag": "g1", "sink": "g999"]
-        p.gold = ["g1": 3, "g16": 30]
+        p.gold = ["g1": 3]
         p.switchGold(&rack, shop: shop)
-        #expect(p.equipped == ["trail": "g1", "ball": "g16", "putter": "p1"])
-        rack.coin = ["putter": "p9", "ball": "p1"]
+        #expect(p.equipped == ["trail": "g1", "ball": "b1", "putter": "p1"])
         p.switchGold(&rack, shop: shop)
         #expect(p.equipped == ["putter": "p1", "ball": "b1"])
     }
+    /// what an older build noted of a ball and a putter is no matter: the switch leaves both alone
+    @Test func anOldRackStillReads() throws {
+        var rack = try JSONDecoder().decode(GoldRack.self, from: Data(#"{"gold":{"ball":"g24","putter":"g15","trail":"g1"},"coin":{"ball":"b22","putter":"p11"}}"#.utf8)), p = save(found: 0)
+        p.gold = ["g1": 3, "g4": 8, "g24": 26]; p.repairGear(shop)
+        p.switchGold(&rack, shop: shop)
+        #expect(p.equipped == ["trail": "g1", "putter": "p1", "ball": "b1"])
+    }
     @Test func wornGoldThatIsNotOwnedIsNeverDrawn() {
         var p = save(found: 0)
-        p.equipped["trail"] = "g1"; p.equipped["ball"] = "g16"
-        #expect(p.goldWorn("trail", shop: shop) == nil && p.goldWorn("ball", shop: shop) == nil && p.wornGear("ball", shop: shop) == "b1")
+        p.equipped["trail"] = "g1"; p.equipped["ball"] = "g16"; p.repairGear(shop)
+        #expect(p.goldWorn("trail", shop: shop) == nil && p.coinGear("ball", shop: shop) == "b1")
     }
 
-    /// what a hole shows: the profile's trail, celebrations, flag and putter for every player of a party, whose
+    /// what a hole shows: the profile's trail, celebrations, flag and putter's dust for every player of a party, whose
     /// balls are the players' own colours and wear no crown
     @Test func aPartyKeepsTheLooksButNotTheBall() {
         var p = save(found: 200, aces: 40)
         #expect(GoldWorn(p, shop: shop, party: false) == GoldWorn())
         for id in ["g12", "g13"] { p.gold[id] = shop.gold(id)!.price; p.equip(id, shop: shop) }
-        for id in ["g3", "g7", "g15", "g16"] { let ok = p.buyGold(id, shop: shop, catalog: c); #expect(ok) }
+        for id in ["g3", "g7"] { let ok = p.buyGold(id, shop: shop, catalog: c); #expect(ok) }
+        p.coins = 5000
+        for id in ["g15", "g16"] { let ok = p.buy(id, shop: shop); #expect(ok) }
         let alone = GoldWorn(p, shop: shop, party: false), party = GoldWorn(p, shop: shop, party: true)
-        #expect(alone.trail == .fire && alone.sink == .treasure && alone.ace == .fireworks && alone.flag == "g3" && alone.putter && alone.crown)
-        #expect(party.trail == .fire && party.sink == .treasure && party.ace == .fireworks && party.flag == "g3" && party.putter && !party.crown)
-        #expect(p.wornGear("ball", shop: shop) == "g16")
+        #expect(alone.trail == .fire && alone.sink == .treasure && alone.ace == .fireworks && alone.flag == "g3" && alone.dust && alone.crown)
+        #expect(party.trail == .fire && party.sink == .treasure && party.ace == .fireworks && party.flag == "g3" && party.dust && !party.crown)
     }
 
-    /// the crown is the royal ball's alone: no other gold ball wears it, on a hole or in the shop
-    @Test func onlyTheRoyalBallWearsTheCrown() {
-        for g in shop.gold where g.kind == "ball" {
-            var p = save(found: 0); p.gold[g.id] = g.price; p.equip(g.id, shop: shop)
-            let st = GoldStage(kind: g.kind, style: g.style, calm: false); st.step(0.02)
-            #expect(GoldWorn(p, shop: shop, party: false).crown == (g.style == "royal") && (st.crown != nil) == (g.style == "royal"), "\(g.id)")
+    /// the crown is the royal ball's alone, and only the lamp and the crown putter shed gold
+    @Test func onlyTheRoyalBallWearsTheCrownAndTwoPuttersShedGold() {
+        for id in shop.balls.map(\.id) + shop.putters.map(\.id) {
+            var p = save(found: 0); p.owned.append(id); p.equip(id, shop: shop)
+            let w = GoldWorn(p, shop: shop, party: false)
+            #expect(w.crown == (id == "g16") && w.dust == (id == "g15" || id == "g23"), "\(id)")
         }
     }
     @Test func offersFollowTheWallet() {
@@ -169,7 +154,7 @@ import Testing
             case "trail": #expect(GoldTrail(rawValue: g.style) != nil)
             case "sink": #expect(GoldFX(rawValue: g.style).map { !$0.isAce } == true)
             case "ace": #expect(GoldFX(rawValue: g.style)?.isAce == true)
-            default: #expect(["flag", "putter", "ball"].contains(g.kind))
+            default: #expect(g.kind == "flag")
             }
         }
     }

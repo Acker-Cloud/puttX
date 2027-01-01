@@ -6,9 +6,9 @@ import PuttXCore
 
 @MainActor @Observable
 final class GoldMarket {
-    /// the six kinds, in the order a hole shows them, and what each is called on its tile
-    static let kinds = ["trail", "sink", "flag", "ace", "ball", "putter"]
-    static func name(_ kind: String) -> Lab.Word { switch kind { case "trail": .streak; case "sink": .cup; case "flag": .flag; case "ace": .ace; case "ball": .ball; default: .putter } }
+    /// the four kinds, in the order a hole shows them, and what each is called on its tile
+    static let kinds = ["trail", "sink", "flag", "ace"]
+    static func name(_ kind: String) -> Lab.Word { switch kind { case "trail": .streak; case "sink": .cup; case "flag": .flag; default: .ace } }
 
     /// the kind whose choices are out
     private(set) var kind = kinds[0]
@@ -31,10 +31,8 @@ final class GoldMarket {
     private func owned(_ g: ShopGold) -> Bool { app.progress.gold[g.id] != nil }
 
     // MARK: what is in use
-    /// the gold a kind wears. None: it is off, or it is your own ball or putter
+    /// the gold a kind wears. None: it is off
     func worn(_ kind: String) -> ShopGold? { app.progress.goldWorn(kind, shop: .shared) }
-    /// your own ball or putter, the choice that is not gold. The other kinds have none: theirs is off
-    func own(_ kind: String) -> String? { kind == "ball" || kind == "putter" ? app.ownGear(kind) : nil }
     /// all of it: on while any gold is worn. Nothing to switch until something is owned
     var owns: Bool { !app.progress.gold.isEmpty && Shop.shared.gold.contains(where: owned) }
     var on: Bool { app.progress.goldOn(.shared) }
@@ -45,7 +43,7 @@ final class GoldMarket {
     /// what the preview plays: the one looked at, else the one in use
     var shown: ShopGold? { looking ?? worn(kind) }
     func show(_ k: String) { kind = k; looking = nil }
-    /// the first choice: off, or your own
+    /// the first choice: off
     func chooseNone() { looking = nil; if let g = worn(kind) { app.toggleGold(g.id) } }
     /// yours: it is in use at once, in the place of what was. Not yours: seen and heard
     func choose(_ g: ShopGold) {
@@ -66,5 +64,5 @@ final class GoldMarket {
         let o = offer(g)
         return "\(g.style) \(GoldMarket.spoken[g.kind] ?? g.kind)" + (o.worn ? ", in use" : o.owned ? ", yours" : ", costs \(o.price) gold balls") + (o.owned ? "" : o.feat.map { ", done \($0.n) of \($0.of)" } ?? "")
     }
-    func said(_ kind: String) -> String { (GoldMarket.spoken[kind] ?? kind) + ", " + (worn(kind)?.style ?? (own(kind) == nil ? "off" : "your own")) }
+    func said(_ kind: String) -> String { (GoldMarket.spoken[kind] ?? kind) + ", " + (worn(kind)?.style ?? "off") }
 }

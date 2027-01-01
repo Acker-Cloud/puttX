@@ -100,7 +100,8 @@ struct Studio: UIViewRepresentable {
             for c in stand.children.map({ $0 }) { c.removeFromParent() }
             club = nil; ball = nil; stroke = nil; ballV = .zero
             let R = Float(Sim.BALL_R)
-            if let p = Gear.putter(s.id) {
+            // (the royal ball has a model as well: its crown)
+            if Shop.shared.ball(s.id) == nil, let p = Gear.putter(s.id) {
                 big = false
                 // the club is built full size and the ball is not, so here the ball grows to match it; a wide head shrinks to the turf
                 let hold = Entity(), pivot = Entity(); ballR = R / PlayProps.PUTTER_SCALE; home = [-0.012, ballR, ballR + 0.012]
@@ -112,12 +113,25 @@ struct Studio: UIViewRepresentable {
                 clear = (round * 1.02 - hold.position.z) / k
                 shade.scale = SIMD3(box.extents.x * k * 1.5, 1, box.extents.z * k * 2); yaw = .pi - 0.12
             } else {
-                big = true; ballR = 0.082
+                // a crown over it stands as tall as the ball does: both are on the stage
+                let royal = Shop.shared.ball(s.id)?.crowned == true
+                big = true; ballR = royal ? 0.044 : 0.082
                 let b = ModelEntity(mesh: Gear.sphere(radius: ballR, widthSegments: 72, heightSegments: 48), materials: [Gear.ballMaterial(s.id) ?? SimpleMaterial()])
-                home = [0, ballR, 0]; b.position = home; stand.addChild(b); ball = b; shade.scale = SIMD3(ballR * 2.3, 1, ballR * 2.3); yaw = -0.5
+                home = [0, ballR, 0]; b.position = home; stand.addChild(b); ball = b
+                if royal { crowned(stand) }
+                shade.scale = SIMD3(ballR * 2.3, 1, ballR * 2.3); yaw = -0.5
             }
             speed = 0; alone = 0; came = first || still ? 9 : 0; y = 0; up = false; landing = false
             pose()
+        }
+
+        /// its crown floats over it, and does not turn with it
+        private func crowned(_ stand: Entity) {
+            Task { @MainActor [weak self] in
+                guard let look = await GoldLook.load(), let self, !self.gone, let b = self.ball, b.parent === stand else { return }
+                let c = GoldDress.crown(look), k = self.ballR / Float(Sim.BALL_R), at = GoldRig.crown(over: .zero, t: 0).transform
+                c.scale = at.scale * k; c.orientation = at.rotation; c.position = at.translation * k; c.isEnabled = true; stand.addChild(c)
+            }
         }
 
         // MARK: a finger

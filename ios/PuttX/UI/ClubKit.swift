@@ -44,8 +44,8 @@ struct ClubButton: View {
 /// the way out of a hole: its course's map, or the menu it was begun from
 enum Way {
     static func glyph(_ r: Route) -> ClubGlyph { switch r { case .title: .home; case .career: .flag; default: .map } }
-    static func word(_ r: Route) -> Lab.Word { switch r { case .title: .home; case .career: .career; default: .map } }
-    static func label(_ r: Route) -> String { switch r { case .title: "main menu"; case .career: "career"; default: "map" } }
+    static func word(_ r: Route) -> Lab.Word { switch r { case .title: .home; case .career: .career; case .pick: .holes; default: .map } }
+    static func label(_ r: Route) -> String { switch r { case .title: "main menu"; case .career: "career"; case .pick: "pick a hole"; default: "map" } }
 }
 struct WayOut: View {
     let to: Route, id: String, action: () -> Void
@@ -246,6 +246,9 @@ struct Lab: View {
         case putters = "PUTTERS", balls = "BALLS", mulligans = "MULLIGANS", sweet = "SWEET SPOT", tempo = "TEMPO", aim = "AIM", equip = "EQUIP", equipped = "EQUIPPED"
         case birdies = "BIRDIES", eagles = "EAGLES", albatross = "ALBATROSS", aces = "ACES", cosmic = "COSMIC", par2 = "PAR 2"
         case career = "CAREER", quick = "QUICK PLAY", multi = "MULTIPLAYER", edit = "EDIT", about = "ABOUT", hard = "HARD"
+        // the main menu says what each way to play is, and a screen what to do on it
+        case daily = "HOLE OF THE DAY", anyHole = "PICK ANY HOLE", newDaily = "NEW EVERY DAY", newTomorrow = "NEW TOMORROW", two = "2-4 PLAYERS", retro = "RETRO HOLES", easy = "EASY HOLES"
+        case pickHole = "PICK A HOLE", random = "RANDOM", pickPlayer = "PICK A PLAYER", switchPlayer = "SWITCH PLAYER", switchTo = "SWITCH", playing = "PLAYING"
         static let inches = back
         /// an extra course's name
         static func extra(_ course: Int) -> Word { course == Catalog.bonus ? .cosmic : .par2 }

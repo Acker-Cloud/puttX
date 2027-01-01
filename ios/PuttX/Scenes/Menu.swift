@@ -1,7 +1,8 @@
-// The main menu: five ways to play in one column, over the hole you would carry on with (Render/HomeDirector.swift), whose
-// flag and character stand clear of it. Career is the large one, in gold, and says where you are; quick play is any hole from
-// anywhere you have been; multiplayer is two to four on one phone; Cosmic and Par 2 are courses of their own. In the corner is
-// what belongs to none of them: the hole of the day, the shop, who is playing, and the options. Then the screens behind two of
+// The main menu: every way to play in one column, over the hole you would carry on with (Render/HomeDirector.swift), whose flag
+// and character stand clear of it. Each has its name and, under it, what it is. Career is the large one, in gold, and says where
+// you are. Under it the two that are one hole at a time: quick play, any hole you have reached (Scenes/Picker.swift), and the
+// hole of the day, with today's page of the calendar. Then multiplayer, two to four on one phone, and Cosmic and Par 2, courses of
+// their own. In the corner who is playing, which a tap changes, and the shop and the options. Then the screens behind two of
 // those: who plays together and where, and who you are. Boxes from ClubLayout.
 import SwiftUI
 import PuttXCore
@@ -10,24 +11,34 @@ struct MenuView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.stage) private var st
     var body: some View {
-        let box = ClubLayout(st).menu, p = app.progress, key = app.carryOn, c = Catalog.course(of: key), d = app.dailyToday, who = app.name(app.slot, p)
+        let box = ClubLayout(st).menu, p = app.progress, key = app.carryOn, c = Catalog.course(of: key), who = app.name(app.slot, p)
         ZStack(alignment: .topLeading) {
             HomeScene(menu: true)
             Wordmark().overPicture(st).frame(maxWidth: .infinity, alignment: .leading).at(box.logo, st).slides(.top)
-            Plate(boxes: [box.today, box.shop, box.player, box.options], live: true) {
-                BarButton(id: "dailyBtn", label: "hole of the day" + (d.best != nil ? ", done" : ", pays \(Daily.pay) coins"), action: { app.playDaily() }) {
-                    Titled(.today) { Ic(.cal, 34); if d.best != nil { CheckMark(28).foregroundStyle(Club.earned) } }
-                }.at(box.today, st)
-                PlateButton(glyph: .bag, word: .shop, id: "homeShop", label: "pro shop, \(p.coins) coins, \(app.goldBalls) gold balls") { app.go(.shop) }.at(box.shop, st)
-                BarButton(id: "homeProfile", label: "players, \(who) is playing", action: { app.go(.profiles) }) { Titled(who) { FaceIcon(world: app.face(p), size: 48) } }.at(box.player, st)
-                PlateButton(glyph: .gear, word: .options, id: "homeSet", label: "options") { app.showOptions() }.at(box.options, st)
+            Group {
+                Button { app.go(.profiles) } label: {
+                    HStack(spacing: st.s(11)) {
+                        FaceIcon(world: app.face(p), size: 62).frame(width: st.s(52))
+                        VStack(alignment: .leading, spacing: st.s(11)) {
+                            Snug { Fig(who, 29) }
+                            HStack(spacing: st.s(7)) { Fig(Lab.Word.switchPlayer.rawValue, 20).opacity(0.86) }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.horizontal, st.s(14)).frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .buttonStyle(ClubButtonStyle(live: true)).tag("homeProfile", "\(who) is playing, switch player").at(box.player, st)
+                Plate(boxes: [box.shop, box.options], live: true) {
+                    PlateButton(glyph: .bag, word: .shop, id: "homeShop", label: "pro shop, \(p.coins) coins, \(app.goldBalls) gold balls") { app.go(.shop) }.at(box.shop, st)
+                    PlateButton(glyph: .gear, word: .options, id: "homeSet", label: "options") { app.showOptions() }.at(box.options, st)
+                }
             }
             .slides(.top)
             Group {
                 Button { app.career() } label: {
                     HStack(spacing: 0) {
-                        VStack(alignment: .leading, spacing: st.s(22)) {
-                            Fig(Lab.Word.career.rawValue, 72)
+                        VStack(alignment: .leading, spacing: st.s(20)) {
+                            Fig(Lab.Word.career.rawValue, 68)
                             Snug { HStack(spacing: 14) { Labelled(.world, app.catalog.world(of: c), 30, label: 24); Labelled(.course, app.catalog.badge(c), 30, label: 24); Labelled(.hole, Catalog.number(of: key), 30, label: 24) } }
                         }
                         Spacer(minLength: 12)
@@ -36,17 +47,54 @@ struct MenuView: View {
                     .padding(.horizontal, st.s(28)).frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 .buttonStyle(ClubButtonStyle(kind: .accent)).tag("career", "career, world \(app.catalog.world(of: c)), course \(app.catalog.badge(c)), hole \(Catalog.number(of: key))").at(box.career, st)
-                tile(.quick, "quickPlay", "quick play, a hole from anywhere you have been", box.quick, { app.quickPlay() }) { DiceMark(46) }
-                tile(.multi, "multi", "multiplayer, two to four players on this phone", box.multi, { app.go(.multi) }) { PartyBalls(n: 4, size: 40) }
-                tile(.cosmic, "bonusBtn", "cosmic, \(p.stars(course: Catalog.bonus, catalog: app.catalog)) stars", box.cosmic, { app.go(.map(Catalog.bonus)) }) { Ic(.emblem(course: Catalog.bonus), 48) }
-                tile(.par2, "classicBtn", "par 2, \(p.stars(course: Catalog.classic, catalog: app.catalog)) stars", box.par2, { app.go(.map(Catalog.classic)) }) { Ic(.emblem(course: Catalog.classic), 48) }
+                tile(.quick, Lab.Word.anyHole.rawValue, "quickPlay", "quick play, pick any hole you have reached", box.quick, { app.go(.pick) }) { Ic(.flag, 38) }
+                daily(box.daily)
+                tile(.multi, Lab.Word.two.rawValue, "multi", "multiplayer, two to four players on this phone", box.multi, low: true, { app.go(.multi) }) { PartyBalls(n: 4, size: 30) }
+                tile(.cosmic, extra(Catalog.bonus, .retro), "bonusBtn", "cosmic, \(p.stars(course: Catalog.bonus, catalog: app.catalog)) stars", box.cosmic, low: true, { app.go(.map(Catalog.bonus)) }) { Ic(.emblem(course: Catalog.bonus), 36) }
+                tile(.par2, extra(Catalog.classic, .easy), "classicBtn", "par 2, \(p.stars(course: Catalog.classic, catalog: app.catalog)) stars", box.par2, low: true, { app.go(.map(Catalog.classic)) }) { Ic(.emblem(course: Catalog.classic), 36) }
             }
             .slides(.leading, by: 200)
         }
     }
-    private func tile<Mark: View>(_ word: Lab.Word, _ id: String, _ label: String, _ r: CGRect, _ action: @escaping () -> Void, @ViewBuilder _ mark: () -> Mark) -> some View {
+    private func extra(_ c: Int, _ kind: Lab.Word) -> String { "\(app.catalog.holes(course: c).count) \(kind.rawValue)" }
+    /// today's page of the calendar and what the first finish pays, or a tick once that is in; the days in a row when there are any
+    private func daily(_ r: CGRect) -> some View {
+        let d = app.dailyToday, done = d.best != nil, days = d.streak ?? 0
+        return tile(.daily, (done ? Lab.Word.newTomorrow : .newDaily).rawValue, "dailyBtn", "hole of the day" + (done ? ", done" : ", pays \(Daily.pay) coins") + (days > 0 ? ", \(days) days in a row" : ""), r, { app.playDaily() }) {
+            HStack(spacing: st.s(12)) {
+                CalendarPage(day: Daily.calendar.component(.day, from: .now), size: 38)
+                if done { CheckMark(34).foregroundStyle(Club.earned) } else { Amount(won: .coin, Daily.pay, 32) }
+                if days > 0 { HStack(spacing: st.s(5)) { Ic(.flame, 30).foregroundStyle(Club.earned); Fig(days, 32) } }
+            }
+        }
+    }
+    private func tile<Mark: View>(_ word: Lab.Word, _ what: String, _ id: String, _ label: String, _ r: CGRect, low: Bool = false, _ action: @escaping () -> Void, @ViewBuilder _ mark: () -> Mark) -> some View {
         let m = mark()
-        return Button(action: action) { VStack(spacing: st.s(14)) { ZStack { m }.frame(height: st.s(44)); Fig(word.rawValue, 27.5) } }.buttonStyle(ClubButtonStyle(live: true)).tag(id, label).at(r, st)
+        return Button(action: action) {
+            VStack(spacing: st.s(low ? 9 : 12)) {
+                Snug { m }.frame(height: st.s(low ? 32 : 38))
+                Snug { Fig(word.rawValue, low ? 23 : 27.5) }
+                Snug { Fig(what, 20).opacity(0.78) }.padding(.top, -st.s(low ? 1 : 2))
+            }
+            .padding(.horizontal, st.s(low ? 5 : 12)).frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .buttonStyle(ClubButtonStyle(live: true)).tag(id, label).at(r, st)
+    }
+}
+
+/// today's page of the calendar
+struct CalendarPage: View {
+    @Environment(\.stage) private var st
+    @Environment(\.figScale) private var k
+    /// stage px: how tall it is
+    let day: Int, size: CGFloat
+    var body: some View {
+        let h = st.s(size * k), w = h * 0.95
+        VStack(spacing: 0) {
+            Club.under.frame(height: h * 0.26)
+            Fig(day, size * 0.66).foregroundStyle(Club.ink).frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .frame(width: w, height: h).background(.white).clipShape(RoundedRectangle(cornerRadius: h * 0.16, style: .continuous)).accessibilityHidden(true)
     }
 }
 
@@ -182,6 +230,21 @@ struct DiceMark: View {
         RoundedRectangle(cornerRadius: s * 0.24, style: .continuous).fill(.foreground)
             .overlay { ForEach(0..<5) { i in let p = [(0.27, 0.27), (0.73, 0.27), (0.5, 0.5), (0.27, 0.73), (0.73, 0.73)][i]; Circle().frame(width: pip, height: pip).position(x: s * p.0, y: s * p.1).blendMode(.destinationOut) } }
             .compositingGroup().frame(width: s, height: s).rotationEffect(.degrees(-9)).accessibilityHidden(true)
+    }
+}
+/// two arrows, there and back: somebody else
+struct SwapMark: View {
+    @Environment(\.stage) private var st
+    @Environment(\.figScale) private var k
+    let size: CGFloat
+    init(_ size: CGFloat) { self.size = size }
+    var body: some View {
+        let s = st.s(size * k), u = s / 24
+        Path {
+            $0.move(to: CGPoint(x: 3 * u, y: 8 * u)); $0.addLine(to: CGPoint(x: 20 * u, y: 8 * u)); $0.addLines([CGPoint(x: 15 * u, y: 3 * u), CGPoint(x: 20.5 * u, y: 8 * u), CGPoint(x: 15 * u, y: 13 * u)])
+            $0.move(to: CGPoint(x: 21 * u, y: 17 * u)); $0.addLine(to: CGPoint(x: 4 * u, y: 17 * u)); $0.addLines([CGPoint(x: 9 * u, y: 12 * u), CGPoint(x: 3.5 * u, y: 17 * u), CGPoint(x: 9 * u, y: 22 * u)])
+        }
+        .stroke(.foreground, style: StrokeStyle(lineWidth: 2.6 * u, lineCap: .round, lineJoin: .round)).frame(width: s, height: s).accessibilityHidden(true)
     }
 }
 /// a pencil: change this

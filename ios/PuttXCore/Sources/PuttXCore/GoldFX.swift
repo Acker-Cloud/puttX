@@ -603,17 +603,16 @@ public final class GoldStage {
     public let kind: String, style: String, calm: Bool, rig = GoldRig()
     /// the ball's centre, and how it has turned since the last step (about an axis on the green)
     public private(set) var ball = GoldV3(0, Sim.BALL_R, 0), rolled: (axis: GoldV3, angle: Double) = (GoldV3(1, 0, 0), 0)
-    public private(set) var ballShown = true, shadowShown = true, crown: GoldPose?, t = 0.0
+    public private(set) var ballShown = true, shadowShown = true, t = 0.0
     private var shot = false
     static let drop = 0.6
 
     public init(kind: String, style: String, calm: Bool) { self.kind = kind; self.style = style; self.calm = calm; rig.eye = GoldStage.camera(kind).at }
     /// the cup is open under a show or a flag, and covered under a rolling ball
-    public var cupOpen: Bool { kind != "trail" && kind != "ball" }
+    public var cupOpen: Bool { kind != "trail" }
     public static func camera(_ kind: String) -> (at: GoldV3, look: GoldV3) {
         switch kind {
         case "trail": (GoldV3(0, 0.52, 0.76), GoldV3(0, 0, 0.03))
-        case "ball": (GoldV3(0, 0.135, 0.25), GoldV3(0, 0.036, 0))
         case "sink": (GoldV3(0, 0.44, 0.62), GoldV3(0, 0.045, 0))
         case "ace": (GoldV3(0, 0.68, 1.16), GoldV3(0, 0.25, 0))
         default: (GoldV3(0.1, 0.62, 1.5), GoldV3(0.085, 0.42, 0))
@@ -627,12 +626,11 @@ public final class GoldStage {
     public func step(_ dt: Double) {
         t += dt
         switch kind {
-        case "trail", "ball":
-            let k = kind == "ball" ? 0.24 : 1, w = 2.1, u = calm ? 1.1 : t * w
-            let X = { sin($0) * 0.4 * k }, Z = { sin($0 * 2) * 0.22 * k }
+        case "trail":
+            let w = 2.1, u = calm ? 1.1 : t * w
+            let X = { sin($0) * 0.4 }, Z = { sin($0 * 2) * 0.22 }
             place(X(u), 0, Z(u))
-            if kind == "ball" { if style == "royal" { crown = GoldRig.crown(over: GoldV3(X(u), 0, Z(u)), t: calm ? 0 : t) } }
-            else if let trail = GoldTrail(rawValue: style) {
+            if let trail = GoldTrail(rawValue: style) {
                 if calm {
                     if !shot { shot = true; var v = u - 1.15; while v <= u { rig.trail(trail, on: true, at: GoldV3(X(v), 0, Z(v)), vx: 0, vz: 0, calm: true); v += 0.02 }; rig.step(1e-3) }
                     return

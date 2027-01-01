@@ -22,7 +22,10 @@ struct MapView: View {
                     PlateButton(glyph: .target, word: .practice, id: "practiceBtn", label: "practice", on: app.practice) { app.practice.toggle(); Haptics.select() }.at(box.practice, st)
                 }
             }
-            ForEach(Array(holes.enumerated()), id: \.element.key) { i, h in cell(h, i, box.cells[i], plain: plain, now: h.key == next.key).popIn(Double(i / 9) * 0.06) }
+            ForEach(Array(holes.enumerated()), id: \.element.key) { i, h in 
+                let rec = plain ? nil : app.progress.holes[h.key], ready = app.unlocked(h.key) || (plain && open)
+                HoleCell(hole: h, rec: rec, open: ready, next: ready && !plain && rec == nil && h.key == next.key, width: box.cells[i].width) { app.go(.hole(h.key)) }.at(box.cells[i], st).popIn(Double(i / 9) * 0.06)
+            }
             if open {
                 GlassBar(bar: box.bar, id: "teeBtn", label: "play hole \(Catalog.number(of: next.key))", action: { app.go(.hole(next.key)) }) {
                     Snug {
@@ -57,13 +60,20 @@ struct MapView: View {
             Headed(.gold) { HStack(spacing: 8) { Money(.gold, 34); Fig(lost, Club.fig); Of(holes.count) } }.at(box.lost, st).accessibilityElement(children: .ignore).tag("mapLost", "lost balls found, \(lost) of \(holes.count)")
         }
     }
+}
 
-    /// a hole: its picture from above, its number and par over it, what you have made of it under it. The next one has the
-    /// accent's edge and foot; one of the course's four hardest says so; a closed one is in shade
-    private func cell(_ h: Hole, _ i: Int, _ r: CGRect, plain: Bool, now: Bool) -> some View {
-        let rec = plain ? nil : app.progress.holes[h.key], open = app.unlocked(h.key) || (app.practice && app.open(course: course)), next = open && !plain && rec == nil && now
-        let small = r.width < 112, shape = RoundedRectangle(cornerRadius: st.s(Club.rCell), style: .continuous), pad: CGFloat = small ? 6 : 8
-        return Button { if open { app.go(.hole(h.key)) } } label: {
+/// a hole on its course's map and on quick play's screen: its picture from above, its number and par over it, what you have made
+/// of it under it. The next one has the accent's edge and foot; one of the course's four hardest says so; a closed one is in shade
+struct HoleCell: View {
+    @Environment(\.stage) private var st
+    let hole: Hole, rec: HoleRecord?, open: Bool
+    var next = false
+    /// stage px
+    let width: CGFloat
+    let action: () -> Void
+    var body: some View {
+        let h = hole, i = Catalog.number(of: h.key) - 1, small = width < 112, shape = RoundedRectangle(cornerRadius: st.s(Club.rCell), style: .continuous), pad: CGFloat = small ? 6 : 8
+        return Button { if open { action() } } label: {
             HolePicture(hole: h, far: !open)
                 // dark enough at its head and its foot to read white on
                 .overlay(LinearGradient(stops: [.init(color: Club.ink.opacity(0.78), location: 0), .init(color: Club.ink.opacity(0.42), location: 0.2), .init(color: .clear, location: 0.4)], startPoint: .top, endPoint: .bottom))
@@ -100,6 +110,6 @@ struct MapView: View {
                 .background(shape.fill(.black.opacity(0.01)).shadow(color: .black.opacity(0.35), radius: 6, y: 4))
         }
         .buttonStyle(ClubButtonStyle(kind: .clear, locked: !open, feel: .card))
-        .tag("node\(i + 1)", "hole \(i + 1), par \(h.par)" + (h.data.crazy ? ", hard" : "") + (rec.map { ($0.best.map { ", best \($0), \(ScoreText.spoken($0 - h.par))" } ?? ", no score yet") + ", \($0.stars) stars" } ?? "") + (open ? "" : ", locked")).at(r, st)
+        .tag("node\(i + 1)", "hole \(i + 1), par \(h.par)" + (h.data.crazy ? ", hard" : "") + (rec.map { ($0.best.map { ", best \($0), \(ScoreText.spoken($0 - h.par))" } ?? ", no score yet") + ", \($0.stars) stars" } ?? "") + (open ? "" : ", locked"))
     }
 }

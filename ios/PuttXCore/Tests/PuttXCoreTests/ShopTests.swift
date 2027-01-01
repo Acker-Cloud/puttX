@@ -4,7 +4,7 @@ import Testing
 
 /// the pro shop's rules against src/shop.js (export-ios writes shopgold.json from it)
 @Suite struct ShopRules {
-    struct G: Decodable { let coins: [[Coded]]; let feel: [String: Feel]; let gold: [GoldCase]; let goldFeel: [String: Feel] }
+    struct G: Decodable { let coins: [[Coded]]; let feel: [String: Feel]; let gold: [GoldCase] }
     struct Save: Decodable { let lost: [String: Int], obj: [String: Int], holes: [String: HoleRecord], gold: [String: Int] }
     struct GoldCase: Decodable { let save: Save; let found: Int, spent: Int, left: Int; let feats: [[Int]]; let met: [Bool] }
     enum Coded: Decodable { case i(Int), b(Bool)
@@ -41,7 +41,7 @@ import Testing
 extension ShopRules {
     @Test func goldSumsMatchTheWeb() {
         let c = Catalog.shared
-        #expect(g.gold.count == 7 && shop.gold.count == 24)
+        #expect(g.gold.count == 7 && shop.gold.count == 20 && Set(shop.gold.map(\.kind)) == ["trail", "sink", "flag", "ace"])
         for k in g.gold {
             var p = PlayerProgress(catalog: c)
             p.lost = k.save.lost; p.obj = k.save.obj; p.holes = k.save.holes; p.gold = k.save.gold
@@ -75,19 +75,37 @@ extension ShopRules {
         #expect(try JSONDecoder().decode(PlayerProgress.self, from: JSONEncoder().encode(p)).gold == p.gold)
         for junk in ["[1,2]", "7", "null", "\"x\""] { #expect(try JSONDecoder().decode(PlayerProgress.self, from: Data("{\"gold\":\(junk)}".utf8)).gold.isEmpty) }
     }
-    /// wearing the gold putter over a forgiving one really gives the web's feel for it, which is the starter's
-    @Test func goldPutterHasTheStartersFeel() throws {
-        let c = Catalog.shared, it = try #require(shop.gold.first { $0.kind == "putter" }), best = shop.putters.last!.id
-        var p = PlayerProgress(catalog: c); p.coins = 9999
-        for h in c.holes(course: 1) + c.holes(course: 2) + c.holes(course: 3) { _ = p.findLost(h.key) }
-        let coin = p.buy(best, shop: shop)
-        #expect(coin && shop.feel(p.equipped["putter"]!) != Feel())
-        let got = p.buyGold(it.id, shop: shop, catalog: c)
-        #expect(got && p.equipped["putter"] == it.id && shop.feel(it.id) == g.goldFeel[it.id] && g.goldFeel[it.id] == Feel())
-        // the coin tabs know no gold gear: with some worn they show the starter
-        #expect(p.coinGear("putter", shop: shop) == "p1" && p.coinGear("ball", shop: shop) == "b1")
-        p.equip(best, shop: shop)
-        #expect(p.coinGear("putter", shop: shop) == best)
+    /// the market sold two putters and two balls once. Bought there, they are yours in the coin tabs, worn if they were, and
+    /// their gold balls are back; the receipt stays, so a build that still sells them knows
+    @Test func gearTheMarketOnceSoldStaysYoursAndIsPaidBack() throws {
+        let c = Catalog.shared
+        for (id, slot, was) in [("g15", "putter", 28), ("g16", "ball", 30), ("g23", "putter", 24), ("g24", "ball", 26)] {
+            #expect(shop.gold(id) == nil && (shop.price(id) ?? 0) >= 1000, "\(id)")
+            var p = PlayerProgress(catalog: c); p.coins = 9999
+            for h in c.holes(course: 1) + c.holes(course: 2) { _ = p.findLost(h.key) }
+            let g1 = p.buyGold("g1", shop: shop, catalog: c); #expect(g1)
+            p.gold[id] = was; p.equipped[slot] = id
+            p = try JSONDecoder().decode(PlayerProgress.self, from: JSONEncoder().encode(p)); p.repairGear(shop)
+            #expect(p.owned.contains(id) && p.equipped[slot] == id && p.coinGear(slot, shop: shop) == id && p.gold == ["g1": 3, id: was], "\(id)")
+            #expect(p.goldSpent(shop) == 3 && p.goldLeft(shop, catalog: c) == p.goldFound(c) - 3, "\(id)")
+            // not for sale a second time, for either money
+            let coins = p.coins, again = p.buy(id, shop: shop), gold = p.buyGold(id, shop: shop, catalog: c)
+            #expect(!again && !gold && p.coins == coins, "\(id)")
+            // off and on again like any other, and the same after another look and a join with a save that never had it
+            p.equip(slot == "ball" ? "b1" : "p1", shop: shop); #expect(p.coinGear(slot, shop: shop) != id)
+            p.equip(id, shop: shop); #expect(p.coinGear(slot, shop: shop) == id)
+            let twice = { var q = p; q.repairGear(self.shop); return q }(), joined = p.merged(with: PlayerProgress(catalog: c))
+            #expect(twice == p && joined.owned.contains(id) && joined.gold[id] == was && joined.goldSpent(shop) == 3 && joined.coins == coins, "\(id)")
+        }
+        // a receipt that is junk still owns it; bought for coins, there is no receipt and no gold spent
+        var odd = try JSONDecoder().decode(PlayerProgress.self, from: Data(#"{"gold":{"g23":"free"}}"#.utf8)); odd.repairGear(shop)
+        #expect(odd.owned.contains("g23") && odd.goldSpent(shop) == 0)
+        // but only the four were ever sold for gold balls: a receipt for anything else that costs coins is nothing, as on the web
+        odd = try JSONDecoder().decode(PlayerProgress.self, from: Data(#"{"gold":{"p30":5,"b9":3}}"#.utf8)); odd.repairGear(shop)
+        #expect(odd.owned == ["p1", "b1"] && odd.gold.isEmpty)
+        var p = PlayerProgress(catalog: c); p.coins = 5000
+        let ok = p.buy("g24", shop: shop)
+        #expect(ok && p.coins == 5000 - shop.price("g24")! && p.gold.isEmpty && p.equipped["ball"] == "g24")
     }
     /// a newer build's purchase: kept, counted as spent, never worn
     @Test func aNewerBuildsReceiptIsKeptAndSpent() throws {

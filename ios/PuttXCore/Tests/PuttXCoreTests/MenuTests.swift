@@ -39,6 +39,28 @@ import Testing
     }
 }
 
+@Suite struct PickerTests {
+    private let c = Catalog.shared
+    /// it opens where you last picked, or else where you are in the career; never on what is closed
+    @Test func itOpensWhereYouAre() {
+        var p = PlayerProgress(catalog: c)
+        #expect(QuickPlay.opens(p, c, last: nil) == 1 && QuickPlay.opens(p, c, last: 11) == 1)
+        for n in [1, 11] { for h in c.holes(course: n) { p.record(h.key, score: 2, par: h.par, catalog: c) } }
+        #expect(QuickPlay.opens(p, c, last: nil) == Catalog.course(of: p.nextHole(catalog: c)!))
+        #expect(QuickPlay.opens(p, c, last: 1) == 1 && QuickPlay.opens(p, c, last: 30) == QuickPlay.opens(p, c, last: nil) && QuickPlay.opens(p, c, last: Catalog.bonus) == QuickPlay.opens(p, c, last: nil))
+    }
+    /// a world opens on the course you have on screen if that is its own, or else the last of its courses you have reached; one
+    /// you have not reached does not open
+    @Test func aWorldOpensOnACourseYouCanPlay() {
+        var p = PlayerProgress(catalog: c)
+        #expect(QuickPlay.course(inWorld: 1, p, c, on: 1) == 1 && (2...10).allSatisfy { QuickPlay.course(inWorld: $0, p, c, on: 1) == nil })
+        for h in c.holes(course: 1) { p.record(h.key, score: 2, par: h.par, catalog: c) }
+        let reached = c.courses(ofWorld: 1).filter(p.worlds.contains)
+        #expect(QuickPlay.course(inWorld: 1, p, c, on: 1) == 1 && QuickPlay.course(inWorld: 1, p, c, on: 2) == reached.last)
+        for w in 1...10 { if let n = QuickPlay.course(inWorld: w, p, c, on: 1) { #expect(p.worlds.contains(n) && c.courses(ofWorld: w).contains(n) && p.unlocked("\(n)-1", catalog: c)) } }
+    }
+}
+
 @Suite struct PlayerNameTests {
     @Test func aNameIsShortAndPlain() {
         #expect(PlayerName.clean("  zac  ") == "ZAC" && PlayerName.clean("Anna   Lena") == "ANNA LENA")

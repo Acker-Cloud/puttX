@@ -1,5 +1,5 @@
 // The gold looks on the course (src/shop.js, "in play"): the worn trail behind the ball, the celebration
-// at the cup, the flag's fire, the royal ball's crown and the crown putter's dust. It reads the hole and
+// at the cup, the flag's fire, the royal ball's crown and the gold some putters shed. It reads the hole and
 // the ball and never writes to them.
 import Foundation
 import RealityKit
@@ -71,8 +71,8 @@ final class GoldPlay {
             crown.isEnabled = ball.isEnabled
             if ball.isEnabled { let p = ball.position; crown.transform = GoldRig.crown(over: GoldV3(Double(p.x), Double(p.y) - Sim.BALL_R, Double(p.z)), t: calm ? 0 : clock).transform }
         }
-        // the crown putter sheds a little gold dust through the stroke
-        if worn.putter, !calm, putter.isEnabled, play.swing != nil || play.followingThrough {
+        // the lamp and the crown putter shed a little gold dust through the stroke
+        if worn.dust, !calm, putter.isEnabled, play.swing != nil || play.followingThrough {
             rig.dust(dt) { k in let p = putter.convert(position: [Float(k * PlayProps.HEAD_W), 0.04, -Float(PlayProps.HEAD_D) / 2], to: nil); return GoldV3(Double(p.x), Double(p.y), Double(p.z)) }
         }
         rig.step(dt)

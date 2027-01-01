@@ -15,10 +15,6 @@ enum GoldSounds {
             for i in 0..<3 { s.tone(440, 0.12, wave: .square, vol: 0.05, delay: Double(i) * 0.24) }
             s.tone(880, 0.5, wave: .square, vol: 0.06, delay: 0.72)
         case "lantern": ping(659, 1.1, 0.08); ping(880, 1.2, 0.07, 0.2); ping(988, 1.4, 0.06, 0.4)
-        case "lamp": each([659, 698, 831, 880, 988, 1319]) { ping($0, 0.5, 0.06, $1 * 0.07) }; s.noise(0.9, vol: 0.06, freq: 3200, q: 1.2, delay: 0.2)
-        case "clockwork":
-            for i in 0..<8 { s.noise(0.03, vol: i % 2 == 1 ? 0.12 : 0.2, freq: i % 2 == 1 ? 2600 : 3600, q: 4, delay: Double(i) * 0.11) }
-            ping(1760, 0.8, 0.06, 0.9)
         case "comet": s.noise(0.6, vol: 0.1, freq: 4200, q: 1.2); s.tone(1900, 0.6, vol: 0.06, slide: -1300); ping(2637, 0.5, 0.05, 0.05)
         case "aurora": each([330, 415, 494, 622, 740]) { s.tone($0, 1, wave: .triangle, vol: 0.045, slide: 6, delay: $1 * 0.1) }
         case "club": ping(988, 0.7, 0.08); ping(1319, 0.9, 0.08, 0.14)
@@ -34,10 +30,6 @@ enum GoldSounds {
             each([784, 988, 1175, 1568]) { ping($0, 0.4, 0.07, 0.1 + $1 * 0.09) }
         case "skull": s.tone(98, 0.5, wave: .sawtooth, vol: 0.09); s.tone(147, 0.5, wave: .sawtooth, vol: 0.07, delay: 0.16); s.tone(117, 0.6, wave: .sawtooth, vol: 0.08, delay: 0.32)
         case "torch": s.noise(0.7, vol: 0.22, freq: 420, q: 0.6, type: .lowpass); s.noise(0.05, vol: 0.2, freq: 2400, q: 2)
-        case "royal":
-            for (f, d) in [(523.0, 0.0), (523, 0.13), (523, 0.22), (784, 0.32)] {
-                s.tone(f, d > 0.3 ? 0.5 : 0.1, wave: .sawtooth, vol: 0.07, delay: d); s.tone(f * 1.5, d > 0.3 ? 0.5 : 0.1, wave: .triangle, vol: 0.07, delay: d)
-            }
         case "fireworks":
             for i in 0..<6 { let t = Double(i) * 0.3
                 s.tone(700 + Double(i) * 60, 0.32, vol: 0.035, slide: 900, delay: t); s.noise(0.35, vol: i == 5 ? 0.38 : 0.22, freq: 380, q: 0.6, type: .lowpass, delay: 0.42 + t); s.noise(0.4, vol: 0.05, freq: 5200, q: 1, delay: 0.5 + t) }

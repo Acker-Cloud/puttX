@@ -9,7 +9,7 @@ import PuttXCore
 extension Route {
     /// how far in it is
     var depth: Double {
-        switch self { case .title: 0; case .career: 0.5; case .profiles: 1; case .multi: 1.2; case .editor: 1.3; case .worlds: 1.5; case .shop: 1.8; case .world: 2; case .map: 3; case .hole: 4; case .card: 5 }
+        switch self { case .title: 0; case .career: 0.5; case .profiles: 1; case .multi: 1.2; case .editor: 1.3; case .pick: 1.4; case .worlds: 1.5; case .shop: 1.8; case .world: 2; case .map: 3; case .hole: 4; case .card: 5 }
     }
 }
 @MainActor enum Passing {
@@ -38,6 +38,9 @@ extension Route {
             let cells = layout.map(holes: app.catalog.holes(course: c).count).cells, i = Catalog.number(of: key) - 1
             guard cells.indices.contains(i) else { break }
             return (spot(CGPoint(x: cells[i].midX, y: cells[i].midY), cells[i].width), spot(mid, st.w))
+        case (.pick, .hole(let key)) where Catalog.course(of: key) == app.pickCourse:
+            let r = layout.picker.cells[Catalog.number(of: key) - 1]
+            return (spot(CGPoint(x: r.midX, y: r.midY), r.width), spot(mid, st.w))
         default: break
         }
         return (spot(mid, 100), spot(mid, 112))
@@ -69,7 +72,7 @@ struct ScreenChange: Transition {
         }
         private func move(_ from: Route, _ to: Route) -> Passage.Move {
             // a hole takes a moment to build: it grows out of its cell over a map that stays as it is
-            if case .map = me, case .hole = from == me ? to : from { return Passage.Move(scale: 1, offset: .zero) }
+            if me == .pick || me.depth == Route.map(1).depth, case .hole = from == me ? to : from { return Passage.Move(scale: 1, offset: .zero) }
             guard !phase.isIdentity, !still else { return Passage.Move(scale: 1, offset: .zero) }
             let way = Passing.way(from, to, app, st), c = CGPoint(x: st.s(st.w / 2), y: st.s(st.h / 2) + (bleeds ? st.below / 2 : 0))
             return phase == .willAppear ? way.arriving(about: c) : way.leaving(about: c)

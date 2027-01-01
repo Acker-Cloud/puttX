@@ -147,23 +147,38 @@ public struct ClubLayout: Sendable {
     // MARK: home
     /// name: what this screen is, beside the way back
     public struct Home: Sendable { public let back, name, settings: CGRect, stand: ClubStand, bar: ClubBar }
-    /// segments: the world, the hole of the day and the shop, each a picture and its name over what it has. Play has what is over
+    /// segments: the world and the shop, each a picture and its name over what it has. Play is the widest, and what is over goes to all three
     public var home: Home {
-        let world = up(160 * q * k), today = up(200 * q * k), shop = up(184 * q * k), all = world + today + shop
-        let b = dock([world, today, shop], grow: [1, 1, 1], go: min(cw - all, up(288 * q)), leading: true)
+        let world = up(160 * q * k), shop = up(184 * q * k), all = world + shop, play = up(288 * q)
+        let b = dock([world, shop], grow: [1, 1], go: min(cw - all, play + down(max(0, cw - all - play) / 3)), leading: true)
         return Home(back: left(0), name: left(T + 16, up(160 * q)), settings: right(0), stand: stand, bar: b)
     }
 
     // MARK: the main menu
-    /// five ways to play in one column at the left, standing on the bar's own foot: career across the head of it, the other four
-    /// two by two. What belongs to none of them is one plate in the right corner. The hole behind has the rest of the screen
-    public struct Menu: Sendable { public let logo, career, quick, multi, cosmic, par2, today, shop, player, options: CGRect, stand: ClubStand }
+    /// every way to play in one column at the left, standing on the bar's own foot: career across the head of it; quick play and the
+    /// hole of the day side by side; multiplayer and the two extras in a lower row. Who is playing is a button in the right corner,
+    /// 16 off the plate that has the shop and the options. The hole behind has the rest of the screen
+    public struct Menu: Sendable { public let logo, career, quick, daily, multi, cosmic, par2, player, shop, options: CGRect, stand: ClubStand }
     public var menu: Menu {
-        let w = down((min(cw * 0.44, short ? 344 : 472) - 8) / 2), room = yf - c1 - v, h = short ? down((room - 16) * 0.32) : 120, big = short ? room - 2 * (h + 8) : 168, y = yf - 2 * (h + 8) - big
-        func tile(_ i: CGFloat, _ j: CGFloat) -> CGRect { box(x0 + i * (w + 8), yf - h - (1 - j) * (h + 8), w, h) }
-        let who = up(T * 1.25)
-        return Menu(logo: left(0, up(200 * q)), career: box(x0, y, 2 * w + 8, big), quick: tile(0, 0), multi: tile(1, 0), cosmic: tile(0, 1), par2: tile(1, 1),
-                    today: right(2 * T + who), shop: right(T + who), player: right(T, who), options: right(0), stand: stand)
+        let w = down((min(cw * 0.44, short ? 344 : 472) - 8) / 2), all = 2 * w + 8, third = (all - 16) / 3, room = yf - c1 - v
+        let low = short ? max(72, down(room * 0.26)) : 120, high = short ? down(room * 0.315) : 136, big = short ? room - low - high - 16 : 168
+        let y = yf - low, who = up(40 * q + 8 + FigureWidth.of("SWITCH PLAYER", 14.55) * q + 24)
+        func row(_ x: CGFloat, _ w: CGFloat, _ y: CGFloat, _ h: CGFloat) -> CGRect { box(x0 + x, y, w, h) }
+        return Menu(logo: left(0, up(200 * q)), career: row(0, all, y - 16 - high - big, big), quick: row(0, w, y - 8 - high, high), daily: row(w + 8, w, y - 8 - high, high),
+                    multi: row(0, third, y, low), cosmic: row(third + 8, third, y, low), par2: row(2 * (third + 8), third, y, low),
+                    player: right(2 * T + 16, who), shop: right(T), options: right(0), stand: stand)
+    }
+
+    // MARK: quick play
+    /// courses: one, two and three, side by side; random: the dice. The ten worlds are one strip right across, no gap in it, and the
+    /// picked course's holes have the rest, down to the bar's own foot: two rows of nine on a phone, three of six where there is the height
+    public struct Picker: Sendable { public let back, name, courses, random: CGRect, worlds, cells: [CGRect] }
+    public var picker: Picker {
+        let y = c1 + v, w = cw / 10, d = up(FigureWidth.of("RANDOM", 14.55) * q + 32), cols = short ? 9 : 6, rows = CGFloat(18 / cols), y2 = y + T + v
+        let cell = CGSize(width: (cw - 8 * CGFloat(cols - 1)) / CGFloat(cols), height: (yf - y2 - 8 * (rows - 1)) / rows)
+        return Picker(back: left(0), name: left(T + 16, up(112 * q)), courses: right(d + 16, 3 * (short ? 72 : 104)), random: right(0, d),
+                      worlds: (0..<10).map { box(x0 + CGFloat($0) * w, y, w, T) },
+                      cells: (0..<18).map { box(x0 + CGFloat($0 % cols) * (cell.width + 8), y2 + CGFloat($0 / cols) * (cell.height + 8), cell.width, cell.height) })
     }
 
     // MARK: multiplayer
@@ -298,13 +313,13 @@ public struct ClubLayout: Sendable {
                     grid: box(gx, y, x1 - gx, yf - y), ticks: box(gx, yf - 8, x1 - gx, 8), gap: near, k: min(1, (ww - 44) / (purse(1) - 32)))
     }
 
-    /// the gold market, under the shop's top row: all, then what each of the six kinds wears, in one strip from edge to edge.
+    /// the gold market, under the shop's top row: all, then what each of the four kinds wears, in one strip from edge to edge.
     /// Under it the picked kind: the item at play, as wide as the tiles over it (over: shorter, over the button that buys it),
     /// and beside it every choice there is
     public struct Gold: Sendable { public let all: CGRect, slots: [CGRect], view, over, buy, shelf: CGRect, gap: CGFloat }
     public var gold: Gold {
-        let y = c1 + v, h = yf - y, sh = min(max(down(h * 0.36), 88), short ? 120 : 176), w = (cw - 6 * 8) / 7, low = y + sh + 8, vw = short ? 2 * w + 8 : 3 * w + 16
-        let row = (0..<7).map { box(x0 + CGFloat($0) * (w + 8), y, w, sh) }
+        let y = c1 + v, h = yf - y, sh = min(max(down(h * 0.36), 88), short ? 120 : 176), w = (cw - 4 * 8) / 5, low = y + sh + 8, vw = 2 * w + 8
+        let row = (0..<5).map { box(x0 + CGFloat($0) * (w + 8), y, w, sh) }
         return Gold(all: row[0], slots: Array(row[1...]), view: box(x0, low, vw, yf - low), over: box(x0, low, vw, yf - T - 8 - low), buy: box(x0, yf - T, vw, T), shelf: box(x0 + vw + 8, low, cw - vw - 8, yf - low), gap: near)
     }
     /// how wide each of `n` choices is, in stage px: they fill the shelf where they can, none wider than it is tall. More

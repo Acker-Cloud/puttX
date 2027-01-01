@@ -215,11 +215,12 @@ function goldCases() {
     }
     for (const g of SHOP.GOLD) if (rnd() < pg) p.gold[g.id] = 1 + Math.floor(rnd() * g.price);
     if (pg > 0.2) p.gold.g900 = 7;   /* a newer build's item */
+    if (pg > 0.4) p.gold.g24 = 26;   /* a ball the market sold once: not spent any more */
     out.push({ save: p, found: SHOP.goldFound(p), spent: SHOP.goldSpent(p), left: SHOP.goldLeft(p), feats: SHOP.GOLD.filter(g => g.feat).map(g => { const f = SHOP.goldFeat(p, g.feat); return [f.n, f.of]; }), met: SHOP.GOLD.map(g => SHOP.goldMet(p, g)) });
   }
   return out;
 }
-const shopGolden = () => JSON.stringify({ v: 1, gold: goldCases(), goldFeel: Object.fromEntries(SHOP.GOLD.filter(g => g.kind === 'putter').map(g => [g.id, SHOP.feelOf(g.id)])),
+const shopGolden = () => JSON.stringify({ v: 1, gold: goldCases(),
   coins: [1, 2, 3, 4, 5, 6, 9].flatMap(s => [2, 3, 4, 5].flatMap(par => [true, false].map(first => [s, par, first, SHOP.coinsFor(s, par, first)]))),
   feel: Object.fromEntries(SHOP.PUTTERS.map(p => [p.id, SHOP.feelOf(p.id)])) }) + '\n';
 const SHOP_OUT = path.join(ROOT, 'ios/PuttXCore/Sources/PuttXCore/Resources/shop.json');

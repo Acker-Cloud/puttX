@@ -9,8 +9,8 @@ extension Catalog {
 }
 
 // MARK: players
-/// a card per player: their character, name, stars and coins. Touch it and the game is theirs; under it the bin, the pencil and
-/// the hole they carry on with
+/// a card per player: their character, name, stars and coins. Touch a card and the game is theirs, back on the main menu. Under it
+/// the bin, the pencil, and the same again in a word: PLAYING under whose turn it is, SWITCH in gold under the others
 struct ProfilesView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.stage) private var st
@@ -23,7 +23,7 @@ struct ProfilesView: View {
         ZStack(alignment: .topLeading) {
             Backdrop(course: Catalog.course(of: app.carryOn))
             ClubButton(glyph: .back, id: "profilesBack", label: "main menu") { app.go(.title) }.at(box.back, st)
-            Fig(Lab.Word.players.rawValue, 36).foregroundStyle(.white).overPicture(st).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).at(ClubLayout(st).multi.name, st)
+            Fig(Lab.Word.pickPlayer.rawValue, 36).foregroundStyle(.white).overPicture(st).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).at(ClubLayout(st).multi.name, st)
             ForEach(1...AppModel.slots, id: \.self) { n in profile(n, box) }
         }
     }
@@ -37,8 +37,8 @@ struct ProfilesView: View {
             .ringed(used && n == app.slot, st).environment(\.worldTint, app.tint(course: app.face(p)))
             .tag("pcard\(n)", used ? "play as \(app.name(n, p))" : "new player \(n)").at(used ? card : card.union(box.plates[n - 1]), st).popIn(Double(n - 1) * 0.07)
         if let p, used {
-            let next = p.nextHole(catalog: app.catalog), plate = box.plates[n - 1], bin = box.bin(n - 1), edit = box.edit(n - 1), play = box.play(n - 1)
-            Color.clear.glass(st).at(next == nil ? bin.union(edit) : plate, st)
+            let who = app.name(n, p), plate = box.plates[n - 1], bin = box.bin(n - 1), edit = box.edit(n - 1), play = box.play(n - 1)
+            Color.clear.glass(st).at(plate, st)
             Button { tapBin(n) } label: {
                 Titled(.erase) { Ic(.bin, 34) }.foregroundStyle(armed == n ? Club.onAccent : .white).frame(maxWidth: .infinity, maxHeight: .infinity).background { if armed == n { InnerPlate(color: .white) } }
             }
@@ -46,12 +46,15 @@ struct ProfilesView: View {
             .modifier(Shake(n: armed == n ? shakes : 0)).at(bin, st)
             BarButton(id: "edit\(n)", label: "change \(app.name(n, p))'s name or character", action: { app.go(.editor(n)) }) { Titled(.edit) { PencilMark(34) } }.at(edit, st)
             Hair(length: 44).position(st.pt(bin.maxX, bin.midY)).allowsHitTesting(false)
-            if let next {
-                Button { app.useSlot(n); app.go(.hole(next)) } label: {
-                    Snug { HStack(spacing: 16) { Stacked(.hole, Catalog.number(of: next), 46, label: 20); PlayMark() } }
-                        .padding(.horizontal, 8).frame(maxWidth: .infinity, maxHeight: .infinity).foregroundStyle(Club.onAccent).keyed().background(GoldKey(shape: BarEnd(radius: st.s(Club.rBar))).padding(.leading, -st.s(play.height) * Club.slant / 2))
+            if n == app.slot {
+                Hair(length: 44).position(st.pt(edit.maxX, edit.midY)).allowsHitTesting(false)
+                BarButton(id: "cont\(n)", label: "\(who) is playing, main menu", action: { app.go(.title) }) { Titled(.playing) { CheckMark(34) } .foregroundStyle(Club.earned) }.at(play, st)
+            } else {
+                Button { app.useSlot(n); app.go(.title) } label: {
+                    Titled(.switchTo) { SwapMark(34) }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity).foregroundStyle(Club.onAccent).keyed().background(GoldKey(shape: BarEnd(radius: st.s(Club.rBar))).padding(.leading, -st.s(play.height) * Club.slant / 2))
                 }
-                .buttonStyle(ClubButtonStyle(kind: .clear, feel: .key)).tag("cont\(n)", "carry on as \(app.name(n, p)), hole \(Catalog.number(of: next))").at(play, st)
+                .buttonStyle(ClubButtonStyle(kind: .clear, feel: .key)).tag("cont\(n)", "switch to \(who)").at(play, st)
             }
         }
     }

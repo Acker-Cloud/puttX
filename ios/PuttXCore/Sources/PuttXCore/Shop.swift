@@ -5,7 +5,8 @@
 import Foundation
 
 public struct ShopPutter: Sendable, Codable, Identifiable {
-    public struct Look: Sendable, Codable { public let head: String, shaft: String, grip: String, metal: Double; public let shape: String?, style: String? }
+    public struct Look: Sendable, Codable { public let head: String, shaft: String, grip: String, metal: Double; public let shape: String?, style: String?; /// it sheds a little gold through the stroke
+        public let dust: Int? }
     public let id: String, price: Int
     /// forgiveness levels 0...4: contact, tempo, line
     public let f: [Int]
@@ -15,8 +16,10 @@ public struct ShopBall: Sendable, Codable, Identifiable {
     public let id: String, price: Int
     public let base: String, band: String, mark: String, pat: String
     public let rough: Double?, metal: Double?, glow: Double?, pulse: Int?
+    /// the one with a crown over it
+    public var crowned: Bool { pat == "royal" }
 }
-/// the gold market: looks paid for in gold balls (the hidden lost balls); `feat` must be done as well
+/// the gold market: effects paid for in gold balls (the hidden lost balls); `feat` must be done as well
 public struct ShopGold: Sendable, Codable, Identifiable {
     /// kind ace (holes with a best of 1), goals (holes with all three goals), course or world (one of them swept)
     public struct Feat: Sendable, Codable { public let kind: String, n: Int? }
@@ -75,18 +78,21 @@ extension PlayerProgress {
         let sp = shop.starter["putter"] ?? "p1", sb = shop.starter["ball"] ?? "b1"
         var seen = Set<String>(), list: [String] = []
         // an id this version does not know is a newer build's purchase: kept
-        for id in [sp, sb] + owned where (shop.price(id) != nil || PlayerProgress.isItemId(id)) && seen.insert(id).inserted { list.append(id) }
+        // a putter or ball bought when the gold market sold them (only those ever had a gold item's id) has a receipt: it is owned like any other
+        let moved = gold.keys.filter { PlayerProgress.isGoldId($0) && shop.price($0) != nil }.sorted()
+        for id in [sp, sb] + owned + moved where (shop.price(id) != nil || PlayerProgress.isItemId(id)) && seen.insert(id).inserted { list.append(id) }
         owned = list
         // gold receipts: 1 to the list price, anything odd was bought at the list price. An id this version
         // does not know is a newer build's purchase: kept, and still spent, so no older build erases or refunds it
         gold = gold.reduce(into: [:]) { out, r in
             if let g = shop.gold(r.key) { out[r.key] = r.value >= 1 ? Swift.min(r.value, g.price) : g.price }
+            // and that receipt stays, for a build that still sells them there
+            else if moved.contains(r.key) { out[r.key] = Swift.max(1, Swift.min(r.value, PlayerProgress.goldMax)) }
             else if PlayerProgress.isGoldId(r.key) && r.value >= 1 { out[r.key] = Swift.min(r.value, PlayerProgress.goldMax) }
         }
         for (slot, id) in equipped where !["putter", "ball"].contains(slot) && !(gold[id] != nil && shop.gold(id)?.kind == slot) { equipped[slot] = nil }
-        func worn(_ slot: String) -> Bool { equipped[slot].map { gold[$0] != nil && shop.gold($0)?.kind == slot } ?? false }
-        if !worn("putter") && !(equipped["putter"].map { owned.contains($0) && shop.putter($0) != nil } ?? false) { equipped["putter"] = sp }
-        if !worn("ball") && !(equipped["ball"].map { owned.contains($0) && shop.ball($0) != nil } ?? false) { equipped["ball"] = sb }
+        if !(equipped["putter"].map { owned.contains($0) && shop.putter($0) != nil } ?? false) { equipped["putter"] = sp }
+        if !(equipped["ball"].map { owned.contains($0) && shop.ball($0) != nil } ?? false) { equipped["ball"] = sb }
         coins = Swift.max(0, Swift.min(PlayerProgress.coinMax, coins))
     }
     /// a finished hole's coins (onHoleFinished): the first-clear bonus once per hole
@@ -117,7 +123,7 @@ extension PlayerProgress {
         return true
     }
 
-    /// the putter or ball this app can draw: the worn one, or the starter while a gold one is worn
+    /// the putter or ball in use; the starter for one this build does not know
     public func coinGear(_ slot: String, shop: Shop) -> String {
         if let id = equipped[slot], slot == "putter" ? shop.putter(id) != nil : shop.ball(id) != nil { return id }
         return shop.starter[slot] ?? (slot == "putter" ? "p1" : "b1")
@@ -126,8 +132,9 @@ extension PlayerProgress {
     // MARK: the gold market (src/shop.js): `lost` is what was found and never goes down, `gold` holds a
     // receipt for each item bought, and what is left to spend is the difference
     public func goldFound(_ c: Catalog) -> Int { lost.filter { $0.value == 1 && c.hole($0.key) != nil }.count }
+    /// (a putter or ball it once sold is a coin item now: that receipt is not spent any more)
     public func goldSpent(_ shop: Shop) -> Int {
-        gold.reduce(0) { $0 + (shop.gold($1.key) != nil || PlayerProgress.isGoldId($1.key) ? Swift.max(0, Swift.min(PlayerProgress.goldMax, $1.value)) : 0) }
+        gold.reduce(0) { $0 + (shop.price($1.key) == nil && PlayerProgress.isGoldId($1.key) ? Swift.max(0, Swift.min(PlayerProgress.goldMax, $1.value)) : 0) }
     }
     /// a gold item's id, known to this build or not: g and a number
     static func isGoldId(_ id: String) -> Bool { id.utf8.count > 1 && id.utf8.first == 103 && id.utf8.dropFirst().allSatisfy { (48...57).contains($0) } }

@@ -847,6 +847,42 @@
    }
   },
   {
+   "id": "g23",
+   "price": 1750,
+   "f": [
+    4,
+    4,
+    3
+   ],
+   "line": "wild",
+   "look": {
+    "style": "lamp",
+    "head": "#f0bd3c",
+    "metal": 0.85,
+    "shaft": "gold",
+    "grip": "#17665f",
+    "dust": 1
+   }
+  },
+  {
+   "id": "g15",
+   "price": 1880,
+   "f": [
+    4,
+    4,
+    4
+   ],
+   "line": "wild",
+   "look": {
+    "style": "royal",
+    "head": "#f0c24a",
+    "metal": 0.85,
+    "shaft": "gold",
+    "grip": "#5b2bb0",
+    "dust": 1
+   }
+  },
+  {
    "id": "p30",
    "price": 2000,
    "f": [
@@ -1653,6 +1689,21 @@
    "pulse": 1
   },
   {
+   "id": "g24",
+   "price": 1200,
+   "pat": "clockwork",
+   "base": "#14161b",
+   "band": "#f0bd3c",
+   "mark": "#ff2f4a",
+   "finish": [
+    0.26,
+    0.75,
+    1
+   ],
+   "glow": 0.9,
+   "pulse": 1
+  },
+  {
    "id": "b60",
    "price": 1400,
    "pat": "phoenix",
@@ -1665,6 +1716,21 @@
     1
    ],
    "glow": 1.1,
+   "pulse": 1
+  },
+  {
+   "id": "g16",
+   "price": 1600,
+   "pat": "royal",
+   "base": "#5b2bb0",
+   "band": "#f0c24a",
+   "mark": "#ff4a5e",
+   "finish": [
+    0.2,
+    0.3,
+    1
+   ],
+   "glow": 0.8,
    "pulse": 1
   }
  ],
@@ -1808,30 +1874,6 @@
     "kind": "ace",
     "n": 10
    }
-  },
-  {
-   "id": "g23",
-   "kind": "putter",
-   "style": "lamp",
-   "price": 24
-  },
-  {
-   "id": "g24",
-   "kind": "ball",
-   "style": "clockwork",
-   "price": 26
-  },
-  {
-   "id": "g15",
-   "kind": "putter",
-   "style": "royal",
-   "price": 28
-  },
-  {
-   "id": "g16",
-   "kind": "ball",
-   "style": "royal",
-   "price": 30
   },
   {
    "id": "g17",

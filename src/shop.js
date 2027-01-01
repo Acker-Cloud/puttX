@@ -34,8 +34,8 @@ const STARTER = { putter: 'p1', ball: 'b1' };
 /* ---- the gold market's stock ----
    Paid for in gold balls, the hidden lost balls (progress.lost, one a hole, found once). Finding is for
    keeps: buying writes a receipt (progress.gold: item id -> gold balls paid) and what is left is found
-   minus the receipts, so no map counter ever goes down. All of it is looks: nothing here touches the
-   physics, the aim, the power or a hole, and the putter has the starter's feel. `feat` is something the
+   minus the receipts, so no map counter ever goes down. All of it is effects, no putters and no balls:
+   nothing here touches the physics, the aim, the power or a hole. `feat` is something the
    player must also have done, counted from the save: ace (holes with a best of 1), goals (holes with
    all three goals), course and world (every gold ball in one of them). Prices are set against the gold
    balls the courses really hold: docs/GOLD_BALLS.md. */
@@ -58,10 +58,6 @@ const GOLD = [
   { id: 'g12', kind: 'trail', style: 'fire', price: 20, feat: { kind: 'goals', n: 10 } },
   { id: 'g13', kind: 'sink', style: 'treasure', price: 21, feat: { kind: 'course' } },
   { id: 'g14', kind: 'ace', style: 'ufo', price: 22, feat: { kind: 'ace', n: 10 } },
-  { id: 'g23', kind: 'putter', style: 'lamp', price: 24, f: [0, 0, 0], look: { style: 'lamp', head: '#f0bd3c', metal: 0.85, shaft: 'gold', grip: '#17665f' } },
-  { id: 'g24', kind: 'ball', style: 'clockwork', price: 26, pat: 'clockwork', base: '#14161b', band: '#f0bd3c', mark: '#ff2f4a', finish: [0.26, 0.75, 1], glow: 0.9, pulse: 1 },
-  { id: 'g15', kind: 'putter', style: 'royal', price: 28, f: [0, 0, 0], look: { style: 'royal', head: '#f0c24a', metal: 0.85, shaft: 'gold', grip: '#5b2bb0' } },
-  { id: 'g16', kind: 'ball', style: 'royal', price: 30, pat: 'royal', base: '#5b2bb0', band: '#f0c24a', mark: '#ff4a5e', finish: [0.2, 0.3, 1], glow: 0.8, pulse: 1 },
   { id: 'g17', kind: 'ace', style: 'volcano', price: 55, feat: { kind: 'world' } },
   { id: 'g18', kind: 'ace', style: 'dragon', price: 90, feat: { kind: 'ace', n: 30 } },
 ];
@@ -73,6 +69,7 @@ const goldHas = (o, k) => Object.prototype.hasOwnProperty.call(goldKeyed(o), k);
 const goldFound = p => Object.entries(goldKeyed(p.lost)).filter(([k, v]) => v === 1 && !!holeAt(k)).length;
 /* an id this build does not know is a newer build's purchase: kept and still spent, never worn */
 const GOLD_MAX = 9999, isGoldId = id => goldKeyed(SHOP_ITEMS[id]).gold || !SHOP_ITEMS[id] && /^g\d+$/.test(id);
+/* what a receipt is for: a putter or ball the market once sold is a coin item now, so its gold balls are not spent any more */
 const goldSpent = p => Object.entries(goldKeyed(p.gold)).reduce((a, [id, n]) => a + (isGoldId(id) && Number.isInteger(n) && n > 0 ? Math.min(GOLD_MAX, n) : 0), 0);
 const goldLeft = p => Math.max(0, goldFound(p) - goldSpent(p));
 /* pure: how far along a feat is: n of `of`, and for a course or world the best one's number (c) */
@@ -108,10 +105,13 @@ function shopRepair(p) {
   const c = typeof p.coins === 'number' && Number.isFinite(p.coins) ? Math.floor(p.coins) : 0;
   p.coins = clamp(c, 0, COIN_MAX);
   const owned = Array.isArray(p.owned) ? p.owned.filter(id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(SHOP_ITEMS, id) && !SHOP_ITEMS[id].gold) : [];
-  p.owned = [...new Set([STARTER.putter, STARTER.ball].concat(owned))];
+  /* a putter or ball bought when the gold market sold them: yours, and its receipt stays for a build that still sells it */
+  const had = Object.keys(goldKeyed(p.gold)).filter(id => Object.prototype.hasOwnProperty.call(SHOP_ITEMS, id) && !SHOP_ITEMS[id].gold && /^g\d+$/.test(id));
+  p.owned = [...new Set([STARTER.putter, STARTER.ball].concat(owned, had))];
   /* receipts: 1 to the list price, anything odd was bought at the list price; a newer build's item keeps what it says */
   const gold = {};
   for (const g of GOLD) if (goldHas(p.gold, g.id)) { const n = p.gold[g.id]; gold[g.id] = Number.isInteger(n) && n >= 1 ? Math.min(n, g.price) : g.price; }
+  for (const id of had) { const n = p.gold[id]; gold[id] = Number.isInteger(n) && n >= 1 ? Math.min(GOLD_MAX, n) : 1; }
   for (const [id, n] of Object.entries(goldKeyed(p.gold))) if (!goldHas(gold, id) && isGoldId(id) && Number.isInteger(n) && n >= 1) gold[id] = Math.min(GOLD_MAX, n);
   p.gold = gold;
   const eq = p.equipped && typeof p.equipped === 'object' ? p.equipped : {}, ok = (id, kind) => (p.owned.includes(id) || typeof id === 'string' && !!SHOP_ITEMS[id] && goldHas(gold, id)) && SHOP_ITEMS[id].kind === kind;
@@ -247,14 +247,12 @@ const PER_PAGE = { putter: 8, ball: 8, mull: 3, gold: 8 };
 const shopList = kind => kind === 'putter' ? PUTTERS : kind === 'ball' ? BALLS : kind === 'gold' ? GOLD : PACKS;
 const shopUi = { tab: 'putter', sel: { putter: null, ball: null, mull: 'm10', gold: 'g1' }, page: { putter: 0, ball: 0, mull: 0, gold: 0 }, spin: 0, raf: 0, last: 0, swipe: null, swiped: 0 };
 const shopPages = (kind = shopUi.tab) => Math.ceil(shopList(kind).length / PER_PAGE[kind]);
-/* the card a coin tab opens on: the worn one, or the starter while gold gear is worn (its card is in the market) */
-const tabGear = kind => { const id = progress.equipped[kind]; return SHOP_ITEMS[id].gold ? STARTER[kind] : id; };
 const pageOf = (kind, id) => Math.max(0, Math.floor(shopList(kind).findIndex(it => it.id === id) / PER_PAGE[kind]));
 function openShop() {
   sfx('tap');
   if (currentScene !== 'shop') shopUi.from = currentScene;   /* back leads there again */
   play.swing = null; play.aimDrag = null; hideAim();
-  for (const k of ['putter', 'ball']) { shopUi.sel[k] = tabGear(k); shopUi.page[k] = pageOf(k, tabGear(k)); }
+  for (const k of ['putter', 'ball']) { shopUi.sel[k] = progress.equipped[k]; shopUi.page[k] = pageOf(k, progress.equipped[k]); }
   showScene('shop');
   renderShop();
 }
@@ -262,7 +260,7 @@ function shopSetTab(kind) {
   if (!PER_PAGE[kind]) return;
   if (shopUi.tab !== kind) sfx('tap');
   shopUi.tab = kind;
-  if (kind === 'putter' || kind === 'ball') { shopUi.sel[kind] = tabGear(kind); shopUi.page[kind] = pageOf(kind, tabGear(kind)); }
+  if (kind === 'putter' || kind === 'ball') { shopUi.sel[kind] = progress.equipped[kind]; shopUi.page[kind] = pageOf(kind, progress.equipped[kind]); }
   renderShop();
 }
 /* turns the page (wraps around at the ends); returns the new page */
@@ -313,7 +311,7 @@ function renderShop() {
   shopRepair(progress);
   const kind = shopUi.tab, list = shopList(kind), per = PER_PAGE[kind], pages = shopPages(kind);
   shopUi.page[kind] = clamp(shopUi.page[kind] | 0, 0, pages - 1);
-  const pg = shopUi.page[kind], sel = shopUi.sel[kind] || tabGear(kind);
+  const pg = shopUi.page[kind], sel = shopUi.sel[kind] || progress.equipped[kind];
   for (const [el, k] of [[shopTabPutters, 'putter'], [shopTabBalls, 'ball'], [shopTabMull, 'mull'], [shopTabGold, 'gold']]) { el.classList.toggle('on', kind === k); el.setAttribute('aria-pressed', String(kind === k)); }
   shopGrid.className = kind;
   shop.classList.toggle('gold', kind === 'gold');
@@ -384,8 +382,8 @@ function shopWake() {
 }
 function drawShopView() {
   if (shopUi.tab === 'mull') return;
-  const id = shopUi.sel[shopUi.tab] || tabGear(shopUi.tab);
-  if (SHOP_ITEMS[id].gold && SHOP_ITEMS[id].kind !== 'putter') { goldPreview(id); return; }
+  const id = shopUi.sel[shopUi.tab] || progress.equipped[shopUi.tab];
+  if (SHOP_ITEMS[id].gold) { goldPreview(id); return; }
   studioShot(shopView, id, VIEW_W, VIEW_H, shopUi.spin, true, WELL);
 }
 /* the preview turns slowly while the shop is open (still under reduced motion); glowing gear breathes */
@@ -858,9 +856,6 @@ const GOLD_SOUNDS = {
   bubbles: () => { for (let i = 0; i < 7; i++) tone(520 + (i * 337 % 700), 0.09, { vol: 0.08, slide: 420, delay: i * 0.075 }); },
   race: () => { [440, 440, 440].forEach((f, i) => tone(f, 0.12, { type: 'square', vol: 0.05, delay: i * 0.24 })); tone(880, 0.5, { type: 'square', vol: 0.06, delay: 0.72 }); },
   lantern: () => { ping(659, 1.1, 0.08); ping(880, 1.2, 0.07, 0.2); ping(988, 1.4, 0.06, 0.4); },
-  lamp: () => { [659, 698, 831, 880, 988, 1319].forEach((f, i) => ping(f, 0.5, 0.06, i * 0.07)); noise(0.9, { vol: 0.06, freq: 3200, q: 1.2, delay: 0.2 }); },
-  clockwork: () => { for (let i = 0; i < 8; i++) noise(0.03, { vol: i % 2 ? 0.12 : 0.2, freq: i % 2 ? 2600 : 3600, q: 4, delay: i * 0.11 }); ping(1760, 0.8, 0.06, 0.9); },
-  royal: () => [[523, 0], [523, 0.13], [523, 0.22], [784, 0.32]].forEach(([f, d]) => { tone(f, d > 0.3 ? 0.5 : 0.1, { type: 'sawtooth', vol: 0.07, delay: d }); tone(f * 1.5, d > 0.3 ? 0.5 : 0.1, { type: 'triangle', vol: 0.07, delay: d }); }),
   fireworks: () => { for (let i = 0; i < 6; i++) { tone(700 + i * 60, 0.32, { vol: 0.035, slide: 900, delay: i * 0.3 }); noise(0.35, { vol: i === 5 ? 0.38 : 0.22, freq: 380, q: 0.6, type: 'lowpass', delay: 0.42 + i * 0.3 }); noise(0.4, { vol: 0.05, freq: 5200, q: 1, delay: 0.5 + i * 0.3 }); } },
   ufo: () => { for (let i = 0; i < 14; i++) tone(i % 2 ? 520 : 720, 0.13, { vol: 0.07, slide: i % 2 ? 180 : -180, delay: i * 0.12 }); tone(240, 1.3, { vol: 0.08, slide: 800, delay: 0.7 }); tone(900, 0.5, { vol: 0.09, slide: 2200, delay: 2.3 }); },
   volcano: () => { noise(1, { vol: 0.4, freq: 120, q: 0.6, type: 'lowpass' }); tone(55, 1, { type: 'sawtooth', vol: 0.12, slide: 20 }); noise(1, { vol: 0.42, freq: 520, q: 0.5, type: 'lowpass', delay: 0.6 }); tone(70, 0.9, { vol: 0.4, slide: -30, delay: 0.6 }); noise(0.9, { vol: 0.2, freq: 900, q: 0.5, type: 'lowpass', delay: 1.4 }); },
@@ -1036,7 +1031,7 @@ const goldCrownPose = (g, x, y, z, t) => { g.visible = true; g.position.set(x, y
 /* ---- in play ---- */
 let goldFx = null, goldCrown = null, goldClock = 0;
 const goldWorn = slot => SHOP_ITEMS[progress.equipped[slot]];
-const goldOn = () => GOLD_SLOTS.some(goldWorn) || goldWorn('putter').gold || goldWorn('ball').gold;
+const goldOn = () => GOLD_SLOTS.some(goldWorn) || goldWorn('putter').look.dust || goldWorn('ball').pat === 'royal';
 const goldGet = () => goldFx || (goldFx = Object.assign(goldRig(scene, camera), { ground: (x, z) => groundH(play.hole, x, z) }));
 /* sprites, shows and trail points alive now */
 const goldAlive = () => goldFx ? goldFx.glow.list.length + goldFx.plain.list.length + goldFx.shows.filter(s => s.t >= 0).length + goldFx.rib.pts.length : 0;
@@ -1076,12 +1071,12 @@ function goldTick(dt) {
   if (trail && b) goldTrail(r, trail.style, (ph === 'roll' || ph === 'drift' || ph === 'replay') && !b.tube && Math.hypot(b.vx, b.vz) > 0.08, b.x, b.y, b.z, b.vx, b.vz, calm);
   if (!calm) goldFlameTick(r, flagGroup, dt);
   /* the crown rides the royal ball while it can be seen (a party's plain balls wear none) */
-  if (goldWorn('ball').style === 'royal' && !party.on) {
+  if (goldWorn('ball').pat === 'royal' && !party.on) {
     if (!goldCrown) { goldCrown = goldCrownMesh(); scene.add(goldCrown); }
     if (ballMesh.visible && ph !== 'title') goldCrownPose(goldCrown, ballMesh.position.x, ballMesh.position.y - BALL_R, ballMesh.position.z, calm ? 0 : goldClock); else goldCrown.visible = false;
   } else if (goldCrown) goldCrown.visible = false;
-  /* the royal putter sheds a little gold dust through the stroke */
-  if (!calm && goldWorn('putter').gold && putter && putter.visible && (play.swing || play.fx.follow) && r.rnd() < dt * 40) { putter.localToWorld(_axis.set((r.rnd() - 0.5) * HEAD_W, 0.04, -HEAD_D / 2)); goldBit(r, 0, { cell: 'spark', x: _axis.x, y: _axis.y, z: _axis.z, vy: 0.08, rot: r.rnd() * TAU, spin: 3, life: 0.7, s0: 0.05, s1: 0.008, c0: '#fff3b0', c1: '#ffae1e' }); }
+  /* the lamp and the crown putter shed a little gold dust through the stroke */
+  if (!calm && goldWorn('putter').look.dust && putter && putter.visible && (play.swing || play.fx.follow) && r.rnd() < dt * 40) { putter.localToWorld(_axis.set((r.rnd() - 0.5) * HEAD_W, 0.04, -HEAD_D / 2)); goldBit(r, 0, { cell: 'spark', x: _axis.x, y: _axis.y, z: _axis.z, vy: 0.08, rot: r.rnd() * TAU, spin: 3, life: 0.7, s0: 0.05, s1: 0.008, c0: '#fff3b0', c1: '#ffae1e' }); }
   goldRigStep(r, dt);
 }
 
@@ -1096,11 +1091,10 @@ function goldBuy(id) {
   return true;
 }
 function goldTakeOff(id) {
-  const k = SHOP_ITEMS[id].kind;
-  if (STARTER[k]) progress.equipped[k] = STARTER[k]; else delete progress.equipped[k];
+  delete progress.equipped[SHOP_ITEMS[id].kind];
   saveProgress(); applyGear();
 }
-const KIND_ICONS = { trail: 'trail', ace: 'burst', sink: 'sink', flag: 'flag', ball: 'ballg', putter: 'putter' };
+const KIND_ICONS = { trail: 'trail', ace: 'burst', sink: 'sink', flag: 'flag' };
 /* a feat in one glyph: holes in one, all three goals, a course's gold balls, a world's */
 const featIcon = (feat, f) => feat.kind === 'ace' ? I('target') : feat.kind === 'goals' ? I('trophy') : gold() + (feat.kind === 'course' ? I('flag') : I('w' + worldOf(f.c)));
 function goldCard(b, it, i, sel) {
@@ -1128,7 +1122,7 @@ let goldStage = null;
 function shadowBlobTex() {
   return canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(74,53,35,0.45)'); g.addColorStop(1, 'rgba(74,53,35,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
 }
-const GOLD_CAMS = { trail: [[0, 0.52, 0.76], [0, 0, 0.03]], ball: [[0, 0.135, 0.25], [0, 0.036, 0]], sink: [[0, 0.44, 0.62], [0, 0.045, 0]], ace: [[0, 0.68, 1.16], [0, 0.25, 0]], flag: [[0.1, 0.62, 1.5], [0.085, 0.42, 0]] };
+const GOLD_CAMS = { trail: [[0, 0.52, 0.76], [0, 0, 0.03]], sink: [[0, 0.44, 0.62], [0, 0.045, 0]], ace: [[0, 0.68, 1.16], [0, 0.25, 0]], flag: [[0.1, 0.62, 1.5], [0.085, 0.42, 0]] };
 function goldStageGet() {
   if (goldStage) return goldStage;
   const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 0.01, 20);
@@ -1144,20 +1138,20 @@ function goldStageGet() {
   const cup = new THREE.Group(), white = mat('#f4f1ea', { side: THREE.BackSide }); cup.add(new THREE.Mesh(new THREE.CylinderGeometry(CUP_R, CUP_R, CUP_SINK, 48, 1, true).translate(0, -CUP_SINK / 2, 0), white));
   const floor = new THREE.Mesh(new THREE.CircleGeometry(CUP_R, 40), mat('#2b2620')); floor.rotation.x = -Math.PI / 2; floor.position.y = -CUP_SINK; cup.add(floor);
   const rim = new THREE.Mesh(new THREE.RingGeometry(CUP_R, CUP_R + 0.005, 56), mat('#ffffff')); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.002; cup.add(rim);
-  const b = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 24), new THREE.MeshPhysicalMaterial({ roughness: 0.32 })), shade = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: shadowBlobTex(), transparent: true, depthWrite: false })), crown = goldCrownMesh();
+  const b = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 24), new THREE.MeshPhysicalMaterial({ roughness: 0.32 })), shade = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: shadowBlobTex(), transparent: true, depthWrite: false }));
   shade.rotation.x = -Math.PI / 2; shade.position.y = 0.003;
-  s.add(turf, lid, cup, b, shade, crown);
-  goldStage = { scene: s, cam, rig: goldRig(s, cam), cup, turf, lid, ball: b, shade, crown, flag: null, dress: null, id: null, skin: null, t: 0, shot: 0 };
+  s.add(turf, lid, cup, b, shade);
+  goldStage = { scene: s, cam, rig: goldRig(s, cam), cup, turf, lid, ball: b, shade, flag: null, dress: null, id: null, skin: null, t: 0, shot: 0 };
   return goldStage;
 }
 function goldStageSet(id) {
-  const st = goldStageGet(), it = SHOP_ITEMS[id], cam = GOLD_CAMS[it.kind], skin = it.kind === 'ball' ? id : progress.equipped.ball;
+  const st = goldStageGet(), it = SHOP_ITEMS[id], cam = GOLD_CAMS[it.kind], skin = progress.equipped.ball;
   goldRigClear(st.rig); st.rig.rnd = rng32(11); st.id = id; st.t = 0; st.shot = 0;
   if (st.skin !== skin) { dressBall(st.ball.material, SHOP_ITEMS[skin]); st.skin = skin; }
   for (const g of [st.flag, st.dress]) if (g) { st.scene.remove(g); disposeGroup(g); }
   st.flag = st.dress = null;
   if (it.kind === 'flag') { st.flag = new THREE.Group(); st.dress = new THREE.Group(); goldDressFlag(st.flag, st.dress, '9', it.style); st.scene.add(st.flag, st.dress); }
-  st.cup.visible = it.kind !== 'trail' && it.kind !== 'ball'; st.lid.visible = !(st.turf.visible = st.cup.visible); st.crown.visible = false;
+  st.cup.visible = it.kind !== 'trail'; st.lid.visible = !(st.turf.visible = st.cup.visible);
   st.cam.position.fromArray(cam[0]); st.cam.lookAt(...cam[1]);
 }
 /* one step of the item's little play: the ball circles, or rolls in and drops, over and over */
@@ -1165,11 +1159,10 @@ function goldStageStep(dt, calm) {
   const st = goldStageGet(), it = SHOP_ITEMS[st.id], r = st.rig, b = st.ball, t = st.t += dt, at = new THREE.Vector3();
   const place = (x, y, z) => { const dx = x - b.position.x, dz = z - b.position.z, d = Math.hypot(dx, dz); if (d > 1e-5 && d < 0.2) { _axis.set(dz / d, 0, -dx / d); b.quaternion.premultiply(_q.setFromAxisAngle(_axis, d / BALL_R)); } b.position.set(x, y + BALL_R, z); st.shade.position.x = x; st.shade.position.z = z; };
   b.visible = st.shade.visible = true;
-  if (it.kind === 'trail' || it.kind === 'ball') {
-    const k = it.kind === 'ball' ? 0.24 : 1, w = 2.1, u = calm ? 1.1 : t * w, X = v => Math.sin(v) * 0.4 * k, Z = v => Math.sin(v * 2) * 0.22 * k;
+  if (it.kind === 'trail') {
+    const w = 2.1, u = calm ? 1.1 : t * w, X = v => Math.sin(v) * 0.4, Z = v => Math.sin(v * 2) * 0.22;
     place(X(u), 0, Z(u));
-    if (it.kind === 'ball') { if (it.style === 'royal') goldCrownPose(st.crown, X(u), 0, Z(u), calm ? 0 : t); }
-    else if (calm) { if (!st.shot) { st.shot = 1; for (let v = u - 1.15; v <= u; v += 0.02) goldTrail(r, it.style, true, X(v), 0, Z(v), 0, 0, true); goldRibStep(r.rib, 1e-3); } return; }
+    if (calm) { if (!st.shot) { st.shot = 1; for (let v = u - 1.15; v <= u; v += 0.02) goldTrail(r, it.style, true, X(v), 0, Z(v), 0, 0, true); goldRibStep(r.rib, 1e-3); } return; }
     else goldTrail(r, it.style, true, X(u), 0, Z(u), Math.cos(u) * 0.4 * w, Math.cos(u * 2) * 0.44 * w, false);
   } else if (it.kind === 'flag') { b.visible = st.shade.visible = false; if (!calm) { FX_TIME.value += dt; goldFlameTick(r, st.flag, dt); } }
   else {
@@ -1186,12 +1179,11 @@ function goldStageDraw(canvas, w, h, bg) {
   st.cam.aspect = w / h; st.cam.updateProjectionMatrix(); st.scene.background = bg;
   studioDraw(canvas, st.scene, st.cam, w, h);
 }
-/* a card's picture: the effect stopped at its best moment. The putter has the club studio's own */
-const GOLD_SNAP = { trail: 1.5, ball: 0.04, flag: 0.6, splash: 1, kintsugi: 1.6, frost: 1.35, ghost: 1.6, treasure: 1.15, fireworks: 2.8, ufo: 2, volcano: 2.1, dragon: 2.55 };
+/* a card's picture: the effect stopped at its best moment */
+const GOLD_SNAP = { trail: 1.5, flag: 0.6, splash: 1, kintsugi: 1.6, frost: 1.35, ghost: 1.6, treasure: 1.15, fireworks: 2.8, ufo: 2, volcano: 2.1, dragon: 2.55 };
 function goldThumb(id, w, h) {
   const it = SHOP_ITEMS[id];
   const canvas = document.createElement('canvas');
-  if (it.kind === 'putter' || it.kind === 'ball') { canvas.width = w; canvas.height = h; const x = canvas.getContext('2d'); x.drawImage(dusk().image, 0, 0, w, h); x.drawImage(gearArt(it, w, h, { n: 5 }), 0, 0); return canvas; }
   goldStageSet(id); const st = goldStageGet(); if (it.kind === 'flag') { st.cam.position.set(0.115, 0.6, 0.86); st.cam.lookAt(0.115, 0.6, 0); }
   for (let i = Math.round((GOLD_SNAP[it.style] || GOLD_SNAP[it.kind]) * 50); i > 0; i--) goldStageStep(0.02, false);
   const k = renderer.getPixelRatio(); goldStageDraw(canvas, (w + 0.01) / k, (h + 0.01) / k, dusk()); st.id = null;

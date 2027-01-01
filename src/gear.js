@@ -8,7 +8,8 @@
 
 /* ---- the stock ----
    f = [contact, tempo, line] forgiveness, levels 0..4, each 10% kinder. `line` is the shelf it stands on: in each,
-   dearer is never less forgiving. */
+   dearer is never less forgiving. `dust` sheds a little gold through the stroke. The g ids stood in the gold market
+   once: see shopRepair. */
 const putterOf = (id, price, f, style, line, head, shaft, grip, o) => ({ id, price, f, line, look: Object.assign({ style, head, metal: 0.8, shaft, grip }, o) });
 const PUTTERS = [
   putterOf('p1', 0, [0, 0, 0], 'heelblade', 'tour', '#c9ced6', 'steel', '#26282d'),
@@ -61,6 +62,8 @@ const PUTTERS = [
   putterOf('p28', 1460, [3, 4, 4], 'lava', 'wild', '#2a1c19', 'black', '#ff6a22'),
   putterOf('p50', 1550, [4, 3, 4], 'castle', 'wild', '#a9a49a', 'steel', '#3a62c4'),
   putterOf('p29', 1640, [4, 4, 3], 'sword', 'wild', '#cfd6df', 'gold', '#8a1f2e'),
+  putterOf('g23', 1750, [4, 4, 3], 'lamp', 'wild', '#f0bd3c', 'gold', '#17665f', { metal: 0.85, dust: 1 }),
+  putterOf('g15', 1880, [4, 4, 4], 'royal', 'wild', '#f0c24a', 'gold', '#5b2bb0', { metal: 0.85, dust: 1 }),
   putterOf('p30', 2000, [4, 4, 4], 'dragon', 'wild', '#1fa06a', 'gold', '#c2261f'),
 ];
 
@@ -129,7 +132,9 @@ const BALLS = [
   ballItem('b31', 850, 'smile', '#ffd21f', '#17130f', '#ff7a5a', GLOSS, { glow: 0.12, pulse: 1 }),
   ballItem('b59', 900, 'dragonegg', '#1c5f52', '#3fe0a8', '#0c2a26', [0.25, 0.35, 1], { glow: 0.25, pulse: 1 }),
   ballItem('b32', 1000, 'diamond', '#dff6ff', '#ffffff', '#b8a8ff', [0.03, 0.12, 1], { glow: 0.34, pulse: 1 }),
+  ballItem('g24', 1200, 'clockwork', '#14161b', '#f0bd3c', '#ff2f4a', [0.26, 0.75, 1], { glow: 0.9, pulse: 1 }),
   ballItem('b60', 1400, 'phoenix', '#8a1410', '#ff8a1f', '#ffe27a', [0.3, 0.2, 1], { glow: 1.1, pulse: 1 }),
+  ballItem('g16', 1600, 'royal', '#5b2bb0', '#f0c24a', '#ff4a5e', [0.2, 0.3, 1], { glow: 0.8, pulse: 1 }),
 ];
 
 /* ---- the kit: a workshop for one club ----
@@ -908,7 +913,7 @@ const GEAR_SHOT = { putter: { eye: [-0.42, 0.62, -1], fov: 9, fill: 0.9 }, ball:
 function gearModel(it, W = 512) {
   if (it.kind === 'putter') return buildClub(it.look);
   const g = new THREE.Group(), o = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 64, 44), new THREE.MeshPhysicalMaterial()); dressBall(o.material, it, W); o.position.y = BALL_R; o.castShadow = true; o.name = 'ball'; g.add(o);
-  if (it.style === 'royal') { const c = goldCrownMesh(); goldCrownPose(c, 0, 0, 0, 0.4); g.add(c); }
+  if (it.pat === 'royal') { const c = goldCrownMesh(); goldCrownPose(c, 0, 0, 0, 0.4); g.add(c); }
   return g;
 }
 function gearFree(g) { g.traverse(o => { if (!o.geometry) return; o.geometry.dispose(); for (const m of [].concat(o.material)) { if (m.userData.skin) m.userData.skin.free(); m.dispose(); } }); }

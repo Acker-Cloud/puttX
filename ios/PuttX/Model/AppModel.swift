@@ -12,6 +12,8 @@ enum Route: Equatable {
     case profiles, editor(Int)
     /// two to four on one phone: how many, and which course
     case multi
+    /// quick play: any hole that is open
+    case pick
     case worlds
     /// a world's map: its three courses on one road
     case world(Int)
@@ -95,8 +97,6 @@ final class AppModel {
         rack.note(progress, shop: .shared)
         if !madeUp, rack != was, let d = try? JSONEncoder().encode(rack) { store.set(d, forKey: rackKey) }
     }
-    /// your own ball or putter, in use or under a gold one
-    func ownGear(_ slot: String) -> String { progress.ownGear(slot, rack, shop: .shared) }
     func toggleGold(_ id: String) { progress.toggleGold(id, &rack, shop: .shared); save() }
     func switchGold() { progress.switchGold(&rack, shop: .shared); save() }
     private func play(on p: PlayerProgress) { if p != progress { progress = p } }
@@ -104,7 +104,7 @@ final class AppModel {
     func learned(_ l: Lesson) { if progress.learn(l) { save() } }
     func slotUsed(_ n: Int) -> Bool { load(n)?.started ?? false }
     func useSlot(_ n: Int) {
-        slot = n
+        slot = n; picked = nil
         if madeUp { progress = load(n) ?? PlayerProgress(catalog: catalog) } else {
             store.set(n, forKey: "puttx.slot")
             progress = saves.pull(n) ?? PlayerProgress(catalog: catalog)
@@ -131,7 +131,7 @@ final class AppModel {
         if r == .shop { shopFrom = route == .title || route == .career ? route : .worlds }
         if case .editor = r { editorFrom = route == .title ? .title : .profiles }
         // quick play goes from hole to hole, and ends where they do
-        if case .hole(let key) = r, let q = quick { if key == q { lately.append(key); quick = anyHole() } } else { quick = nil }
+        if case .hole(let key) = r { if key == quick { lately.append(key); quick = anyHole() } } else { quick = nil; picking = false }
         let c: Int? = switch r { case .map(let c), .card(let c): c; case .hole(let k): Catalog.course(of: k); default: nil }
         // career never goes on in Cosmic or Par 2
         if let c, !catalog.isExtra(c) { lastCourse = c }
@@ -141,7 +141,7 @@ final class AppModel {
             let w = catalog.world(of: c), night = neon(c)
             p.wallKind = night ? "paint" : (try? SceneStore.shared.hole(key).env.wallKind) ?? AppModel.wallKind[w] ?? "wood"
             p.then = quick ?? catalog.nextKey(key)
-            p.out = quick != nil || party != nil ? .title : .map(c)
+            p.out = picking ? .pick : party != nil ? .title : .map(c)
             p.lastOfCourse = p.then == nil
             p.birds = night || w == 8 ? 0 : w == 3 ? 1.6 : 0.6
             p.crickets = night || w == 7 ? 1 : 0
@@ -151,7 +151,7 @@ final class AppModel {
             // the extras: its lost ball, if not found yet, pays a token and 15 coins when rolled over
             p.lostGot = progress.lost[key] != nil
             p.setGhost(progress.ghost(key))
-            p.gear = (progress.wornGear("putter", shop: .shared), progress.wornGear("ball", shop: .shared))
+            p.gear = (progress.coinGear("putter", shop: .shared), progress.coinGear("ball", shop: .shared))
             p.worn = GoldWorn(progress, shop: .shared, party: party != nil)
             p.night = neon(c); p.beatOn = progress.sound
             p.practice = practice && party == nil
@@ -193,7 +193,7 @@ final class AppModel {
             DispatchQueue.main.asyncAfter(deadline: .now() + Passing.time * 2) { if !self.staged { Theatre.shared.leave() } }
             return
         }
-        let home = HomeDirector(hole: hole, night: neon(Catalog.course(of: hole.key)), flag: GoldWorn(progress, shop: .shared, party: false).flag, ball: progress.wornGear("ball", shop: .shared), look: "\(progress.hand) \(wide)", menu: route == .title)
+        let home = HomeDirector(hole: hole, night: neon(Catalog.course(of: hole.key)), flag: GoldWorn(progress, shop: .shared, party: false).flag, ball: progress.coinGear("ball", shop: .shared), look: "\(progress.hand) \(wide)", menu: route == .title)
         // from the main menu to the career and back it is the same hole: only what stands on it changes
         if let on = Theatre.shared.director as? HomeDirector, on.same(home) { on.show(menu: home.menu) } else { Theatre.shared.open(home) }
     }
@@ -228,18 +228,27 @@ final class AppModel {
         go(.hole(p.hole.key))
         play?.daily = p.daily; play?.out = p.out; play?.fromHome = true
     }
-    /// the way on from a finished hole: the next one, the card, or back to where the hole of the day was begun
-    func onward(_ p: HolePlay) { go(p.daily != nil ? p.out : p.then.map { .hole($0) } ?? next(after: p.hole.key)) }
+    /// the way on from a finished hole: the next one, the card, or back to where the hole of the day, or quick play, was begun
+    func onward(_ p: HolePlay) { go(ends(p) ? p.out : p.then.map { .hole($0) } ?? next(after: p.hole.key)) }
+    /// whether the way on is the way out
+    func ends(_ p: HolePlay) -> Bool { p.daily != nil || picking && p.then == nil }
     func partyNext(after key: String) {
         party?.board = nil
         if let n = catalog.nextKey(key) { go(.hole(n)) } else if let p = party { go(.card(p.course)) }
     }
 
-    /// quick play: one hole after another from anywhere you have been. `quick` is the next, chosen ahead so that it can be shown
+    /// quick play: the hole you pick and then the rest of its course, or one after another by the dice. `quick` is the dice's next,
+    /// chosen ahead so that it can be shown
     @ObservationIgnored private var quick: String?
     @ObservationIgnored private var lately: [String] = []
     private func anyHole() -> String { var dice = SystemRandomNumberGenerator(); return QuickPlay.pick(QuickPlay.pool(progress, catalog), after: lately, using: &dice) }
-    func quickPlay() { let first = anyHole(); quick = first; go(.hole(first)) }
+    private(set) var picking = false
+    func quickPlay() { let first = anyHole(); quick = first; picking = true; go(.hole(first)) }
+    func pick(_ key: String) { quick = nil; picking = true; picked = Catalog.course(of: key); go(.hole(key)) }
+    /// the course on quick play's screen
+    private var picked: Int?
+    var pickCourse: Int { QuickPlay.opens(progress, catalog, last: picked) }
+    func pick(course c: Int) { picked = c }
 
     /// the hole of the day: the same hole for everyone on a date, from any course
     func playDaily() {
@@ -318,7 +327,7 @@ final class AppModel {
     /// the hole being played was open when it was teed off
     @ObservationIgnored private var teedOpen = false
     /// the course whose picture stands behind a sheet: the one on screen, else the one you would carry on with
-    var here: Int { switch route { case .map(let c), .card(let c): c; case .hole(let k): Catalog.course(of: k); case .world(let w): w; default: Catalog.course(of: carryOn) } }
+    var here: Int { switch route { case .map(let c), .card(let c): c; case .hole(let k): Catalog.course(of: k); case .world(let w): w; case .pick: pickCourse; default: Catalog.course(of: carryOn) } }
     /// the screen plays on the 3D stage (Render/Theatre.swift)
     var staged: Bool { staged(route) }
     func staged(_ r: Route) -> Bool {
@@ -373,6 +382,7 @@ final class AppModel {
 
     /// `-route market:g7`: the shop open on that gold item, unbought; `market:g7@2.8` holds its preview 2.8 s in
     @ObservationIgnored private(set) var marketShot: String?
+    @ObservationIgnored private(set) var shopBalls = false
     @ObservationIgnored private(set) var marketHeld: Double?
     /// `-gold g1,g7`: found enough gold balls, done the feats, and wears these; `-gold all` owns everything
     /// and wears nothing. Like `-demo`, for this run only
@@ -382,6 +392,8 @@ final class AppModel {
             progress.gold[g.id] = g.price
             if list != "all" { progress.equip(g.id, shop: .shared) }
         }
+        // a putter or ball from the coin tabs as well
+        for id in list.split(separator: ",").map(String.init) where Shop.shared.price(id) != nil { progress.owned.append(id); progress.equip(id, shop: .shared) }
     }
 
     /// `-route map:5` / `-route hole:5-3` / `-route done:5-3` (the solver plays it in) / `-route card:1`, and `-demo` for a profile with every course
@@ -438,7 +450,10 @@ final class AppModel {
         switch parts[0] {
         case "career": career()
         case "title": go(.title)
-        // `quick:done`: the solver plays it in; `onward`, `out`: the two ways on from a finished hole
+        // quick play, on a course: `pick:12`; a hole picked there: `picked:12-3`; the dice: `quick`, and `quick:done` has the
+        // solver play it in; `onward`, `out`: the two ways on from a finished hole
+        case "pick": picked = Int(arg); go(.pick)
+        case "picked": pick(arg); play?.autoSol = true
         case "quick": quickPlay(); play?.autoSol = arg == "done"
         case "onward": if let play { onward(play) }
         case "out": if let play { go(play.out) }
@@ -454,7 +469,8 @@ final class AppModel {
             // `-held 1.2`: stopped that long into its celebration
             if let h = args.firstIndex(of: "-held"), h + 1 < args.count { play?.heldAt = Double(args[h + 1]) }
         case "soak": soak = true; go(.hole(arg.isEmpty ? "1-1" : arg))
-        case "shop": go(.shop)
+        // `shop:ball`: on the balls
+        case "shop": shopBalls = arg == "ball"; go(.shop)
         // pass and play, mid-round: `pass:12-7` (the third player is up), `board:12-7` (all in), `partycard:12`, `tiecard:12`
         case "pass", "board": partyShot(arg.isEmpty ? "1-1" : arg, upTo: parts[0] == "pass" ? 2 : 4)
         case "partycard", "tiecard":

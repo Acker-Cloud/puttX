@@ -1,7 +1,7 @@
 // The career: the hole you would carry on with, live (Render/HomeDirector.swift), its number on one side of the flag and the
 // world's character on the other. Over it one bar of glass whose buttons all read the same way, a name over what it has: HOLE
-// and its number, in gold, which plays it; WORLD, its number and how much of it is done; TODAY, a page of the calendar and what
-// the day's hole pays; SHOP and your coins. Boxes from ClubLayout.home. The main menu (Menu.swift) has the same hole behind it.
+// and its number, in gold, which plays it; WORLD, its number and how much of it is done; SHOP and your coins. The hole of the day
+// is on the main menu and not here. Boxes from ClubLayout.home. The main menu (Menu.swift) has the same hole behind it.
 import SwiftUI
 import PuttXCore
 
@@ -46,12 +46,11 @@ struct CareerView: View {
                     Ic(.emblem(course: here), 50)
                     Named(.world) { Fig(here, 44); Gauge(share: done) }
                 }.at(box.bar.segs[0], st)
-                TodayButton().at(box.bar.segs[1], st)
                 BarButton(id: "homeShop", label: "pro shop, \(app.progress.coins) coins, \(app.goldBalls) gold balls", gap: 10, action: { app.go(.shop) }) {
                     // a putter's picture is mostly head: that is what is shown
                     if let p = prize { ShopImage(id: p.id, width: st.s((p.putter ? 104 : 120) * box.bar.k)).frame(width: st.s(80 * box.bar.k), height: st.s(77 * box.bar.k)).clipped() } else { Ic(.bag, 50) }
                     Named(.shop) { Amount(.coin, app.progress.coins, 41) }
-                }.at(box.bar.segs[2], st)
+                }.at(box.bar.segs[1], st)
             } end: {
                 Stacked(.hole, n, 66, label: 25)
                 PlayMark(54)
@@ -81,37 +80,5 @@ private struct Gauge: View {
         let w = st.s(64 * k), h = st.s(10 * k)
         Capsule().fill(.white.opacity(0.22)).frame(width: w, height: h)
             .overlay(alignment: .leading) { if share > 0 { Capsule().fill(Club.earned).frame(width: max(h, w * share)) } }.accessibilityHidden(true)
-    }
-}
-
-/// the hole of the day: today's page of the calendar, what its first finish pays, and a tick once that is in; the days in a row
-/// when there are any
-private struct TodayButton: View {
-    @Environment(AppModel.self) private var app
-    @Environment(\.stage) private var st
-    @Environment(\.figScale) private var k
-    var body: some View {
-        let d = app.dailyToday, done = d.best != nil, days = d.streak ?? 0
-        BarButton(id: "dailyBtn", label: "hole of the day" + (done ? ", done" : ", pays \(Daily.pay) coins") + (days > 0 ? ", \(days) days in a row" : ""), gap: 12, action: { app.playDaily() }) {
-            Page(day: Daily.calendar.component(.day, from: .now))
-            Named(.today) {
-                if done { CheckMark(34).foregroundStyle(Club.earned) } else { Amount(won: .coin, Daily.pay, 36) }
-                if days > 0 { HStack(spacing: 4) { Ic(.flame, 34).foregroundStyle(Club.earned); Fig(days, 36) } }
-            }
-        }
-    }
-    /// a page of the calendar
-    private struct Page: View {
-        @Environment(\.stage) private var st
-        @Environment(\.figScale) private var k
-        let day: Int
-        var body: some View {
-            let w = st.s(54 * k), r = st.s(9 * k), top = st.s(15 * k)
-            VStack(spacing: 0) {
-                Club.under.frame(height: top)
-                Fig(day, 38).foregroundStyle(Club.ink).frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .frame(width: w, height: w * 1.06).background(.white).clipShape(RoundedRectangle(cornerRadius: r, style: .continuous)).accessibilityHidden(true)
-        }
     }
 }
