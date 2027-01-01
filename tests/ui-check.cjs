@@ -69,11 +69,15 @@ const sinkHere = `(() => { const h = play.hole; (${sinkFrom})(h.cup[0], h.cup[1]
   const calm = await page.evaluate(() => { const real = heroStart; let drawn = 0; heroStart = (...a) => { const s = real(...a), d = s.draw; s.draw = () => { drawn++; d(); }; return s; }; homeKey = ''; showTitle(); settle(); heroStart = real; return drawn; });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   check('with reduced motion home shows only the finished picture', calm === 1, String(calm));
-  /* another window size: the old picture stands until the sharper one has its first look */
-  await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(300);
-  const sized = await page.evaluate(() => { const held = homeView.classList.contains('on') || homeRest; settle(); return { held, fits: homeView.width === view.width && homeView.height === view.height, rest: homeRest }; });
+  /* another window size: the old picture stands until the sharper one has its first look, and not after it. Asked as the size changes and
+     look by look from there: after a wait in milliseconds it depended on the machine which of the two was up */
+  await page.evaluate(() => { window.sized = null; const on = () => homeView.classList.contains('on');
+    addEventListener('resize', () => { const out = { held: on() && !homeRest && !homeShot }; homeWait = 0; homeFrame(1); out.handed = !on() && homeN === 1; settle();
+      window.sized = Object.assign(out, { fits: homeView.width === view.width && homeView.height === view.height, rest: homeRest && on() }); }, { once: true }); });
+  await page.setViewportSize({ width: 844, height: 390 }); await page.waitForFunction(() => window.sized);
+  const sized = await page.evaluate(() => window.sized);
   await page.setViewportSize({ width: 1024, height: 768 }); await page.waitForTimeout(300);
-  check('home takes its picture again for another window size', sized.held && sized.fits && sized.rest, JSON.stringify(sized));
+  check('home takes its picture again for another window size', sized.held && sized.handed && sized.fits && sized.rest, JSON.stringify(sized));
   /* every bar holds what is on it: no segment over another, none past the bar, nothing past its segment, even with a big purse */
   const bars = await page.evaluate(() => { const keep = JSON.stringify(progress), bad = [], r = e => e.getBoundingClientRect();
     const look = (name, bar) => { const segs = [...bar.children].filter(e => e.getClientRects().length), b = r(bar);
