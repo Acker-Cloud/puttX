@@ -18,18 +18,10 @@ struct WorldsView: View {
     var body: some View {
         let box = ClubLayout(st).worlds, order = app.catalog.worldOrder, now = at ?? app.climbAt ?? yours, open = app.open(course: now)
         let all = order.flatMap(app.catalog.courses(ofWorld:)), stars = all.reduce(0) { $0 + app.progress.stars(course: $1, catalog: app.catalog) }, of = all.reduce(0) { $0 + app.catalog.holes(course: $1).count * 3 }
-        let extras = [(Catalog.classic, "classicBtn", "par 2", box.classic), (Catalog.bonus, "bonusBtn", "cosmic", box.bonus)].filter { app.catalog.has(course: $0.0) }
         ZStack(alignment: .topLeading) {
             Ascent(box: box, worlds: order, yours: yours, at: $at)
-            ClubButton(glyph: .home, id: "worldsHome", label: "title", word: .home, live: true) { app.go(.title) }.at(box.home, st)
+            ClubButton(glyph: .back, id: "worldsHome", label: "career", live: true) { app.go(.career) }.at(box.home, st)
             Headed(.stars) { StarCount(n: stars, of: of) }.foregroundStyle(.white).plate(box.stars, st, live: true).accessibilityElement(children: .ignore).tag("worldsStars", "\(stars) of \(of) stars")
-            if !extras.isEmpty {
-                Plate(boxes: extras.map(\.3), live: true) {
-                    ForEach(extras, id: \.0) { c, id, label, r in
-                        BarButton(id: id, label: "\(label), \(app.progress.stars(course: c, catalog: app.catalog)) stars", action: { app.go(.map(c)) }) { Titled(.extra(c), 26) { Ic(ClubGlyph.emblem(course: c), 34) } }.at(r, st)
-                    }
-                }
-            }
             ClubButton(glyph: .bag, id: "shopBtn", label: "pro shop", word: .shop, live: true) { app.go(.shop) }.at(box.shop, st)
             bar(box, now, open: open)
         }

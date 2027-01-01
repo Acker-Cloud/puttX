@@ -4,7 +4,15 @@ import SwiftUI
 import PuttXCore
 
 enum Route: Equatable {
-    case title, profiles, worlds
+    /// the main menu
+    case title
+    /// the hole you carry on with, and the way to the worlds
+    case career
+    /// the three players, and who one of them is
+    case profiles, editor(Int)
+    /// two to four on one phone: how many, and which course
+    case multi
+    case worlds
     /// a world's map: its three courses on one road
     case world(Int)
     /// a course's map: its holes in a snake
@@ -33,8 +41,10 @@ final class AppModel {
     @ObservationIgnored private(set) var trip: (from: Route, to: Route) = (.title, .title)
     /// the world in the middle of the climb when it was left
     @ObservationIgnored var climbAt: Int?
-    /// where the shop's way out leads: home when home opened it, else the worlds
+    /// where the shop's way out leads: what opened it
     private(set) var shopFrom: Route = .worlds
+    /// what opened a player's page: the players, or the main menu for somebody new
+    private(set) var editorFrom: Route = .profiles
     private(set) var slot: Int
     var progress: PlayerProgress
     /// the hole being played
@@ -118,19 +128,24 @@ final class AppModel {
         // leaving the holes and the card ends a party
         switch r { case .hole, .card: break; default: party = nil }
         switch r { case .hole, .map, .card: break; default: practice = false }
-        if r == .shop { shopFrom = route == .title ? .title : .worlds }
+        if r == .shop { shopFrom = route == .title || route == .career ? route : .worlds }
+        if case .editor = r { editorFrom = route == .title ? .title : .profiles }
+        // quick play goes from hole to hole, and ends where they do
+        if case .hole(let key) = r, let q = quick { if key == q { lately.append(key); quick = anyHole() } } else { quick = nil }
         switch r { case .map(let c), .card(let c): lastCourse = c; case .hole(let k): lastCourse = Catalog.course(of: k); default: break }
         if case .hole(let key) = r, let h = catalog.hole(key) {
             let c = Catalog.course(of: key), lk = look(c), p = HolePlay(hole: h, look: lk)
             // the hole's sound: its borders, its world's birds and crickets, water or wind, the bell at the end
             let w = catalog.world(of: c), night = neon(c)
             p.wallKind = night ? "paint" : (try? SceneStore.shared.hole(key).env.wallKind) ?? AppModel.wallKind[w] ?? "wood"
-            p.lastOfCourse = catalog.nextKey(key) == nil
+            p.then = quick ?? catalog.nextKey(key)
+            p.out = quick != nil || party != nil ? .title : .map(c)
+            p.lastOfCourse = p.then == nil
             p.birds = night || w == 8 ? 0 : w == 3 ? 1.6 : 0.6
             p.crickets = night || w == 7 ? 1 : 0
             p.reduceMotion = UIAccessibility.isReduceMotionEnabled
             // from home the camera is on the hole already
-            p.fromHome = route == .title && key == homeHole
+            p.fromHome = (route == .title || route == .career) && key == carryOn
             // the extras: its lost ball, if not found yet, pays a token and 15 coins when rolled over
             p.lostGot = progress.lost[key] != nil
             p.setGhost(progress.ghost(key))
@@ -167,16 +182,18 @@ final class AppModel {
         if let play {
             if staged { Theatre.shared.open(HoleDirector(play: play)) }
             play.start()
-            controllers.attach(play) { [weak self] in self?.go(.map(Catalog.course(of: play.hole.key))) }
+            controllers.attach(play) { [weak self] in self?.go(play.out) }
             return
         }
         controllers.detach()
-        guard staged, let hole = catalog.hole(homeHole) else {
+        guard staged, let hole = catalog.hole(carryOn) else {
             // it leaves the stage with the screen it was on
             DispatchQueue.main.asyncAfter(deadline: .now() + Passing.time * 2) { if !self.staged { Theatre.shared.leave() } }
             return
         }
-        Theatre.shared.open(HomeDirector(hole: hole, night: neon(Catalog.course(of: hole.key)), flag: GoldWorn(progress, shop: .shared, party: party != nil).flag, ball: progress.wornGear("ball", shop: .shared), look: "\(progress.hand) \(wide)"))
+        let home = HomeDirector(hole: hole, night: neon(Catalog.course(of: hole.key)), flag: GoldWorn(progress, shop: .shared, party: false).flag, ball: progress.wornGear("ball", shop: .shared), look: "\(progress.hand) \(wide)", menu: route == .title)
+        // from the main menu to the career and back it is the same hole: only what stands on it changes
+        if let on = Theatre.shared.director as? HomeDirector, on.same(home) { on.show(menu: home.menu) } else { Theatre.shared.open(home) }
     }
     /// how the equipped putter turns a gesture into a putt
     var feel: Feel { Shop.shared.feel(progress.equipped["putter"] ?? "p1") }
@@ -189,9 +206,7 @@ final class AppModel {
     var practice = false
     /// the party on this device, if one is playing
     var party: Party?
-    /// two or more chosen in the options: starting a course tees off a party
-    var isParty: Bool { progress.players > 1 }
-    /// the options sheet, over home, the worlds or the map
+    /// the options sheet, over the main menu or the career
     var optionsOpen = false { didSet { Theatre.shared.covered = optionsOpen } }
     func showOptions() { withAnimation(Club.ease(Club.state)) { optionsOpen = true } }
     func setPlayers(_ n: Int) { progress.players = min(4, max(1, n)); save() }
@@ -208,23 +223,27 @@ final class AppModel {
     }
     /// play the hole again, as the same kind of round (the hole of the day stays the hole of the day)
     func retry(_ p: HolePlay) {
-        let day = p.daily
         go(.hole(p.hole.key))
-        play?.daily = day; play?.fromHome = true
+        play?.daily = p.daily; play?.out = p.out; play?.fromHome = true
     }
-    /// after the hole of the day: its course's map when that course is open, else the title
-    func afterDaily(_ key: String) -> Route { open(course: Catalog.course(of: key)) ? .map(Catalog.course(of: key)) : .title }
+    /// the way on from a finished hole: the next one, the card, or back to where the hole of the day was begun
+    func onward(_ p: HolePlay) { go(p.daily != nil ? p.out : p.then.map { .hole($0) } ?? next(after: p.hole.key)) }
     func partyNext(after key: String) {
         party?.board = nil
         if let n = catalog.nextKey(key) { go(.hole(n)) } else if let p = party { go(.card(p.course)) }
     }
-    func endParty() { party = nil }
+
+    /// quick play: one hole after another from anywhere you have been. `quick` is the next, chosen ahead so that it can be shown
+    @ObservationIgnored private var quick: String?
+    @ObservationIgnored private var lately: [String] = []
+    private func anyHole() -> String { var dice = SystemRandomNumberGenerator(); return QuickPlay.pick(QuickPlay.pool(progress, catalog), after: lately, using: &dice) }
+    func quickPlay() { let first = anyHole(); quick = first; go(.hole(first)) }
 
     /// the hole of the day: the same hole for everyone on a date, from any course
     func playDaily() {
-        let day = Daily.day()
+        let day = Daily.day(), from = route
         go(.hole(Daily.key(day, catalog: catalog)))
-        play?.daily = day
+        play?.daily = day; play?.out = from
     }
     /// how the daily hole stands today: its key, today's best (nil before a finish) and the live streak
     var dailyToday: (key: String, best: Int?, streak: Int?) {
@@ -273,11 +292,25 @@ final class AppModel {
     }
     /// the hole the player would carry on with; all done, the first tee of the course they were last on
     var carryOn: String { progress.nextHole(catalog: catalog) ?? "\(lastCourse)-1" }
-    /// the hole home shows: that one, or where a party tees off
-    var homeHole: String { isParty ? "\(Catalog.course(of: carryOn))-1" : carryOn }
-    /// home's play button: carry on, alone or as a party on that course; a new player picks a profile first
-    func playOn() {
-        if !progress.started { go(.profiles) } else if isParty { startParty(progress.players, course: Catalog.course(of: carryOn)) } else { go(.hole(carryOn)) }
+    /// the main menu's career: somebody new says who they are first
+    func career() { go(progress.started ? .career : .editor(slot)) }
+
+    // MARK: players
+    /// what a player is called, and which world's character is theirs: until they say, the one of the world they are in
+    func name(_ n: Int, _ p: PlayerProgress?) -> String { p.flatMap { $0.name.isEmpty ? nil : $0.name } ?? "\(Lab.Word.player.rawValue) \(n)" }
+    func face(_ p: PlayerProgress?) -> Int {
+        guard let p else { return 1 }
+        return p.face > 0 ? p.face : catalog.world(of: course(p))
+    }
+    /// the course a player would carry on with, or the last they cleared
+    func course(_ p: PlayerProgress) -> Int { p.nextHole(catalog: catalog).map { Catalog.course(of: $0) } ?? p.worlds.filter { !catalog.isExtra($0) }.max() ?? 1 }
+    /// a player's page is done. Somebody new is who plays from now on
+    func named(_ n: Int, _ name: String, _ face: Int) {
+        let fresh = !slotUsed(n)
+        if fresh, n != slot { useSlot(n) }
+        if n == slot { progress.name = PlayerName.clean(name); progress.face = face; save() }
+        else if !madeUp, var p = load(n) { p.name = PlayerName.clean(name); p.face = face; _ = saves.save(n, p) }
+        go(editorFrom == .title ? .career : fresh ? .title : .profiles)
     }
     @ObservationIgnored private var lastCourse = 1
     /// the hole being played was open when it was teed off
@@ -287,7 +320,7 @@ final class AppModel {
     /// the screen plays on the 3D stage (Render/Theatre.swift)
     var staged: Bool { staged(route) }
     func staged(_ r: Route) -> Bool {
-        switch r { case .title: renderer != .top && SceneStore.shared.has(homeHole); case .hole(let k): renderer != .top && SceneStore.shared.has(k); default: false }
+        switch r { case .title, .career: renderer != .top && SceneStore.shared.has(carryOn); case .hole(let k): renderer != .top && SceneStore.shared.has(k); default: false }
     }
     /// the colour of the world a course is in
     func tint(course c: Int) -> Color { Club.tints[CastInfo.cast(of: c, catalog)] ?? Club.accent }
@@ -356,7 +389,7 @@ final class AppModel {
         if let i = args.firstIndex(of: "-render"), i + 1 < args.count, let r = Renderer(rawValue: args[i + 1]) { renderer = r; Theatre.shared.byHand = r == .hand }
         // `-neon`: the night remix, for its screenshot
         let neonShot = args.contains("-neon")
-        madeUp = neonShot || !Set(args).isDisjoint(with: ["-demo", "-mid", "-gold", "-players", "-hand"])
+        madeUp = neonShot || !Set(args).isDisjoint(with: ["-demo", "-mid", "-gold", "-players", "-hand", "-name"])
         if args.contains("-demo") {
             var p = PlayerProgress(catalog: catalog)
             for c in catalog.allCourses where c != 30 {
@@ -386,12 +419,29 @@ final class AppModel {
         // `-players 3`: how many play; `-hand L`: which hand putts
         if let i = args.firstIndex(of: "-players"), i + 1 < args.count { setPlayers(Int(args[i + 1]) ?? 1) }
         if let i = args.firstIndex(of: "-hand"), i + 1 < args.count { setHand(args[i + 1]) }
+        // `-name ZAC -face 8`: who it is
+        if let i = args.firstIndex(of: "-name"), i + 1 < args.count { progress.name = PlayerName.clean(args[i + 1]) }
+        if let i = args.firstIndex(of: "-face"), i + 1 < args.count, madeUp { progress.face = Int(args[i + 1]) ?? 0 }
         // `-options`: the options sheet, open over the scene
         optionsOpen = args.contains("-options")
-        guard let i = args.firstIndex(of: "-route"), i + 1 < args.count else { return }
-        let parts = args[i + 1].split(separator: ":", maxSplits: 1).map(String.init)
+        if let i = args.firstIndex(of: "-route"), i + 1 < args.count { show(args[i + 1]) }
+        // `-then career,title`: and on to these, each four seconds after the last, as touches would
+        if let i = args.firstIndex(of: "-then"), i + 1 < args.count {
+            for (k, r) in args[i + 1].split(separator: ",").enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + 4 * Double(k + 1)) { self.show(String(r)) } }
+        }
+    }
+    private func show(_ to: String) {
+        let args = ProcessInfo.processInfo.arguments, parts = to.split(separator: ":", maxSplits: 1).map(String.init)
         let arg = parts.count > 1 ? parts[1] : ""
         switch parts[0] {
+        case "career": go(.career)
+        case "title": go(.title)
+        // `quick:done`: the solver plays it in; `onward`, `out`: the two ways on from a finished hole
+        case "quick": quickPlay(); play?.autoSol = arg == "done"
+        case "onward": if let play { onward(play) }
+        case "out": if let play { go(play.out) }
+        case "multi": go(.multi)
+        case "editor": go(.editor(Int(arg) ?? slot))
         case "profiles": go(.profiles)
         case "worlds": climbAt = Int(arg); go(.worlds)
         case "world": go(.world(Int(arg) ?? 1))

@@ -1,7 +1,7 @@
 // Pass and play (src/game.js party): two to four players share one device on a course. Each takes
 // the hole in turn with their own coloured ball; the lowest score on a hole putts first on the next
 // (ties keep the order); each hole ends on a scoreboard with its one best and running totals.
-// How many play is chosen in the options and kept in the save (PlayerProgress.players).
+// How many play, and on which course, is chosen on a screen of its own (MultiView).
 // Nothing is saved: no stars, coins or tokens, like practice.
 import Foundation
 import PuttXCore

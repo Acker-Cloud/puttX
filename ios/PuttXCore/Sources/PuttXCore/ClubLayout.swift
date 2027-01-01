@@ -145,40 +145,68 @@ public struct ClubLayout: Sendable {
     public func touch(_ s: ClubStand) -> CGRect { let w = max(T * u, s.unit * 0.92), h = max(T * u, s.unit); return CGRect(x: s.buddy - w / 2, y: s.ground - h, width: w, height: h) }
 
     // MARK: home
-    /// logo: the wordmark, on the top row
-    public struct Home: Sendable { public let logo, profile, settings: CGRect, stand: ClubStand, bar: ClubBar }
+    /// name: what this screen is, beside the way back
+    public struct Home: Sendable { public let back, name, settings: CGRect, stand: ClubStand, bar: ClubBar }
     /// segments: the world, the hole of the day and the shop, each a picture and its name over what it has. Play has what is over
     public var home: Home {
-        let world = up(160 * q * k), today = up(200 * q * k), shop = up(184 * q * k), all = world + today + shop, pw = hold("3")
+        let world = up(160 * q * k), today = up(200 * q * k), shop = up(184 * q * k), all = world + today + shop
         let b = dock([world, today, shop], grow: [1, 1, 1], go: min(cw - all, up(288 * q)), leading: true)
-        return Home(logo: left(0, up(200 * q)), profile: right(T, pw), settings: right(0), stand: stand, bar: b)
+        return Home(back: left(0), name: left(T + 16, up(160 * q)), settings: right(0), stand: stand, bar: b)
+    }
+
+    // MARK: the main menu
+    /// five ways to play in one column at the left, standing on the bar's own foot: career across the head of it, the other four
+    /// two by two. What belongs to none of them is one plate in the right corner. The hole behind has the rest of the screen
+    public struct Menu: Sendable { public let logo, career, quick, multi, cosmic, par2, today, shop, player, options: CGRect, stand: ClubStand }
+    public var menu: Menu {
+        let w = down((min(cw * 0.44, short ? 344 : 472) - 8) / 2), room = yf - c1 - v, h = short ? down((room - 16) * 0.32) : 120, big = short ? room - 2 * (h + 8) : 168, y = yf - 2 * (h + 8) - big
+        func tile(_ i: CGFloat, _ j: CGFloat) -> CGRect { box(x0 + i * (w + 8), yf - h - (1 - j) * (h + 8), w, h) }
+        let who = up(T * 1.25)
+        return Menu(logo: left(0, up(200 * q)), career: box(x0, y, 2 * w + 8, big), quick: tile(0, 0), multi: tile(1, 0), cosmic: tile(0, 1), par2: tile(1, 1),
+                    today: right(2 * T + who), shop: right(T + who), player: right(T, who), options: right(0), stand: stand)
+    }
+
+    // MARK: multiplayer
+    /// count: two, three or four, side by side. The courses run along in a strip, a card each; the bar has the chosen one and the way on
+    public struct Multi: Sendable { public let back, name, count, strip: CGRect, card: CGSize, bar: ClubBar }
+    public var multi: Multi {
+        let y = c1 + v, h = yb - v - y, c = 3 * (short ? 72 : 104) as CGFloat
+        return Multi(back: left(0), name: left(T + 16, up(184 * q)), count: right(0, c), strip: box(x0, y, cw, h), card: CGSize(width: down(min(h * 0.86, cw * 0.4)) * u, height: h * u), bar: dock([0], grow: [1], go: next))
+    }
+
+    // MARK: who you are
+    /// a name on the top row, done at its end, and ten characters under it, two rows of five
+    public struct Editor: Sendable { public let back, name, done: CGRect, faces: [CGRect] }
+    public var editor: Editor {
+        let y = c1 + v, w = (cw - 32) / 5, h = (yf - y - 8) / 2, d = T + 24
+        return Editor(back: left(0), name: left(T + 16, cw - T - d - 32), done: right(0, d), faces: (0..<10).map { box(x0 + CGFloat($0 % 5) * (w + 8), y + CGFloat($0 / 5) * (h + 8), w, h) })
     }
 
     // MARK: options
-    public struct Options: Sendable { public let panel, close, players, sound, night, hand: CGRect
+    public struct Options: Sendable { public let panel, about, close, sound, night, hand: CGRect
         /// a switch's name, over it
         public let titles: [CGRect]
     }
     public var options: Options {
-        // four players and three switches both divide it into eights
+        // three switches, and a name over each
         let c: CGFloat = !short ? 800 : cw < 656 ? 512 : 608, p: CGFloat = !short ? 32 : cw < 656 ? 16 : 24, w = c + 2 * p, x = (x0 + x1 - w) / 2
-        let sh: CGFloat = !short ? 96 : v == 16 ? 72 : 64, ph: CGFloat = !short ? 160 : v == 16 ? 128 : 120, cap: CGFloat = short ? 24 : 40, h = 2 * p + T + 16 + ph + 8 + cap + sh, y = (screen - h) / 2
-        let py = y + p + T + 16, sy = py + ph + 8 + cap, sw = (c - 32) / 3
+        let sh: CGFloat = !short ? 96 : v == 16 ? 72 : 64, cap: CGFloat = short ? 24 : 40, h = 2 * p + T + 16 + cap + sh, y = (screen - h) / 2
+        let sy = y + p + T + 16 + cap, sw = (c - 32) / 3, cx = x + w - p - T - 24
         func s(_ i: CGFloat) -> CGRect { box(x + p + i * (sw + 16), sy, sw, sh) }
-        return Options(panel: box(x, y, w, h), close: box(x + w - p - T - 24, y + p, T + 24, T), players: box(x + p, py, c, ph), sound: s(0), night: s(1), hand: s(2),
+        return Options(panel: box(x, y, w, h), about: box(cx - 16 - T - 16, y + p, T + 16, T), close: box(cx, y + p, T + 24, T), sound: s(0), night: s(1), hand: s(2),
                        titles: (0..<3).map { box(x + p + CGFloat($0) * (sw + 16), sy - cap, sw, cap) })
     }
 
     // MARK: profiles
-    /// a card per save, and under it one plate: the bin, how many play when there are two or more, and the way on
-    public struct Profiles: Sendable { public let back: CGRect, cards, plates: [CGRect], unit: CGFloat, many: CGFloat
+    /// a card per player, and under it one plate: the bin, the pencil, and the way on
+    public struct Profiles: Sendable { public let back: CGRect, cards, plates: [CGRect], unit: CGFloat
         public func bin(_ i: Int) -> CGRect { let p = plates[i]; return CGRect(x: p.minX, y: p.minY, width: unit, height: p.height) }
-        public func players(_ i: Int) -> CGRect { let p = plates[i]; return CGRect(x: p.minX + unit, y: p.minY, width: many, height: p.height) }
-        public func play(_ i: Int, party: Bool) -> CGRect { let p = plates[i], x = p.minX + unit + (party ? many : 0); return CGRect(x: x, y: p.minY, width: p.maxX - x, height: p.height) }
+        public func edit(_ i: Int) -> CGRect { let p = plates[i]; return CGRect(x: p.minX + unit, y: p.minY, width: unit, height: p.height) }
+        public func play(_ i: Int) -> CGRect { let p = plates[i], x = p.minX + 2 * unit; return CGRect(x: x, y: p.minY, width: p.maxX - x, height: p.height) }
     }
     public var profiles: Profiles {
         let w = (cw - 32) / 3, y = c1 + v, h = yf - T - 8 - y
-        return Profiles(back: left(0), cards: (0..<3).map { box(x0 + CGFloat($0) * (w + 16), y, w, h) }, plates: (0..<3).map { box(x0 + CGFloat($0) * (w + 16), yf - T, w, T) }, unit: T * u, many: hold("4", pad: 12) * u)
+        return Profiles(back: left(0), cards: (0..<3).map { box(x0 + CGFloat($0) * (w + 16), y, w, h) }, plates: (0..<3).map { box(x0 + CGFloat($0) * (w + 16), yf - T, w, T) }, unit: T * u)
     }
 
     // MARK: the climb
@@ -186,7 +214,7 @@ public struct ClubLayout: Sendable {
     public struct Slab: Equatable, Sendable { public let mid: CGPoint, width: CGFloat }
     /// the ten worlds on one way up. The one in the middle stands on `slab`; the next is `pitch` along and `Climb.height` up
     public struct Worlds: Sendable {
-        public let home, stars, classic, bonus, shop: CGRect, slab: Slab, pitch: CGFloat
+        public let home, stars, shop: CGRect, slab: Slab, pitch: CGFloat
         /// segments: the way up from the side, the world's stars, and how hard it is
         public let bar: ClubBar
         /// how far over the bottom of the bar's first segment a world stands on the way up, drawn small
@@ -199,9 +227,9 @@ public struct ClubLayout: Sendable {
         let u: CGFloat
     }
     public var worlds: Worlds {
-        let e = hold(FigureWidth.hole), room = yb - c1, w = min(cw * 0.52, room * 1.8)
+        let room = yb - c1, w = min(cw * 0.52, room * 1.8)
         let b = dock([CGFloat(10 * 16 + 24), hold("162", "162", k: k, pad: 20), marks], grow: [1, 0, 0], go: next)
-        return Worlds(home: left(0), stars: left(T + 16, hold(FigureWidth.stars, FigureWidth.stars)), classic: right(T + 16 + e, e), bonus: right(T + 16, e), shop: right(0),
+        return Worlds(home: left(0), stars: left(T + 16, hold(FigureWidth.stars, FigureWidth.stars)), shop: right(0),
                       slab: Slab(mid: CGPoint(x: (x0 + x1) / 2 * u, y: (c1 + room * 0.69) * u), width: w * u), pitch: w * 0.97 * u, bar: b, u: u)
     }
     /// room for the marks of how hard a thing is
@@ -232,9 +260,9 @@ public struct ClubLayout: Sendable {
 
     // MARK: the map
     public struct Map: Sendable {
-        /// mark, stars and lost share a plate, and so do practice and players. The mark is the world and the course, half each, or
+        /// mark, stars and lost share a plate. The mark is the world and the course, half each, or
         /// an extra's name
-        public let back, mark, stars, lost, practice, players: CGRect
+        public let back, mark, stars, lost, practice: CGRect
         /// a hole's cell, 0 up; the whole of it is the target
         public let cells: [CGRect]
         /// segments: the strokes so far, the holes done
@@ -242,11 +270,11 @@ public struct ClubLayout: Sendable {
     }
     /// Two rows of nine on a phone, three of six where there is the height
     public func map(holes n: Int) -> Map {
-        let cols = n > 9 && !short ? 6 : 9, rows = CGFloat((n + cols - 1) / cols), mw = 2 * T, cnt = hold("54", "54"), pw = hold("4")
+        let cols = n > 9 && !short ? 6 : 9, rows = CGFloat((n + cols - 1) / cols), mw = 2 * T, cnt = hold("54", "54")
         let b = dock([up((FigureWidth.of("TOT", 20) + FigureWidth.of("180", 36) + FigureWidth.of("+99", 26 * 1.6)) * q * k + 32), 0], grow: [0, 1], go: next)
         // nine holes keep two rows' height, standing in the middle
         let y = c1 + v, deep = max(2, rows), h = (yb - v - y - 8 * (deep - 1)) / deep, w = (cw - 8 * CGFloat(cols - 1)) / CGFloat(cols), off = rows == 1 ? (h + 8) / 2 : 0
-        return Map(back: left(0), mark: left(T + 16, mw), stars: left(T + 16 + mw, cnt), lost: left(T + 16 + mw + cnt, cnt), practice: right(pw, named("PRACTICE")), players: right(0, pw),
+        return Map(back: left(0), mark: left(T + 16, mw), stars: left(T + 16 + mw, cnt), lost: left(T + 16 + mw + cnt, cnt), practice: right(0, named("PRACTICE")),
                    cells: (0..<n).map { box(x0 + CGFloat($0 % cols) * (w + 8), y + off + CGFloat($0 / cols) * (h + 8), w, h) }, bar: b)
     }
 

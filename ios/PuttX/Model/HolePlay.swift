@@ -275,6 +275,10 @@ final class HolePlay {
     @ObservationIgnored var wallKind = "wood"
     /// the last hole of a course rings the clubhouse bell
     @ObservationIgnored var lastOfCourse = false
+    /// the hole that comes after this one, if any, and where the way out leads: the course's map, or the main menu when the hole
+    /// was not begun from a map (AppModel)
+    @ObservationIgnored var then: String?
+    @ObservationIgnored var out = Route.title
     /// game feel (pacing only; the putt's start time is fixed, so results are the same to the bit):
     /// the hit-stop at contact (the slow motion near the cup and the hurry are the Pacer's)
     @ObservationIgnored private var hold = 0.0
