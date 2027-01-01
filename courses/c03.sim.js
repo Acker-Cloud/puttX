@@ -26,7 +26,7 @@ registerWorld(3, { holes: [
     tubes: [{ a: [0, 2.2], b: [0.75, 6.4], dir: 230, keep: 0.45, add: 0.3, outs: [{ under: 1.3, b: [1.1, 3.6], dir: 0 }, { under: 2.4, b: [0, 3.6], dir: 0 }] }],
     posts: [J3_IDOL(0.5, 4.7), J3_IDOL(-1.0, 4.9)] },
   /* 2: temple steps: a narrow ramp to the first terrace, a side ramp to the second */
-  { par: 3, sol: [[3,0.875,0],[-99,0.18,0]], tee: [0, 0.5], cup: [-0.45, 6.5], shape: rect(-0.9, 0, 0.9, 7.2),
+  { par: 3, crazy: true, sol: [[3,0.875,0],[-99,0.18,0]], tee: [0, 0.5], cup: [-0.45, 6.5], shape: rect(-0.9, 0, 0.9, 7.2),
     ramps: [{ x0: -0.5, z0: 2.2, x1: 0.5, z1: 3.0, axis: 'z', h0: 0, h1: 0.2 }, { x0: 0.2, z0: 4.8, x1: 0.9, z1: 5.5, axis: 'z', h0: 0.2, h1: 0.4 }],
     tiers: [{ poly: rect(-0.9, 3.0, 0.9, 5.5), h: 0.2 }, { poly: rect(-0.9, 5.5, 0.9, 7.2), h: 0.4 }],
     zones: [J3_MUD(rect(-0.9, 3.6, -0.1, 4.6))], posts: [J3_IDOL(0, 6.3)] },
@@ -40,7 +40,7 @@ registerWorld(3, { holes: [
     ramps: [{ x0: -1.6, z0: 7.2, x1: 1.6, z1: 8.0, axis: 'z', h0: 0.06, h1: 0.36 }],
     bumps: [{ x: -0.5, z: 3.6, r: 1.5, h: 0.12 }, { x: 0.9, z: 5.6, r: 1.1, h: -0.07 }] },
   /* 5: the rapids: two cross-currents run opposite ways; aim upstream and firm to thread the idols between them, too soft and you are swept off to the pool */
-  { par: 2, sol: [[-3.9,0.85,0],[-94.93,0.11,0]], tee: [0.6, 0.5], cup: [0.5, 6.9], aim0: 350, shape: rect(-1.4, 0, 1.4, 7.4),
+  { par: 2, crazy: true, sol: [[-3.9,0.85,0],[-94.93,0.11,0]], tee: [0.6, 0.5], cup: [0.5, 6.9], aim0: 350, shape: rect(-1.4, 0, 1.4, 7.4),
     zones: [J3_WATER(rect(1.0, 1.9, 1.4, 3.1)), J3_WATER(rect(-1.4, 4.0, -1.1, 5.2)), { surf: 'fast', push: [2.2, 0], poly: rect(-1.0, 1.9, 0.9, 3.1) }, { surf: 'fast', push: [-2.2, 0], poly: rect(-1.1, 4.0, 1.0, 5.2) }],
     posts: [J3_IDOL(-0.5, 3.55, 0.12), J3_IDOL(0.15, 3.55, 0.12), J3_IDOL(0.8, 3.55, 0.12), J3_IDOL(0.75, 6.15, 0.12)] },
   /* 6: the plunge pool. The stone lip throws the ball clean over the water; the pace decides if it gets there. The rope walk at the side is dry and slow */
@@ -56,7 +56,7 @@ registerWorld(3, { holes: [
     tiers: [{ poly: [[-0.6, 4.2], [3.0, 4.2], [3.0, 5.6], [-0.6, 5.6]], h: 0.2 }, { poly: rect(1.8, 3.4, 3.0, 4.2), h: 0.2 }, { poly: rect(1.8, 0, 3.0, 2.4), h: 0.4 }],
     zones: [J3_MUD(rect(1.0, 4.2, 1.6, 4.9))], posts: [J3_IDOL(2.0, 1.2), J3_IDOL(2.75, 0.45)] },
   /* 8: the crocodile, from teeth to tail: down its throat, past the live frog in its belly, and round the curl of its tail to the cup at the tip */
-  { par: 3, crazy: true, sol: [[1.5,0.925,0],[-176.87,0.03,0]], tee: [0, 0.5], cup: [1.85, 6.85], aim0: 0,
+  { par: 3, sol: [[1.5,0.925,0],[-176.87,0.03,0]], tee: [0, 0.5], cup: [1.85, 6.85], aim0: 0,
     shape: [[-0.6, 0], [0.6, 0], [0.6, 1.2], [1.5, 1.7], [1.5, 2.1], [0.34, 4.6], ...J3_ARC(0, 5.75, 1.15, 160, 24, 8), ...J3_ARC(1, 7.2, 0.55, -90, 90, 8), [1.55, 6.75], [1.85, 6.45], [2.15, 6.75], ...J3_ARC(1, 7.2, 1.15, 90, -90, 12), ...J3_ARC(0, 5.75, 1.15, -8, -160, 9), [-0.34, 4.6], [-1.5, 2.1], [-1.5, 1.7], [-0.6, 1.2]],
     posts: [[1.16, 2.35], [0.89, 2.93], [0.63, 3.49], [0.42, 3.95]].flatMap(([x, z]) => [J3_TOOTH(x, z), J3_TOOTH(-x, z)]),
     movers: [{ kind: 'slide', ax: -0.55, az: 5.4, bx: 0.55, bz: 5.4, r: 0.19, period: 3.2, phase: 0, rest: 0.3, look: 'frog' }] },
@@ -100,7 +100,7 @@ registerWorld(3, { holes: [
     zones: [J3_WATER(rect(-1.5, 2.4, 0.8, 3.6)), J3_WATER(rect(-0.5, 4.6, 1.5, 5.8)), J3_WATER(rect(-1.5, 6.8, -0.4, 7.5)), J3_WATER(rect(0.7, 6.8, 1.5, 7.5)), J3_MUD(rect(-1.5, 3.6, 0.4, 4.6))],
     posts: [J3_IDOL(-0.3, 8.6), J3_IDOL(0.5, 9.2)] },
   /* 16: the lost city: over the hill, across the stream, up to the plaza, through the gate tunnel */
-  { par: 5, crazy: true, sol: [[324,0.96,0],[122,0.8,0],[68,1,0],[0,0.44,0]], tee: [0, 0.5], cup: [2.6, 1.0], aim0: 0,
+  { par: 5, sol: [[324,0.96,0],[122,0.8,0],[68,1,0],[0,0.44,0]], tee: [0, 0.5], cup: [2.6, 1.0], aim0: 0,
     shape: [[-0.8, 0], [0.8, 0], [0.8, 3.6], [0.8, 6.0], [1.8, 6.0], [1.8, 0], [3.4, 0], [3.4, 2.4], [3.4, 7.8], [-0.8, 7.8], [-0.8, 3.6]],
     bumps: [{ x: 0, z: 2.0, r: 0.6, h: 0.35 }],
     ramps: [{ x0: 0.8, z0: 6.0, x1: 1.8, z1: 7.8, axis: 'x', h0: 0, h1: 0.3 }],
@@ -119,7 +119,7 @@ registerWorld(3, { holes: [
     bumps: [{ x: 0.3, z: 7.0, r: 0.7, h: 0.14 }] },
   /* 18: the great temple. Over the moat past the rolling stone, through the gate, and up to the temple door: how hard you go in is how high you come out. Soft is the garden, firm the
      terrace, hard the very top. Or climb it, stair by stair, round to the back */
-  { par: 5, crazy: true, sol: [[312,0.8,0],[80,0.675,0],[290,1,0],[142.63,0.02,0]], tee: [-1.8, 0.5], cup: [0, 7.35], aim0: 0,
+  { par: 5, sol: [[312,0.8,0],[80,0.675,0],[290,1,0],[142.63,0.02,0]], tee: [-1.8, 0.5], cup: [0, 7.35], aim0: 0,
     shape: [[-2.5, 0], [-1.1, 0], [-1.1, 1.6], [2.5, 1.6], [2.5, 10.2], [-2.5, 10.2]],
     zones: [J3_WATER(rect(-1.2, 1.6, 2.5, 2.1)), J3_MUD(rect(1.7, 7.6, 2.5, 8.4))],
     tiers: [{ poly: rect(-1.6, 5.2, 1.6, 9.0), h: 0.2 }, { poly: rect(-0.8, 6.1, 0.8, 8.1), h: 0.42 }],

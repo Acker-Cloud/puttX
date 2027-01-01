@@ -1,151 +1,118 @@
-/* the bonus nine: a neon stunt park at dusk. Gravity wells, tube roulette, gate gauntlets, ice
-   switchbacks, ten-part stunt runs and a Rube Goldberg ride, for players who asked for unhinged. */
+/* COSMIC, the bonus nine: an arcade after dark, and every hole is one of its machines. Skee-ball, pinball,
+   space raiders, air hockey, the roller coaster, the maze chase, the plinko wall, the speedway and the last boss. */
 /* an arc of points round (cx, cz), from heading a0 to a1 in degrees (0 is +z, 90 is +x) */
 const C99_ARC = (cx, cz, r, a0, a1, n = 12) => Array.from({ length: n + 1 }, (_, i) => {
   const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180;
   return [+(cx + r * dsin(a)).toFixed(3), +(cz + r * dcos(a)).toFixed(3)];
 });
 const C99_PEN = (cx, cz, r, n = 24) => C99_ARC(cx, cz, r, 0, 360, n).slice(0, n);
+/* a lane leaving (cx, cz) at heading a, from r0 to r1 out and w either side: near left, far left, far right, near right */
+const C99_LANE = (cx, cz, a, r0, r1, w) => {
+  const s = dsin(a * Math.PI / 180), c = dcos(a * Math.PI / 180);
+  return [[r0, w], [r1, w], [r1, -w], [r0, -w]].map(([d, e]) => [+(cx + s * d + c * e).toFixed(3), +(cz + c * d - s * e).toFixed(3)]);
+};
+/* an eighth of a banked turn of the speedway, round (cx, cz) at heading a: it pulls the ball in and along */
+const C99_CURVE = (cx, cz, a) => {
+  const s = dsin(a * Math.PI / 180), c = dcos(a * Math.PI / 180);
+  return { surf: 'fast', push: [+(1.4 * c - 2.4 * s).toFixed(3), +(-1.4 * s - 2.4 * c).toFixed(3)], poly: C99_ARC(cx, cz, 2.1, a - 22.5, a + 22.5, 5).concat(C99_ARC(cx, cz, 1.2, a + 22.5, a - 22.5, 5)) };
+};
 registerWorld(99, { holes: [
-  /* 1. gravity well: a huge funnel round the cup, ringed by an event horizon wall open only at the back;
-     orbit the well and fall in through the gap */
-  { par: 3, sol: [[6.75,0.8,0]], tee: [0, 0.5], cup: [0, 5.4],
-    shape: [[-0.7, 0], [0.7, 0], ...C99_ARC(0, 5.4, 2.5, 163.7, -163.7, 20)],
-    drains: [{ x: 0, z: 5.4, r: 2.3, depth: 0.35 }],
-    inner: [C99_ARC(0, 5.4, 0.5, 20, 340, 12)] },
-  /* 2. tube roulette: five mouths in five bays at the back of the court; four throw you back to the
-     start, one (the gold one, second from the left) shoots you up onto the high green */
-  { par: 3, sol: [[8,0.48,0],[0,0.24,0]], tee: [0, 0.5], cup: [3.4, 5.3], aim0: 7,
-    floors: [rect(-1.6, 0, 1.6, 5), rect(2.4, 1.8, 4.4, 6.2)],
-    walls: [ring(rect(-1.6, 0, 1.6, 5)), ring(rect(2.4, 1.8, 4.4, 6.2)),
-      [[-0.96, 3.7], [-0.96, 5]], [[-0.32, 3.7], [-0.32, 5]], [[0.32, 3.7], [0.32, 5]], [[0.96, 3.7], [0.96, 5]]],
-    tiers: [{ poly: rect(2.3, 1.7, 4.5, 6.3), h: 0.3 }],
-    zones: [{ surf: 'sand', poly: rect(-1.6, 1.4, -0.9, 2.6) }],
-    bumps: [{ x: 3.4, z: 3.8, r: 0.5, h: 0.08 }],
-    tubes: [{ a: [-1.28, 4.6], b: [1.2, 0.5], dir: 0, keep: 0, add: 0.8, color: '#ef7d6d' },
-      { a: [-0.64, 4.6], b: [-1.25, 1.0], dir: 0, keep: 0, add: 1.6, color: '#ef7d6d' },
-      { a: [0, 4.6], b: [-1.2, 0.4], dir: 30, keep: 0, add: 0.7, color: '#ef7d6d' },
-      { a: [0.64, 4.6], b: [3.4, 2.2], dir: 0, keep: 0, add: 1.2, color: '#ffd66e' },
-      { a: [1.28, 4.6], b: [0.6, 0.45], dir: 330, keep: 0, add: 1.0, color: '#ef7d6d' }] },
-  /* 3. gate gauntlet: a long neon alley of six sliding gates, each on its own beat, then the
-     windmill at the end; read the rhythm or bounce home */
-  { par: 4, crazy: true, sol: [[351,0.88,0.5]], tee: [0, 0.5], cup: [0.35, 13.2],
-    shape: rect(-0.9, 0, 0.9, 14),
-    zones: [{ surf: 'fast', poly: rect(-0.9, 2.0, 0.9, 10.2) }],
-    bumps: [{ x: 0.35, z: 13.2, r: 0.4, h: -0.06 }],
-    movers: [
-      { kind: 'gate', ax: -0.35, az: 2.6, bx: 0.35, bz: 2.6, len: 0.35, ang: 90, period: 2.2, phase: 0, look: 'neonsign' },
-      { kind: 'swing', x: 0, z: 4, len: 0.5, ang: 180, amp: 60, period: 2.4, phase: 1.5, look: 'flipper' },
-      { kind: 'gate', ax: -0.35, az: 5.4, bx: 0.35, bz: 5.4, len: 0.35, ang: 90, period: 3.4, phase: 3, rest: 0.3, look: 'neonsign' },
-      { kind: 'pop', x: 0, z: 6.8, r: 0.17, period: 2.4, phase: 0.7, look: 'popper' },
-      { kind: 'gate', ax: -0.35, az: 8.2, bx: 0.35, bz: 8.2, len: 0.35, ang: 90, period: 2, phase: 2.2, look: 'neonsign' },
-      { kind: 'swing', x: 0, z: 9.6, len: 0.5, ang: 180, amp: 60, period: 2.6, phase: 4, look: 'flipper' },
-      { kind: 'spin', x: 0, z: 11.5, len: 0.4, blades: 2, w: 1.6, phase: 0, look: 'fan' },
-    ] },
-  /* 4. the ice serpent (long ice): four 10 m lanes of glare ice joined by chamfered hairpins, a
-     half-pipe on the way back down and a mogul run on the way back up; the lightest touch
-     travels forever, so find the pace that lands you on the felt at the end */
-  { par: 5, crazy: true, sol: [[350,1,0],[12,0.84,0]], tee: [0, 0.6], cup: [3.6, 2.4], aim0: 0,
-    shape: rect(-0.6, 0, 4.2, 12),
-    inner: [[[0.6, 0], [0.6, 10.6]], [[1.8, 1.4], [1.8, 12]], [[3.0, 0], [3.0, 10.6]],
-      [[-0.6, 11.3], [-0.1, 12]], [[1.1, 12], [1.8, 11.3]], [[1.8, 11.3], [2.5, 12]], [[3.5, 12], [4.2, 11.3]],
-      [[0.6, 0.7], [1.1, 0]], [[2.5, 0], [3.0, 0.7]]],
-    zones: [{ surf: 'ice', poly: rect(-0.6, 1.6, 3.0, 12) }, { surf: 'ice', poly: rect(3.0, 4.2, 4.2, 12) }, { surf: 'ice', poly: rect(0.6, 0, 3.0, 1.6) },
-      { surf: 'sand', poly: rect(3.0, 0, 4.2, 0.7) }],
-    ramps: [{ x0: 0.6, z0: 2.5, x1: 0.95, z1: 9.5, axis: 'x', h0: 0.15, h1: 0 }, { x0: 1.45, z0: 2.5, x1: 1.8, z1: 9.5, axis: 'x', h0: 0, h1: 0.15 }],
-    bumps: [{ x: 2.4, z: 3.5, r: 0.45, h: 0.1 }, { x: 2.4, z: 5.6, r: 0.45, h: 0.1 }, { x: 2.4, z: 7.7, r: 0.45, h: 0.1 }, { x: 3.6, z: 2.4, r: 0.4, h: -0.05 }] },
-  /* 5. (auto) the contraption: up the neon ramp into the gold tube, along the high rail and down
-     its two cascade drops into the blue tube, round the first whirlwind and down its eye into the
-     red tube, boosted up the conveyor, off the kicker over the gap and round and round the big
-     whirlwind into the cup. Nine stages, one putt */
-  { par: 4, auto: true, sol: [[0, 0.8, 0]], tee: [0, 0.5], cup: [0.2, 10.4], aim0: 0,
-    floors: [rect(-0.3, 0, 0.3, 4.0), rect(1.2, 0.7, 5.4, 1.3), C99_PEN(3.2, 5.6, 1.36), rect(-1.3, 4.5, -0.7, 8.6), C99_PEN(0.2, 10.4, 1.64)],
-    walls: [ring(rect(-0.3, 0, 0.3, 4.0)), ring([[1.2, 0.7], [2.65, 0.7], [3.95, 0.7], [5.4, 0.7], [5.4, 1.3], [3.95, 1.3], [2.65, 1.3], [1.2, 1.3]]), ring(C99_PEN(3.2, 5.6, 1.36)),
-      [[-0.7, 8.5], [-0.7, 4.5], [-1.3, 4.5], [-1.3, 8.5]], C99_ARC(0.2, 10.4, 1.64, 250, 565, 24)],
-    tiers: [{ poly: rect(-0.4, 3.4, 0.4, 4.1), h: 0.3 }, { poly: [[1.1, 0.6], [2.6, 0.6], [2.6, 1.4], [1.1, 1.4]], h: 1.0 }, { poly: rect(2.6, 0.6, 4.0, 1.4), h: 0.65 },
-      { poly: [[4.0, 0.6], [5.5, 0.6], [5.5, 1.4], [4.0, 1.4]], h: 0.3 }, { poly: C99_PEN(3.2, 5.6, 1.46), h: 0.45 }, { poly: rect(-1.4, 4.4, -0.6, 8.6), h: 0.5 },
-      { poly: C99_PEN(0.2, 10.4, 1.74), h: 0.1 }],
-    ramps: [{ x0: -0.4, z0: 1.4, x1: 0.4, z1: 3.4, axis: 'z', h0: 0, h1: 0.3 }, { x0: -1.4, z0: 8.2, x1: -0.6, z1: 8.6, axis: 'z', h0: 0.5, h1: 0.62 }],
-    zones: [{ surf: 'fast', poly: rect(-0.3, 1.4, 0.3, 3.4) }, { surf: 'fast', poly: rect(1.2, 0.7, 5.4, 1.3) }, { surf: 'fast', push: [0, 1.2], poly: rect(-1.3, 5.2, -0.7, 8.0) }],
-    drains: [{ x: 3.2, z: 5.6, r: 1.36, depth: 0.3, flat: 0.12 }, { x: 0.2, z: 10.4, r: 1.64, depth: 0.44 }],
-    tubes: [{ a: [0, 3.7], b: [1.5, 1.0], dir: 90, keep: 0, add: 1.6, color: '#ffd66e' },
-      { a: [5.1, 1.0], b: [4.33, 5.6], dir: 330, keep: 0, add: 1.8, color: '#6fc0df' },
-      { a: [3.2, 5.6], b: [-1.0, 4.85], dir: 0, keep: 0, add: 2.8, color: '#ef7d6d' }] },
-  /* 6. stunt run (ten parts): 1 the neon ramp, 2 the windmill deck, 3 the drop, 4 the ice chute,
-     5 the crosswind fan, 6 the whirlwind, 7 the red tube out of its eye, 8 the sliding gate,
-     9 the kicker over the gap, 10 the crater green with its patrolling puck */
-  { par: 5, crazy: true, sol: [[4,0.9,0],[177.5,0.77,0]], tee: [0, 0.5], cup: [3.3, 4.3], aim0: 0,
-    floors: [rect(-0.7, 0, 0.7, 2.0), rect(-0.5, 2.0, 0.5, 3.0), rect(-1.0, 3.0, 1.0, 5.0), rect(-0.5, 5.0, 0.5, 10.1), C99_PEN(0, 11.2, 1.3),
-      rect(1.9, 9.6, 4.1, 12.0), rect(2.7, 7.0, 3.3, 9.6), rect(2.0, 3.0, 4.0, 6.4)],
-    walls: [[[-0.5, 2.0], [-0.7, 2.0], [-0.7, 0], [0.7, 0], [0.7, 2.0], [0.5, 2.0]], [[-0.5, 2.0], [-0.5, 3.0], [-1.0, 3.0], [-1.0, 5.0], [-0.5, 5.0]],
-      [[0.5, 2.0], [0.5, 3.0], [1.0, 3.0], [1.0, 5.0], [0.5, 5.0]], [[-0.5, 5.0], [-0.5, 10.03]], [[0.5, 5.0], [0.5, 10.03]],
-      C99_ARC(0, 11.2, 1.3, 202.6, 517.4, 24), [[2.7, 9.6], [1.9, 9.6], [1.9, 12.0], [4.1, 12.0], [4.1, 9.6], [3.3, 9.6]],
-      [[2.7, 9.6], [2.7, 7.0]], [[3.3, 9.6], [3.3, 7.0]], [[2.0, 6.4], [2.0, 3.0], [4.0, 3.0], [4.0, 6.4]]],
-    tiers: [{ poly: rect(-1.1, 2.95, 1.1, 5.0), h: 0.25 }, { poly: rect(1.9, 2.9, 4.1, 6.4), h: -0.3 }],
-    ramps: [{ x0: -0.5, z0: 2.0, x1: 0.5, z1: 3.0, axis: 'z', h0: 0, h1: 0.25 }, { x0: 2.7, z0: 7.0, x1: 3.3, z1: 7.5, axis: 'z', h0: 0.14, h1: 0 }],
-    zones: [{ surf: 'ice', poly: rect(-0.5, 5.0, 0.5, 6.5) }, { surf: 'ice', push: [0.9, 0], poly: rect(-0.5, 6.5, 0.5, 8.5) }, { surf: 'ice', poly: rect(-0.5, 8.5, 0.5, 10.1) },
-      { surf: 'sand', poly: rect(2.0, 5.4, 2.7, 6.4) }, { surf: 'sand', poly: rect(3.6, 3.0, 4.0, 3.8) }],
-    drains: [{ x: 0, z: 11.2, r: 1.2, depth: 0.3, flat: 0.1 }],
-    bumps: [{ x: 3.3, z: 4.3, r: 0.45, h: 0.1 }, { x: 3.3, z: 4.3, r: 0.22, h: -0.05 }],
-    movers: [
-      { kind: 'spin', x: -0.35, z: 4, len: 0.3, blades: 2, w: 1.8, phase: 0, look: 'fan' },
-      { kind: 'gate', ax: 2.45, az: 9.95, bx: 3.55, bz: 9.95, len: 0.22, ang: 90, period: 3.1, rest: 0.3, look: 'neonsign' },
-      { kind: 'orbit', x: 3.1, z: 5.35, rx: 0.5, rz: 0.35, r: 0.16, w: 1.7, phase: 0, look: 'dodgem' },
-    ],
-    tubes: [{ a: [0, 11.2], b: [3.0, 11.6], dir: 180, keep: 0, add: 0.6, color: '#ef7d6d' }] },
-  /* 7. drain maze (ten parts): 1 the chute, 2 the sand strip, 3 the zigzag maze whose three pit
-     whirlwinds swallow you back to the start, 4 the gold tube out, 5 the conveyor ramp, 6 the
-     windmill deck, 7 the ice bridge with its puck, 8 the drop into the whirlwind, 9 the eye tube,
-     10 the crater green in a mud moat */
-  { par: 6, crazy: true, sol: [[324,0.88,0],[288,0.92,0],[56,1,0],[0,0.72,0]], tee: [0, 0.5], cup: [2.8, 18.4], aim0: 0,
-    floors: [rect(-0.6, 0, 0.6, 2.4), rect(-1.5, 2.4, 1.5, 8.4), rect(-0.5, 9.0, 0.5, 11.8), rect(-1.2, 11.8, 1.2, 13.4), rect(-0.3, 13.4, 0.3, 16.3),
-      C99_PEN(0, 17.5, 1.3), rect(1.8, 15.6, 3.8, 19.4)],
-    walls: [[[-0.6, 2.4], [-0.6, 0], [0.6, 0], [0.6, 2.4]], [[-0.6, 2.4], [-1.5, 2.4], [-1.5, 8.4], [1.5, 8.4], [1.5, 2.4], [0.6, 2.4]],
-      [[-1.5, 4.2], [0.9, 4.2]], [[-0.9, 6.2], [1.5, 6.2]],
-      [[-0.5, 11.8], [-0.5, 9.0], [0.5, 9.0], [0.5, 11.8]], [[-0.5, 11.8], [-1.2, 11.8], [-1.2, 13.4], [-0.3, 13.4], [-0.3, 16.24]],
-      [[0.5, 11.8], [1.2, 11.8], [1.2, 13.4], [0.3, 13.4], [0.3, 16.24]], C99_ARC(0, 17.5, 1.3, 194, 526, 24), ring(rect(1.8, 15.6, 3.8, 19.4))],
-    tiers: [{ poly: rect(-0.7, -0.1, 0.7, 1.6), h: 0.3 }, { poly: rect(-1.3, 11.7, 1.3, 13.4), h: 0.3 }, { poly: rect(-0.4, 13.4, 0.4, 16.2), h: 0.3 }],
-    ramps: [{ x0: -0.6, z0: 1.6, x1: 0.6, z1: 2.4, axis: 'z', h0: 0.3, h1: 0 }, { x0: -0.6, z0: 9.8, x1: 0.6, z1: 11.8, axis: 'z', h0: 0, h1: 0.3 }],
-    zones: [{ surf: 'sand', poly: rect(-1.5, 2.6, 1.5, 3.0) }, { surf: 'fast', push: [0, 1.4], poly: rect(-0.5, 9.8, 0.5, 11.8) },
-      { surf: 'ice', poly: rect(-0.3, 13.4, 0.3, 16.2) }, { surf: 'mud', poly: rect(1.8, 16.6, 3.8, 17.6) }, { surf: 'mud', poly: rect(1.8, 19.2, 3.8, 19.4) },
-      { surf: 'mud', poly: rect(1.8, 17.6, 2.3, 19.2) }, { surf: 'mud', poly: rect(3.3, 17.6, 3.8, 19.2) }],
-    drains: [{ x: -0.85, z: 3.4, r: 0.55, depth: 0.12, flat: 0.1 }, { x: 0.1, z: 5.2, r: 0.6, depth: 0.12, flat: 0.1 }, { x: -0.5, z: 7.4, r: 0.55, depth: 0.12, flat: 0.1 }, { x: 0, z: 17.5, r: 1.2, depth: 0.3, flat: 0.1 }],
-    bumps: [{ x: 2.8, z: 18.4, r: 0.35, h: -0.05 }],
-    movers: [{ kind: 'spin', x: 0, z: 12.6, len: 0.4, blades: 2, w: 1.7, phase: 0, look: 'fan' }, { kind: 'slide', ax: 0, az: 13.9, bx: 0, bz: 15.7, r: 0.1, period: 2.6, look: 'mallet' }],
-    tubes: [{ a: [-0.85, 3.4], b: [0.35, 0.9], dir: 180, keep: 0, add: 0.4, color: '#ef7d6d' }, { a: [0.1, 5.2], b: [-0.35, 0.9], dir: 180, keep: 0, add: 0.4, color: '#ef7d6d' }, { a: [-0.5, 7.4], b: [0.35, 0.9], dir: 180, keep: 0, add: 0.4, color: '#ef7d6d' },
-      { a: [1.0, 7.8], b: [0, 9.4], dir: 0, keep: 0, add: 1.0, color: '#ffd66e' },
-      { a: [0, 17.5], b: [2.8, 15.95], dir: 0, keep: 0, add: 1.0, color: '#b6ff2e' }] },
-  /* 8. the big air (ten parts): 1 the bumper slalom, 2 the first ramp, 3 the puck deck, 4 the
-     crosswind ramp, 5 the gate, 6 the kicker, 7 the jump over the gap, 8 the ice funnel, 9 the
-     tube, 10 the whirlwind with the cup in its eye */
-  { par: 5, crazy: true, sol: [[355.5,0.95,4.85],[59.92,0.48,1]], tee: [0, 0.5], cup: [3.6, 12.5], aim0: 0,
-    floors: [rect(-1.2, 0, 1.2, 4.0), rect(-0.4, 4.0, 0.4, 5.2), rect(-1.2, 5.2, 1.2, 7.4), rect(-0.4, 7.4, 0.4, 8.8), rect(-1.4, 8.8, 1.4, 10.4),
-      rect(-1.6, 11.1, 1.6, 14.4), C99_PEN(3.6, 12.5, 1.5)],
-    walls: [[[-0.4, 4.0], [-1.2, 4.0], [-1.2, 0], [1.2, 0], [1.2, 4.0], [0.4, 4.0]], [[-0.4, 4.0], [-0.4, 5.2], [-1.2, 5.2], [-1.2, 7.4], [-0.4, 7.4], [-0.4, 8.8], [-1.4, 8.8], [-1.4, 10.4], [-0.4, 10.4]],
-      [[0.4, 4.0], [0.4, 5.2], [1.2, 5.2], [1.2, 7.4], [0.4, 7.4], [0.4, 8.8], [1.4, 8.8], [1.4, 10.4], [0.4, 10.4]],
-      [[-1.6, 11.1], [-1.6, 14.4], [1.6, 14.4], [1.6, 11.1]], [[-1.6, 12.9], [-0.35, 14.4]], [[1.6, 12.9], [0.35, 14.4]], ring(C99_PEN(3.6, 12.5, 1.5))],
-    tiers: [{ poly: rect(-0.5, 7.3, 0.5, 8.8), h: 0.3 }, { poly: rect(-1.3, 5.1, 1.3, 7.4), h: 0.3 }, { poly: rect(-1.5, 8.7, 1.5, 10.5), h: 0.6 }, { poly: rect(-1.7, 11.1, 1.7, 14.5), h: 0.1 }, { poly: C99_PEN(3.6, 12.5, 1.6), h: 0 }],
-    ramps: [{ x0: -0.4, z0: 4.0, x1: 0.4, z1: 5.2, axis: 'z', h0: 0, h1: 0.3 }, { x0: -0.4, z0: 7.4, x1: 0.4, z1: 8.8, axis: 'z', h0: 0.3, h1: 0.6 },
-      { x0: -0.4, z0: 10.0, x1: 0.4, z1: 10.4, axis: 'z', h0: 0.6, h1: 0.7 }],
-    zones: [{ surf: 'fast', poly: rect(-1.2, 0.9, 1.2, 4.0) }, { push: [0.8, 0], poly: rect(-0.4, 7.6, 0.4, 8.6) }, { surf: 'ice', poly: rect(-1.6, 11.1, 1.6, 14.4) }],
-    posts: [{ x: -0.5, z: 2.0, r: 0.12, e: 1.25, look: 'bumper' }, { x: 0.5, z: 2.0, r: 0.12, e: 1.25, look: 'bumper' }, { x: 0, z: 2.9, r: 0.12, e: 1.25, look: 'bumper' }],
-    drains: [{ x: 3.6, z: 12.5, r: 1.4, depth: 0.35 }],
-    movers: [{ kind: 'slide', ax: -0.8, az: 6.3, bx: 0.8, bz: 6.3, r: 0.13, period: 2.8, look: 'mallet' }, { kind: 'orbit', x: 0, z: 9.5, rx: 0.7, rz: 0.4, r: 0.16, w: 1.7, phase: 0, look: 'dodgem' }],
-    tubes: [{ a: [0, 14.05], b: [4.85, 12.5], dir: 180, keep: 0, add: 2.0, color: '#b6ff2e' }] },
-  /* 9. the ice odyssey (long ice): a 60 m spiral of glare ice wound eight times round the felt
-     island in the middle; a half-pipe up the first straight, a kicker jump along the top, moguls
-     down the far side, banked hairpins and chamfered corners all the way in. Every touch on the
-     ice travels for ever, so play it in stages and let the walls turn you */
-  { par: 6, crazy: true, sol: [[356,1,0],[182,1,0],[234,1,0]], tee: [0, 0.6], cup: [4.4, 5.2], aim0: 0,
-    shape: rect(-0.7, 0, 9.1, 9.8),
-    inner: [[[0.7, 0], [0.7, 8.4], [7.7, 8.4], [7.7, 1.4], [2.1, 1.4], [2.1, 7.0], [6.3, 7.0], [6.3, 2.8], [3.5, 2.8]],
-      [[-0.7, 9.1], [0, 9.8]], [[8.4, 9.8], [9.1, 9.1]], [[9.1, 0.7], [8.4, 0]], [[1.4, 0], [0.7, 0.7]],
-      [[0.7, 7.7], [1.4, 8.4]], [[7.0, 8.4], [7.7, 7.7]], [[7.7, 2.1], [7.0, 1.4]], [[2.8, 1.4], [2.1, 2.1]]],
-    zones: [{ surf: 'sand', poly: rect(-0.7, 0, 0.7, 0.2) }, { surf: 'sand', poly: rect(2.1, 6.4, 6.3, 7.0) }, { surf: 'ice', poly: rect(-0.7, 1.3, 0.7, 9.8) },
-      { surf: 'ice', poly: rect(0.7, 0, 9.1, 2.8) }, { surf: 'ice', poly: rect(0.7, 7.0, 9.1, 9.8) }, { surf: 'ice', poly: rect(0.7, 2.8, 2.1, 7.0) }, { surf: 'ice', poly: rect(6.3, 2.8, 9.1, 7.0) }],
-    ramps: [{ x0: -0.7, z0: 2.4, x1: -0.3, z1: 6.6, axis: 'x', h0: 0.14, h1: 0 }, { x0: 0.3, z0: 2.4, x1: 0.7, z1: 6.6, axis: 'x', h0: 0, h1: 0.14 },
-      { x0: 3.4, z0: 8.4, x1: 3.9, z1: 9.8, axis: 'x', h0: 0, h1: 0.1 }],
-    bumps: [{ x: -0.7, z: 9.8, r: 0.8, h: 0.25 }, { x: 9.1, z: 9.8, r: 0.8, h: 0.25 }, { x: 9.1, z: 0, r: 0.8, h: 0.25 }, { x: 7.7, z: 8.4, r: 0.7, h: 0.2 },
-      { x: 8.4, z: 6.4, r: 0.45, h: 0.08 }, { x: 8.4, z: 4.9, r: 0.45, h: 0.08 }, { x: 8.4, z: 3.4, r: 0.45, h: 0.08 },
-      { x: 4.4, z: 5.2, r: 0.45, h: -0.05 }, { x: 4.2, z: 4.2, r: 1.0, h: 0.06 }] },
+  /* 1. skee-ball with a grin: the pad throws the ball at the big face, so pace alone picks the score. Just right goes
+     straight in the mouth, short rolls in at a corner of the smile, and long means an eye: both of them see the ball
+     to the edge of the cup */
+  { par: 3, sol: [[-1.5,0.845,0]], tee: [0, 0.5], cup: [0, 3.95],
+    floors: [[[-0.7, 0], [0.7, 0], [0.7, 1.1], [0.3, 1.55], [0.3, 2.75], [-0.3, 2.75], [-0.3, 1.55], [-0.7, 1.1]], C99_PEN(0, 4.0, 1.5, 30)],
+    walls: [[[-0.3, 2.53], [-0.3, 1.55], [-0.7, 1.1], [-0.7, 0], [0.7, 0], [0.7, 1.1], [0.3, 1.55], [0.3, 2.53]], C99_ARC(0, 4.0, 1.5, 168.5, -168.5, 28), [[-0.55, 4.42], [0.55, 4.42]], C99_ARC(0, 3.95, 0.55, 108, 252, 14)],
+    tiers: [{ poly: C99_ARC(0, 4.0, 1.65, -169, 169, 28).concat(C99_ARC(0, 4.0, 1.515, 169, -169, 28)), h: 0.22 }, { poly: rect(-0.45, 1.55, -0.315, 2.6), h: 0.22 }, { poly: rect(0.315, 1.55, 0.45, 2.6), h: 0.22 }],
+    tubes: [{ a: [0.6, 4.9], b: [0, 3.68], dir: 0, keep: 0, add: 0.3, color: '#ffd66e' }, { a: [-0.6, 4.9], b: [0, 3.68], dir: 0, keep: 0, add: 0.3, color: '#ffd66e' }],
+    kicks: [{ x: 0, z: 2.15, r: 0.24, up: 2.6 }] },
+  /* 2. pinball, backwards: up the plunger lane, round the arch and down through the bumpers, and this time the
+     ball is meant to go down the drain, past two flippers that would rather it did not */
+  { par: 3, sol: [[10.5,0.72,0]], tee: [-1.25, 0.5], cup: [0.3, 0.55], aim0: 0,
+    shape: [[-1.55, 0], [-0.95, 0], [-0.95, 1.9], [-0.25, 1.2], [-0.25, 0.1], [0.85, 0.1], [0.85, 1.2], [1.55, 1.9], ...C99_ARC(0, 4.4, 1.55, 90, -90, 18)],
+    inner: [[[-0.95, 1.9], [-0.95, 4.0]], [[1.55, 4.3], [1.1, 3.75]]],
+    ramps: [{ x0: -1.7, z0: 1.42, x1: 1.7, z1: 6.1, axis: 'z', h0: 0, h1: 0.55 }],
+    zones: [{ surf: 'fast', push: [0, 2.4], poly: rect(-1.55, 1.0, -0.95, 2.6) }],
+    posts: [{ x: 0.3, z: 3.8, r: 0.16, e: 1.5 }, { x: -0.2, z: 3.05, r: 0.16, e: 1.5 }, { x: 0.8, z: 3.05, r: 0.16, e: 1.5 }],
+    movers: [{ kind: 'swing', x: -0.25, z: 1.2, len: 0.36, ang: 90, amp: 32, period: 1.9, phase: 0, look: 'flipper' },
+      { kind: 'swing', x: 0.85, z: 1.2, len: 0.36, ang: 270, amp: 32, period: 1.9, phase: 0.95, look: 'flipper' }] },
+  /* 3. space raiders: three ranks march side to side a step at a time; slip out from behind the bunkers, count
+     the beat, and get past the mother ship on her rounds */
+  { par: 3, sol: [[30,0.875,0]], tee: [0, 0.5], cup: [0, 6.7],
+    shape: rect(-1.6, 0, 1.6, 7.6),
+    inner: [[[-1.1, 1.5], [-0.75, 1.5]], [[-0.22, 1.5], [0.22, 1.5]], [[0.75, 1.5], [1.1, 1.5]]],
+    movers: [2.5, 3.5, 4.5].flatMap((z, i) => [-1.05, -0.35, 0.35, 1.05].map(x => ({ kind: 'slide', ax: x - (i % 2 ? -0.22 : 0.22), az: z, bx: x + (i % 2 ? -0.22 : 0.22), bz: z, r: 0.16, period: 2.6, phase: 0, rest: 0.4, look: 'raider' })))
+      .concat([{ kind: 'slide', ax: -1.05, az: 5.6, bx: 1.05, bz: 5.6, r: 0.22, period: 3.8, phase: 0, look: 'mothership' }]) },
+  /* 4. air hockey: a table of ice, a striker circling the middle, a goalie on the line; find the bank that
+     beats them both and the goal is the hole */
+  { par: 3, sol: [[329,0.47,0]], tee: [0, 0.5], cup: [0, 7.3],
+    shape: [[-1.1, 0], [1.1, 0], [1.5, 0.4], [1.5, 6.1], [1.1, 6.5], [0.42, 6.5], [0.42, 7.9], [-0.42, 7.9], [-0.42, 6.5], [-1.1, 6.5], [-1.5, 6.1], [-1.5, 0.4]],
+    zones: [{ surf: 'ice', poly: rect(-1.5, 1.1, 1.5, 6.5) }],
+    posts: [{ x: 1.0, z: 4.7, r: 0.13, e: 1.2 }, { x: 0, z: 4.7, r: 0.13, e: 1.2 }, { x: -1.0, z: 4.7, r: 0.13, e: 1.2 }],
+    movers: [{ kind: 'orbit', x: 0, z: 3.3, rx: 0.7, rz: 0.35, r: 0.19, w: 1.6, phase: 0, look: 'mallet' },
+      { kind: 'slide', ax: -0.45, az: 5.95, bx: 0.45, bz: 5.95, r: 0.19, period: 2.4, phase: 0, look: 'mallet' }] },
+  /* 5. (auto) the roller coaster: up the chain lift, over the top and down the drop, through two loops, round
+     the far turn, off the end of the track and round and round the whirlpool. One putt, one ticket */
+  { par: 4, auto: true, sol: [[0, 0.75, 0]], tee: [0, 0.5], cup: [3.0, 4.6], aim0: 0,
+    floors: [[[-0.3, 0], [0.3, 0], [0.3, 3.0], [0.2, 3.3], [0.2, 5.3], [0.48, 5.5], [0.48, 7.6], [0.2, 7.9], [0.2, 8.4], ...C99_ARC(1.0, 8.4, 0.8, -90, 90, 14), [1.8, 6.2], [2.2, 6.2], ...C99_ARC(1.0, 8.4, 1.2, 90, -90, 18), [-0.2, 3.3], [-0.3, 3.0]],
+      C99_PEN(3.0, 4.6, 1.4)],
+    walls: [[[2.2, 6.2], ...C99_ARC(1.0, 8.4, 1.2, 90, -90, 18), [-0.2, 6.6], [-0.2, 5.3], [-0.2, 4.3], [-0.2, 3.3], [-0.3, 3.0], [-0.3, 2.1], [-0.3, 1.2], [-0.3, 0], [0.3, 0], [0.3, 1.2], [0.3, 2.1], [0.3, 3.0], [0.2, 3.3], [0.2, 4.3], [0.2, 5.3], [0.48, 5.5], [0.48, 7.6], [0.2, 7.9], ...C99_ARC(1.0, 8.4, 0.8, -90, 90, 14), [1.8, 6.2]],
+      C99_ARC(3.0, 4.6, 1.4, -20, 292, 26)],
+    tiers: [{ poly: rect(-0.4, 3.0, 0.4, 3.7), h: 0.6 }, { poly: C99_PEN(3.0, 4.6, 1.5), h: 0 }],
+    ramps: [{ x0: -0.4, z0: 1.2, x1: 0.4, z1: 3.0, axis: 'z', h0: 0, h1: 0.6 }, { x0: -0.3, z0: 3.7, x1: 0.3, z1: 5.2, axis: 'z', h0: 0.6, h1: 0 }],
+    zones: [{ surf: 'fast', push: [0, 2.6], poly: rect(-0.3, 1.2, 0.3, 3.0) }, { surf: 'fast', poly: rect(-0.2, 3.7, 0.5, 6.2) }, { surf: 'fast', poly: rect(-0.2, 6.2, 2.2, 9.7) }],
+    drains: [{ x: 3.0, z: 4.6, r: 1.4, depth: 0.4, flat: 0.12 }],
+    kicks: [{ x: 2.0, z: 6.6, r: 0.14, up: 2.2, v: 3, dir: 180 }],
+    tubes: [{ a: [0, 6.0], b: [0.28, 6.0], dir: 0, loop: 0.5, min: 2, keep: 0.95 }, { a: [0.28, 7.1], b: [0, 7.1], dir: 0, loop: 0.42, min: 1.8, keep: 0.95 }] },
+  /* 6. the maze chase: four dodgems on patrol, a warp tunnel from side to side, and a power pad in each far
+     corner; either one opens a door of the pen in the middle where the cup is kept */
+  { par: 5, crazy: true, sol: [[30,0.8,0],[70,1,0.5],[8.5,0.47,0]], tee: [0, 0.45], cup: [0, 3.8], aim0: 40,
+    shape: rect(-1.85, 0, 1.85, 7.3),
+    inner: [[[-0.4, 1.75], [0.4, 1.75]], [[-1.15, 1.2], [-1.15, 2.4]], [[1.15, 1.2], [1.15, 2.4]],
+      [[-0.32, 3.1], [-0.7, 3.1], [-0.7, 4.5], [-0.32, 4.5]], [[0.32, 3.1], [0.7, 3.1], [0.7, 4.5], [0.32, 4.5]],
+      [[-1.85, 3.1], [-1.42, 3.1]], [[-1.85, 4.5], [-1.42, 4.5]], [[1.85, 3.1], [1.42, 3.1]], [[1.85, 4.5], [1.42, 4.5]],
+      [[-0.4, 5.6], [0.4, 5.6]], [[-1.15, 5.2], [-1.15, 6.4], [-0.7, 6.4]], [[1.15, 5.2], [1.15, 6.4], [0.7, 6.4]]],
+    movers: [{ kind: 'orbit', x: 0, z: 1.75, rx: 0.72, rz: 0.46, r: 0.13, w: 1.3, phase: 0, look: 'dodgem' }, { kind: 'orbit', x: 0, z: 5.6, rx: 0.72, rz: 0.46, r: 0.13, w: -1.3, phase: 1.6, look: 'dodgem' },
+      { kind: 'slide', ax: 1.06, az: 2.95, bx: 1.06, bz: 4.65, r: 0.13, period: 4.2, phase: 0, look: 'dodgem' }, { kind: 'slide', ax: -1.06, az: 4.65, bx: -1.06, bz: 2.95, r: 0.13, period: 4.2, phase: 0, look: 'dodgem' }],
+    tubes: [{ a: [1.6, 3.5], b: [-1.6, 4.1], dir: 90, keep: 0.8, add: 0.3, color: '#6fc0df' }, { a: [-1.6, 3.5], b: [1.6, 4.1], dir: 270, keep: 0.8, add: 0.3, color: '#ef7d6d' }],
+    keys: [{ x: -1.5, z: 6.85, r: 0.14 }, { x: 1.5, z: 6.85, r: 0.14 }],
+    doors: [{ line: [[-0.32, 3.1], [0.32, 3.1]], off: 0 }, { line: [[-0.32, 4.5], [0.32, 4.5]], off: 1 }] },
+  /* 7. the plinko wall: roll the ball off the top and it clatters down through the pins into one of five
+     pockets; the middle one pays best, the outside ones worst, and where you let go is all the say you get */
+  { par: 3, sol: [[0,0.375,0],[-60.62,0.18,0]], tee: [0, 0.5], cup: [0, 8.5],
+    floors: [rect(-1.2, 0, 1.2, 6.0), C99_PEN(0, 8.0, 1.5)],
+    walls: [[[1.2, 5.2], [1.2, 4.2], [1.2, 3.2], [1.2, 2.2], [1.2, 1.3], [1.2, 0], [-1.2, 0], [-1.2, 1.3], [-1.2, 2.2], [-1.2, 3.2], [-1.2, 4.2], [-1.2, 5.2], [-1.2, 6.0], [1.2, 6.0], [1.2, 5.2]],
+      ...[-0.72, -0.24, 0.24, 0.72].map(x => [[x, 5.2], [x, 6.0]]), ring(C99_PEN(0, 8.0, 1.5))],
+    tiers: [{ poly: rect(-1.3, -0.1, 1.3, 1.3), h: 0.8 }],
+    ramps: [{ x0: -1.3, z0: 1.3, x1: 1.3, z1: 5.1, axis: 'z', h0: 0.8, h1: 0 }],
+    posts: [1.9, 2.5, 3.1, 3.7, 4.3, 4.9].flatMap((z, i) => (i % 2 ? [-0.72, -0.24, 0.24, 0.72] : [-0.96, -0.48, 0, 0.48, 0.96]).map(x => ({ x: x || (i % 4 ? 0.02 : -0.02), z, r: 0.045, look: 'pin' }))),
+    tubes: [{ a: [0, 5.65], b: [0, 7.4], dir: 0, keep: 0, add: 0.8, color: '#ffd66e' },
+      { a: [0.48, 5.65], b: [0.8, 7.2], dir: 0, keep: 0, add: 0.8, color: '#6fc0df' }, { a: [-0.48, 5.65], b: [-0.8, 7.2], dir: 0, keep: 0, add: 0.8, color: '#6fc0df' },
+      { a: [0.96, 5.65], b: [0.35, 6.85], dir: 90, keep: 0, add: 0.6, color: '#ef7d6d' }, { a: [-0.96, 5.65], b: [-0.35, 6.85], dir: 270, keep: 0, add: 0.6, color: '#ef7d6d' }] },
+  /* 8. the speedway: one lap, flat out. Hit the boost strips, thread the traffic, and the pit wall at the end
+     of the lap turns you in to the winner's circle */
+  { par: 3, sol: [[228,0.875,0],[109,0.845,0]], tee: [-0.05, 2.95], cup: [1.6, 4.9], aim0: 0,
+    shape: [[-0.5, 2.5], ...C99_ARC(1.6, 5.3, 2.1, -90, 90, 20), ...C99_ARC(1.6, 2.3, 2.1, 90, 230, 16), [0.4, 2.5]],
+    inner: [[...C99_ARC(1.6, 2.3, 1.2, 238, 90, 16), ...C99_ARC(1.6, 5.3, 1.2, 90, -90, 18), [0.4, 2.5]], [[1.0, 3.7], [2.2, 3.7]]],
+    zones: [{ surf: 'fast', push: [0, 3.4], poly: rect(-0.5, 3.7, 0.4, 4.7) }, { surf: 'fast', push: [0, -3.4], poly: rect(2.8, 2.9, 3.7, 3.9) },
+      ...[-67.5, -22.5, 22.5, 67.5].map(a => C99_CURVE(1.6, 5.3, a)), ...[112.5, 157.5].map(a => C99_CURVE(1.6, 2.3, a)),
+      { surf: 'fast', push: [0.8, 2.8], poly: [...C99_ARC(1.6, 2.3, 2.1, 205, 230, 4), [0.4, 2.5], ...C99_ARC(1.6, 2.3, 1.2, 238, 205, 4)] }, C99_CURVE(1.6, 2.3, 202.5)],
+    movers: [{ kind: 'orbit', x: 3.25, z: 4.6, rx: 0.13, rz: 0.4, r: 0.13, w: -1.6, phase: 0, look: 'dodgem' }] },
+  /* 9. the last boss: fired across the gap into its engine room, where the core pulls at everything that rolls by. Knock
+     out the three generators in the arms, watch the three shields down the trench drop one by one, then take the one long
+     shot at the port */
+  { par: 7, crazy: true, sol: [[48,0.875,0],[290,1,0],[153,0.875,0],[97,0.375,0],[121.5,0.675,0],[321.5,0.97,0]], tee: [0, 0.45], cup: [0, 11.2],
+    floors: [[[-0.4, 0], [0.4, 0], [0.4, 0.85], [0.27, 1.1], [0.27, 1.75], [-0.27, 1.75], [-0.27, 1.1], [-0.4, 0.85]], C99_PEN(0, 4.1, 1.75, 36),
+      C99_LANE(0, 4.1, 90, 1.6, 3.3, 0.5), C99_LANE(0, 4.1, -90, 1.6, 3.3, 0.5), C99_LANE(0, 4.1, 138, 1.6, 3.0, 0.42), [[-0.35, 5.7], [0.35, 5.7], [0.35, 10.3], [0.6, 10.6], [0.6, 11.8], [-0.6, 11.8], [-0.6, 10.6], [-0.35, 10.3]]],
+    walls: [[[-0.27, 1.75], [-0.27, 1.1], [-0.4, 0.85], [-0.4, 0], [0.4, 0], [0.4, 0.85], [0.27, 1.1], [0.27, 1.75]],
+      [[-0.35, 10.3], [-0.6, 10.6], [-0.6, 11.8], [0.6, 11.8], [0.6, 10.6], [0.35, 10.3], [0.35, 8.5], [0.35, 7.6], [0.35, 6.7], ...C99_ARC(0, 4.1, 1.75, 11.5, 73.4, 10), [3.3, 4.6], [3.3, 3.6],
+        ...C99_ARC(0, 4.1, 1.75, 106.6, 124.1, 3), ...C99_LANE(0, 4.1, 138, 1.6, 3.0, 0.42).slice(1, 3).reverse(), ...C99_ARC(0, 4.1, 1.75, 151.9, 253.4, 16), [-3.3, 3.6], [-3.3, 4.6],
+        ...C99_ARC(0, 4.1, 1.75, 286.6, 348.5, 10), [-0.35, 6.7], [-0.35, 7.6], [-0.35, 8.5], [-0.35, 10.3]]],
+    wells: [{ x: 0, z: 4.62, r: 1.1, a: 0.6 }],
+    posts: [{ x: 0, z: 4.62, r: 0.22, top: 0.4, look: 'core' }],
+    kicks: [{ x: 0, z: 1.4, r: 0.2, up: 3.2, v: 2, dir: 0 }],
+    keys: [{ x: 2.95, z: 4.1, r: 0.14 }, { x: -2.95, z: 4.1, r: 0.14 }, { x: 1.77, z: 2.13, r: 0.14 }],
+    doors: [{ line: [[-0.35, 6.7], [0.35, 6.7]], off: 0 }, { line: [[-0.35, 7.6], [0.35, 7.6]], off: 1 }, { line: [[-0.35, 8.5], [0.35, 8.5]], off: 2 }],
+    movers: [{ kind: 'spin', x: 2.3, z: 4.1, len: 0.34, blades: 2, w: 1.6, phase: 0, look: 'fan' }, { kind: 'slide', ax: -2.25, az: 3.84, bx: -2.25, bz: 4.36, r: 0.13, period: 2.2, phase: 0, look: 'mallet' },
+      { kind: 'pop', x: 1.34, z: 2.61, r: 0.14, period: 2.8, phase: 0, look: 'popper' }] },
 ] });

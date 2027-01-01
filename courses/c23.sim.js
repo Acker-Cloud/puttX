@@ -24,7 +24,7 @@ registerWorld(23, { holes: [
     shape: [[-0.55, 0], [0.55, 0], ...J23_STAR(0, 3.2, 1.35, 24, [72, 24, -24, -72].map(a => [a, 1.7, 0.5, 13.5, 39.2]))],
     bumps: [{ x: 0, z: 3.2, r: 1.1, h: 0.17 }] },
   /* 2: two tunnels in a chain, or the plank straight over the gorge */
-  { par: 3, sol: [[-3,0.625,0],[8.5,0.73,0]], tee: [0, 0.5], cup: [2.6, 5.3], aim0: 0,
+  { par: 3, crazy: true, sol: [[-3,0.625,0],[8.5,0.73,0]], tee: [0, 0.5], cup: [2.6, 5.3], aim0: 0,
     floors: [rect(-0.8, 0, 0.8, 2.4), rect(-0.2, 2.4, 0.2, 3.2), rect(1.6, 0, 3.2, 2.4), rect(-0.8, 3.2, 3.2, 6.0)],
     walls: [[[-0.2, 2.4], [-0.8, 2.4], [-0.8, 0], [0.8, 0], [0.8, 2.4], [0.2, 2.4]], ring(rect(1.6, 0, 3.2, 2.4)), [[-0.2, 3.2], [-0.8, 3.2], [-0.8, 6], [3.2, 6], [3.2, 3.2], [0.2, 3.2]]],
     tubes: [{ a: [0.5, 2.0], b: [1.9, 0.4], dir: 0, keep: 0.6 }, { a: [2.9, 2.0], b: [2.9, 3.6], dir: 0, keep: 0, add: 0.5 }],
@@ -95,7 +95,7 @@ registerWorld(23, { holes: [
     posts: [J23_IDOL(0.5, 9.9), J23_IDOL(1.0, 9.5)],
     bumps: [{ x: 0.7, z: 2.0, r: 1.0, h: 0.08 }, { x: -0.6, z: 5.9, r: 1.2, h: 0.1 }, { x: 0.6, z: 9.2, r: 0.8, h: -0.05 }] },
   /* 12: the canopy walk: up the plank ramp, across the treetop deck, up the second ramp back to the cup */
-  { par: 4, crazy: true, sol: [[357,1,0],[133,1,0],[170.5,0.585,0]], tee: [0, 0.5], cup: [1.6, 0.6], aim0: 0,
+  { par: 4, sol: [[357,1,0],[133,1,0],[170.5,0.585,0]], tee: [0, 0.5], cup: [1.6, 0.6], aim0: 0,
     floors: [rect(-0.8, 0, 0.8, 1.6), rect(-0.32, 1.6, 0.32, 3.2), rect(-0.8, 3.2, 2.6, 4.4), rect(1.58, 1.6, 2.22, 3.2), rect(1.2, 0, 2.6, 1.6)],
     walls: [[[-0.32, 1.6], [-0.8, 1.6], [-0.8, 0], [0.8, 0], [0.8, 1.6], [0.32, 1.6]], [[-0.32, 3.2], [-0.8, 3.2], [-0.8, 4.4], [2.6, 4.4], [2.6, 3.2], [2.22, 3.2]], [[1.58, 3.2], [0.32, 3.2]],
       [[1.58, 1.6], [1.2, 1.6], [1.2, 0], [2.6, 0], [2.6, 1.6], [2.22, 1.6]]],
@@ -103,24 +103,24 @@ registerWorld(23, { holes: [
     tiers: [{ poly: rect(-0.8, 3.2, 2.6, 4.4), h: 0.2 }, { poly: rect(1.2, 0, 2.6, 1.6), h: 0.4 }],
     posts: [J23_IDOL(1.0, 3.9), J23_IDOL(2.25, 0.9, 0.1)] },
   /* 13: the monkey's face: round the pools of its eyes, or into its mouth. Soft and it laughs the ball out over its forehead, firm and it comes out of the ear with the cup, hard and it is the other ear */
-  { par: 3, crazy: true, sol: [[0,0.5,0],[73.49,0.06,0]], tee: [0, 0.4], cup: [2.3, 4.1], aim0: 0,
+  { par: 3, sol: [[0,0.5,0],[73.49,0.06,0]], tee: [0, 0.4], cup: [2.3, 4.1], aim0: 0,
     shape: [[-0.5, 0], [0.5, 0], ...J23_STAR(0, 4, 1.7, 17.1, [80, -80].map(a => [a, 2.0, 0.75, 21.5, 56.1]))],
     zones: [J23_WATER(J23_ARC(0.62, 4.55, 0.3, 0, 330, 11)), J23_WATER(J23_ARC(-0.62, 4.55, 0.3, 0, 330, 11))], bumps: [{ x: 0, z: 3.95, r: 0.32, h: 0.1 }],
     tubes: [{ a: [0, 3.2], b: [-2.05, 4.3], dir: 90, keep: 0.3, add: 0.3, outs: [{ under: 1.4, b: [0, 5.3], dir: 180 }, { under: 2.4, b: [1.95, 4.7], dir: 180 }] }] },
   /* 14: the aqueduct: up the stair, ride the temple conveyor across the top, down the far stair to the cup */
-  { par: 3, sol: [[342,0.825,0],[-1,0.72,0]], tee: [0, 0.5], cup: [3.0, 0.8], aim0: 0,
+  { par: 3, crazy: true, sol: [[342,0.825,0],[-1,0.72,0]], tee: [0, 0.5], cup: [3.0, 0.8], aim0: 0,
     shape: [[-0.5, 0], [0.5, 0], [0.5, 5], [2.5, 5], [2.5, 0], [3.5, 0], [3.5, 6], [-0.5, 6]],
     ramps: [{ x0: -0.5, z0: 3.4, x1: 0.5, z1: 4.2, axis: 'z', h0: 0, h1: 0.2 }, { x0: 2.5, z0: 3.6, x1: 3.5, z1: 5, axis: 'z', h0: 0, h1: 0.2 }],
     tiers: [{ poly: rect(-0.5, 4.2, 0.5, 5), h: 0.2 }, { poly: rect(-0.5, 5, 3.5, 6), h: 0.2 }],
     zones: [{ push: [1.2, 0], poly: rect(0.6, 5.05, 2.4, 5.95) }, J23_WATER(rect(3.1, 2.6, 3.5, 3.0)), J23_MUD(rect(2.5, 1.6, 3.0, 2.0))],
     posts: [J23_IDOL(2.8, 2.4, 0.11), J23_IDOL(0, 2.2)] },
   /* 15: the tree of the world: up the trunk past the python, past the tree frog and into the nest at the crown, and the ball winds down through the hollow heart and out along the hanging bough to the cup */
-  { par: 3, crazy: true, sol: [[354,1,0],[179,0.595,0]], tee: [0, 0.5], cup: [-2.1, 3.5], aim0: 0,
+  { par: 3, sol: [[354,1,0],[179,0.595,0]], tee: [0, 0.5], cup: [-2.1, 3.5], aim0: 0,
     shape: [[-0.5, 0], [0.5, 0], [0.5, 1.94], ...J23_ARC(2.0, 3.7, 0.6, 190, -90, 14), [0.5, 2.94], [0.5, 5.53], ...J23_ARC(0, 6.6, 1.2, 150, -150, 18), [-0.5, 5.53], [-0.5, 5.36], ...J23_ARC(-2.0, 3.6, 0.6, 10, -270, 14), [-0.5, 4.36]],
     drains: [{ x: 0, z: 6.6, r: 0.95, depth: 0.22, flat: 0.16 }], tubes: [{ a: [0, 6.6], b: [-1.23, 4.24], dir: 230, keep: 0, add: 0.8 }],
     movers: [{ kind: 'orbit', x: 0, z: 3.6, rx: 0.14, rz: 0.4, r: 0.13, w: 1.5, phase: 0, look: 'python' }, { kind: 'orbit', x: 0, z: 6.6, rx: 0.62, rz: 0.62, r: 0.13, w: -1.4, phase: 0, look: 'frog' }], posts: [J23_IDOL(2.1, 3.8)] },
   /* 16: the sky bridges: up the plank ramp to the high deck, then the second plank or the tunnel to the far deck */
-  { par: 4, crazy: true, sol: [[358,0.68,0],[82,0.96,0],[16,0.96,0]], tee: [0, 0.5], cup: [2.8, 8.0], aim0: 0,
+  { par: 4, sol: [[358,0.68,0],[82,0.96,0],[16,0.96,0]], tee: [0, 0.5], cup: [2.8, 8.0], aim0: 0,
     floors: [rect(-0.8, 0, 0.8, 2.0), rect(-0.25, 2.0, 0.25, 3.6), rect(-1.2, 3.6, 2.8, 5.0), rect(2.0, 5.0, 2.4, 6.6), rect(0.8, 6.6, 3.4, 8.6)],
     walls: [[[-0.25, 2.0], [-0.8, 2.0], [-0.8, 0], [0.8, 0], [0.8, 2.0], [0.25, 2.0]], [[-0.25, 3.6], [-1.2, 3.6], [-1.2, 5.0], [2.0, 5.0]], [[2.4, 5.0], [2.8, 5.0], [2.8, 3.6], [0.25, 3.6]],
       [[2.0, 6.6], [0.8, 6.6], [0.8, 8.6], [3.4, 8.6], [3.4, 6.6], [2.4, 6.6]]],

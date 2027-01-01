@@ -9,7 +9,7 @@ import PuttXCore
 @MainActor
 final class GoldPlay {
     let root = Entity()
-    private let play: HolePlay, flag: Entity?, putter: Entity
+    private let play: HolePlay, flag: Entity?, putter: Entity, clothGlow: Float
     private var view: GoldRigView?, crown: Entity?, flame = 0.0, clock = 0.0
     private var waiting: [HolePlay.GoldEvent] = []
     /// dressed, or nothing to dress (for `-held`)
@@ -17,8 +17,8 @@ final class GoldPlay {
     /// seconds since the first celebration began, or since the putt when none is worn (for `-held`)
     private(set) var since = 0.0
 
-    init(_ play: HolePlay, flag: Entity?, putter: Entity) {
-        self.play = play; self.flag = flag; self.putter = putter
+    init(_ play: HolePlay, flag: Entity?, putter: Entity, clothGlow: Float) {
+        self.play = play; self.flag = flag; self.putter = putter; self.clothGlow = clothGlow
         let worn = play.worn
         guard worn != GoldWorn() else { return }
         Task { [weak self] in guard let look = await GoldLook.load() else { return }; self?.dress(look) }
@@ -35,10 +35,10 @@ final class GoldPlay {
             pieces.append { [weak self] in
                 guard let self else { return }
                 let cup = Entity(); cup.position = SIMD3(Float(h.cup.x), Float(h.groundH(h.cup.x, h.cup.z)), Float(h.cup.z)); root.addChild(cup)
-                flame = GoldDress.flag(id, number: h.key.split(separator: "-").last.map(String.init) ?? "", stick: flag, cup: cup, hole: h, look: look)
+                flame = GoldDress.flag(id, number: h.key.split(separator: "-").last.map(String.init) ?? "", stick: flag, cup: cup, hole: h, look: look, glow: clothGlow)
             }
         }
-        if worn.ball { pieces.append { [weak self] in let c = GoldDress.crown(look); self?.crown = c; self?.root.addChild(c) } }
+        if worn.crown { pieces.append { [weak self] in let c = GoldDress.crown(look); self?.crown = c; self?.root.addChild(c) } }
         // what may play later is made now, not as the ball drops
         for fx in shows { pieces.append { [weak self] in guard let self else { return }; v.prepare(fx, at: GoldPlay.top(h), calm: play.reduceMotion) } }
     }

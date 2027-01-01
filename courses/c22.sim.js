@@ -32,7 +32,7 @@ registerWorld(22, { holes: [
     posts: [C22_CACTUS(0.7, 5.8)] },
   /* 2. the oasis: the cup is on an island. A narrow causeway crosses the moat on the left and a broad one at the back; the
      cactus and the water shut the front, so work round the shore first. Miss the island and it is a wet ball */
-  { par: 3, sol: [[330,0.88,0],[88,0.56,0]], tee: [0, 0.5], cup: [0, 4.4], aim0: 25,
+  { par: 3, crazy: true, sol: [[330,0.88,0],[88,0.56,0]], tee: [0, 0.5], cup: [0, 4.4], aim0: 25,
     shape: [[-0.6, 0], [0.6, 0], [0.6, 2.1], [1.4, 2.6], [2.1, 3.5], [2.1, 5.3], [1.4, 6.3], [0.6, 6.8], [-0.6, 6.8], [-1.4, 6.3], [-2.1, 5.3], [-2.1, 3.5], [-1.4, 2.6], [-0.6, 2.1]],
     tiers: [{ poly: c22Arc(0, 4.4, 1.25, 0, 345, 23), h: 0 }],
     zones: [c22Moat(-150, -20), c22Moat(20, 80), c22Moat(100, 210),
@@ -92,7 +92,7 @@ registerWorld(22, { holes: [
     posts: [C22_BUMPER(-0.2, 4.0), C22_BUMPER(0.75, 4.0), C22_BUMPER(0.28, 3.3)] },
   /* 9. the switchbacks: tip the ball off the top deck and it runs the three rails down the cliff face, left,
      right, left, and out onto the green. Or send it down the open gutter on the right, past two rails, twice as fast */
-  { par: 2, crazy: true, sol: [[66,0.84,0]], tee: [0.3, 0.5], cup: [0, 8.3], aim0: 0,
+  { par: 2, sol: [[66,0.84,0]], tee: [0.3, 0.5], cup: [0, 8.3], aim0: 0,
     shape: [[-1.5, 0], [1.5, 0], [1.5, 3.1], [1.5, 4.7], [1.5, 9.4], [-1.5, 9.4], [-1.5, 4.7], [-1.5, 3.1]],
     inner: [[[-0.8, 2.5], [0.7, 3.25]], [[1.5, 3.5], [-0.7, 4.6]], [[-1.5, 4.9], [0.7, 6.0]]],
     tiers: [{ poly: rect(-1.6, -0.1, 1.6, 1.5), h: 0.96 }, { poly: rect(-1.6, 1.5, 1.6, 6.3), h: 1.26, sz: -0.2 }, { poly: rect(-1.6, 6.3, 1.6, 9.5), h: 0 }],
@@ -108,7 +108,7 @@ registerWorld(22, { holes: [
     zones: [{ surf: 'sand', poly: rect(-2.4, 11.2, -1.2, 12) }],
     posts: [C22_CACTUS(2.0, 6.4), C22_ROCK(-2.0, 3.2, 0.12)] },
   /* 11. three rivers: the plank, the island shaft or kicker, the far plank, then the green */
-  { par: 4, sol: [[210,0.79,0],[97,0.625,1],[291.5,1,0],[36.5,0.72,0]], tee: [0, 0.5], cup: [-0.6, 10.2], shape: rect(-1.6, 0, 1.6, 11),
+  { par: 4, crazy: true, sol: [[210,0.79,0],[97,0.625,1],[291.5,1,0],[36.5,0.72,0]], tee: [0, 0.5], cup: [-0.6, 10.2], shape: rect(-1.6, 0, 1.6, 11),
     ramps: [{ x0: -0.35, z0: 1.7, x1: 0.35, z1: 2.5, axis: 'z', h0: 0, h1: 0.2 }, { x0: -0.3, z0: 4.7, x1: 0.3, z1: 5.5, axis: 'z', h0: 0, h1: 0.2 }],
     tubes: [{ a: [1.0, 5.0], b: [1.0, 6.9], dir: 0, keep: 0.5, add: 0.3 }],
     zones: [{ surf: 'fast', poly: rect(-0.35, 1.7, 0.35, 2.5) }, { surf: 'fast', poly: rect(-0.3, 4.7, 0.3, 5.5) },
@@ -120,7 +120,7 @@ registerWorld(22, { holes: [
      first shaft, along the ice flume into the second shaft, spat into the first coin-funnel drain that spins
      it down into a third shaft at its heart, which fires it into the second drain to spiral round into the cup.
      A firm straight putt rides it all the way. */
-  { par: 3, auto: true, crazy: true, sol: [[0, 0.85, 0]], tee: [0, 0.5], cup: [1.3, 6.35], aim0: 0,
+  { par: 3, auto: true, sol: [[0, 0.85, 0]], tee: [0, 0.5], cup: [1.3, 6.35], aim0: 0,
     shape: [[0.4, 0], [-0.4, 0], [-0.4, 3.5], [-3.4, 3.5], [-3.4, 9.4], [2.6, 9.4], [2.6, 4.3], [0.4, 4.3], [0.4, 3.5], [0.4, 3.0]],
     inner: [[[0.4, 3.5], [-0.4, 4.3]], [[-2.6, 3.5], [-3.4, 4.3]], [[0.4, 4.3], [-2.6, 4.3], [-2.6, 8.4]], [[-3.4, 8.4], [2.6, 8.4]],
       [[-2.6, 7.4], [-2.8, 7.85]], [[-3.4, 7.4], [-3.2, 7.85]], [[1.7, 8.4], [2.15, 8.7]], [[1.7, 9.4], [2.15, 9.1]]],
@@ -136,7 +136,7 @@ registerWorld(22, { holes: [
     posts: [C22_CACTUS(-2.25, 4.65), C22_ROCK(2.2, 8.0, 0.13)] },
   /* 13. the stuntman: over the loop, onto the launch pad and clean across the canyon. The faster it goes in the farther it flies, but
      all it takes is the nerve to hit it; the ledge on the left is for the faint of heart */
-  { par: 2, crazy: true, sol: [[0,1,0],[-121.61,0.02,0]], tee: [0, 0.5], cup: [-0.55, 7.9], aim0: 0,
+  { par: 2, sol: [[0,1,0],[-121.61,0.02,0]], tee: [0, 0.5], cup: [-0.55, 7.9], aim0: 0,
     floors: [[[-0.8, 0], [1.5, 0], [1.5, 6.4], [0.95, 6.4], [0.95, 4.9], [-0.8, 4.9]], rect(-1.5, 6.2, 1.5, 9.8)],
     walls: [[[-0.35, 4.9], [-0.35, 3.4], [-0.2, 3.2], [-0.2, 2.6], [-0.8, 0.9], [-0.8, 0], [1.5, 0], [1.5, 6.2]], [[0.8, 0.9], [0.2, 2.6], [0.85, 2.85], [0.85, 4.9]], [[0.95, 6.25], [-1.5, 6.25], [-1.5, 9.8], [1.5, 9.8], [1.5, 6.2]]],
     kicks: [{ x: 0.25, z: 4.3, r: 0.22, up: 3.8 }],
@@ -155,7 +155,7 @@ registerWorld(22, { holes: [
     posts: [{ x: -0.62, z: 4.95, r: 0.17, top: 0.55 }, { x: 0.62, z: 4.95, r: 0.17, top: 0.55 }, C22_CACTUS(-1.1, 2.2), C22_CACTUS(1.1, 2.6), C22_ROCK(0.75, 6.6, 0.14)] },
   /* 15. lightning canyon (4 parts). A slot canyon zigzags down four steps: bank a firm putt off the elbow or lay up at each bend.
      A tumbleweed rolls across the long leg, and a flash flood cuts the last one, with a ford on the left */
-  { par: 4, sol: [[328,0.96,0],[282,1,0.5],[40,0.4,0]], crazy: true, tee: [0, 0.5], cup: [0.95, 9.5], aim0: 0, shape: c22Lane([[0, 0], [0, 2], [1.4, 3.4], [-0.9, 5.7], [1, 7.6], [1, 10.1]], 0.84),
+  { par: 4, sol: [[328,0.96,0],[282,1,0.5],[40,0.4,0]], tee: [0, 0.5], cup: [0.95, 9.5], aim0: 0, shape: c22Lane([[0, 0], [0, 2], [1.4, 3.4], [-0.9, 5.7], [1, 7.6], [1, 10.1]], 0.84),
     tiers: [{ poly: rect(-3, -0.1, 3, 3.4), h: 0.36 }, { poly: rect(-3, 3.4, 3, 5.7), h: 0.24 }, { poly: rect(-3, 5.7, 3, 7.6), h: 0.12 }],
     zones: [{ surf: 'sand', poly: [[1.05, 3.4], [2.1, 3.4], [2.1, 4], [1.6, 4]] }, { surf: 'water', poly: rect(0.5, 8.2, 1.02, 8.65) }, { surf: 'fast', poly: rect(1.02, 8.1, 1.42, 8.75) }],
     movers: [{ kind: 'pop', x: 0.25, z: 4.55, r: 0.13, period: 2.8, phase: 0, look: 'rattler' }],
@@ -170,7 +170,7 @@ registerWorld(22, { holes: [
     posts: [C22_CACTUS(-0.6, 6.0), C22_CACTUS(2.4, 7.9)] },
   /* 17. the coiled rattler: hug the outside rail and a firm putt rides the coil round and round to the cup at its heart.
      Or lay up on the pad, charge the kicker and jump the snake */
-  { par: 3, sol: [[356,1,0],[210,1,0],[0,0.24,0]], crazy: true, tee: [-1.91, 0.5], cup: [0, 5.2], aim0: 0,
+  { par: 3, crazy: true, sol: [[356,1,0],[210,1,0],[0,0.24,0]], tee: [-1.91, 0.5], cup: [0, 5.2], aim0: 0,
     floors: [[...c22Coil(270, 630)], rect(-2.25, 0, 0.6, 3.6), rect(-2.25, 3.5, -1.57, 5.25)],
     walls: [[[0.6, 3.36], [0.6, 0], [-2.25, 0], ...c22Coil(270, 990)], [[-1.57, 1.5], [-1.57, 5.2]]],
     ramps: [{ x0: -0.35, z0: 1.7, x1: 0.35, z1: 2.8, axis: 'z', h0: 0, h1: 0.28 }],

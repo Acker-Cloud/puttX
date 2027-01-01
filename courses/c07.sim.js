@@ -27,7 +27,7 @@ const C7_OCT = (cx, cz, R) => { const k = R * 0.4142; return [[cx + k, cz - R], 
 registerWorld(7, { holes: [
   /* 1: down with the drawbridge: the lever stands by the left wall; roll over it and the bridge comes down.
      Come off the wall at the right pace and the same putt is halfway to the bridge */
-  { par: 3, sol: [[130.5,0.95,0],[59.5,0.77,0]], tee: [-0.9, 0.5], cup: [-0.6, 6.4], aim0: 45,
+  { par: 3, crazy: true, sol: [[130.5,0.95,0],[59.5,0.77,0]], tee: [-0.9, 0.5], cup: [-0.6, 6.4], aim0: 45,
     floors: [rect(-1.4, 0, 1.4, 3), rect(-1.4, 3.9, 1.4, 7.2)],
     walls: [[[-0.42, 3], [-1.4, 3], [-1.4, 0], [1.4, 0], [1.4, 3], [0.42, 3]], [[-0.42, 3.9], [-1.4, 3.9], [-1.4, 7.2], [1.4, 7.2], [1.4, 3.9], [0.42, 3.9]]],
     keys: [{ x: 1.0, z: 2.2, r: 0.16 }], bridges: [{ poly: rect(-0.42, 2.99, 0.42, 3.91), on: 0 }], moat: [rect(-2.2, 3.06, 2.2, 3.84)],
@@ -58,7 +58,7 @@ registerWorld(7, { holes: [
     posts: [C7_GARG(0, 6.9)] },
   /* 6: the library: the book that moves the bookcases is behind you. Turn round for it and four cases slide aside
      in one slanting line to the cup; or walk the aisles, left, right, left and right */
-  { par: 3, sol: [[226.5,0.825,0],[24.68,0.57,0]], tee: [-0.6, 0.75], cup: [1.6, 7.25], aim0: 90, shape: rect(-1.9, 0, 1.9, 7.8),
+  { par: 3, crazy: true, sol: [[226.5,0.825,0],[24.68,0.57,0]], tee: [-0.6, 0.75], cup: [1.6, 7.25], aim0: 90, shape: rect(-1.9, 0, 1.9, 7.8),
     inner: [[[-1.9, 1.5], [-1.31, 1.5]], [[-0.89, 1.5], [1.25, 1.5]], [[-1.25, 3], [-0.56, 3]], [[-0.14, 3], [1.9, 3]], [[-1.9, 4.5], [0.19, 4.5]], [[0.61, 4.5], [1.25, 4.5]], [[-1.25, 6], [0.94, 6]], [[1.36, 6], [1.9, 6]]],
     keys: [{ x: -1.62, z: 0.75, r: 0.13 }],
     doors: [{ line: [[-1.31, 1.5], [-0.89, 1.5]], off: 0 }, { line: [[-0.56, 3], [-0.14, 3]], off: 0 }, { line: [[0.19, 4.5], [0.61, 4.5]], off: 0 }, { line: [[0.94, 6], [1.36, 6]], off: 0 }] },
@@ -80,7 +80,7 @@ registerWorld(7, { holes: [
     tiers: [{ poly: rect(-1.8, 7.2, 1.8, 12.2), h: 0.12, sx: -0.012 }],
     bumps: [{ x: 0.7, z: 3.4, r: 1.4, h: -0.1 }, { x: -1.0, z: 2.0, r: 1.0, h: 0.06 }, { x: 0.5, z: 9.9, r: 1.2, h: 0.13 }] },
   /* 10: the four cells: each cell's switch opens the door to the next, round and round to the last cell and the cup */
-  { par: 5, crazy: true, sol: [[165,1,0],[10,0.325,0],[158.5,0.95,1],[40,0.845,0]], tee: [-1.3, 0.5], cup: [-1.3, 3.1], aim0: 30, shape: rect(-1.8, 0, 1.8, 4.8),
+  { par: 5, sol: [[165,1,0],[10,0.325,0],[158.5,0.95,1],[40,0.845,0]], tee: [-1.3, 0.5], cup: [-1.3, 3.1], aim0: 30, shape: rect(-1.8, 0, 1.8, 4.8),
     inner: [[[0, 0], [0, 0.32]], [[0, 0.86], [0, 3.88]], [[0, 4.42], [0, 4.8]], [[-1.8, 2.4], [0.93, 2.4]], [[1.47, 2.4], [1.8, 2.4]]],
     keys: [{ x: -0.45, z: 1.95, r: 0.15 }, { x: 0.45, z: 1.95, r: 0.15 }, { x: 1.35, z: 4.35, r: 0.15 }],
     doors: [{ line: [[0, 0.32], [0, 0.86]], off: 0 }, { line: [[0.93, 2.4], [1.47, 2.4]], off: 1 }, { line: [[0, 3.88], [0, 4.42]], off: 2 }],
@@ -99,7 +99,7 @@ registerWorld(7, { holes: [
   /* 12: the crypt: the door slams behind you. The stone in the archway shuts it, and the only ways on are two coffins: the near one
      goes back to the hall, where the long passage now stands open; the far one comes up in the crypt,
      round the wall from the cup */
-  { par: 4, crazy: true, sol: [[313.5,0.925,0],[230,0.5,0],[259.5,0.97,0]], tee: [-0.9, 0.5], cup: [-1.3, 6.65], aim0: 25, shape: rect(-1.6, 0, 1.7, 8.2),
+  { par: 4, sol: [[313.5,0.925,0],[230,0.5,0],[259.5,0.97,0]], tee: [-0.9, 0.5], cup: [-1.3, 6.65], aim0: 25, shape: rect(-1.6, 0, 1.7, 8.2),
     inner: [[[-1.6, 2.4], [-0.3, 2.4], [-0.3, 2.95]], [[0.3, 2.95], [0.3, 2.4], [1.0, 2.4]], [[0.9, 2.4], [0.9, 7.2]], [[-1.6, 5.4], [0.9, 5.4]], [[-0.75, 5.4], [-0.75, 4.6]], [[0.2, 5.4], [0.2, 7.75]]],
     keys: [{ x: 0, z: 3.0, r: 0.2 }],
     doors: [{ line: [[-0.3, 2.4], [0.3, 2.4]], on: 0 }, { line: [[1.0, 2.4], [1.7, 2.4]], off: 0 }],
@@ -119,13 +119,13 @@ registerWorld(7, { holes: [
     movers: [{ kind: 'slide', ax: -1.15, az: 5.5, bx: 0.1, bz: 5.5, r: 0.17, period: 3.5, phase: 0, rest: 0.35, look: 'spider' }] },
   /* 14: the round labyrinth: a ring within a ring and the cup in the very middle. The inner ring is locked and its lamp hangs at the far
      end of the outer one, past the way in: go by, light it, and come back */
-  { par: 6, crazy: true, sol: [[355.5,1,0],[190,0.375,0],[-1.5,0.7,0],[213,1,0],[160,0.83,0]], tee: [-2.2, 0.5], cup: [0, 4.2], aim0: 0,
+  { par: 6, sol: [[355.5,1,0],[190,0.375,0],[-1.5,0.7,0],[213,1,0],[160,0.83,0]], tee: [-2.2, 0.5], cup: [0, 4.2], aim0: 0,
     shape: [[-2.55, 0], [-1.85, 0]].concat(C7_ARC(0, 4.2, 2.55, 226.5, -90, 26)),
     inner: [C7_ARC(0, 4.2, 1.88, 80, -260, 26), C7_ARC(0, 4.2, 1.24, 289.5, -46.5, 22)],
     keys: [{ x: 1.42, z: 2.5, r: 0.13 }], doors: [{ line: C7_ARC(0, 4.2, 1.24, 313.5, 289.5, 1), off: 0 }] },
   /* 15: the pit and the pendulum: a bare causeway over the pit with a great blade swinging across it, or the long gallery round the side;
      and then a plank, no way round, to the pillar where the cup is */
-  { par: 5, crazy: true, sol: [[186,0.8,0],[103,1,0],[120.77,0.11,0]], tee: [0.4, 0.5], cup: [3.2, 7.0], aim0: -8,
+  { par: 5, sol: [[186,0.8,0],[103,1,0],[120.77,0.11,0]], tee: [0.4, 0.5], cup: [3.2, 7.0], aim0: -8,
     floors: [[[-2.2, 0.8], [-1.1, 0.8], [-1.1, 0], [1.1, 0], [1.1, 2.2], [-1.5, 2.2], [-1.5, 5], [1.4, 5], [1.4, 7.6], [-2.2, 7.6]], rect(-0.31, 2.19, 0.25, 5.01), rect(1.39, 5.6, 2.41, 6.1), rect(2.4, 5, 3.8, 7.6)], pit: [rect(-1.45, 2.26, 1.4, 4.94), rect(1.46, 4.95, 2.34, 7.65)],
     walls: [[[0.25, 2.2], [1.1, 2.2], [1.1, 0], [-1.1, 0], [-1.1, 0.8], [-2.2, 0.8], [-2.2, 7.6], [1.4, 7.6], [1.4, 6.1]], [[1.4, 5.6], [1.4, 5], [0.25, 5]], [[-0.31, 2.2], [-1.5, 2.2], [-1.5, 5], [-0.31, 5]], [[2.4, 5.6], [2.4, 5], [3.8, 5], [3.8, 7.6], [2.4, 7.6], [2.4, 6.1]]],
     posts: [C7_GARG(-0.4, 6.2)],

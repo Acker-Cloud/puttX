@@ -820,10 +820,10 @@
    "course": 98,
    "felt": "#2e7d43",
    "wall": "#c9ced6",
-   "ground": "#8fa36b",
+   "ground": "#6f8656",
    "sky": [
-    "#6fa3d4",
-    "#ffd6a0"
+    "#070b24",
+    "#2b3a70"
    ],
    "fog": true,
    "sand": "#8a6236",
@@ -847,7 +847,8 @@
    "edging": [
     "rock",
     "#b9b2a4"
-   ]
+   ],
+   "dark": true
   },
   {
    "course": 99,

@@ -40,7 +40,7 @@ private func diff(_ name: String, _ m: MeshData, _ g: GMesh) -> [String] {
 }
 
 @Suite struct TerrainParity {
-    @Test(arguments: ["1-1", "1-17", "10-18", "19-9", "29-8", "99-6", "99-7"]) func holeSurfacesMatchTheWeb(key: String) {
+    @Test(arguments: ["1-1", "1-17", "10-18", "19-9", "29-8", "99-5", "99-6", "99-7"]) func holeSurfacesMatchTheWeb(key: String) {
         let h = Catalog.shared.hole(key)!, g = golden.holes[key]!
         var bad = diff("floor", Terrain.floor(h), g.floor)
         bad += diff("collar", Terrain.collar(h), g.collar)
@@ -86,4 +86,34 @@ private func diff(_ name: String, _ m: MeshData, _ g: GMesh) -> [String] {
         #expect(down == 0, "\(key): a face turned down")
         #expect(area < wholeArea && wholeArea - area < box, "\(key): area \(area) of \(wholeArea)")
     }
+}
+
+/// where the drawn turf keeps one slope: a piece of any size laid there at its corners lies true all over, which is what
+/// lets a glow strip or a painted mark go uncut (CourseBuilder.draped). Every hole, triangles of 5 cm to 2 m
+@Test func aLevelStretchLiesTrue() {
+    var level = 0, tried = 0, off: [String] = []
+    for h in Catalog.shared.allCourses.flatMap({ Catalog.shared.holes(course: $0) }) {
+        let B = Terrain.bounds(h), folds = Terrain.folds(h), W = B.x1 - B.x0, D = B.z1 - B.z0
+        var s: UInt64 = 7
+        func rnd() -> Double { s = s &* 6364136223846793005 &+ 1442695040888963407; return Double(s >> 33) / Double(1 << 31) }
+        func y(_ q: Vec2) -> Double { Terrain.floorHeight(h, q.x, q.z) + (h.zoneAt(q.x, q.z) != nil ? 0.004 : 0) }
+        for _ in 0..<160 {
+            let cx = B.x0 + rnd() * W, cz = B.z0 + rnd() * D, e = 0.05 + rnd() * rnd() * 2
+            var p: [Vec2] = []
+            for _ in 0..<3 { p.append(Vec2(cx + (rnd() - 0.5) * e, cz + (rnd() - 0.5) * e)) }
+            let xs = p.map(\.x), zs = p.map(\.z), x0 = xs.min()!, x1 = xs.max()!, z0 = zs.min()!, z1 = zs.max()!
+            tried += 1
+            guard !folds.contains(where: { $0.meets(x0, z0, x1, z1) }) else { continue }
+            level += 1
+            let y0 = y(p[0]), y1 = y(p[1]), y2 = y(p[2])
+            for _ in 0..<12 {
+                var a = rnd(), b = rnd()
+                if a + b > 1 { a = 1 - a; b = 1 - b }
+                let c = 1 - a - b, q = Vec2(p[0].x * c + p[1].x * a + p[2].x * b, p[0].z * c + p[1].z * a + p[2].z * b), want = y0 * c + y1 * a + y2 * b
+                if abs(y(q) - want) > 0.0004 { off.append("\(h.key) at \(q.x), \(q.z): \(y(q)), not \(want)"); break }
+            }
+        }
+    }
+    #expect(off.isEmpty, "\(off.count) of \(level): \(off.prefix(6))")
+    #expect(level * 4 > tried, "only \(level) of \(tried) are level")
 }

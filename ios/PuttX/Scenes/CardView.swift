@@ -47,10 +47,10 @@ struct CardView: View {
             }
             let ids = (id: next == nil ? "cardMap" : "cardNext", label: next == nil ? "course map" : "next course")
             GlassBar(bar: box.bar, id: ids.id, label: ids.label, live: true, action: { app.go(next.map { .world(app.catalog.world(of: $0)) } ?? .map(course)) }) {
-                Snug { HStack(spacing: 16) { ForEach(tally, id: \.0) { FeatCount(kind: $0.0, n: $0.1, size: 44) } } }.foregroundStyle(.white).padding(.horizontal, 8).at(segs[0], st)
-                if next != nil { BarButton(id: "cardMap", label: "course map", action: { app.go(.map(course)) }) { Ic(.map) }.at(segs[1], st) }
+                Snug { HStack(spacing: 16) { ForEach(tally, id: \.0) { f in Over(Feat.word(f.0)) { FeatCount(kind: f.0, n: f.1, size: 44) } } } }.foregroundStyle(.white).padding(.horizontal, 8).at(segs[0], st)
+                if next != nil { BarButton(id: "cardMap", label: "course map", action: { app.go(.map(course)) }) { Titled(.map) { Ic(.map, 34) } }.at(segs[1], st) }
             } end: {
-                if let next { CourseMark(c: next, icon: 44, size: 66); PlayMark() } else { Ic(.map, 44); PlayMark() }
+                if let next { Stacked(.course, app.catalog.badge(next), 60); PlayMark() } else { Titled(.map, 24) { Ic(.map, 44) }; PlayMark() }
             }
         }
     }
@@ -95,8 +95,8 @@ struct CardView: View {
                 .accessibilityChildren {
                     HStack { ForEach(rows, id: \.player) { r in Rectangle().accessibilityLabel("place \(r.place), player \(r.player + 1), \(ScoreText.spoken(r.against)), total \(r.total)" + (party.winner == r.player ? ", winner" : "")) } }
                 }
-                BarButton(id: "cardMap", label: "map", action: { app.endParty(); app.go(.map(party.course)) }) { Ic(.map) }.at(segs[1], st)
-            } end: { Ic(.retry, 44); PartyBalls(n: party.n, size: 44, rim: true) }
+                BarButton(id: "cardMap", label: "main menu", action: { app.go(.title) }) { Titled(.home) { Ic(.home, 34) } }.at(segs[1], st)
+            } end: { Titled(.retry, 24) { Ic(.retry, 44) }; PartyBalls(n: party.n, size: 44, rim: true) }
         }
     }
 }

@@ -44,7 +44,7 @@ enum Club {
 }
 
 // MARK: figures
-/// Barlow Condensed ExtraBold Italic, cut down to figures, signs, and the letters of PUTTX and of golf's own labels (Resources/Fonts)
+/// Barlow Condensed ExtraBold Italic, cut down to figures, signs, and the letters of PUTTX, of golf's own labels and of home's and the gold market's names (Resources/Fonts)
 enum Figures {
     static let name = "BarlowCondensed-ExtraBoldItalic"
     /// whether the font answers to its name: the app says so in the log at launch, and stops a debug build when it does not

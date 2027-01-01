@@ -9,7 +9,7 @@ import PuttXCore
 extension Route {
     /// how far in it is
     var depth: Double {
-        switch self { case .title: 0; case .profiles: 1; case .worlds: 1.5; case .shop: 1.8; case .world: 2; case .map: 3; case .hole: 4; case .card: 5 }
+        switch self { case .title: 0; case .career: 0.5; case .profiles: 1; case .multi: 1.2; case .editor: 1.3; case .worlds: 1.5; case .shop: 1.8; case .world: 2; case .map: 3; case .hole: 4; case .card: 5 }
     }
 }
 @MainActor enum Passing {
@@ -56,7 +56,7 @@ struct ScreenChange: Transition {
         func body(content: Content) -> some View {
             // the camera makes this journey: the glass slides away and the course stays as it is
             let (from, to) = app.trip, other = phase == .willAppear ? from : to, course = app.staged(from) && app.staged(to), m = course ? Passage.Move(scale: 1, offset: .zero) : move(from, to)
-            let whole = course ? me == .title : me.depth < other.depth && !still && !Passing.share(me, other)
+            let whole = course ? me == .title || me == .career : me.depth < other.depth && !still && !Passing.share(me, other)
             content.environment(\.away, course && !phase.isIdentity ? 1 : 0).scaleEffect(m.scale).offset(m.offset).opacity(phase.isIdentity || whole ? 1 : 0)
                 .modifier(Stay(k: phase.isIdentity ? 0 : 1))
         }
