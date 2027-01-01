@@ -94,7 +94,8 @@ Where this disagrees with the pictures, this wins.
   is; quick play and multiplayer; Cosmic and Par 2. In the corner the hole of the day, the shop, the player and options. The
   number is not there: it comes up as the lens goes on to career, which is the same place.
 - **Players** (iOS): three, each with a name and one of the ten characters, and a save of their own. Erase, edit, play.
-- **Quick play** (iOS): any hole that is open, never one of the last dozen; what is scored counts as ever. Next is another.
+- **Quick play** (iOS): any hole that is open, never one of the last dozen; what is scored counts as ever. Next is another. Somebody new
+  has only one open, so Par 2's are in it too.
 - **Multiplayer** (iOS): how many, which course, play. Career is always for one.
 - **Career** (Home on the web): the course's picture; the hole's number left of the flag and the character right of it, both the same way
   off from it. Top row: the wordmark, a hairline, the world's icon with the course, the flag with par; settings at the

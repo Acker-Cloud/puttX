@@ -144,7 +144,8 @@ struct AboutPage: View {
         "PuttX collects nothing about you. There are no ads, no tracking, and nothing to buy with real money.",
         "Your names, scores and settings are kept on this device. If you use iCloud they are also kept in your own iCloud account, so that your devices agree. We cannot see them.",
         "If you are signed in to Game Center, your course totals and achievements go to Apple, under Apple's privacy policy.",
-        "To delete a player, open PLAYERS and tap ERASE twice. To delete everything, erase each player and then delete the app.",
+        "To delete a player, tap the player's name on the main menu, then tap ERASE twice. Your other devices do the same when they next open PuttX. If you use iCloud, a note of the erased scores stays in your own iCloud account, so that they do not come back.",
+        "Deleting the app deletes all it keeps on that device.",
     ]
     var body: some View {
         let box = ClubLayout(st).tracker, version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""

@@ -3,10 +3,10 @@ import Foundation
 
 /// one hole after another from anywhere you have been
 public enum QuickPlay {
-    /// every hole that is open in the ten worlds. With only a few of those, the whole of the first course
+    /// every hole that is open in the ten worlds. With only a few of those, Par 2 as well, where every hole always is
     public static func pool(_ p: PlayerProgress, _ c: Catalog) -> [String] {
         let open = c.allCourses.filter { !c.isExtra($0) }.flatMap { c.holes(course: $0) }.map(\.key).filter { p.unlocked($0, catalog: c) }
-        return open.count < 6 ? c.holes(course: c.playableWorlds.first ?? 1).map(\.key) : open
+        return open.count < 6 ? open + c.holes(course: Catalog.classic).map(\.key) : open
     }
     /// any of them but the last few that were played: twelve, or half of a small pool
     public static func pick(_ pool: [String], after seen: [String], using dice: inout some RandomNumberGenerator) -> String {

@@ -132,7 +132,9 @@ final class AppModel {
         if case .editor = r { editorFrom = route == .title ? .title : .profiles }
         // quick play goes from hole to hole, and ends where they do
         if case .hole(let key) = r, let q = quick { if key == q { lately.append(key); quick = anyHole() } } else { quick = nil }
-        switch r { case .map(let c), .card(let c): lastCourse = c; case .hole(let k): lastCourse = Catalog.course(of: k); default: break }
+        let c: Int? = switch r { case .map(let c), .card(let c): c; case .hole(let k): Catalog.course(of: k); default: nil }
+        // career never goes on in Cosmic or Par 2
+        if let c, !catalog.isExtra(c) { lastCourse = c }
         if case .hole(let key) = r, let h = catalog.hole(key) {
             let c = Catalog.course(of: key), lk = look(c), p = HolePlay(hole: h, look: lk)
             // the hole's sound: its borders, its world's birds and crickets, water or wind, the bell at the end
@@ -293,7 +295,7 @@ final class AppModel {
     /// the hole the player would carry on with; all done, the first tee of the course they were last on
     var carryOn: String { progress.nextHole(catalog: catalog) ?? "\(lastCourse)-1" }
     /// the main menu's career: somebody new says who they are first
-    func career() { go(progress.started ? .career : .editor(slot)) }
+    func career() { go(progress.holes.isEmpty && progress.name.isEmpty && progress.face == 0 ? .editor(slot) : .career) }
 
     // MARK: players
     /// what a player is called, and which world's character is theirs: until they say, the one of the world they are in
@@ -434,7 +436,7 @@ final class AppModel {
         let args = ProcessInfo.processInfo.arguments, parts = to.split(separator: ":", maxSplits: 1).map(String.init)
         let arg = parts.count > 1 ? parts[1] : ""
         switch parts[0] {
-        case "career": go(.career)
+        case "career": career()
         case "title": go(.title)
         // `quick:done`: the solver plays it in; `onward`, `out`: the two ways on from a finished hole
         case "quick": quickPlay(); play?.autoSol = arg == "done"

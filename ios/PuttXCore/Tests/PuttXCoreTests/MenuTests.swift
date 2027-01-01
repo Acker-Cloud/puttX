@@ -15,9 +15,15 @@ import Testing
         #expect(Set(pool) == Set((1...10).map { "1-\($0)" }))
         #expect(pool.allSatisfy { p.unlocked($0, catalog: c) && !c.isExtra(Catalog.course(of: $0)) })
     }
-    /// a new player has one hole open: the whole first course, rather than that one over and over
-    @Test func aNewPlayerGetsTheFirstCourse() {
-        #expect(Set(QuickPlay.pool(PlayerProgress(catalog: c), c)) == Set(c.holes(course: 1).map(\.key)))
+    /// a new player has one hole open: Par 2's as well, which always are, rather than that one over and over. Whatever comes
+    /// is open, so what is scored on it is kept
+    @Test func aNewPlayerGetsPar2() {
+        var p = PlayerProgress(catalog: c)
+        #expect(Set(QuickPlay.pool(p, c)) == Set(["1-1"] + c.holes(course: Catalog.classic).map(\.key)))
+        for h in c.holes(course: 1).prefix(8) {
+            #expect(QuickPlay.pool(p, c).allSatisfy { p.unlocked($0, catalog: c) })
+            p.record(h.key, score: 2, par: h.par, catalog: c)
+        }
     }
     /// none of the last few comes round again, however small the pool
     @Test func nothingComesTwiceInAShortWhile() {

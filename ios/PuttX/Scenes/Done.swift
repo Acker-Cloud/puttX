@@ -78,7 +78,7 @@ struct DoneCard: View {
                 }
             }
             .allowsHitTesting(false).accessibilityElement(children: .ignore).accessibilityLabel("\(stars) stars")
-            GlassBar(bar: box.bar, id: "doneNext", label: "next hole", live: true, action: { app.onward(play) }) {
+            GlassBar(bar: box.bar, id: "doneNext", label: play.daily != nil ? Way.label(play.out) : "next hole", live: true, action: { app.onward(play) }) {
                 GoalsRow(all: play.goals?.all ?? 0, fresh: play.goals?.fresh ?? 0, on: beat >= .coins).at(segs[0], st)
                 if paid {
                     Snug {
