@@ -67,7 +67,7 @@ function grabItem(id) {
     out.pulse = it.pulse ? it.glow || 0 : 0;
   }
   out.mats = W.mats;
-  const pic = it.gold ? goldThumb(id, ART_W, ART_H) : gearArt(it, ART_W, ART_H);
+  const pic = gearArt(it, ART_W, ART_H);
   return { out, geos: Object.fromEntries(W.geos), texs: Object.fromEntries(W.texs), thumb: pic.toDataURL('image/webp', 0.9), warn };
 }
 
@@ -112,7 +112,7 @@ function grabGold(id) {
   } else if (it.kind === 'flag') {
     const fg = new THREE.Group(), cup = new THREE.Group(); goldDressFlag(fg, cup, '', it.style);
     roots = [{ name: 'stick', o: fg }, { name: 'cup', o: cup }]; out.flame = fg.userData.flame || 0; out.num = GOLD_NUM[it.style];
-  } else if (it.kind === 'ball') roots = it.style === 'royal' ? [{ name: 'crown', o: goldCrownMesh() }] : [];
+  } else if (it.kind === 'ball') roots = [{ name: 'crown', o: goldCrownMesh() }];
   else if (it.kind === 'sink' || it.kind === 'ace') {
     const g = new THREE.Group(), cam = new THREE.PerspectiveCamera(); (it.kind === 'sink' ? GOLD_SINKS : GOLD_ACES)[it.style].make(goldRig(new THREE.Group(), cam), g, new THREE.Vector3());
     /* the rings and the seams the app draws itself */
@@ -138,7 +138,7 @@ function grabGold(id) {
   });
   if (it && it.kind === 'ball') { const m = new THREE.MeshPhysicalMaterial(); dressBall(m, it); out.mat = W.matOf(m); out.pulse = it.pulse ? it.glow || 0 : 0; }
   out.mats = W.mats;
-  return { out, geos: Object.fromEntries(W.geos), texs: Object.fromEntries(W.texs), thumb: it ? goldThumb(id, ART_W, ART_H).toDataURL('image/webp', 0.9) : null, warn };
+  return { out, geos: Object.fromEntries(W.geos), texs: Object.fromEntries(W.texs), thumb: it ? (it.gold ? goldThumb(id, ART_W, ART_H) : gearArt(it, ART_W, ART_H)).toDataURL('image/webp', 0.9) : null, warn };
 }
 
 /* runs in the page: what the web's own effects do, for the Swift port's tests. Each show runs on a sloped green at
@@ -191,7 +191,7 @@ function goldGolden() {
     for (let f = 0; f < 60; f++) { goldFlameTick(r, fg, 1 / 60); goldRigStep(r, 1 / 60); } out.flame = { glow: cloud(r.glow), plain: cloud(r.plain) }; }
   /* the shop's stage: how the ball moves and when a show starts, and the still ribbon's length */
   out.stage = {};
-  for (const it of GOLD.filter(g => g.kind !== 'putter' && g.kind !== 'flag')) {
+  for (const it of GOLD.filter(g => g.kind !== 'flag')) {
     const st = goldStageGet(), o = out.stage[it.id] = { run: [] };
     goldStageSet(it.id); st.t = 0; goldStageStep(0, true); o.quads = st.rig.rib.geo.drawRange.count / 6; if (it.kind !== 'trail') o.quads = 0;
     goldStageSet(it.id);
@@ -218,7 +218,7 @@ srv.listen(0, '127.0.0.1', async () => {
     await tab.evaluate(() => { loopPaused = true; renderer.setPixelRatio(1.5); });
     return tab;
   };
-  const first = await openTab(), all = await first.evaluate(() => Object.values(SHOP_ITEMS).filter(it => it.kind !== 'mull').map(it => ({ id: it.id, fx: !!it.gold && it.kind !== 'putter' })));
+  const first = await openTab(), all = await first.evaluate(() => Object.values(SHOP_ITEMS).filter(it => it.kind !== 'mull').map(it => ({ id: it.id, fx: !!it.gold || it.pat === 'royal' })));
   const jobs = all.concat({ id: 'gold', fx: true }).filter(j => !only || only.includes(j.id)), count = jobs.length;
   if (!only) for (const d of [ART, path.join(OUT, 'gear')]) fs.rmSync(d, { recursive: true, force: true });
   for (const d of [ART, path.join(OUT, 'gear')]) fs.mkdirSync(d, { recursive: true });

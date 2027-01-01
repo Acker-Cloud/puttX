@@ -94,7 +94,7 @@ enum GoldDress {
     /// the crown that floats over the royal ball
     static func crown(_ look: GoldLook) -> Entity {
         let e = Entity(); e.isEnabled = false
-        guard let id = Shop.shared.gold.first(where: { $0.kind == "ball" && $0.style == "royal" })?.id, let m = look.model(id) else { return e }
+        guard let id = Shop.shared.balls.first(where: \.crowned)?.id, let m = look.model(id) else { return e }
         for p in m.parts(of: "crown") { let c = ModelEntity(mesh: p.mesh, materials: [m.material(p.mat, driven: false, look: look)]); c.transform = Transform(matrix: p.x); e.addChild(c) }
         return e
     }

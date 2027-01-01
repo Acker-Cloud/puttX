@@ -422,6 +422,26 @@ private typealias Make = (FakeCloud, Int) -> any Handset
         #expect(b.seen.holes["21-6"]?.best == 1 && a.seen.holes["1-2"]?.best == 1 && b.seen.owned.contains("p6"))
     }
 
+    /// a ball and a putter bought when the gold market sold them, on a device that is then updated and on one that is not yet: both
+    /// keep them and what they wear, no coins go, and only the effects are still paid for
+    @Test func gearBoughtForGoldBallsSurvivesTheUpdateAndTheOtherDevice() throws {
+        let keys = cat.holes(course: 1).map(\.key), lost = keys.map { "\"\($0)\":1" }.joined(separator: ",")
+        let d = Data("{\"v\":2,\"holes\":{\"1-1\":{\"best\":2,\"stars\":3}},\"worlds\":[1],\"coins\":1235,\"coinsSpent\":300,\"owned\":[\"p1\",\"b1\",\"b22\"],\"equipped\":{\"putter\":\"g15\",\"ball\":\"b22\",\"trail\":\"g1\"},\"gold\":{\"g1\":3,\"g24\":26,\"g15\":28},\"lost\":{\(lost)}}".utf8)
+        let c = FakeCloud(), a = Phone(c, 1) { 1 }, b = Phone(c, 2) { 2 }
+        a.local.held["puttx.save.1"] = d; a.launch(); a.finish("1-2", 9); settle(c)
+        for p in [a.progress, b.progress] {
+            #expect(Set(p.owned) == ["p1", "b1", "b22", "g15", "g24"] && p.owned.count == 5)
+            #expect(p.equipped == ["putter": "g15", "ball": "b22", "trail": "g1"] && p.gold == ["g1": 3, "g24": 26, "g15": 28])
+            #expect(p.goldLeft(.shared, catalog: cat) == keys.count - 3 && p.coinsSpent == 300 && p.coins >= 1235)
+        }
+        // a device the update has not reached reads it, plays on, and takes nothing away
+        let old = TodaysPhone(c); old.link.takeAll(); old.finish("1-3", 9); settle(c)
+        #expect(a.seen.owned.isSuperset(of: ["g15", "g24"]) && a.progress.gold == ["g1": 3, "g24": 26, "g15": 28] && a.progress.equipped["putter"] == "g15")
+        // erased, they are gone, and do not come back from the other device
+        a.erase(); settle(c)
+        #expect(a.progress.owned == ["p1", "b1"] && a.progress.gold.isEmpty && b.progress.owned == ["p1", "b1"])
+    }
+
     /// an item from a newer build's shop survives this one: worn there, kept here
     @Test func anItemThisBuildDoesNotKnowIsKept() throws {
         let d = Data(#"{"v":2,"holes":{"1-1":{"best":2,"stars":3}},"worlds":[1],"coins":5,"coinsSpent":300,"owned":["p1","b1","p77","hat3","b2"],"equipped":{"putter":"p77","ball":"b2"}}"#.utf8)

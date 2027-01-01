@@ -49,7 +49,7 @@ struct GoldPreview: UIViewRepresentable {
                 let env = try? await EnvironmentResource(equirectangular: sky)
                 guard let look = await GoldLook.load(), let self, let v, !self.gone else { return }
                 if let env { v.environment.lighting.resource = env }
-                self.play(v, anchor, cam, it, ball: it.kind == "ball" ? id : ball, look: look, held: held)
+                self.play(v, anchor, cam, it, ball: ball, look: look, held: held)
                 try? await Task.sleep(for: .milliseconds(120))
                 if !self.gone { ready() }
             }
@@ -70,7 +70,6 @@ struct GoldPreview: UIViewRepresentable {
             if let t = try? TextureResource.generate(from: PlayProps.softDisc(), options: .init(semantic: .color)) { sm.color = .init(tint: .white, texture: .init(t)) }
             sm.blending = .transparent(opacity: 1.0); sm.writesDepth = false
             let shade = ModelEntity(mesh: .generatePlane(width: 0.1, depth: 0.1), materials: [sm]); anchor.addChild(shade)
-            let crown = GoldDress.crown(look); anchor.addChild(crown)
             let stick = Entity(), rim = Entity(); anchor.addChild(stick); anchor.addChild(rim)
             let flame = it.kind == "flag" ? GoldDress.flag(it.id, number: "9", stick: stick, cup: rim, hole: nil, look: look) : 0
             let view = GoldRigView(stage.rig, look: look); anchor.addChild(view.root)
@@ -81,7 +80,6 @@ struct GoldPreview: UIViewRepresentable {
                 ball.isEnabled = stage.ballShown; shade.isEnabled = stage.shadowShown
                 if stage.rolled.angle > 0 { ball.orientation = simd_quatf(angle: Float(stage.rolled.angle), axis: stage.rolled.axis.f) * ball.orientation }
                 ball.position = stage.ball.f; shade.position = SIMD3(Float(stage.ball.x), 0.003, Float(stage.ball.z))
-                if let c = stage.crown { crown.isEnabled = true; crown.transform = c.transform }
             }
             step(0)
             if let held { for _ in 0..<Int((held * 50).rounded()) { step(0.02); view.update(camera: cam.transform.matrix) } }

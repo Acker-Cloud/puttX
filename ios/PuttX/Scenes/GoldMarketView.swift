@@ -1,6 +1,6 @@
-// The gold market (the shop's fourth tab). Over it a strip of tiles: all of it on or off, and what each of the six kinds
-// has in use, by name. Under the strip the open kind: the item playing, and every choice there is, the first of them off
-// (or your own ball or putter). One choice is always in use, so no two can clash. Boxes from ClubLayout.gold; what a tap
+// The gold market (the shop's fourth tab). Over it a strip of tiles: all of it on or off, and what each of the four kinds
+// has in use, by name. Under the strip the open kind: the item playing, and every choice there is, the first of them off.
+// One choice is always in use, so no two can clash. Boxes from ClubLayout.gold; what a tap
 // does is Model/GoldMarket.swift.
 import SwiftUI
 import PuttXCore
@@ -11,8 +11,8 @@ struct GoldMarketView: View {
     @Environment(\.accessibilityReduceMotion) private var still
     /// the choices have been scrolled
     @State private var moved = false
-    let market: GoldMarket, shake: Int, lifts: Int, lands: Int, tries: Int, nudge: Int
-    let buy: () -> Void, tryIt: () -> Void
+    let market: GoldMarket, shake: Int, nudge: Int
+    let buy: () -> Void
     private var box: ClubLayout.Gold { ClubLayout(st).gold }
 
     var body: some View {
@@ -42,8 +42,7 @@ struct GoldMarketView: View {
         return Button { ease { market.show(k) }; SFX.tick(); Haptics.select() } label: {
             VStack(spacing: 0) {
                 ZStack {
-                    if let g { Group { if k == "ball" { WholePicture(id: g.id) } else { GoldPicture(id: g.id) } }.transition(.scale(scale: 0.8).combined(with: .opacity)) }
-                    else if let own = market.own(k) { OwnPicture(id: own, putter: k == "putter") }
+                    if let g { GoldPicture(id: g.id).transition(.scale(scale: 0.8).combined(with: .opacity)) }
                     else { Fig(Lab.Word.off.rawValue, 35).foregroundStyle(Club.quiet) }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
@@ -58,15 +57,9 @@ struct GoldMarketView: View {
     // MARK: the open kind
     /// the item as it plays on a hole
     private var preview: some View {
-        let shape = RoundedRectangle(cornerRadius: st.s(Club.rCard), style: .continuous), size = (market.looking == nil ? box.view : box.over).size, own = market.own("ball") ?? "b1"
+        let shape = RoundedRectangle(cornerRadius: st.s(Club.rCard), style: .continuous), ball = app.progress.coinGear("ball", shop: .shared)
         return Group {
-            if let g = market.shown, g.kind != "putter" {
-                let ball = market.worn("ball")?.id ?? own
-                GoldShow(id: g.id, ball: ball, held: app.marketHeld).id(g.id + ball)
-            } else if let id = market.shown?.id ?? market.own(market.kind) {
-                Studio(id: id, ball: own, wide: Float(size.width / size.height), lifts: lifts, lands: lands, tries: tries).id(size.height)
-                    .accessibilityElement().accessibilityAddTraits(.isButton).tag("shopStage", "try it").accessibilityAction(.default, tryIt)
-            } else { NoGold(kind: market.kind, size: 110) }
+            if let g = market.shown { GoldShow(id: g.id, ball: ball, held: app.marketHeld).id(g.id + ball) } else { NoGold(kind: market.kind, size: 110) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity).background(Club.stage).clipShape(shape)
         .overlay(shape.strokeBorder(.white.opacity(0.13), lineWidth: 1).allowsHitTesting(false))
@@ -86,15 +79,13 @@ struct GoldMarketView: View {
         .buttonStyle(ClubButtonStyle(kind: ready ? .accent : .glass, radius: Club.rCard)).modifier(Shake(n: ready ? 0 : shake))
         .tag("shopAction", "buy for \(o.price) gold balls")
     }
-    /// off (or your own), then every gold one. A ring and a tick on the one in use, a white ring on one only looked at
+    /// off, then every gold one. A ring and a tick on the one in use, a white ring on one only looked at
     private var shelf: some View {
         let box = box, out: CGFloat = 8, items = market.choices, w = ClubLayout.choice(items.count + 1, in: box.shelf.size, gap: box.gap), using = market.worn(market.kind)
         return ScrollViewReader { to in
             ScrollView(.horizontal) {
                 HStack(spacing: st.s(box.gap)) {
-                    choice("none", on: using == nil, seen: false, label: market.own(market.kind) == nil ? "off" : "your own \(market.kind)") { market.chooseNone() } picture: {
-                        if let own = market.own(market.kind) { OwnPicture(id: own, putter: market.kind == "putter") } else { NoGold(kind: market.kind, size: 71.5) }
-                    } foot: { EmptyView() }
+                    choice("none", on: using == nil, seen: false, label: "off") { market.chooseNone() } picture: { NoGold(kind: market.kind, size: 71.5) } foot: { EmptyView() }
                     .frame(width: st.s(w))
                     ForEach(items, id: \.id) { g in
                         let o = market.offer(g)
@@ -153,28 +144,7 @@ private struct NoGold: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-    private var glyph: ClubGlyph { switch kind { case "trail": .trail; case "ace": .burst; case "sink": .sink; case "flag": .flag; case "ball": .ballg; default: .putter } }
-}
-/// a gold ball on a low tile: all of it, crown and all, its picture's sides melting into the tile
-private struct WholePicture: View {
-    let id: String
-    var body: some View {
-        GeometryReader { g in
-            ShopImage(id: id, width: g.size.height * ShopArt.shape)
-                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.2), .init(color: .black, location: 0.8), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))
-                .position(x: g.size.width / 2, y: g.size.height / 2)
-        }
-    }
-}
-/// your own ball or putter on its card
-private struct OwnPicture: View {
-    let id: String, putter: Bool
-    var body: some View {
-        GeometryReader { g in
-            let w = min(g.size.width * (putter ? 1 : 1.36), g.size.height * ShopArt.shape * (putter ? 1 : 1.12))
-            ShopImage(id: id, width: w).position(x: g.size.width / 2, y: g.size.height / 2)
-        }
-    }
+    private var glyph: ClubGlyph { switch kind { case "trail": .trail; case "ace": .burst; case "sink": .sink; default: .flag } }
 }
 
 /// a gold item in the market's dusk: the picture fills the card. On a tall one it keeps to the head, as wide as the card's

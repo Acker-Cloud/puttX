@@ -54,7 +54,7 @@ struct ShopView: View {
             .glass(st).at(box.tabs, st)
             wallet
             if tab == .gold {
-                GoldMarketView(market: market, shake: shake, lifts: lifts, lands: lands, tries: tries, nudge: nudge, buy: buyGold) { tries += 1 }
+                GoldMarketView(market: market, shake: shake, nudge: nudge, buy: buyGold)
             } else {
                 stage
                 grid
@@ -67,6 +67,7 @@ struct ShopView: View {
         .onAppear {
             market.open(app.marketShot)
             if app.marketShot != nil { pick(.gold) }
+            if app.shopBalls { pick(.ball) }
             for (t, k) in [(Tab.putter, "putter"), (.ball, "ball")] { let id = app.progress.coinGear(k, shop: shop); sel[t] = id; page[t] = pageOf(t, id) }
         }
     }
@@ -264,18 +265,18 @@ struct ShopView: View {
     }
     private func buyGold() {
         guard let g = market.looking else { return }
-        if pay({ market.buy() }) { bought(g.id, falls: g.kind == "putter") } else { poor() }
+        if pay({ market.buy() }) { bought(g.id) } else { poor() }
     }
     /// the wallet counts down while the coins leave it
     private func pay(_ buy: () -> Bool) -> Bool { withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeOut(duration: CoinFlight.whole)) { buy() } }
-    private func bought(_ id: String, falls: Bool? = nil) {
+    private func bought(_ id: String) {
         guard !UIAccessibility.isReduceMotionEnabled else { lands += 1; SFX.coin(); SFX.star(2); Haptics.knock(1); return }
         lifts += 1; paying = id
         DispatchQueue.main.asyncAfter(deadline: .now() + CoinFlight.whole) {
             withAnimation(.spring(duration: 0.3, bounce: 0.35)) { if paying == id { paying = nil } }
             lands += 1
             // a pack and an effect have no fall of their own
-            guard !(falls ?? (tab != .mull)) else { return }
+            guard tab == .mull || tab == .gold else { return }
             SFX.star(2); Haptics.knock(1)
             withAnimation(Club.ease(0.1)) { nudge += 1 }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { withAnimation(.spring(duration: 0.4, bounce: 0.5)) { nudge += 1 } }

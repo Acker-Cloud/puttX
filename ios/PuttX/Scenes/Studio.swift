@@ -114,10 +114,21 @@ struct Studio: UIViewRepresentable {
             } else {
                 big = true; ballR = 0.082
                 let b = ModelEntity(mesh: Gear.sphere(radius: ballR, widthSegments: 72, heightSegments: 48), materials: [Gear.ballMaterial(s.id) ?? SimpleMaterial()])
-                home = [0, ballR, 0]; b.position = home; stand.addChild(b); ball = b; shade.scale = SIMD3(ballR * 2.3, 1, ballR * 2.3); yaw = -0.5
+                home = [0, ballR, 0]; b.position = home; stand.addChild(b); ball = b
+                if Shop.shared.ball(s.id)?.crowned == true { crowned(stand) }
+                shade.scale = SIMD3(ballR * 2.3, 1, ballR * 2.3); yaw = -0.5
             }
             speed = 0; alone = 0; came = first || still ? 9 : 0; y = 0; up = false; landing = false
             pose()
+        }
+
+        /// its crown floats over it, and does not turn with it
+        private func crowned(_ stand: Entity) {
+            Task { @MainActor [weak self] in
+                guard let look = await GoldLook.load(), let self, !self.gone, let b = self.ball, b.parent === stand else { return }
+                let c = GoldDress.crown(look), k = self.ballR / Float(Sim.BALL_R), at = GoldRig.crown(over: .zero, t: 0).transform
+                c.scale = at.scale * k; c.orientation = at.rotation; c.position = at.translation * k; c.isEnabled = true; stand.addChild(c)
+            }
         }
 
         // MARK: a finger

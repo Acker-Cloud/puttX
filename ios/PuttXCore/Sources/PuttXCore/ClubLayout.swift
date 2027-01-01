@@ -298,13 +298,13 @@ public struct ClubLayout: Sendable {
                     grid: box(gx, y, x1 - gx, yf - y), ticks: box(gx, yf - 8, x1 - gx, 8), gap: near, k: min(1, (ww - 44) / (purse(1) - 32)))
     }
 
-    /// the gold market, under the shop's top row: all, then what each of the six kinds wears, in one strip from edge to edge.
+    /// the gold market, under the shop's top row: all, then what each of the four kinds wears, in one strip from edge to edge.
     /// Under it the picked kind: the item at play, as wide as the tiles over it (over: shorter, over the button that buys it),
     /// and beside it every choice there is
     public struct Gold: Sendable { public let all: CGRect, slots: [CGRect], view, over, buy, shelf: CGRect, gap: CGFloat }
     public var gold: Gold {
-        let y = c1 + v, h = yf - y, sh = min(max(down(h * 0.36), 88), short ? 120 : 176), w = (cw - 6 * 8) / 7, low = y + sh + 8, vw = short ? 2 * w + 8 : 3 * w + 16
-        let row = (0..<7).map { box(x0 + CGFloat($0) * (w + 8), y, w, sh) }
+        let y = c1 + v, h = yf - y, sh = min(max(down(h * 0.36), 88), short ? 120 : 176), w = (cw - 4 * 8) / 5, low = y + sh + 8, vw = 2 * w + 8
+        let row = (0..<5).map { box(x0 + CGFloat($0) * (w + 8), y, w, sh) }
         return Gold(all: row[0], slots: Array(row[1...]), view: box(x0, low, vw, yf - low), over: box(x0, low, vw, yf - T - 8 - low), buy: box(x0, yf - T, vw, T), shelf: box(x0 + vw + 8, low, cw - vw - 8, yf - low), gap: near)
     }
     /// how wide each of `n` choices is, in stage px: they fill the shelf where they can, none wider than it is tall. More

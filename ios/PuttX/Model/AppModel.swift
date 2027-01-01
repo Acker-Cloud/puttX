@@ -95,8 +95,6 @@ final class AppModel {
         rack.note(progress, shop: .shared)
         if !madeUp, rack != was, let d = try? JSONEncoder().encode(rack) { store.set(d, forKey: rackKey) }
     }
-    /// your own ball or putter, in use or under a gold one
-    func ownGear(_ slot: String) -> String { progress.ownGear(slot, rack, shop: .shared) }
     func toggleGold(_ id: String) { progress.toggleGold(id, &rack, shop: .shared); save() }
     func switchGold() { progress.switchGold(&rack, shop: .shared); save() }
     private func play(on p: PlayerProgress) { if p != progress { progress = p } }
@@ -151,7 +149,7 @@ final class AppModel {
             // the extras: its lost ball, if not found yet, pays a token and 15 coins when rolled over
             p.lostGot = progress.lost[key] != nil
             p.setGhost(progress.ghost(key))
-            p.gear = (progress.wornGear("putter", shop: .shared), progress.wornGear("ball", shop: .shared))
+            p.gear = (progress.coinGear("putter", shop: .shared), progress.coinGear("ball", shop: .shared))
             p.worn = GoldWorn(progress, shop: .shared, party: party != nil)
             p.night = neon(c); p.beatOn = progress.sound
             p.practice = practice && party == nil
@@ -193,7 +191,7 @@ final class AppModel {
             DispatchQueue.main.asyncAfter(deadline: .now() + Passing.time * 2) { if !self.staged { Theatre.shared.leave() } }
             return
         }
-        let home = HomeDirector(hole: hole, night: neon(Catalog.course(of: hole.key)), flag: GoldWorn(progress, shop: .shared, party: false).flag, ball: progress.wornGear("ball", shop: .shared), look: "\(progress.hand) \(wide)", menu: route == .title)
+        let home = HomeDirector(hole: hole, night: neon(Catalog.course(of: hole.key)), flag: GoldWorn(progress, shop: .shared, party: false).flag, ball: progress.coinGear("ball", shop: .shared), look: "\(progress.hand) \(wide)", menu: route == .title)
         // from the main menu to the career and back it is the same hole: only what stands on it changes
         if let on = Theatre.shared.director as? HomeDirector, on.same(home) { on.show(menu: home.menu) } else { Theatre.shared.open(home) }
     }
@@ -373,6 +371,7 @@ final class AppModel {
 
     /// `-route market:g7`: the shop open on that gold item, unbought; `market:g7@2.8` holds its preview 2.8 s in
     @ObservationIgnored private(set) var marketShot: String?
+    @ObservationIgnored private(set) var shopBalls = false
     @ObservationIgnored private(set) var marketHeld: Double?
     /// `-gold g1,g7`: found enough gold balls, done the feats, and wears these; `-gold all` owns everything
     /// and wears nothing. Like `-demo`, for this run only
@@ -382,6 +381,8 @@ final class AppModel {
             progress.gold[g.id] = g.price
             if list != "all" { progress.equip(g.id, shop: .shared) }
         }
+        // a putter or ball from the coin tabs as well
+        for id in list.split(separator: ",").map(String.init) where Shop.shared.price(id) != nil { progress.owned.append(id); progress.equip(id, shop: .shared) }
     }
 
     /// `-route map:5` / `-route hole:5-3` / `-route done:5-3` (the solver plays it in) / `-route card:1`, and `-demo` for a profile with every course
@@ -454,7 +455,8 @@ final class AppModel {
             // `-held 1.2`: stopped that long into its celebration
             if let h = args.firstIndex(of: "-held"), h + 1 < args.count { play?.heldAt = Double(args[h + 1]) }
         case "soak": soak = true; go(.hole(arg.isEmpty ? "1-1" : arg))
-        case "shop": go(.shop)
+        // `shop:ball`: on the balls
+        case "shop": shopBalls = arg == "ball"; go(.shop)
         // pass and play, mid-round: `pass:12-7` (the third player is up), `board:12-7` (all in), `partycard:12`, `tiecard:12`
         case "pass", "board": partyShot(arg.isEmpty ? "1-1" : arg, upTo: parts[0] == "pass" ? 2 : 4)
         case "partycard", "tiecard":
