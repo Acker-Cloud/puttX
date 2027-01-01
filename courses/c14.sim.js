@@ -32,7 +32,7 @@ registerWorld(14, { holes: [
     keys: [{ x: 0, z: 3, r: 0.14 }], doors: [{ line: C14_ACROSS(0, 3, 60, 0.95, 0.42), off: 0 }] },
   /* 2. the back bowl green: a long open green in two broad tiers that lean opposite ways, joined by a
      stiff bank; a snowball rolls along the top of the bank, a crevasse cuts off the straight way to the cup, and two snowmen stand on watch before it */
-  { par: 3, sol: [[330,1,0],[300,0.55,0]], tee: [0.6, 0.5], cup: [-0.9, 9.4], shape: rect(-2, 0, 2, 10.5),
+  { par: 3, crazy: true, sol: [[330,1,0],[300,0.55,0]], tee: [0.6, 0.5], cup: [-0.9, 9.4], shape: rect(-2, 0, 2, 10.5),
     tiers: [{ poly: rect(-2, 0, 2, 4.2), h: 0, sx: -0.012 }, { poly: rect(-2, 5.4, 2, 10.5), h: 0.3, sx: 0.012 }],
     ramps: [{ x0: -2, z0: 4.2, x1: 2, z1: 5.4, axis: 'z', h0: 0, h1: 0.3 }],
     zones: [{ surf: 'water', poly: C14_POOL(1.3, 3.6, 0.5, 0.35) }, { surf: 'water', poly: [[-2, 7.3], [-0.6, 7.5], [-0.5, 7.9], [-2, 7.9]] }], posts: [C14_MAN(-0.6, 8.6), C14_MAN(-1.2, 8.9)],
@@ -40,7 +40,7 @@ registerWorld(14, { holes: [
     movers: [{ kind: 'slide', ax: -1.6, az: 6.2, bx: 0.6, bz: 6.2, r: 0.22, period: 4, phase: 0, rest: 0.2, look: 'snowball' }] },
   /* 3. the curling sheet: the whole sheet leans, so start the ball wide and let it curl round the guard stones into the house; every line has its own pace, and open water waits behind the
      house on the high side */
-  { par: 2, sol: [[14.5,0.95,0]], tee: [0, 0.6], cup: [0.35, 6.6], aim0: 0, shape: [[-0.9, 0], [0.9, 0], [1.3, 1.4], [1.3, 8.0], [-1.3, 8.0], [-1.3, 1.4]],
+  { par: 2, crazy: true, sol: [[14.5,0.95,0]], tee: [0, 0.6], cup: [0.35, 6.6], aim0: 0, shape: [[-0.9, 0], [0.9, 0], [1.3, 1.4], [1.3, 8.0], [-1.3, 8.0], [-1.3, 1.4]],
     tiers: [{ poly: rect(-1.4, -0.1, 1.4, 8.1), h: 0.05, sx: -0.03 }],
     zones: [{ surf: 'water', poly: rect(-1.3, 7.45, 0.45, 8.0) }, { surf: 'ice', poly: rect(-1.3, 1.6, 1.3, 5.4) }],
     posts: [{ x: 0.2, z: 4.3, r: 0.13, look: 'stone' }, { x: -0.35, z: 4.8, r: 0.13, look: 'stone' }, { x: 0.55, z: 4.75, r: 0.13, look: 'stone' }, { x: 0.0, z: 6.05, r: 0.13, look: 'stone' }] },
@@ -99,7 +99,7 @@ registerWorld(14, { holes: [
     posts: [C14_MAN(-0.99, 2.2, 0.12), C14_MAN(-0.33, 2.2, 0.12), C14_MAN(0.33, 2.2, 0.12), C14_MAN(0.99, 2.2, 0.12), C14_MAN(-0.66, 3.0, 0.12), C14_MAN(0, 3.0, 0.12), C14_MAN(0.66, 3.0, 0.12),
       C14_MAN(-0.99, 3.8, 0.12), C14_MAN(-0.33, 3.8, 0.12), C14_MAN(0.33, 3.8, 0.12), C14_MAN(0.99, 3.8, 0.12), C14_MAN(-0.66, 4.6, 0.12), C14_MAN(0, 4.6, 0.12), C14_MAN(0.66, 4.6, 0.12)] },
   /* 13. the Christmas tree: up from the trunk through three tiers of branches hung with baubles, with a snowball loose in the lowest. The bell is out on the lowest branch on the left, and it opens the way up to the star */
-  { par: 4, crazy: true, sol: [[334.5,0.95,0],[117,1,0],[-5.25,0.53,0]], tee: [0, 0.5], cup: [0, 6.5], aim0: 0,
+  { par: 4, sol: [[334.5,0.95,0],[117,1,0],[-5.25,0.53,0]], tee: [0, 0.5], cup: [0, 6.5], aim0: 0,
     shape: [[-0.4, 0], [0.4, 0], [0.4, 1.2], [2.0, 1.2], [0.6, 3.3], [1.6, 3.3], [0.45, 5.0], [1.2, 5.0], [0.25, 7.0], [-0.25, 7.0], [-1.2, 5.0], [-0.45, 5.0], [-1.6, 3.3], [-0.6, 3.3], [-2.0, 1.2], [-0.4, 1.2]],
     keys: [{ x: 1.4, z: 1.5, r: 0.14 }], doors: [{ line: [[-0.45, 5.0], [0.45, 5.0]], off: 0 }], movers: [{ kind: 'slide', ax: -0.45, az: 2.8, bx: 0.45, bz: 2.8, r: 0.17, period: 3.2, phase: 0, rest: 0.2, look: 'snowball' }],
     posts: [C14_BAUBLE(-1.2, 1.7), C14_BAUBLE(0, 2.1), C14_BAUBLE(-0.8, 3.7), C14_BAUBLE(0.75, 3.8), C14_BAUBLE(0, 4.35), C14_BAUBLE(0.5, 5.4), C14_BAUBLE(-0.4, 5.7), C14_BAUBLE(0, 5.95)] },
@@ -110,7 +110,7 @@ registerWorld(14, { holes: [
     movers: [{ kind: 'gate', ax: -0.4, az: 3.8, bx: 0.6, bz: 3.8, len: 0.3, ang: 90, period: 3, phase: 0, look: 'iceblock' }],
     zones: [{ surf: 'water', poly: C14_POOL(0.3, 6.8, 0.35) }, { surf: 'ice', poly: rect(-1.4, 5.2, 1.4, 8.4) }], posts: [C14_MAN(-0.2, 1.2), C14_MAN(-1.0, 6.7)] },
   /* 15. the half-pipe: the bell is up on the rim. Ride the bank with just the pace to reach it, and the gate at the bottom of the pipe is open; the seal down there likes the middle, and there is open water behind it */
-  { par: 4, crazy: true, sol: [[303,1,0],[-16.42,0.42,0]], tee: [0, 0.5], cup: [-0.5, 7.8], aim0: 0, shape: [[-1.2, 0], [1.2, 0], [1.2, 2.6], [1.8, 2.6], [1.8, 4.4], [1.2, 4.4], [1.2, 8.8], [-1.2, 8.8]],
+  { par: 4, sol: [[303,1,0],[-16.42,0.42,0]], tee: [0, 0.5], cup: [-0.5, 7.8], aim0: 0, shape: [[-1.2, 0], [1.2, 0], [1.2, 2.6], [1.8, 2.6], [1.8, 4.4], [1.2, 4.4], [1.2, 8.8], [-1.2, 8.8]],
     inner: [[[1.2, 6.0], [0.4, 6.0]], [[-0.4, 6.0], [-1.2, 6.0]]],
     tiers: [{ poly: rect(-1.2, 0, 1.2, 1.4), h: 0.35 }, { poly: rect(1.2, 2.6, 1.8, 4.4), h: 0.35 }, { poly: rect(-1.2, 1.4, 1.2, 6.0), h: 0.15 }],
     ramps: [{ x0: 0.6, z0: 1.4, x1: 1.2, z1: 6.0, axis: 'x', h0: 0.15, h1: 0.35 }, { x0: -1.2, z0: 1.4, x1: -0.6, z1: 6.0, axis: 'x', h0: 0.35, h1: 0.15 }],
@@ -118,7 +118,7 @@ registerWorld(14, { holes: [
     posts: [C14_MAN(-0.3, 2.8), C14_MAN(0.3, 4.0), C14_MAN(-0.1, 7.3)], movers: [{ kind: 'pop', x: 0, z: 5.3, r: 0.17, period: 3, phase: 0, look: 'seal' }],
     zones: [{ surf: 'water', poly: C14_POOL(0.4, 7.0, 0.35, 0.3) }, { surf: 'water', poly: [[-1.2, 6.7], [-0.35, 6.7], [-0.35, 7.0], [-1.2, 7.0]] }] },
   /* 16. the glacier green: three long tiers stepping down the mountain, each tilted its own way, with a crevasse across the middle one and another across the lowest: round the left end of the first and the right end of the second */
-  { par: 3, sol: [[157.5,0.8,0],[339.5,0.895,0]], tee: [0, 0.5], cup: [-0.9, 11.2], shape: rect(-1.8, 0, 1.8, 12.2),
+  { par: 3, crazy: true, sol: [[157.5,0.8,0],[339.5,0.895,0]], tee: [0, 0.5], cup: [-0.9, 11.2], shape: rect(-1.8, 0, 1.8, 12.2),
     tiers: [{ poly: rect(-1.8, 0, 1.8, 3.8), h: 0.3, sx: 0.01 }, { poly: rect(-1.8, 5.0, 1.8, 7.6), h: 0.15, sx: -0.012 }, { poly: rect(-1.8, 8.8, 1.8, 12.2), h: 0, sx: 0.012 }],
     ramps: [{ x0: -1.8, z0: 3.8, x1: 1.8, z1: 5.0, axis: 'z', h0: 0.3, h1: 0.15 }, { x0: -1.8, z0: 7.6, x1: 1.8, z1: 8.8, axis: 'z', h0: 0.15, h1: 0 }],
     zones: [{ surf: 'water', poly: [[-1.8, 5.7], [-0.9, 5.9], [0.7, 6.3], [0.75, 6.7], [-0.6, 6.45], [-1.8, 6.4]] }, { surf: 'water', poly: [[1.8, 9.2], [0.2, 9.4], [0.1, 9.75], [1.8, 9.8]] }],
@@ -134,7 +134,7 @@ registerWorld(14, { holes: [
     tubes: [{ a: [0, 2.6], b: [-0.45, 1.7], dir: 180, keep: 0, add: 1.3, outs: [{ under: 1.6, b: [-1.2, 3.8], dir: 60 }, { under: 2.3, b: [1.1, 7.2], dir: 180 }] }], posts: [C14_MAN(-0.4, 5.95, 0.14), C14_MAN(-1.1, 6.1, 0.13)] },
   /* 18. the yeti's mountain: up from terrace to terrace, each stair at the other end from the last. The yeti walks the first ledge, the bell hangs at the dead end of the second, and it opens the last
      stair to the summit */
-  { par: 5, crazy: true, sol: [[30,0.95,0],[193,0.875,0],[121.5,0.8,0],[-0.5,0.47,0]], tee: [0, 0.5], cup: [0, 8.5], aim0: 0,
+  { par: 5, sol: [[30,0.95,0],[193,0.875,0],[121.5,0.8,0],[-0.5,0.47,0]], tee: [0, 0.5], cup: [0, 8.5], aim0: 0,
     shape: [[-0.6, 0], [0.6, 0], [0.6, 1.1], [2.8, 1.1], [2.2, 3.4], [1.7, 5.3], [1.2, 7.2], [0.4, 9.3], [-0.4, 9.3], [-1.2, 7.2], [-1.7, 5.3], [-2.2, 3.4], [-2.8, 1.1], [-0.6, 1.1]],
     inner: [[[2.2, 3.4], [2.0, 3.4]], [[1.1, 3.4], [-2.2, 3.4]], [[1.7, 5.3], [-0.6, 5.3]], [[-1.45, 5.3], [-1.7, 5.3]], [[1.2, 7.2], [0.42, 7.2]], [[-0.42, 7.2], [-1.2, 7.2]]],
     tiers: [{ poly: rect(-2.6, 3.4, 2.6, 5.3), h: 0.2 }, { poly: rect(-2.6, 5.3, 2.6, 7.2), h: 0.4 }, { poly: rect(-2.6, 7.2, 2.6, 9.6), h: 0.55 }],

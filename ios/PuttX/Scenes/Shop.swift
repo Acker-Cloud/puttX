@@ -33,18 +33,18 @@ struct ShopView: View {
     private var tabs: [Tab] { [.putter, .ball, .mull, .gold] }
     private var box: ClubLayout.Shop { ClubLayout(st).shop(tabs: tabs.count) }
     private func perOf(_ t: Tab) -> Int { t == .mull ? ClubLayout.Shop.packs : ClubLayout.Shop.page }
-    private var ids: [String] { tab == .putter ? shop.putters.map(\.id) : tab == .ball ? shop.balls.map(\.id) : tab == .gold ? market.items.map(\.id) : shop.packs.map(\.id) }
+    private var ids: [String] { tab == .putter ? shop.putters.map(\.id) : tab == .ball ? shop.balls.map(\.id) : shop.packs.map(\.id) }
     private var strip: ShopStrip { tab == .mull ? ShopStrip(count: ids.count, cols: ClubLayout.Shop.packs, rows: 1) : ShopStrip(count: ids.count, cols: ClubLayout.Shop.cols, rows: ClubLayout.Shop.rows) }
     private var pages: Int { strip.pages }
     private var current: String {
-        tab == .gold ? market.picked : sel[tab] ?? (tab == .mull ? "m10" : app.progress.coinGear(tab == .putter ? "putter" : "ball", shop: shop))
+        sel[tab] ?? (tab == .mull ? "m10" : app.progress.coinGear(tab == .putter ? "putter" : "ball", shop: shop))
     }
 
     var body: some View {
         let box = box
         ZStack(alignment: .topLeading) {
             ShopRoom()
-            ClubButton(glyph: app.shopFrom == .title ? .home : .back, id: "shopBack", label: "back") { app.go(app.shopFrom) }.at(box.back, st)
+            ClubButton(glyph: app.shopFrom == .title ? .home : .back, id: "shopBack", label: "back", word: app.shopFrom == .title ? .home : nil) { app.go(app.shopFrom) }.at(box.back, st)
             Segment(count: tabs.count, on: tabs.firstIndex(of: tab) ?? 0, bare: true) { i, on in
                 Button { pick(tabs[i]) } label: { tabIcon(tabs[i], on: on).frame(maxWidth: .infinity, maxHeight: .infinity) }
                     .buttonStyle(ClubButtonStyle(kind: .clear, feel: .toggle))
@@ -53,10 +53,14 @@ struct ShopView: View {
             }
             .glass(st).at(box.tabs, st)
             wallet
-            stage
-            grid
-            if pages > 1 { pager }
-            CoinFlight(kind: tab == .gold ? .gold : .coin, n: lifts, from: purse, to: CGPoint(x: box.view.midX, y: box.view.minY + (box.stats.minY - box.view.minY) * 0.62))
+            if tab == .gold {
+                GoldMarketView(market: market, shake: shake, lifts: lifts, lands: lands, tries: tries, nudge: nudge, buy: buyGold) { tries += 1 }
+            } else {
+                stage
+                grid
+                if pages > 1 { pager }
+            }
+            CoinFlight(kind: tab == .gold ? .gold : .coin, n: lifts, from: purse, to: paid)
         }
         // the shop belongs to no world: what is picked is ringed in the accent
         .environment(\.worldTint, Club.accent)
@@ -65,6 +69,12 @@ struct ShopView: View {
             if app.marketShot != nil { pick(.gold) }
             for (t, k) in [(Tab.putter, "putter"), (.ball, "ball")] { let id = app.progress.coinGear(k, shop: shop); sel[t] = id; page[t] = pageOf(t, id) }
         }
+    }
+
+    /// where the coins land: on the item
+    private var paid: CGPoint {
+        if tab == .gold { let g = ClubLayout(st).gold; return CGPoint(x: g.view.midX, y: g.over.midY) }
+        return CGPoint(x: box.view.midX, y: box.view.minY + (box.stats.minY - box.view.minY) * 0.62)
     }
 
     // MARK: pieces
@@ -85,10 +95,10 @@ struct ShopView: View {
     private var purse: CGPoint { CGPoint(x: box.wallet.minX + box.wallet.width * (tab == .gold ? 0.68 : 0.22), y: box.wallet.midY) }
     @ViewBuilder private func tabIcon(_ t: Tab, on: Bool) -> some View {
         switch t {
-        case .putter: Ic(.putter)
-        case .ball: Ic(.ballg)
-        case .mull: Ic(.rew)
-        case .gold: Money(.gold, 33).rimmed(on)
+        case .putter: Titled(.putters, 17.8) { Ic(.putter, 34) }
+        case .ball: Titled(.balls, 17.8) { Ic(.ballg, 34) }
+        case .mull: Titled(.mulligans, 17) { Ic(.rew, 34) }
+        case .gold: Titled(.gold, 17.8) { Money(.gold, 33).rimmed(on) }
         }
     }
 
@@ -99,7 +109,6 @@ struct ShopView: View {
             let shape = RoundedRectangle(cornerRadius: st.s(Club.rBar), style: .continuous), clear = box.view.maxY - box.stats.minY
             Group {
                 if tab == .mull, let pk = shop.packs.first(where: { $0.id == current }) { PackArt(n: pk.n, token: min(110, (box.view.height - clear) * 0.42)).frame(maxWidth: .infinity, maxHeight: .infinity).padding(.bottom, st.s(clear)).background(RadialGradient(colors: [Color(hex: "#3A3F48"), Club.stage], center: UnitPoint(x: 0.46, y: 0.34), startRadius: 0, endRadius: st.s(box.view.height * 0.8))) }
-                else if tab == .gold && market.item.kind != "putter" { GoldPreview(id: current, ball: market.ball, held: app.marketHeld, foot: Double(clear / box.view.height)).id(current + market.ball) }
                 else {
                     Studio(id: current, ball: app.progress.coinGear("ball", shop: shop), wide: Float(box.view.width / box.view.height), lifts: lifts, lands: lands, tries: tries)
                         .accessibilityElement().accessibilityAddTraits(.isButton).tag("shopStage", "try it").accessibilityAction { tries += 1 }
@@ -119,7 +128,7 @@ struct ShopView: View {
             VStack(spacing: box.stats.height < 130 ? 4 : 16) {
                 ForEach(0..<3, id: \.self) { k in
                     let lv = it.f[k] + 1, was = eq.f[k] + 1
-                    HStack(spacing: 16) { Ic([.spot, .metro, .line][k], 27.5).frame(width: st.s(27.5), height: st.s(24)); ForgiveBar(level: lv, was: was) }
+                    HStack(spacing: 12) { Fig([Lab.Word.sweet, .tempo, .aim][k].rawValue, 20).opacity(0.86).frame(width: st.s(90), height: st.s(24), alignment: .leading); ForgiveBar(level: lv, was: was) }
                         .accessibilityElement(children: .ignore).accessibilityLabel("forgiveness \(lv) of 5" + (lv == was ? "" : ", yours has \(was)"))
                 }
             }
@@ -132,10 +141,10 @@ struct ShopView: View {
             Snug {
                 HStack(spacing: 16) { Amount(.token, now); Ic(.fwd, 33).foregroundStyle(Club.quiet); HStack(spacing: 8) { Money(.token); Fig(min(9999, now + pk.n), Club.fig).foregroundStyle(Club.earned) } }
             }
-        } else if tab == .gold { GoldStats(market: market) }
+        }
     }
     @ViewBuilder private var action: some View {
-        if tab == .gold { GoldAction(market: market, shake: shake, pay: pay) { switch $0 { case .bought: bought(market.picked); case .short: poor(); case .worn, .takenOff: break } } } else { coinAction }
+        coinAction
     }
     private var coinAction: some View {
         let id = current, own = app.progress.owned.contains(id), eq = app.progress.equipped.values.contains(id)
@@ -160,7 +169,7 @@ struct ShopView: View {
                             HStack(spacing: gap) {
                                 ForEach(row, id: \.self) { i in
                                     let id = ids[i]
-                                    Group { if tab == .gold, let g = shop.gold(id) { GoldCard(market: market, item: g, height: box.card(rows: ClubLayout.Shop.rows)) } else { card(id) } }.frame(width: one, height: st.s(box.card(rows: strip.rows)))
+                                    card(id).frame(width: one, height: st.s(box.card(rows: strip.rows)))
                                 }
                             }
                         }
@@ -232,8 +241,7 @@ struct ShopView: View {
     private func pick(_ t: Tab) {
         guard t != tab else { return }
         tab = t
-        if t == .gold { page[t] = (market.items.firstIndex { $0.id == market.picked } ?? 0) / perOf(t) }
-        else if t != .mull { let id = app.progress.coinGear(t == .putter ? "putter" : "ball", shop: shop); sel[t] = id; page[t] = pageOf(t, id) }
+        if t == .putter || t == .ball { let id = app.progress.coinGear(t == .putter ? "putter" : "ball", shop: shop); sel[t] = id; page[t] = pageOf(t, id) }
     }
     private func turn(_ d: Int) {
         let to = min(max((page[tab] ?? 0) + d, 0), pages - 1)
@@ -254,16 +262,20 @@ struct ShopView: View {
         guard !app.progress.owned.contains(id) else { tries += 1; return }
         if pay({ app.progress.buy(id, shop: shop) }) { app.save(); bought(id) } else { poor() }
     }
+    private func buyGold() {
+        guard let g = market.looking else { return }
+        if pay({ market.buy() }) { bought(g.id, falls: g.kind == "putter") } else { poor() }
+    }
     /// the wallet counts down while the coins leave it
     private func pay(_ buy: () -> Bool) -> Bool { withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeOut(duration: CoinFlight.whole)) { buy() } }
-    private func bought(_ id: String) {
+    private func bought(_ id: String, falls: Bool? = nil) {
         guard !UIAccessibility.isReduceMotionEnabled else { lands += 1; SFX.coin(); SFX.star(2); Haptics.knock(1); return }
         lifts += 1; paying = id
         DispatchQueue.main.asyncAfter(deadline: .now() + CoinFlight.whole) {
             withAnimation(.spring(duration: 0.3, bounce: 0.35)) { if paying == id { paying = nil } }
             lands += 1
             // a pack and an effect have no fall of their own
-            guard tab == .mull || (tab == .gold && market.item.kind != "putter") else { return }
+            guard !(falls ?? (tab != .mull)) else { return }
             SFX.star(2); Haptics.knock(1)
             withAnimation(Club.ease(0.1)) { nudge += 1 }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { withAnimation(.spring(duration: 0.4, bounce: 0.5)) { nudge += 1 } }
@@ -307,14 +319,14 @@ private struct ForgiveBar: View {
         .frame(height: st.s(11))
     }
 }
-/// what the big button says: a price (and a lock when it is out of reach), or a tick, in the accent on the one in use
+/// what the big button says: BUY and a price (a lock when it is out of reach), EQUIP, or EQUIPPED and a tick in the accent
 struct ShopFace: View {
     @Environment(\.stage) private var st
     let own: Bool, worn: Bool, poor: Bool, money: Money.Kind, price: Int
     var body: some View {
         HStack(spacing: 8) {
-            if own { CheckMark(47).foregroundStyle(worn ? Club.accent : .white).transition(.scale(scale: 0.4).combined(with: .opacity)) }
-            else { Money(money).rimmed(!poor); Fig(price, Club.line); if poor { Ic(.lock).padding(.leading, 8) } }
+            if own { HStack(spacing: 10) { if worn { CheckMark(40) }; Fig((worn ? Lab.Word.equipped : .equip).rawValue, 44) }.foregroundStyle(worn ? Club.accent : .white).transition(.scale(scale: 0.4).combined(with: .opacity)) }
+            else { if !poor { Fig(Lab.Word.buy.rawValue, 44).padding(.trailing, 6) }; Money(money).rimmed(!poor); Fig(price, Club.line); if poor { Ic(.lock).padding(.leading, 8) } }
         }
     }
 }

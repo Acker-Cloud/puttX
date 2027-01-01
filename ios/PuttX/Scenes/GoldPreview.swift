@@ -12,8 +12,8 @@ struct GoldPreview: UIViewRepresentable {
     let ball: String
     /// held at this many seconds in (for screenshots beside the web's)
     var held: Double?
-    /// how much of its height is under the stats: the picture keeps to the rest
-    var foot: Double = 0
+    /// its first picture is on the screen
+    var ready: () -> Void = {}
 
     /// the web's stage has nothing to reflect, so its turf has no sheen
     static func matte(_ m: any RealityKit.Material) -> any RealityKit.Material { guard var p = m as? PhysicallyBasedMaterial else { return m }; p.specular = 0.0; return p }
@@ -23,7 +23,7 @@ struct GoldPreview: UIViewRepresentable {
         v.environment.background = .color(UIColor(Club.stage))
         v.renderOptions.formUnion([.disableMotionBlur, .disableDepthOfField])
         v.isUserInteractionEnabled = false
-        context.coordinator.build(v, id: id, ball: ball, held: held, foot: Float(foot))
+        context.coordinator.build(v, id: id, ball: ball, held: held, ready: ready)
         return v
     }
     func updateUIView(_ v: ARView, context: Context) {}
@@ -34,13 +34,11 @@ struct GoldPreview: UIViewRepresentable {
         private var sub: Cancellable?, gone = false
         func stop() { gone = true; sub?.cancel() }
 
-        func build(_ v: ARView, id: String, ball: String, held: Double?, foot: Float) {
+        func build(_ v: ARView, id: String, ball: String, held: Double?, ready: @escaping () -> Void) {
             guard let it = Shop.shared.gold(id) else { return }
             let anchor = AnchorEntity(world: .zero), cam = PerspectiveCamera(), at = GoldStage.camera(it.kind)
-            // the same picture in the part that is clear: a taller field, and the lens tipped down by what is covered
-            let half = tan(Float.pi / 9) / (1 - foot), ahead = simd_normalize(at.look.f - at.at.f), up = simd_normalize(simd_cross(simd_cross(ahead, [0, 1, 0]), ahead))
-            cam.camera.fieldOfViewInDegrees = 2 * atan(half) * 180 / .pi; cam.camera.near = 0.01
-            cam.look(at: at.at.f + ahead - up * foot * half, from: at.at.f, relativeTo: nil)
+            cam.camera.fieldOfViewInDegrees = 40; cam.camera.near = 0.01
+            cam.look(at: at.look.f, from: at.at.f, relativeTo: nil)
             anchor.addChild(cam)
             let key = DirectionalLight(); key.light.intensity = 3400; key.light.color = UIColor(gold: "#ffe2b8")
             key.look(at: .zero, from: [1.2, 2, 1.6], relativeTo: nil); anchor.addChild(key)
@@ -52,6 +50,8 @@ struct GoldPreview: UIViewRepresentable {
                 guard let look = await GoldLook.load(), let self, let v, !self.gone else { return }
                 if let env { v.environment.lighting.resource = env }
                 self.play(v, anchor, cam, it, ball: it.kind == "ball" ? id : ball, look: look, held: held)
+                try? await Task.sleep(for: .milliseconds(120))
+                if !self.gone { ready() }
             }
         }
 

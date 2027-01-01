@@ -27,7 +27,7 @@ registerWorld(21, { holes: [
     bumps: [{ x: 0.2, z: 7.5, r: 0.35, h: 0.12 }] },
   /* 3: the roller coaster. Three loops in a row, each one asking a little more: how many can you ride in one go? There is a
      landing between each pair for a ball that runs out of puff */
-  { par: 3, crazy: true, sol: [[6,0.875,0],[18.5,0.595,0]], tee: [0, 0.5], cup: [-0.7, 9.3], aim0: 0,
+  { par: 3, sol: [[6,0.875,0],[18.5,0.595,0]], tee: [0, 0.5], cup: [-0.7, 9.3], aim0: 0,
     shape: [[-0.6, 0], [0.6, 0], [0.6, 1.1], [0.2, 2.6], [0.47, 2.7], [0.47, 7], [1.1, 7.9], [1.1, 9.4], [0.4, 10.2], [-0.9, 10.2], [-1.5, 9.5], [-1.5, 8.6], [-0.22, 7], [-0.22, 2.5], [-0.6, 1.1]],
     tubes: [{ a: [0, 2.9], b: [0.25, 2.9], dir: 0, loop: 0.5, min: 1.6, keep: 0.92, add: 0 }, { a: [0.25, 4.7], b: [0, 4.7], dir: 0, loop: 0.45, min: 1.8, keep: 0.92, add: 0 }, { a: [0, 6.5], b: [0.25, 6.5], dir: 0, loop: 0.4, min: 2, keep: 0.85, add: 0 }],
     bumps: [{ x: -0.7, z: 9.3, r: 0.7, h: -0.04 }] },
@@ -61,7 +61,7 @@ registerWorld(21, { holes: [
     drains: [{ x: -2.8, z: 6, r: 1.2, depth: 0.3, flat: 0.1 }, { x: -2.8, z: 1.9, r: 1.2, depth: 0.3 }] },
   /* 7: the nail board. Off the edge of the deck and down the slope through five rows of cones, tick tock, to the bottom, where the
      cup waits in front of the bins. Every line rattles down its own way: find a good one and it does the same again */
-  { par: 2, sol: [[347.5,0.355,0]], tee: [0, 0.5], cup: [0, 6.3], aim0: 0,
+  { par: 2, crazy: true, sol: [[347.5,0.355,0]], tee: [0, 0.5], cup: [0, 6.3], aim0: 0,
     shape: [[-1.26, 0], [1.26, 0], [1.26, 7.3], [-1.26, 7.3]],
     inner: [[[-0.42, 6.85], [-0.42, 7.3]], [[0.42, 6.85], [0.42, 7.3]]],
     tiers: [{ poly: rect(-1.4, -0.1, 1.4, 1.6), h: 0.36 }],
@@ -69,13 +69,13 @@ registerWorld(21, { holes: [
     posts: [0, 1, 2, 3, 4].flatMap(j => (j % 2 ? [-0.84, -0.28, 0.28, 0.84] : [-0.56, 0, 0.56]).map(x => ({ x, z: 2.2 + j * 0.6, r: 0.06, top: 0.24, look: 'cone' }))) },
   /* 8: the long wall (long green). A wide slab with a low spoil ridge running across it on the diagonal,
      a swale past the ridge and a dirt bunker right of the cup */
-  { par: 2, sol: [[4,0.93,0]], tee: [0, 0.5], cup: [0.7, 10.8], shape: rect(-2.2, 0, 2.2, 12),
+  { par: 2, crazy: true, sol: [[4,0.93,0]], tee: [0, 0.5], cup: [0.7, 10.8], shape: rect(-2.2, 0, 2.2, 12),
     tiers: [{ poly: rect(-2.2, 0, 2.2, 12), h: 0, sx: 0.008, sz: 0.006 }],
     bumps: [{ x: -1.5, z: 4, r: 1.2, h: 0.12 }, { x: -0.3, z: 5, r: 1.2, h: 0.12 }, { x: 0.9, z: 6, r: 1.2, h: 0.12 }, { x: -0.8, z: 9, r: 1.4, h: -0.09 }],
     zones: [{ surf: 'sand', poly: rect(1.6, 8, 2.2, 9.8) }] },
   /* 9: the pour chute (3 parts). Through the gap in the kerb and the concrete chute carries the ball down the bank,
      round both banked boards and out onto the green. Too hot jumps the chute into the dirt */
-  { par: 3, crazy: true, sol: [[16,0.96,0],[24,0.48,0]], tee: [0, 0.5], cup: [1, 9.8], shape: rect(-1.7, 0, 1.7, 10.6),
+  { par: 3, sol: [[16,0.96,0],[24,0.48,0]], tee: [0, 0.5], cup: [1, 9.8], shape: rect(-1.7, 0, 1.7, 10.6),
     tiers: [{ poly: rect(-1.7, 0, 1.7, 1.5), h: 0.44 }],
     ramps: [{ x0: -1.7, z0: 1.5, x1: 1.7, z1: 8.1, axis: 'z', h0: 0.44, h1: 0 }],
     inner: [[[-1.7, 1.5], [-0.42, 1.5]], [[0.42, 1.5], [1.7, 1.5]], c21Run.left.slice(5, 16), c21Run.right.slice(18, 29)],
@@ -95,7 +95,7 @@ registerWorld(21, { holes: [
     zones: [{ surf: 'sand', poly: rect(1.4, 5.6, 2, 6.6) }],
     bumps: [{ x: 0.5, z: 8.5, r: 0.4, h: 0.08 }] },
   /* 11: pipe chain (4 parts). Three lanes joined by gaps or pipes, then the jib guarding the cup */
-  { par: 4, sol: [[28,0.86,0],[164,1,0],[215,0.95,0],[24,0.92,0]], tee: [-1.6, 0.5], cup: [1.6, 7.8], aim0: 0, shape: rect(-2.4, 0, 2.4, 9),
+  { par: 4, crazy: true, sol: [[28,0.86,0],[164,1,0],[215,0.95,0],[24,0.92,0]], tee: [-1.6, 0.5], cup: [1.6, 7.8], aim0: 0, shape: rect(-2.4, 0, 2.4, 9),
     inner: [[[-0.8, 0], [-0.8, 8.2]], [[0.8, 0.8], [0.8, 9]]],
     movers: [{ kind: 'spin', x: 1.6, z: 5.9, len: 0.55, w: 1.3, phase: 0, look: 'crane' }],
     tubes: [{ a: [-1.6, 4.5], b: [0, 5], dir: 90 }, { a: [0, 1.4], b: [1.6, 3.6], dir: 270 }],
@@ -103,7 +103,7 @@ registerWorld(21, { holes: [
     bumps: [{ x: -1.3, z: 2.6, r: 0.35, h: 0.12 }] },
   /* 12: the stunt jump (open). Over the loop, off the lip and clean across the trench: the loop always lets go at the same pace, so
      any firm putt makes the jump. The site plank on the left creeps round for the careful */
-  { par: 3, crazy: true, sol: [[0,0.5,0],[69.5,0.77,0]], tee: [0, 0.5], cup: [-0.75, 8.6], aim0: 0,
+  { par: 3, sol: [[0,0.5,0],[69.5,0.77,0]], tee: [0, 0.5], cup: [-0.75, 8.6], aim0: 0,
     floors: [[[-0.7, 0], [1.35, 0], [1.35, 6], [0.8, 6], [0.8, 4.6], [-0.7, 4.6]], rect(-1.4, 5.5, 1.4, 9.6)],
     walls: [[[-0.7, 4.6], [-0.7, 0], [1.35, 0], [1.35, 5.5]], [[-1.4, 5.5], [-1.4, 9.6], [1.4, 9.6], [1.4, 5.5]], [[-0.7, 0.9], [-0.2, 2.35], [-0.2, 3.3]], [[0.75, 0.9], [0.2, 2.35], [0.75, 2.6], [0.75, 4.6]]],
     ramps: [{ x0: -0.15, z0: 3.7, x1: 0.65, z1: 4.6, axis: 'z', h0: 0, h1: 0.3 }],
@@ -142,7 +142,7 @@ registerWorld(21, { holes: [
     zones: [2.3, 3.9, 5.5].map(z => ({ surf: 'fast', poly: rect(-1.7, z - 0.27, 1.7, z + 0.27) })),
     inner: [ring(rect(-0.8, 6.6, 0.4, 7.2))] },
   /* 17: island hop (4 parts, open). Pipe or plank to the island, pipe or plank to the green, past the jib */
-  { par: 3, crazy: true, sol: [[1.5,0.8,0],[49,0.375,0]], tee: [0, 0.5], cup: [3.6, 8.2], aim0: 0,
+  { par: 3, sol: [[1.5,0.8,0],[49,0.375,0]], tee: [0, 0.5], cup: [3.6, 8.2], aim0: 0,
     floors: [rect(-0.8, 0, 0.8, 3), rect(-0.3, 2.95, 0.3, 5.05), rect(-1.2, 5, 1.2, 7), rect(1.15, 5.7, 3, 6.3), rect(2.95, 4.5, 5, 9)],
     walls: [[[-0.3, 3], [-0.8, 3], [-0.8, 0], [0.8, 0], [0.8, 3], [0.3, 3]],
             [[-0.3, 5], [-1.2, 5], [-1.2, 7], [1.2, 7], [1.2, 6.3]], [[1.2, 5.7], [1.2, 5], [0.3, 5]],

@@ -103,7 +103,7 @@ registerWorld(13, { holes: [
     ramps: [{ x0: -2, z0: 8.2, x1: 2, z1: 9.2, axis: 'z', h0: 0.098, h1: 0.36 }],
     bumps: [{ x: -0.8, z: 4.0, r: 1.8, h: 0.14 }, { x: 1.0, z: 7.5, r: 1.2, h: -0.08 }, { x: -0.6, z: 11.0, r: 1.0, h: 0.07 }] },
   /* 12: the sleeping serpent: drop off its tail and ride the rail round and round its coils; the pace decides how deep you get, and a boulder rolls across the way in to the heart */
-  { par: 3, sol: [[12,0.925,1],[89.47,0.08,0]], tee: [-0.24, 0.5], cup: [1.6, 3.0], aim0: 0,
+  { par: 3, crazy: true, sol: [[12,0.925,1],[89.47,0.08,0]], tee: [-0.24, 0.5], cup: [1.6, 3.0], aim0: 0,
     shape: [[-0.4, 0], [0.4, 0], ...J13_ARC(1.6, 3, 1.2, 270, 90, 14), ...J13_ARC(1.2, 3, 1.6, 90, -90, 18)],
     tiers: [{ poly: rect(-0.5, -0.1, 0.4, 1.0), h: 0.3 }], ramps: [{ x0: -0.5, z0: 1.0, x1: 0.4, z1: 2.4, axis: 'z', h0: 0.3, h1: 0 }],
     bumps: [{ x: 1.6, z: 3.0, r: 1.4, h: -0.08 }], zones: [{ surf: 'fast', poly: [[-0.4, 2.4], [0.4, 2.4], ...J13_ARC(1.2, 3, 0.8, -90, 90, 12), ...J13_ARC(1.2, 3, 1.6, 90, -90, 18)] }, { surf: 'fast', poly: [...J13_ARC(1.6, 3, 1.2, 270, 90, 14), ...J13_ARC(1.6, 3, 0.4, 90, 270, 8)] }],
@@ -122,7 +122,7 @@ registerWorld(13, { holes: [
     inner: [[[-1.2, 1.6], [-1.2, 5.6], [1.6, 5.6], [1.6, 2.4], [-0.4, 2.4], [-0.4, 4.8], [0.8, 4.8], [0.8, 3.2]]],
     tubes: [{ a: [-1.6, 3.4], b: [2.0, 5.2], dir: 180, keep: 0.2, add: 0.2, outs: [{ under: 1.4, b: [-1.6, 5.4], dir: 0 }, { under: 2.3, b: [1.2, 2.9], dir: 270 }] }] },
   /* 15: the leap: launch off the kicker over the gorge, or creep round the narrow ledge through the mud */
-  { par: 3, crazy: true, sol: [[24,0.925,0],[88.5,0.595,0]], tee: [0, 0.5], cup: [-0.6, 7.2], aim0: 0,
+  { par: 3, sol: [[24,0.925,0],[88.5,0.595,0]], tee: [0, 0.5], cup: [-0.6, 7.2], aim0: 0,
     floors: [rect(-0.8, 0, 0.8, 3.6), rect(0.8, 1.6, 1.4, 4.4), rect(-1.2, 4.4, 1.4, 8)],
     walls: [[[-0.3, 3.6], [-0.8, 3.6], [-0.8, 0], [0.8, 0], [0.8, 1.6], [1.4, 1.6], [1.4, 8], [-1.2, 8], [-1.2, 4.4], [-0.45, 4.4]], [[0.3, 3.6], [0.8, 3.6], [0.8, 4.4], [0.45, 4.4]]],
     ramps: [{ x0: -0.3, z0: 2.4, x1: 0.3, z1: 3.6, axis: 'z', h0: 0, h1: 0.3 }],
@@ -136,7 +136,7 @@ registerWorld(13, { holes: [
     tiers: [{ poly: [[-1, 1.4], [0, 1.4], [0, 3.2], [1, 3.2], [0.966, 3.459], [0.866, 3.7], [0.707, 3.907], [0.5, 4.066], [0.259, 4.166], [0, 4.2], [-0.259, 4.166], [-0.5, 4.066], [-0.707, 3.907], [-0.866, 3.7], [-0.966, 3.459], [-1, 3.2]], h: 0.23, sx: -0.05 }],
     ramps: [{ x0: 0, z0: -0.4, x1: 1, z1: 3.2, axis: 'z', h0: 0, h1: 0.18 }] },
   /* 17: the crocodile pits: off the ledge into a field of eight pools; thread the narrow necks straight through or bank round the edge, then climb the stair to the altar */
-  { par: 3, crazy: true, sol: [[2,0.8,0],[58,0.72,0]], tee: [0, 0.5], cup: [-0.6, 7.5], aim0: 0,
+  { par: 3, sol: [[2,0.8,0],[58,0.72,0]], tee: [0, 0.5], cup: [-0.6, 7.5], aim0: 0,
     shape: [[-0.7, 0], [0.7, 0], [0.7, 1.5], [1.5, 1.5], [1.5, 8.4], [-1.5, 8.4], [-1.5, 1.5], [-0.7, 1.5]],
     tiers: [{ poly: rect(-1.5, 0, 1.5, 1.5), h: 0.25 }, { poly: rect(-1.5, 6.4, 1.5, 8.4), h: 0.2 }],
     ramps: [{ x0: 0.15, z0: 5.6, x1: 0.75, z1: 6.4, axis: 'z', h0: 0, h1: 0.2 }],

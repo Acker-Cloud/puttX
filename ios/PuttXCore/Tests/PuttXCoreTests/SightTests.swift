@@ -63,4 +63,28 @@ import Testing
         }
         #expect(hid.isEmpty, "\(x), \(z): \(hid.count) of \(Self.turns.count) views, \(hid.prefix(6))")
     }
+
+    /// how high a point stands in the picture: 1 is its top edge, -1 its foot
+    private static func stands(_ p: SIMD3<Double>, _ v: (eye: SIMD3<Double>, look: SIMD3<Double>)) -> Double {
+        let f: SIMD3<Double> = (v.look - v.eye) / long(v.look - v.eye), flat = hypot(f.x, f.z)
+        let up = SIMD3<Double>(-f.x / flat * f.y, flat, -f.z / flat * f.y), d = p - v.eye
+        return (d * up).sum() / (d * f).sum() / tan(AimView.fov * .pi / 360)
+    }
+
+    /// facing the cup from the tee, the whole flag is in the picture, cup to finial, and the ball with it
+    @Test func theFlagIsInThePicture() {
+        var out: [String] = [], over = 0
+        for c in Catalog.shared.allCourses { for h in Catalog.shared.holes(course: c) {
+            let t = h.data.tee, yaw = atan2(h.cup.x - t.x, h.cup.z - t.z), v = AimView.of(h, x: t.x, z: t.z, yaw: yaw), g = h.groundH(h.cup.x, h.cup.z)
+            let top = Self.stands(SIMD3(h.cup.x, g + AimView.flag * AimView.grow(hypot(h.cup.x - v.eye.x, h.cup.z - v.eye.z)), h.cup.z), v), ball = Self.stands(SIMD3(t.x, h.groundH(t.x, t.z), t.z), v)
+            #expect(ball > -0.76, "\(h.key): the ball at \(ball)")
+            guard top > 0.97 else { continue }
+            // something tall stands behind the ball: a camera any lower would not see the ball, which comes first
+            let ux = sin(yaw), uz = cos(yaw), y = h.groundH(t.x, t.z), back = hypot(v.eye.x - t.x, v.eye.z - t.z), high = v.eye.y - y, lower = atan2(high, back) - 0.1, r = hypot(back, high)
+            let (b, u) = h.clearOf(back: r * cos(lower), high: r * sin(lower), x: t.x, y: y, z: t.z, ux: ux, uz: uz)
+            if atan2(u, b) > lower + 0.01 { over += 1 } else { out.append("\(h.key) \((top * 100).rounded() / 100)") }
+        } }
+        #expect(out.isEmpty, "flags out of the picture: \(out.prefix(20))")
+        #expect(over < 20, "\(over) holes look over a wall")
+    }
 }

@@ -18,6 +18,8 @@ final class CourseRig {
     var flows: [(ModelEntity, Int, Double)] = []
     /// neon night: the ball glows and the trail runs in neon
     var night = false
+    /// after dark: the moon is out
+    var dark = false
     /// the scenery that moves between putts
     let anim = SceneAnimator()
     var sunDirection = SIMD3<Float>(0.53, 0.69, -0.48)
@@ -26,6 +28,8 @@ final class CourseRig {
     /// the gold flag its cup has been dressed with
     var worn: String?
     private(set) var flagAt: Transform?
+    /// how much of its own light the flag's cloth gives: after dark, and in space, it would be a shadow on the sky
+    var clothGlow: Float = 0
     /// the flagstick back in its cup, as the hole was made
     func stand() { guard let f = anim.named("flag") else { return }; if let t = flagAt { f.transform = t } else { flagAt = f.transform } }
     /// conveyors flow the way their arrows point: RealityKit turns a picture upside down against the web's, so its offset
@@ -57,7 +61,7 @@ enum CourseBuilder {
     static func exported(_ h: Hole, _ hole: SceneHole) throws -> CourseRig {
         let S = SceneStore.shared, rig = CourseRig(), made = S.made.mats ?? Dictionary(uniqueKeysWithValues: paint(h, hole).map { ($0.0, $0.1()) })
         rig.anim.hole = h
-        rig.night = hole.env.night
+        rig.night = hole.env.night; rig.dark = hole.env.dark == true
         let mats = hole.mats.indices.map { made[.plain($0)]! }
 
         // the scenery, as the web built it
@@ -74,7 +78,7 @@ enum CourseBuilder {
             // a flat decal on the turf (the tee mat, the cup's shade, painted marks), draped over the turf
             // as it is drawn: on a slope or by a step the turf's grid rises through a flat piece, which the
             // web's polygon offset hides and RealityKit cannot
-            if flat(n, hole), let mesh = try S.made.drapes[laid(n)] ?? drape(S.geo(n.g), x, h) {
+            if flat(n, hole), let mesh = try S.made.drapes[laid(n)] ?? drape(S.geo(n.g), x, h, over: over(n, hole)) {
                 var mat = mats[n.m.list[0]]
                 if var p = mat as? PhysicallyBasedMaterial { p.faceCulling = .none; mat = p }
                 if var u = mat as? UnlitMaterial { u.faceCulling = .none; mat = u }
@@ -134,12 +138,16 @@ enum CourseBuilder {
         }
 
         light(rig, hole.env)
+        rig.clothGlow = glow(hole.env)
+        if let f = rig.anim.named("flag") { lit(f, rig.clothGlow) }
         if let e = cupDepth(rig) { e.position = SIMD3(Float(h.cup.x), Float(h.groundH(h.cup.x, h.cup.z)), Float(h.cup.z)); rig.root.addChild(e) }
-        // the night's lamp over the cup (three's candela to RealityKit's lumens, 4 pi, at the scene's scale)
+        // the lamps (three's candela to RealityKit's lumens, 4 pi): over neon night's cup at the scene's scale, after dark as
+        // bright against the moon as on the web
+        let candela = hole.env.dark == true ? 1400.0 : 120
         for l in hole.lights ?? [] {
             let p = PointLight()
             p.light.color = SceneStore.color(l.color)
-            p.light.intensity = Float(l.intensity * 4 * .pi * 120)
+            p.light.intensity = Float(l.intensity * 4 * .pi * candela)
             p.light.attenuationRadius = Float(l.distance > 0 ? l.distance : 4)
             p.position = SIMD3(Float(l.pos[0]), Float(l.pos[1]), Float(l.pos[2]))
             rig.root.addChild(p)
@@ -177,6 +185,25 @@ enum CourseBuilder {
         return e
     }
 
+    private static func glow(_ e: SceneEnv) -> Float {
+        if e.night { return 0.9 }
+        if e.dark == true { return 0.55 }
+        var c: (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0); horizon(e.sky).getRed(&c.0, green: &c.1, blue: &c.2, alpha: &c.3)
+        return 0.3 * c.0 + 0.6 * c.1 + 0.1 * c.2 < 0.2 ? 0.45 : 0.12
+    }
+    /// the plain flag: its cloth, and after dark its white stick, a little lit
+    private static func lit(_ e: Entity, _ k: Float) {
+        if let m = e as? ModelEntity, let was = m.model?.materials {
+            m.model?.materials = was.map { x in
+                if var c = x as? CustomMaterial { c.custom.value.x = k; return c }
+                guard var p = x as? PhysicallyBasedMaterial, k > 0.2 || p.baseColor.texture != nil else { return x }
+                p.emissiveColor = .init(color: p.baseColor.texture == nil ? p.baseColor.tint : .black, texture: p.baseColor.texture); p.emissiveIntensity = k * (p.baseColor.texture == nil ? 0.5 : 1)
+                return p
+            }
+        }
+        for c in e.children { lit(c, k) }
+    }
+
     // MARK: what each piece is made from, worked out the same way ahead (ScenePrep) and here
     /// a mesh in its own frame, or with its matrix baked in: a sheared one (a turned child in a stretched group: the sky
     /// islands' rock roots, some tee mats) cannot be a RealityKit transform, which keeps only scale, turn and place.
@@ -197,6 +224,8 @@ enum CourseBuilder {
     }
     /// a painted piece that lies on the turf and may be draped over it
     nonisolated static func flat(_ n: SceneNode, _ hole: SceneHole) -> Bool { n.inst == nil && hole.mats[n.m.list[0]].polygonOffset != nil && n.m.list.count == 1 }
+    /// in the neon the walls' glow lies where the tee mat does, on a narrow lane: the mat, solid, goes on top
+    nonisolated static func over(_ n: SceneNode, _ hole: SceneHole) -> Float { hole.env.night && hole.mats[n.m.list[0]].transparent != true ? 0.001 : 0 }
     /// that piece where it lies: a drape belongs to its place
     nonisolated static func laid(_ n: SceneNode) -> MeshJob { MeshJob(g: n.g, materials: 1, lift: -1, at: [matrix(n.x)]) }
     /// a surface grown from the sim
@@ -225,9 +254,9 @@ enum CourseBuilder {
         for (i, m) in hole.mats.enumerated() { coat(.plain(i)) { S.material(m) } }
         for n in hole.static where n.inst != nil { for (tint, _) in copies(n) { for i in n.m.list { coat(.tinted(i, tint)) { S.material(hole.mats[i], tint: tint) } } } }
         let along = simd_normalize(SIMD2(Float(h.cup.x - h.tee.x), Float(h.cup.z - h.tee.z))), night = hole.env.night
-        // at night the carpet is black-light paint, lit by itself: drawn unlit from its own texture
+        // at night the carpet is black-light paint: it glows from its own picture, and the light over it still models every slope
         let turf = hole.mats[hole.native.floor]
-        coat(.turf) { night ? glow(turf) : (try? turfMaterial(turf, along: along, stripes: 0.13)) ?? S.material(turf) }
+        coat(.turf) { night ? S.material(turf) : (try? turfMaterial(turf, along: along, stripes: 0.13)) ?? S.material(turf) }
         for (i, z) in hole.native.zones.enumerated() where i < h.data.zones.count {
             let zm = hole.mats[z.m], zd = h.data.zones[i]
             coat(.zone(i)) { (night || zd.push != nil ? nil : zd.surf.flatMap { try? zoneMaterial($0, zm, sky: hole.env.sky) }) ?? S.material(zm) }
@@ -369,11 +398,12 @@ enum CourseBuilder {
         return SceneStore.color([k.x, k.y, k.z])
     }
 
-    /// a flat piece laid in the world by `x`, cut until no edge is longer than 2.5 cm, lying 2 mm over the
+    /// a flat piece laid in the world by `x`, cut until no edge is longer than 2.5 cm wherever the turf bends under it, lying 2 mm over the
     /// turf (6 mm over a zone, which lies 4 mm up) as the turf is drawn; nil for anything not flat
     /// and lying (more than 2 cm of height in it, or tipped up), which is left as it is
-    static func drape(_ g: SceneGeo, _ x: simd_float4x4, _ h: Hole) -> MeshResource? { draped(g, x, h).flatMap { try? MeshResource.generate(from: [$0]) } }
-    nonisolated static func draped(_ g: SceneGeo, _ x: simd_float4x4, _ h: Hole) -> MeshDescriptor? {
+    /// `over`: this much higher again
+    static func drape(_ g: SceneGeo, _ x: simd_float4x4, _ h: Hole, over: Float = 0) -> MeshResource? { draped(g, x, h, over: over).flatMap { try? MeshResource.generate(from: [$0]) } }
+    nonisolated static func draped(_ g: SceneGeo, _ x: simd_float4x4, _ h: Hole, over: Float = 0) -> MeshDescriptor? {
         let w = g.positions.map { p -> SIMD3<Float> in let q = x * SIMD4(p, 1); return SIMD3(q.x, q.y, q.z) }
         guard let lo = w.map(\.y).min(), let hi = w.map(\.y).max(), hi - lo < 0.02, g.indices.count >= 3 else { return nil }
         let up = simd_normalize(SIMD3(x.columns.1.x, x.columns.1.y, x.columns.1.z)), out = simd_normalize(SIMD3(x.columns.2.x, x.columns.2.y, x.columns.2.z))
@@ -381,23 +411,43 @@ enum CourseBuilder {
         guard max(abs(up.y), abs(out.y)) > 0.9 else { return nil }
         let uv0 = g.uvs
         var pos: [SIMD3<Float>] = [], uvs: [SIMD2<Float>] = [], idx: [UInt32] = []
-        func put(_ p: SIMD3<Float>, _ u: SIMD2<Float>) -> UInt32 {
-            let floor = Float(Terrain.floorHeight(h, Double(p.x), Double(p.z)) + (h.zoneAt(Double(p.x), Double(p.z)) != nil ? 0.006 : 0.002))
+        let folds = Terrain.folds(h), brinks = Terrain.brinks(h)
+        func turf(_ p: SIMD3<Float>) -> Float { Float(Terrain.floorHeight(h, Double(p.x), Double(p.z)) + (h.zoneAt(Double(p.x), Double(p.z)) != nil ? 0.006 : 0.002)) + over }
+        /// true all over once its corners are: on one slope, and not half off the floor unless the two halves lie alike
+        func level(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>) -> Bool? {
+            let lo = simd_min(simd_min(a, b), c), hi = simd_max(simd_max(a, b), c)
+            func meets(_ p: Terrain.Patch) -> Bool { p.meets(Double(lo.x), Double(lo.z), Double(hi.x), Double(hi.z)) }
+            let whole = !brinks.contains(where: meets)
+            if whole, !h.onFloor(Double(a.x), Double(a.z)) { return false }
+            if folds.contains(where: meets) { return nil }
+            if whole { return false }
+            return [a, b, c].allSatisfy { abs($0.y - turf($0)) < 0.015 } ? true : nil
+        }
+        /// `on`: as if on the floor, wherever it is. The pieces round a point share it
+        var had: [[SIMD4<Float>: UInt32]] = [[:], [:]]
+        func put(_ p: SIMD3<Float>, _ u: SIMD2<Float>, on: Bool = false) -> UInt32 {
+            let key = SIMD4(p.x, p.z, u.x, u.y)
+            if let i = had[on ? 1 : 0][key] { return i }
+            let floor = turf(p)
             // lying on the turf (within 1.5 cm of it): follows it up and down; held up off it on purpose: kept,
             // only never under it
-            let y = !h.onFloor(Double(p.x), Double(p.z)) ? p.y : abs(p.y - floor) < 0.015 ? floor : max(p.y, floor)
+            let y = !on && !h.onFloor(Double(p.x), Double(p.z)) ? p.y : abs(p.y - floor) < 0.015 ? floor : max(p.y, floor)
             pos.append(SIMD3(p.x, y, p.z)); uvs.append(u)
+            had[on ? 1 : 0][key] = UInt32(pos.count - 1)
             return UInt32(pos.count - 1)
         }
         func tri(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, _ ua: SIMD2<Float>, _ ub: SIMD2<Float>, _ uc: SIMD2<Float>, _ depth: Int) {
             let e = max(simd_distance(SIMD2(a.x, a.z), SIMD2(b.x, b.z)), simd_distance(SIMD2(b.x, b.z), SIMD2(c.x, c.z)), simd_distance(SIMD2(a.x, a.z), SIMD2(c.x, c.z)))
             if e < 0.025 || depth >= 6 { idx += [put(a, ua), put(b, ub), put(c, uc)]; return }
+            if let on = level(a, b, c) { idx += [put(a, ua, on: on), put(b, ub, on: on), put(c, uc, on: on)]; return }
             let ab = (a + b) / 2, bc = (b + c) / 2, ca = (c + a) / 2, uab = (ua + ub) / 2, ubc = (ub + uc) / 2, uca = (uc + ua) / 2
             tri(a, ab, ca, ua, uab, uca, depth + 1); tri(ab, b, bc, uab, ub, ubc, depth + 1); tri(ca, bc, c, uca, ubc, uc, depth + 1); tri(ab, bc, ca, uab, ubc, uca, depth + 1)
         }
         for t in stride(from: 0, to: g.indices.count - 2, by: 3) {
             let i = Int(g.indices[t]), j = Int(g.indices[t + 1]), k = Int(g.indices[t + 2])
-            tri(w[i], w[j], w[k], uv0?[i] ?? .zero, uv0?[j] ?? .zero, uv0?[k] ?? .zero, 0)
+            // it is lit from above, so it is wound to face up: RealityKit turns a back face's normal over (the gravel round the lanes)
+            let up = (w[j].z - w[i].z) * (w[k].x - w[i].x) - (w[j].x - w[i].x) * (w[k].z - w[i].z) > 0, (m, n) = up ? (j, k) : (k, j)
+            tri(w[i], w[m], w[n], uv0?[i] ?? .zero, uv0?[m] ?? .zero, uv0?[n] ?? .zero, 0)
         }
         guard pos.count < 400_000 else { return nil }
         var d = MeshDescriptor()

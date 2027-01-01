@@ -56,18 +56,18 @@ registerWorld(16, { holes: [
     ...V16_LAKE(rect(-1.8, 0, 3.4, 9.8), 0.3, [V16_SPINE([[0, 0, 1], [0, 1.6, 1], [0, 1.9, 0.54], [0, 3.1, 0.50], [0, 3.6, 0.66], [0.15, 4, 0.76], [0.5, 4.4, 0.64], [0.95, 4.8, 0.50], [1.4, 5.2, 0.56], [1.75, 5.7, 0.74], [1.75, 6.2, 0.70], [1.5, 6.7, 0.50], [1.15, 7.2, 0.52], [0.95, 7.5, 0.79], [0.8, 7.75, 0.98], [0.65, 8.1, 1.16], [0.52, 8.5, 1.2], [0.42, 8.9, 1.1], [0.36, 9.25, 0.82], [0.33, 9.45, 0.5]])]),
     bumps: [{ x: 0, z: 2.7, r: 0.42, h: 0.03 }, { x: 0.95, z: 4.8, r: 0.42, h: 0.03 }, { x: 1.4, z: 6.85, r: 0.42, h: 0.03 }] },
   /* 6: the vent slalom: half a wall, and the other half, and a vent blowing in the way of each gap, with lava in the elbow. Out wide, back across, and out again; then round the corner to the flag */
-  { par: 4, sol: [[45,1,0],[63,1,0],[21.5,0.845,0]], tee: [0, 0.5], cup: [3.1, 9.1], aim0: 0, shape: [[-1, 0], [1, 0], [1, 7.8], [3.8, 7.8], [3.8, 9.8], [-1, 9.8]], inner: [[[1, 3.6], [0.02, 3.6]], [[-1, 5.6], [-0.02, 5.6]], [[2.1, 9.8], [2.1, 8.5]]],
+  { par: 4, crazy: true, sol: [[45,1,0],[63,1,0],[21.5,0.845,0]], tee: [0, 0.5], cup: [3.1, 9.1], aim0: 0, shape: [[-1, 0], [1, 0], [1, 7.8], [3.8, 7.8], [3.8, 9.8], [-1, 9.8]], inner: [[[1, 3.6], [0.02, 3.6]], [[-1, 5.6], [-0.02, 5.6]], [[2.1, 9.8], [2.1, 8.5]]],
     wells: [V16_VENT(-0.26, 2.6, 0.68, 1.45), V16_VENT(0.26, 4.6, 0.68, 1.45), V16_VENT(-0.26, 6.6, 0.68, 1.45)],
     zones: [V16_LAVA(rect(0.58, 2.2, 1, 3.6)), V16_LAVA(rect(-1, 4.2, -0.58, 5.6)), V16_LAVA(rect(0.58, 6.2, 1, 7.6)), V16_LAVA(rect(3.4, 7.8, 3.8, 8.6))] },
   /* 7: eruption pinball: fire it up the plunger lane, round the dome and down through the steam vents to the apron; the lava drain waits in the middle (crazy, 4 parts) */
-  { par: 2, crazy: true, sol: [[1.5,0.96,0]], tee: [-1.65, 0.5], cup: [0.6, 1.1], aim0: 0,
+  { par: 2, sol: [[1.5,0.96,0]], tee: [-1.65, 0.5], cup: [0.6, 1.1], aim0: 0,
     shape: [[-1.95, 0], [-1.35, 0], [1.35, 0], [1.35, 1.5], [1.35, 2.5], [1.35, 3.5], [1.35, 4.6], ...V16_ARC(-0.3, 4.6, 1.65, 90, -90, 20), [-1.95, 3.5], [-1.95, 2.5], [-1.95, 1.5]],
     inner: [[[-1.35, 0], [-1.35, 1.5], [-1.35, 2.2], [-1.35, 2.9], [-1.35, 3.6], [-1.35, 4.4]], [[1.35, 2.6], [0.75, 2.1]], [[-1.35, 2.6], [-0.75, 2.1]]],
     tiers: [{ poly: rect(-1.35, 1.5, 1.45, 6.4), h: -0.225, sz: 0.15 }, { poly: rect(-2.05, 1.5, -1.35, 6.4), h: -0.225, sz: 0.15 }],
     posts: [{ x: -0.5, z: 4.6, r: 0.16, e: 1.25, top: 0.3, look: 'vent' }, { x: 0.5, z: 4.6, r: 0.16, e: 1.25, top: 0.3, look: 'vent' }, { x: 0, z: 3.8, r: 0.16, e: 1.25, top: 0.3, look: 'vent' }, V16_COL(0, 2.0), V16_COL(-0.7, 3.3, .08), V16_COL(0.7, 3.3, .08)],
     zones: [V16_LAVA(rect(-0.3, 0, 0.3, 0.4))] },
   /* 8: the fuse: the big gun is cold until you light it. Down the side gallery past the golem to the fuse, back to the gun, over the lava, then time the basalt gate to the crater */
-  { par: 5, crazy: true, sol: [[282,0.95,0],[310,0.75,1.5],[67,1,0],[-1.5,0.845,0]], tee: [-0.3, 0.6], cup: [0.5, 8.5], aim0: 280, shape: [[-4, 0.4], [-1.4, 0.4], [-1.4, 0], [1.4, 0], [1.4, 9.8], [-1.4, 9.8], [-1.4, 1.6], [-4, 1.6]],
+  { par: 5, sol: [[282,0.95,0],[310,0.75,1.5],[67,1,0],[-1.5,0.845,0]], tee: [-0.3, 0.6], cup: [0.5, 8.5], aim0: 280, shape: [[-4, 0.4], [-1.4, 0.4], [-1.4, 0], [1.4, 0], [1.4, 9.8], [-1.4, 9.8], [-1.4, 1.6], [-4, 1.6]],
     keys: [{ x: -3.6, z: 1.3, r: 0.13 }], kicks: [{ x: 0.95, z: 2.5, r: 0.18, up: 4.6, v: 2.2, dir: 0, on: 0 }], inner: [[[-1.4, 3.0], [0.6, 3.0]], [[-1.4, 6.5], [-0.75, 6.5]], [[-0.05, 6.5], [1.4, 6.5]]],
     movers: [{ kind: 'slide', ax: -2.3, az: 0.77, bx: -2.3, bz: 1.23, r: 0.17, period: 2.6, phase: 0, rest: 0.25, look: 'golem' }, { kind: 'gate', ax: -0.84, az: 6.1, bx: 0.84, bz: 6.1, len: 0.34, ang: 90, period: 3.2, look: 'basalt' }],
     bumps: V16_CRATER(0.5, 8.5, 0.85), zones: [V16_LAVA(rect(-1.4, 3.05, 1.4, 4.2)), V16_LAVA(rect(-1.4, 8.6, -0.7, 9.8))], posts: [V16_COL(0.3, 1.9)] },
@@ -97,7 +97,7 @@ registerWorld(16, { holes: [
     bumps: [{ x: -1, z: 2.4, r: 1.2, h: 0.1 }, { x: 0.6, z: 11.6, r: 1.2, h: 0.09 }], wells: [V16_VENT(1.42, 7.4, 0.72, 1.0)],
     zones: [V16_LAVA([[2.2, 3.4], [0.2, 3.5], [-0.5, 3.9], [-0.5, 4.5], [0.2, 4.9], [2.2, 5.0]]), V16_LAVA([[-2.2, 6.6], [-0.2, 6.7], [0.5, 7.1], [0.5, 7.7], [-0.2, 8.1], [-2.2, 8.2]]), V16_LAVA([[2.2, 9.6], [0.5, 9.7], [-0.2, 10.1], [-0.2, 10.5], [0.5, 10.9], [2.2, 11.0]])] },
   /* 13: the obsidian blades: a bare causeway over the lake with three blades of black glass turning on it, one way, the other way, and back. Go by each when it lies along the road */
-  { par: 4, crazy: true, sol: [[348,0.425,0],[13,0.685,0]], tee: [0, 0.5], cup: [0.9, 8.5], aim0: 0, shape: rect(-1.6, 0, 1.6, 9.6),
+  { par: 4, sol: [[348,0.425,0],[13,0.685,0]], tee: [0, 0.5], cup: [0.9, 8.5], aim0: 0, shape: rect(-1.6, 0, 1.6, 9.6),
     movers: [[2.7, 1.8], [4.4, -1.8], [6.1, 1.8]].map(([z, w]) => ({ kind: 'spin', x: 0, z, len: 0.5, w, phase: z, look: 'obsidian' })),
     zones: [V16_LAVA(rect(-1.6, 1.7, -0.82, 7.0)), V16_LAVA(rect(0.82, 1.7, 1.6, 7.0)), V16_LAVA(rect(-1.6, 9.2, 0, 9.6))], posts: [V16_COL(0.35, 7.9), V16_COL(1.0, 7.75)] },
   /* 14: the anvils: three flat-topped rocks, each lower than the last and each across a crack from the one before. Hit it hard enough to clear the crack; the board at the back of the rock stops it */
@@ -113,12 +113,12 @@ registerWorld(16, { holes: [
     keys: [{ x: -3.55, z: 2.2, r: 0.15 }], bridges: [{ poly: rect(-0.4, 3.39, 0.4, 4.61), on: 0 }], doors: [{ line: [[-0.4, 3.4], [0.4, 3.4]], off: 0 }],
     movers: [{ kind: 'slide', ax: -1.0, az: 5.6, bx: 1.0, bz: 5.6, r: 0.16, period: 3.2, phase: 0, rest: 0.35, look: 'golem' }], posts: [V16_COL(3.5, 6.65)] },
   /* 16: the three throats: one mouth in the lava tube and three ways it can spit you, by pace. Just right leaves you a short putt to the second tube, which comes out by the flag; too soft leaves you a corner to turn, and too hard leaves you in the mud with lava dead ahead */
-  { par: 4, crazy: true, sol: [[33,1,0],[33,0.875,0],[318.5,0.47,0]], tee: [-1.2, 0.5], cup: [-0.4, 9.7], aim0: 33, shape: rect(-1.9, 0, 1.9, 10.4),
+  { par: 4, sol: [[33,1,0],[33,0.875,0],[318.5,0.47,0]], tee: [-1.2, 0.5], cup: [-0.4, 9.7], aim0: 33, shape: rect(-1.9, 0, 1.9, 10.4),
     inner: [[[-1.9, 2.8], [1.9, 2.8]], [[-0.62, 2.8], [-0.62, 5.0]], [[0.62, 2.8], [0.62, 5.0]], [[-0.7, 7.0], [1.9, 7.0]]],
     tubes: [{ a: [0, 2.3], b: [-1.25, 3.2], dir: 0, keep: 0.3, outs: [{ under: 1.5, b: [0, 3.2], dir: 0, keep: 0.6, add: 0.3 }, { under: 2.1, b: [1.25, 3.2], dir: 0, keep: 0.6, add: 0.6 }] }, { a: [0.95, 6.3], b: [1.3, 7.5], dir: 0, keep: 0.4, add: 0.8 }],
     zones: [V16_MUD(rect(-1.9, 4.2, -0.62, 5.0)), V16_LAVA(rect(-1.9, 5.2, -0.85, 6.2)), V16_LAVA([[-1.1, 8.2], [-0.5, 8.0], [-0.3, 8.6], [-0.6, 9.1], [-1.2, 8.9]])], posts: [V16_COL(-0.6, 1.0), V16_COL(0.3, 9.1), V16_COL(1.5, 5.3)] },
   /* 17: long green: the hog's back: 12 m along the crest of a long ridge that falls away to lava on both sides; the further off the crest you stray, the faster it takes you */
-  { par: 3, sol: [[354,0.95,0],[10,0.5,0]], tee: [0.4, 0.5], cup: [-0.4, 11.2], aim0: 0, shape: rect(-1.6, 0, 1.6, 12.2),
+  { par: 3, crazy: true, sol: [[354,0.95,0],[10,0.5,0]], tee: [0.4, 0.5], cup: [-0.4, 11.2], aim0: 0, shape: rect(-1.6, 0, 1.6, 12.2),
     tiers: [{ poly: rect(-1.7, -0.1, 1.7, 12.3), h: 0.12 }, { poly: rect(-1.7, 1.8, 0, 9.6), h: 0.12, sx: 0.034 }, { poly: rect(0, 1.8, 1.7, 9.6), h: 0.12, sx: -0.034 }],
     bumps: [{ x: 0, z: 5.6, r: 1.0, h: 0.07 }], zones: [V16_LAVA([[-1.6, 2.2], [-1.25, 2.7], [-1.12, 5.6], [-0.95, 8.6], [-1.1, 9.3], [-1.6, 9.5]]), V16_LAVA([[1.6, 2.2], [1.25, 2.7], [1.12, 5.6], [0.95, 8.6], [1.1, 9.3], [1.6, 9.5]])] },
   /* 18: the summit: past the geyser and up the ramp to the ledge, over the first crater, by the vent that blows toward the lava, through the golem's gate, and down round the wall into the summit crater (crazy, 5 parts) */

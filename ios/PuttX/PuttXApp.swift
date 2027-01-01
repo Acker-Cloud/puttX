@@ -48,13 +48,18 @@ struct RootView: View {
             .environment(\.worldTint, app.tint(course: here))
         }
         .background(Club.ink.ignoresSafeArea())
+        // a player's name is typed at the head of the screen: nothing makes way for the keyboard
+        .ignoresSafeArea(.keyboard)
         // both engines run before the first touch, so its click and its knock are on time
         .onAppear { Synth.shared.wake(); Haptics.warm(); if app.place.visit == 0 { app.direct() } }
     }
     @ViewBuilder private func screen(_ place: AppModel.Place) -> some View {
         switch place.route {
-        case .title: TitleView()
+        case .title: MenuView()
+        case .career: CareerView()
         case .profiles: ProfilesView()
+        case .editor(let n): EditorView(slot: n)
+        case .multi: MultiView()
         case .worlds: WorldsView()
         case .world(let w): WorldView(world: w)
         case .map(let c): MapView(course: c)

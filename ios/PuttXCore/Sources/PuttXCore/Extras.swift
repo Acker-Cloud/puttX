@@ -53,6 +53,8 @@ public enum Goals {
 }
 
 public enum Daily {
+    /// coins for the first finish of a day's hole
+    public static let pay = 25
     /// the web's calendar, at the time where the player is: the phone may be set to another (Buddhist, Hebrew, Islamic)
     public static var calendar: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = .current; return c }
     /// the local date as the web writes it

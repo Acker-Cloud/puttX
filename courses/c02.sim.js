@@ -45,7 +45,7 @@ registerWorld(2, { holes: [
     posts: [C2_CACTUS(-0.95, 1.6), C2_ROCK(-0.8, 6.6, 0.13)] },
   /* 4. ricochet alley: the cup is round the corner, out of sight, and a bank board crosses the corner. Putt firm
      and straight at the board and it turns the ball up the rising alley to the cup; the sand waits for a basher */
-  { par: 2, sol: [[358,1,0]], tee: [0, 0.5], cup: [3.4, 3.4], aim0: 0,
+  { par: 2, crazy: true, sol: [[358,1,0]], tee: [0, 0.5], cup: [3.4, 3.4], aim0: 0,
     shape: [[-0.7, 0], [0.7, 0], [0.7, 2.8], [4.2, 2.8], [4.2, 4.0], [0.7, 4.0], [-0.7, 3.0]],
     tiers: [{ poly: rect(0.7, 2.7, 4.3, 4.1), h: -0.021, sx: 0.03 }],
     bumps: [{ x: 2.2, z: 2.7, r: 0.8, h: 0.1 }],
@@ -65,7 +65,7 @@ registerWorld(2, { holes: [
     bumps: [{ x: 0, z: 4.4, r: 1.2, h: 0.22 }], drains: [{ x: 0, z: 4.4, r: 0.55, depth: 0.1 }],
     zones: [{ surf: 'sand', poly: [[-0.6, 6.6], [0.6, 6.6], [1.2, 6.0], [-1.2, 6.0]] }] },
   /* 7. switchback: up the canyon, round the ramp at the top, back down a leaning mesa past a tumbleweed */
-  { par: 4, sol: [[23,0.62,0],[37,1,0],[129.5,1,0]], tee: [0, 0.5], cup: [2.9, 1.7], aim0: 0,
+  { par: 4, crazy: true, sol: [[23,0.62,0],[37,1,0],[129.5,1,0]], tee: [0, 0.5], cup: [2.9, 1.7], aim0: 0,
     shape: [[-0.8, 0], [0.8, 0], [0.8, 6], [1.8, 6], [1.8, 1], [3.4, 1], [3.4, 7.6], [-0.8, 7.6]],
     ramps: [{ x0: 0.8, z0: 6, x1: 1.8, z1: 7.6, axis: 'x', h0: 0, h1: 0.3 }],
     tiers: [{ poly: rect(1.8, 0.9, 3.5, 7.7), h: 0.246, sx: 0.03 }],
@@ -75,7 +75,7 @@ registerWorld(2, { holes: [
     posts: [C2_CACTUS(0.45, 5.0), C2_CACTUS(3.05, 5.6)] },
   /* 8. the runaway mine cart (auto, 5 parts). Down the chute off the high mesa, over the loop, off the launch pad and clean across
      the canyon, into the shaft at the far end, and round and round the kiva down in the canyon to the cup. A firm straight putt rides it all */
-  { par: 3, auto: true, crazy: true, sol: [[0, 0.7, 0]], tee: [0, 0.5], cup: [2.7, 5.4], aim0: 0,
+  { par: 3, auto: true, sol: [[0, 0.7, 0]], tee: [0, 0.5], cup: [2.7, 5.4], aim0: 0,
     floors: [[[-0.45, 0], [0.45, 0], [0.45, 2.2], [0.2, 2.95], [0.6, 3.05], [0.6, 4.3], [-0.2, 4.3], [-0.2, 2.95], [-0.45, 2.2]], rect(-0.35, 5.4, 0.85, 8.7), c02Arc(2.7, 5.4, 1.45, 0, 345, 23)],
     walls: [[[0.6, 4.25], [0.6, 3.05], [0.2, 2.95], [0.45, 2.2], [0.45, 0], [-0.45, 0], [-0.45, 2.2], [-0.2, 2.95], [-0.2, 4.25]], [[-0.35, 5.45], [-0.35, 7.3], [0.02, 7.9], [0.02, 8.7], [0.48, 8.7], [0.48, 7.9], [0.85, 7.3], [0.85, 5.45]], ring(c02Arc(2.7, 5.4, 1.45, 0, 345, 23))],
     tiers: [{ poly: rect(-0.6, -0.1, 0.6, 1), h: 0.35 }, { poly: rect(1, 3.8, 4.4, 7), h: -0.4 }],
@@ -95,7 +95,7 @@ registerWorld(2, { holes: [
     posts: [C2_CACTUS(-0.2, 6.6), C2_CACTUS(-0.85, 6.5), C2_CACTUS(0.15, 7.45), C2_ROCK(0.45, 2.5)] },
   /* 10. horseshoe bend: the whole canyon leans back toward the tee. Putt hard up the right side, the curved
      back board swings the ball round the big rock, and it trickles home down the left to a cup beside the tee */
-  { par: 2, sol: [[2,0.96,0]], tee: [-0.6, 0.5], cup: [0.35, 1.2], aim0: 0,
+  { par: 2, crazy: true, sol: [[2,0.96,0]], tee: [-0.6, 0.5], cup: [0.35, 1.2], aim0: 0,
     shape: [[-1.2, 0], [-1.2, 3], [-1.16, 3.31], [-1.04, 3.6], [-0.85, 3.85], [-0.6, 4.04], [-0.31, 4.16], [0, 4.2], [0.31, 4.16], [0.6, 4.04], [0.85, 3.85], [1.04, 3.6], [1.16, 3.31], [1.2, 3], [1.2, 0]],
     inner: [[[0, 0], [0, 2.55]]],
     tiers: [{ poly: rect(-1.3, -0.1, 1.3, 4.3), h: 0, sz: 0.05 }],
@@ -126,7 +126,7 @@ registerWorld(2, { holes: [
     posts: [C2_CACTUS(2.4, 5.9), C2_CACTUS(1.8, 7.0)] },
   /* 14. the canyon jump: a launch pad on the lip throws the ball across a real canyon. Hit it firm and it lands on the far
      mesa beside the cup; the rope bridge on the left is slow and safe */
-  { par: 3, crazy: true, sol: [[6,0.845,0]], tee: [0, 0.5], cup: [-0.7, 7.1], aim0: 0,
+  { par: 3, sol: [[6,0.845,0]], tee: [0, 0.5], cup: [-0.7, 7.1], aim0: 0,
     floors: [[[-0.8, 0], [1.7, 0], [1.7, 3.2], [-0.8, 3.2]], rect(1.1, 3.19, 1.6, 4.01), [[-1.3, 4], [1.7, 4], [1.7, 7], [0.9, 8], [-0.6, 8], [-1.3, 7.2]]],
     walls: [[[-0.42, 3.15], [-0.8, 3.15], [-0.8, 0], [1.7, 0], [1.7, 3.2]], [[0.42, 3.15], [1.05, 3.15]], [[1, 4.06], [-1.3, 4.06], [-1.3, 7.2], [-0.6, 8], [0.9, 8], [1.7, 7], [1.7, 4]], [[1, 4.06], [1, 5.4]]],
     kicks: [{ x: 0, z: 2.62, r: 0.26, up: 3.4 }],
@@ -143,7 +143,7 @@ registerWorld(2, { holes: [
     zones: [{ surf: 'sand', poly: rect(1.2, 11.6, 2.2, 12.5) }],
     posts: [C2_CACTUS(-1.7, 1.8), C2_CACTUS(1.9, 7.4)] },
   /* 16. the slot canyon: drop off the tee mesa, a tumbleweed in each leg, then up to the green */
-  { par: 5, crazy: true, sol: [[354,0.96,1],[116,0.8,2],[132.75,0.98,0],[132,0.56,0.5]], tee: [0, 0.5], cup: [3.1, 9.2],
+  { par: 5, sol: [[354,0.96,1],[116,0.8,2],[132.75,0.98,0],[132,0.56,0.5]], tee: [0, 0.5], cup: [3.1, 9.2],
     shape: [[-0.5, 0], [0.5, 0], [0.5, 4.2], [3.6, 4.2], [3.6, 10], [2.7, 10], [2.7, 5.0], [-0.5, 5.0]],
     ramps: [{ x0: 3.0, z0: 6.6, x1: 3.6, z1: 7.6, axis: 'z', h0: 0, h1: 0.3 }],
     tiers: [{ poly: rect(-0.6, -0.1, 0.6, 2.6), h: 0.35 }, { poly: rect(2.6, 7.6, 3.7, 10.1), h: 0.3 }],
@@ -163,7 +163,7 @@ registerWorld(2, { holes: [
   /* 18. the lost mine: the plank straight over the creek (or the dry ford round its left end), up the ore ramp
      onto the mesa and into the mine shaft between the two boulders, which drops the ball on the leaning
      green behind. Miss the shaft and it is the long way down the chute on the left, into the sand */
-  { par: 3, crazy: true, sol: [[0,1,0],[14,0.4,0]], tee: [0, 0.5], cup: [0.7, 9.4], aim0: 0,
+  { par: 3, sol: [[0,1,0],[14,0.4,0]], tee: [0, 0.5], cup: [0.7, 9.4], aim0: 0,
     shape: rect(-1.6, 0, 1.6, 10.2),
     inner: [[[-1.6, 6.6], [0.9, 6.6]]],
     ramps: [{ x0: -0.5, z0: 4.0, x1: 0.5, z1: 5.2, axis: 'z', h0: 0, h1: 0.3 }, { x0: 0.9, z0: 6.6, x1: 1.65, z1: 7.6, axis: 'z', h0: 0.3, h1: 0.01 }],

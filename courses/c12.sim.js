@@ -44,7 +44,7 @@ registerWorld(12, { holes: [
     posts: [C12_CACTUS(-1.1, 6.2), C12_ROCK(3.4, 11.1, 0.12)] },
   /* 5. the popcorn pan: a round pan with the cup up on a low dome and a ring of seven launch pads all about it. Thread the ball through a
      gap in the ring, or run straight over the front pad at just the pace that pops it into the middle */
-  { par: 2, sol: [[-0.5,0.48,0]], tee: [0, 0.5], cup: [0, 5], aim0: 0,
+  { par: 2, crazy: true, sol: [[-0.5,0.48,0]], tee: [0, 0.5], cup: [0, 5], aim0: 0,
     shape: [[-0.6, 0], [0.6, 0], [0.6, 2.9], ...c02Arc(0, 5, 2.18, 164, -164, 28), [-0.6, 2.9]],
     bumps: [{ x: 0, z: 5, r: 1.1, h: 0.08 }],
     kicks: c02Arc(0, 5, 1.2, 180, -180, 7).slice(0, 7).map(([x, z]) => ({ x, z, r: 0.2, up: 2.4 })),
@@ -61,7 +61,7 @@ registerWorld(12, { holes: [
     posts: [C12_CACTUS(0.45, 5.6), C12_CACTUS(-2.3, 6.2)] },
   /* 7. jump the train: a string of ore carts rolls across the only level way. Wait for the gap and roll through, or hit the pad
      and fly right over the top of the train */
-  { par: 3, crazy: true, sol: [[342,1,1],[10,0.75,0],[-57.41,0.21,0]], tee: [0, 0.5], cup: [-0.95, 7.5], aim0: 0,
+  { par: 3, sol: [[342,1,1],[10,0.75,0],[-57.41,0.21,0]], tee: [0, 0.5], cup: [-0.95, 7.5], aim0: 0,
     floors: [[[-0.8, 0], [0.8, 0], [1.6, 1], [1.6, 7.6], [0.9, 8.5], [-0.9, 8.5], [-1.6, 7.6], [-1.6, 1]]],
     walls: [ring([[-0.8, 0], [0.8, 0], [1.6, 1], [1.6, 7.6], [0.9, 8.5], [-0.9, 8.5], [-1.6, 7.6], [-1.6, 1]]), [[-1.6, 5.4], [-0.4, 5.4]], [[0.4, 5.4], [1.6, 5.4]]],
     kicks: [{ x: 0, z: 2.6, r: 0.22, up: 3.4 }],
@@ -112,7 +112,7 @@ registerWorld(12, { holes: [
     posts: [C12_CACTUS(1.5, 8.2), C12_ROCK(-0.9, 5.6, 0.12)] },
   /* 12. the boulder run: a great round boulder rolls up and down the only corridor. Set off behind it and chase it all the way to the
      bank board at the end, or dart from one alcove to the next while it goes by */
-  { par: 3, crazy: true, sol: [[348,0.95,0],[-198.65,0.23,0]], tee: [0, 0.5], cup: [-2.1, 6.4], aim0: 0,
+  { par: 3, sol: [[348,0.95,0],[-198.65,0.23,0]], tee: [0, 0.5], cup: [-2.1, 6.4], aim0: 0,
     shape: [[-0.8, 0], [0.8, 0], [0.8, 1], [0.45, 1.4], [0.45, 4.4], [1.05, 4.6], [1.05, 5.4], [0.45, 5.6], [0.45, 7.2], [-0.35, 8], [-2.6, 8], [-2.6, 5.4], [-1.3, 5.4], [-1.3, 7.1], [-0.45, 7.1], [-0.45, 3.9], [-1.05, 3.7], [-1.05, 2.9], [-0.45, 2.7], [-0.45, 1.4], [-0.8, 1]],
     movers: [{ kind: 'slide', ax: 0, az: 1.9, bx: 0, bz: 6.7, r: 0.26, period: 5.6, phase: 0, rest: 0.1, look: 'sandstone' }],
     bumps: [{ x: -2.1, z: 6.4, r: 0.4, h: -0.03 }],
@@ -138,7 +138,7 @@ registerWorld(12, { holes: [
     posts: [C12_CACTUS(0.5, 6.7), C12_ROCK(0.75, 2.4, 0.13)] },
   /* 15. long green: the saddle. A wide fan of felt falling gently away, a swale in the middle, and the cup
      on the saddle between two big low dunes at the back */
-  { par: 3, sol: [[21,0.75,0],[-95.39,0.19,0]], tee: [0, 0.5], cup: [2, 9.7],
+  { par: 3, crazy: true, sol: [[21,0.75,0],[-95.39,0.19,0]], tee: [0, 0.5], cup: [2, 9.7],
     shape: [[-1.2, 0], [1.2, 0], [2.6, 4], [2.6, 12], [-2.6, 12], [-2.6, 4]],
     tiers: [{ poly: rect(-2.7, -0.1, 2.7, 12.1), h: 0.12, sz: -0.008 }],
     bumps: [{ x: -1.4, z: 9.5, r: 1.3, h: 0.18 }, { x: 1.4, z: 9.5, r: 1.3, h: 0.18 }, { x: 0.5, z: 5.0, r: 1.8, h: -0.1 }],
@@ -157,7 +157,7 @@ registerWorld(12, { holes: [
     posts: [C12_CACTUS(1.8, 4.6)] },
   /* 17. the rope bridges: three planks over the gorge. The thinnest one runs straight at the ramp up the mesa; the middling
      one on the left ends in a blind yard, the broad one on the right goes round by the side ramp. The cup is behind the spur */
-  { par: 3, sol: [[0,0.92,0],[22,0.88,0]], crazy: true, tee: [0, 0.5], cup: [1.5, 8.75], aim0: 0,
+  { par: 3, sol: [[0,0.92,0],[22,0.88,0]], tee: [0, 0.5], cup: [1.5, 8.75], aim0: 0,
     floors: [rect(-1.5, 0, 1.2, 2.2), rect(-0.11, 2.15, 0.11, 4.05), rect(0.65, 2.15, 1.05, 4.05), rect(-1.4, 2.15, -0.75, 4.05), rect(-2.4, 4, 2.4, 9.4)],
     walls: [[[1.2, 2.2], [1.2, 0], [-1.5, 0], [-1.5, 2.2]], [[-2.4, 4], [-2.4, 9.4], [2.4, 9.4], [2.4, 4]],
       [[-0.55, 4.1], [-0.55, 5.9]], [[0.55, 4.1], [0.55, 6.4], [2.4, 6.4]], [[-1.7, 7.1], [-0.3, 7.1]], [[0.3, 7.1], [2.4, 7.1]], [[0.75, 8.1], [2.4, 8.1]]],
@@ -168,7 +168,7 @@ registerWorld(12, { holes: [
   /* 18. the great kiva (4 parts). Through the sliding stone door, off the high deck and into the plaza, where the kiva spins
      the ball down to a shaft under the wall: it comes out just short of the ford. Miss it and it is the long stair on the
      right. Then over the flash flood by the ford to the cup */
-  { par: 4, sol: [[0,0.5,0],[213,1,0],[49,0.595,0]], crazy: true, tee: [0.36, 0.5], cup: [0.9, 10.6], aim0: 0,
+  { par: 4, sol: [[0,0.5,0],[213,1,0],[49,0.595,0]], tee: [0.36, 0.5], cup: [0.9, 10.6], aim0: 0,
     shape: [[-0.8, 0], [0.8, 0], [0.8, 2.6], [2, 2.6], [2, 11.4], [-2, 11.4], [-2, 2.6], [-0.8, 2.6]],
     inner: [[[-0.8, 2.6], [0.12, 2.6]], [[0.6, 2.6], [0.8, 2.6]], [[-1.2, 6.4], [2, 6.4]]],
     tiers: [{ poly: rect(-0.9, -0.1, 0.9, 2.6), h: 0.45 }, { poly: rect(-2.1, 2.6, 2.1, 6.4), h: 0.3 }],

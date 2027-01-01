@@ -44,7 +44,7 @@ registerWorld(20, { holes: [
     tubes: [[0.5, 2.7, 1.7, 0.35], [-0.5, 5.7, 2.5, 0.45], [0.5, 8.7, 3.1, 0.55]].map(([x, z, min, loop], i) => ({ a: [x - 0.13, z], b: [x + 0.12, z + 0.21], dir: 0, loop, min, keep: 0.8, color: ['#ffd66e', '#6fc0df', '#ef7d6d'][i] })),
     posts: [{ x: -0.2, z: 4.4, r: 0.13, look: 'cloud' }, { x: 0.35, z: 7.4, r: 0.13, look: 'cloud' }] },
   /* 7. the orrery: three rings of brass with a planet running round each, one narrow gate in every ring and never two in a line; wait for the planet to pass, slip through, and the sun draws you in */
-  { par: 6, crazy: true, sol: [[41.5,0.97,0],[247,1,0],[180,0.925,0.5],[90,0.55,0],[50.5,0.855,0]], tee: [0, 0.5], cup: [0, 6.1], aim0: 0,
+  { par: 6, sol: [[41.5,0.97,0],[247,1,0],[180,0.925,0.5],[90,0.55,0],[50.5,0.855,0]], tee: [0, 0.5], cup: [0, 6.1], aim0: 0,
     shape: [[-0.55, 0], [0.55, 0], [0.55, 1.95], ...C10_ARC(0, 6.1, 4.2, 172, -172, 44), [-0.55, 1.95]],
     inner: [C10_ARC(0, 6.1, 3.24, 24.65, 375.35, 50), C10_ARC(0, 6.1, 2.28, 196.5, 543.5, 40), C10_ARC(0, 6.1, 1.3, 71.25, 408.75, 26)],
     wells: [{ x: 0, z: 6.1, r: 1.0, a: 0.5 }],
@@ -84,7 +84,7 @@ registerWorld(20, { holes: [
     doors: [{ line: [[-0.35, 6.2], [0.35, 6.2]], off: 0 }, { line: [[-0.35, 6.5], [0.35, 6.5]], off: 1 }],
     movers: [{ kind: 'spin', x: 0, z: 3.7, len: 1.35, w: 1.3, phase: 0, look: 'hourhand' }] },
   /* 11. the pinball palace: up the plunger lane, round the arch and down among the bumpers; ring the star lane at the top and both side lanes, and the drain between the flippers opens; the cup is tucked in behind the right one */
-  { par: 5, crazy: true, sol: [[6,0.875,0],[311.5,1,0],[61.5,0.425,0],[117,0.625,0],[90.84,0.21,0]], tee: [-1.65, 0.5], cup: [1.5, 0.2], aim0: 0,
+  { par: 5, sol: [[6,0.875,0],[311.5,1,0],[61.5,0.425,0],[117,0.625,0],[90.84,0.21,0]], tee: [-1.65, 0.5], cup: [1.5, 0.2], aim0: 0,
     shape: [[-1.95, 0], [-1.35, 0], [-1.35, -1.0], [1.95, -1.0], [1.95, 5.0], ...C10_ARC(0, 5.0, 1.95, 90, -90, 18)],
     inner: [[[-1.35, 0], [-1.35, 4.8]], [[-1.35, 1.7], [0.02, 1.2], [0.02, 0.5]], [[1.95, 1.7], [0.58, 1.2], [0.58, 0.5]], [[1.42, 2.3], [1.42, 3.3]], [[-0.82, 2.3], [-0.82, 3.3]], [[-0.28, 5.75], [-0.28, 6.3]], [[0.28, 5.75], [0.28, 6.3]]],
     tiers: [{ poly: rect(-2.1, -1.1, 2.1, 7.1), h: 0, sz: 0.045 }, { poly: rect(-1.35, -1.1, 2.1, 1.0), h: 0.045 }],
@@ -92,7 +92,7 @@ registerWorld(20, { holes: [
     keys: [{ x: 1.69, z: 2.5, r: 0.115 }, { x: 0, z: 6.45, r: 0.12 }, { x: -1.08, z: 2.5, r: 0.115 }],
     doors: [{ line: [[0.02, 1.05], [0.58, 1.05]], off: 0 }, { line: [[0.02, 0.85], [0.58, 0.85]], off: 1 }, { line: [[0.02, 0.65], [0.58, 0.65]], off: 2 }] },
   /* 12. the sorting castle: one pipe, three islands. Slow takes you to the gold switch, firm to the coral one, hard to the treasury, whose two doors stay shut until both are pressed: play all three paces to win */
-  { par: 7, crazy: true, sol: [[180,0.625,0],[60,0.625,0],[39,0.8,0],[30,0.625,0],[6.29,0.83,0],[80.33,0.11,0]], tee: [0, 0.6], cup: [0.6, 8.4], aim0: 0,
+  { par: 7, sol: [[180,0.625,0],[60,0.625,0],[39,0.8,0],[30,0.625,0],[6.29,0.83,0],[80.33,0.11,0]], tee: [0, 0.6], cup: [0.6, 8.4], aim0: 0,
     floors: [rect(-1.1, 0, 1.1, 3.7), rect(2.0, 0.2, 4.0, 2.7), rect(-4.0, 0.2, -2.0, 2.7), rect(-1.6, 4.7, 1.6, 9.2)],
     walls: [...C10_RAIL(-1.1, 0, 1.1, 3.7), ...C10_RAIL(2.0, 0.2, 4.0, 2.7), ...C10_RAIL(-4.0, 0.2, -2.0, 2.7), ...C10_RAIL(-1.6, 4.7, 1.6, 9.2), [[-0.35, 3.7], [-0.35, 2.9]], [[0.35, 3.7], [0.35, 2.9]]],
     tiers: [{ poly: C20_PAD(2.0, 0.2, 4.0, 2.7), h: 0.2 }, { poly: C20_PAD(-4.0, 0.2, -2.0, 2.7), h: 0.2 }, { poly: C20_PAD(-1.6, 4.7, 1.6, 9.2), h: 0.4 }],
@@ -108,7 +108,7 @@ registerWorld(20, { holes: [
     inner: [[[0.0, 1.4], [0.0, 4.4]], [[-0.6, 1.4], [0.0, 1.4]], [[-0.6, 4.4], [0.0, 4.4]], [[3.4, 1.6], [3.4, 4.6]], [[2.4, 1.6], [2.4, 4.6]], [[3.4, 4.6], [2.4, 4.6]], [[3.4, 1.6], [2.4, 1.6]]],
     movers: [{ kind: 'swing', x: 0.4, z: 6.2, len: 0.85, ang: 180, amp: 45, period: 2.5, phase: 0, look: 'pendulum' }, { kind: 'swing', x: 3.1, z: 6.8, len: 0.7, ang: 180, amp: 45, period: 2.2, phase: 1, look: 'pendulum' }] },
   /* 14. the snail: a square spiral, twice round to the middle, with a mirror board across every corner and a bell in every straight, and the last hand of the clock turning in the middle; a putt with real pace and the right angle takes two corners, or even three */
-  { par: 5, sol: [[-4,1,0],[161.5,0.87,0],[271.5,1,0],[90,0.875,0],[50,0.78,0]], tee: [0, 0.4], cup: [1.95, 1.5], aim0: 0,
+  { par: 5, crazy: true, sol: [[-4,1,0],[161.5,0.87,0],[271.5,1,0],[90,0.875,0],[50,0.78,0]], tee: [0, 0.4], cup: [1.95, 1.5], aim0: 0,
     shape: [[-0.5, 0], [5.4, 0], [5.9, 0.5], [5.9, 5.9], [5.4, 6.4], [0, 6.4], [-0.5, 5.9]],
     inner: [[[0.5, 0], [0.5, 5.4], [4.9, 5.4], [4.9, 1.0], [1.5, 1.0], [1.5, 4.4], [3.9, 4.4], [3.9, 2.4]], [[0.5, 0.5], [1.0, 0]], [[0.5, 4.9], [1.0, 5.4]], [[4.4, 5.4], [4.9, 4.9]]],
     posts: [[0.15, 3.4], [3.0, 6.05], [5.25, 3.0], [2.6, 0.35], [1.15, 3.0], [2.8, 5.05], [4.4, 3.2]].map(([x, z]) => ({ x, z, r: 0.18, top: 0.4, look: 'bell' })),
@@ -122,7 +122,7 @@ registerWorld(20, { holes: [
     movers: [{ kind: 'swing', x: 2.9, z: 7.2, len: 1.3, ang: 180, amp: 46, period: 2.2, phase: 0, look: 'pendulum' }, { kind: 'swing', x: 1.5, z: 4.2, len: 1.3, ang: 0, amp: 46, period: 2.2, phase: 1.1, look: 'pendulum' }],
     tubes: [{ a: [0.55, 1.75], b: [1.2, 0.35], dir: 45, color: '#ffd66e' }, { a: [2.2, 1.75], b: [-0.5, 2.45], dir: 45, color: '#6fc0df' }, { a: [0.5, 3.85], b: [2.9, 0.35], dir: 45, color: '#7ed08a' }, { a: [3.9, 1.75], b: [1.2, 2.45], dir: 45, color: '#b7a7e0' }, { a: [3.9, 3.85], b: [3.9, 4.55], dir: 0, color: '#ef7d6d' }].map(t => Object.assign({ keep: 0.3, add: 0.5 }, t)) },
   /* 16. the changing maze: each switch opens one door and shuts another behind you, so there is no going back and only one way on */
-  { par: 6, sol: [[36,1,0],[320,1,0],[320,1,0],[247,1,0],[311.5,1,0],[36,0.895,0]], tee: [-1.2, 0.6], cup: [-1.2, 6.7], aim0: 90,
+  { par: 6, crazy: true, sol: [[36,1,0],[320,1,0],[320,1,0],[247,1,0],[311.5,1,0],[36,0.895,0]], tee: [-1.2, 0.6], cup: [-1.2, 6.7], aim0: 90,
     shape: rect(-1.8, 0, 1.8, 7.4),
     inner: [[[-1.8, 1.3], [0.95, 1.3]], [[1.5, 1.3], [1.8, 1.3]], [[0.6, 1.3], [0.6, 1.7]], [[0.6, 2.25], [0.6, 2.6]], [[-1.0, 1.3], [-1.0, 1.95]], [[-1.8, 2.6], [-1.6, 2.6]], [[-1.05, 2.6], [1.8, 2.6]], [[0.5, 2.6], [0.5, 3.3]],
       [[-1.8, 3.9], [-0.7, 3.9]], [[-0.15, 3.9], [1.8, 3.9]], [[0.3, 5.2], [0.3, 4.6]], [[-1.8, 5.2], [0.95, 5.2]], [[1.5, 5.2], [1.8, 5.2]]],
@@ -130,7 +130,7 @@ registerWorld(20, { holes: [
     doors: [{ line: [[0.6, 1.7], [0.6, 2.25]], off: 0 }, { line: [[0.95, 1.3], [1.5, 1.3]], on: 0 }, { line: [[-0.7, 3.9], [-0.15, 3.9]], off: 1 }, { line: [[-1.6, 2.6], [-1.05, 2.6]], on: 1 }],
     movers: [{ kind: 'slide', ax: -0.4, az: 6.0, bx: -0.4, bz: 7.1, r: 0.14, period: 3.6, phase: 0, rest: 0.3, look: 'swan' }] },
   /* 17. the treasure vault: three locks. The gold switch lies round the corner behind you, the coral one past a swinging wicket, the teal one over a loop; then the vault stands open */
-  { par: 7, crazy: true, sol: [[321,1,0],[40,0.825,0],[160,0.625,0],[313,0.5,0],[200,0.75,0],[38.5,0.865,0]], tee: [0.3, 0.5], cup: [0.7, 8.0], aim0: 0,
+  { par: 7, sol: [[321,1,0],[40,0.825,0],[160,0.625,0],[313,0.5,0],[200,0.75,0],[38.5,0.865,0]], tee: [0.3, 0.5], cup: [0.7, 8.0], aim0: 0,
     shape: [[-1.7, 0], [0.8, 0], [0.8, 1.7], [1.6, 1.7], [1.6, 2.4], [3.8, 2.4], [3.8, 4.6], [1.6, 4.6], [1.6, 5.2], [0.3, 5.2], [0.3, 6.3], [1.6, 6.3], [1.6, 9.0], [-1.6, 9.0], [-1.6, 6.3], [-0.3, 6.3], [-0.3, 5.2], [-1.6, 5.2], [-1.6, 4.6], [-3.8, 4.6], [-3.8, 2.4], [-1.6, 2.4], [-1.6, 1.7], [-1.7, 1.7]],
     inner: [[[-0.5, 0], [-0.5, 0.95]], [[-1.7, 1.7], [-0.2, 1.7]], [[1.6, 2.4], [1.6, 3.2]], [[1.6, 3.8], [1.6, 4.6]], [[-1.6, 2.4], [-1.6, 3.22]], [[-1.6, 3.64], [-1.6, 4.6]]],
     keys: [{ x: -1.25, z: 0.45, r: 0.13 }, { x: 3.35, z: 2.85, r: 0.13 }, { x: -3.3, z: 2.9, r: 0.13 }],
