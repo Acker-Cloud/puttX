@@ -65,14 +65,14 @@
       zones: [{ surf: 'sand', poly: [[-3.25, 11.7], [-3.7, 12.1], [-3.38, 13.4], [-2.6, 13.4], [-3.0, 12.7]] }] },
     /* 6. the seed drill: three gates across the row, and the switch for each is tucked round the corner of a side
        furrow just before it. In, out, on to the next one, and the cup is round the last corner */
-    { par: 5, sol: [[321.5,1,0],[40,1,0],[320,1,0],[339.5,0.905,0]], tee: [0, 0.5], cup: [-1.45, 9.0], aim0: 0,
+    { par: 5, crazy: true, sol: [[321.5,1,0],[40,1,0],[320,1,0],[339.5,0.905,0]], tee: [0, 0.5], cup: [-1.45, 9.0], aim0: 0,
       shape: [[-0.6, 0], [0.6, 0], [0.6, 1.8], [1.9, 1.8], [1.9, 3.0], [0.6, 3.0], [0.6, 6.2], [1.9, 6.2], [1.9, 7.4], [0.6, 7.4], [0.6, 9.8], [-1.9, 9.8], [-1.9, 8.6], [-0.6, 8.6], [-0.6, 5.2], [-1.9, 5.2], [-1.9, 4.0], [-0.6, 4.0]],
       inner: [[[0.6, 1.8], [0.6, 2.25]], [[-0.6, 4.0], [-0.6, 4.45]], [[0.6, 6.2], [0.6, 6.65]], [[-0.6, 8.6], [-0.6, 9.1]]],
       keys: [{ x: 1.6, z: 2.1, r: 0.16 }, { x: -1.6, z: 4.3, r: 0.16 }, { x: 1.6, z: 6.5, r: 0.16 }],
       doors: [{ line: [[-0.6, 3.3], [0.6, 3.3]], off: 0 }, { line: [[-0.6, 5.5], [0.6, 5.5]], off: 1 }, { line: [[-0.6, 7.7], [0.6, 7.7]], off: 2 }] },
     /* 7. the black hole run: up the chute and off the ramp, land in the gravity well, teleport onto
        the booster rail, then the black hole spins it round and round down into the cup */
-    { par: 2, auto: true, crazy: true, sol: [[0,0.77,0]], tee: [0, 0.5], cup: [3.4, 6.4],
+    { par: 2, auto: true, sol: [[0,0.77,0]], tee: [0, 0.5], cup: [3.4, 6.4],
       floors: [rect(-0.35, 0, 0.35, 3), rect(-1.1, 3.8, 1.1, 6.8),
         [[2, 0.4], [2.8, 0.4], [2.8, 5], [4, 5], [4.8, 5.8], [4.8, 7], [4, 7.8], [2.8, 7.8], [2, 7]]],
       walls: [...box(-0.35, 0, 0.35, 3, 'n'), ...box(-1.1, 3.8, 1.1, 6.8, 's'),
@@ -96,7 +96,7 @@
       posts: [ALIEN(4.2, 4.3)] },
     /* 10. the solar wind: it blows across the open deck and leans on everything, and there is no rail on the far
        side. Aim up into the wind for the first gate, let it carry you to the second, and up into it again for the cup */
-    { par: 5, sol: [[210.5,0.8,0],[188.5,0.575,0],[-46.33,0.78,0]], tee: [1.1, 0.6], cup: [-1.1, 9.4], aim0: 0,
+    { par: 5, crazy: true, sol: [[210.5,0.8,0],[188.5,0.575,0],[-46.33,0.78,0]], tee: [1.1, 0.6], cup: [-1.1, 9.4], aim0: 0,
       floors: [rect(-1.8, 0, 1.8, 10.2)],
       walls: [[[1.8, 1.4], [1.8, 0], [-1.8, 0], [-1.8, 10.2], [-1.4, 10.2]], [[1.8, 3.7], [-0.8, 3.7]], [[-1.4, 3.7], [-1.8, 3.7]], [[1.8, 7.0], [1.32, 7.0]], [[0.8, 7.0], [-1.8, 7.0]]],
       zones: [{ push: [0.42, 0], poly: rect(-1.8, 1.4, 1.8, 3.6) }, { push: [0.42, 0], poly: rect(-1.8, 3.8, 1.8, 6.9) }, { push: [0.42, 0], poly: rect(-0.7, 7.1, 1.8, 10.2) }],
@@ -128,7 +128,7 @@
       wells: [{ x: 0, z: 4.6, r: 1.8, a: -2.5, off: 0 }], keys: [{ x: 1.8, z: 5.6, r: 0.16 }] },
     /* 14. the orchard of moons: five small planets stand on a deck with no rails, and each one bends the ball a
        little. Pick a row, trust the curve to the switch in the far corner, and then to the gate it opens */
-    { par: 5, sol: [[204,0.825,0],[83,0.375,0],[351.5,0.925,0],[48.5,0.73,0]], tee: [0, 0.5], cup: [-1.5, 9.4], aim0: 0, keys: [{ x: -1.75, z: 5.3, r: 0.16 }], doors: [{ line: [[1.0, 7.0], [1.5, 7.0]], off: 0 }],
+    { par: 5, crazy: true, sol: [[204,0.825,0],[83,0.375,0],[351.5,0.925,0],[48.5,0.73,0]], tee: [0, 0.5], cup: [-1.5, 9.4], aim0: 0, keys: [{ x: -1.75, z: 5.3, r: 0.16 }], doors: [{ line: [[1.0, 7.0], [1.5, 7.0]], off: 0 }],
       floors: [rect(-2.2, 0, 2.2, 10.2)],
       walls: [[[-2.2, 2.4], [-2.2, 0], [2.2, 0], [2.2, 2.4]], [[-2.2, 6.0], [-2.2, 7.0], [1.0, 7.0]], [[1.5, 7.0], [2.2, 7.0], [2.2, 5.6]], [[-2.2, 9.6], [-2.2, 10.2], [2.2, 10.2], [2.2, 7.8]], [[0.2, 10.2], [0.2, 7.75]]],
       wells: [[0, 2.3], [-1.25, 3.7], [1.25, 3.7], [0, 5.1], [1.5, 5.6]].map(([x, z]) => ({ x, z, r: 0.95, a: 2 })),
@@ -136,7 +136,7 @@
     /* 15. the crop rows: four furrows across the lane; the ball hops crest to crest in slow motion, and the pace picks
        which furrow it settles in. Too fast and it sails off the open corner; at the end turn, round the hedge and past
        the scarecrow to the cup on its mound */
-    { par: 4, crazy: true, sol: [[198,0.98,0],[41.5,0.8,0],[-177.12,0.23,0]], tee: [0, 0.5], cup: [3.6, 8.85], aim0: 0,
+    { par: 4, sol: [[198,0.98,0],[41.5,0.8,0],[-177.12,0.23,0]], tee: [0, 0.5], cup: [3.6, 8.85], aim0: 0,
       floors: [[[-0.7, 0], [0.7, 0], [0.7, 8.2], [4.3, 8.2], [4.3, 10.2], [-0.7, 10.2]]],
       walls: [[[-0.7, 8.0], [-0.7, 0], [0.7, 0], [0.7, 8.2], [4.3, 8.2], [4.3, 10.2], [0.1, 10.2]], [[2.3, 8.2], [2.3, 9.6]]],
       ramps: [{ x0: -0.82, z0: 1.8, x1: 0.82, z1: 2.4, axis: 'z', h0: 0, h1: 0.36 }, { x0: -0.82, z0: 2.4, x1: 0.82, z1: 3.0, axis: 'z', h0: 0.36, h1: 0 },
@@ -164,7 +164,7 @@
         { kind: 'swing', x: 3.9, z: 5.42, len: 0.42, ang: 180, amp: 70, period: 2.1, phase: 2, look: 'robotarm' }] },
     /* 18. the hydroponic tower: leap to the island, pad across to the pump bed, start the pump and a bridge comes up;
        cross it to the top garden and swing round the last planet to the cup in its open corner. The brave leap straight there off the kicker */
-    { par: 5, crazy: true, sol: [[174,0.75,0],[120,0.5,0],[171.5,0.925,0],[249.5,0.635,0]], tee: [0, 0.5], cup: [-1.1, 10.4], aim0: 0,
+    { par: 5, sol: [[174,0.75,0],[120,0.5,0],[171.5,0.925,0],[249.5,0.635,0]], tee: [0, 0.5], cup: [-1.1, 10.4], aim0: 0,
       floors: [rect(-0.7, 0, 0.7, 3.2), rect(-1.7, 3.7, 1.7, 6.0), rect(2.28, 3.7, 4.5, 5.9), rect(-1.9, 7.6, 4.5, 11.2)],
       walls: [...box(-0.7, 0, 0.7, 3.2, 'n'), [[1.7, 3.7], [1.1, 3.7]], [[-1.1, 3.7], [-1.7, 3.7], [-1.7, 5.2], [-1.7, 6.0]], [[-0.7, 6.0], [-0.7, 5.2], [-0.7, 4.9]], [[-0.7, 6.0], [1.7, 6.0]], [[2.28, 3.7], [4.5, 3.7], [4.5, 5.9]], [[2.28, 5.6], [2.28, 5.9], [3.0, 5.9]], [[4.2, 5.9], [4.5, 5.9]],
         [[2.9, 7.6], [-0.6, 7.6]], [[-1.6, 7.6], [-1.9, 7.6], [-1.9, 9.4]], [[-1.4, 11.2], [4.5, 11.2], [4.5, 9.6]]],

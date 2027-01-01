@@ -85,7 +85,7 @@ registerWorld(27, { holes: [
   /* 10: the revolving bookcases: two round rooms, each with a wall that turns in the middle of it, one each way. Go in behind it and
      out ahead of it, twice, and the way out is round the side and
      down the back stair */
-  { par: 3, sol: [[204,0.875,1],[109.5,0.955,0]], tee: [0, 0.5], cup: [2.4, 2.6], aim0: 0,
+  { par: 3, crazy: true, sol: [[204,0.875,1],[109.5,0.955,0]], tee: [0, 0.5], cup: [2.4, 2.6], aim0: 0,
     shape: [[-0.45, 0], [0.45, 0]].concat(C7_ARC(0, 2.6, 1, 153.3, 17.5, 12), C7_ARC(0, 5, 1, 162.5, 107.5, 5), [[1.3, 4.7], [1.3, 1.9], [2.9, 1.9], [2.9, 6.0], [1.3, 6.0], [1.3, 5.3]], C7_ARC(0, 5, 1, 72.5, -162.5, 20), C7_ARC(0, 2.6, 1, -17.5, -153.3, 12)),
     inner: [[[1.3, 4.2], [2.3, 4.2]]],
     posts: [C27_GARG(2.15, 3.4)],
@@ -93,7 +93,7 @@ registerWorld(27, { holes: [
   /* 11: the cannon battery: three guns on the rampart, each with its own charge. The near gun drops the ball
      short in the bailey, the far gun overshoots, and the middle one, behind the portcullis, lands it by the gate,
      which has a portcullis of its own */
-  { par: 3, crazy: true, sol: [[0,1,0],[-171.3,0.145,0],[-112.32,0.02,0]], tee: [0, 0.5], cup: [1.2, 8.5], aim0: 0,
+  { par: 3, sol: [[0,1,0],[-171.3,0.145,0],[-112.32,0.02,0]], tee: [0, 0.5], cup: [1.2, 8.5], aim0: 0,
     floors: [rect(-1.5, 0, 1.5, 4.2), rect(-1.8, 4.35, 1.8, 9.4)],
     walls: [[[-1.5, 4.2], [-1.5, 3.3], [-1.5, 2.6], [-1.5, 0], [1.5, 0], [1.5, 2.6], [1.5, 3.3], [1.5, 4.2]], [[-1.5, 2.6], [1.5, 2.6]],
       [[-0.5, 2.6], [-0.5, 3.3], [-0.5, 4.2]], [[0.5, 2.6], [0.5, 3.3], [0.5, 4.2]], [[-1.8, 4.35], [-1.8, 9.4], [1.8, 9.4], [1.8, 4.35]],
@@ -107,7 +107,7 @@ registerWorld(27, { holes: [
       { kind: 'gate', ax: 0, az: 7.2, bx: 0.56, bz: 7.2, len: 0.27, ang: 90, period: 2.8, phase: 1, rest: 0.3, look: 'portcullis' }] },
   /* 12: the witches' dance: light the candle in the side chapel to be let in, and there is the fire with the cup in it, and a cauldron,
      a cat and a ghost going round and round it. Wait for the gap */
-  { par: 3, crazy: true, sol: [[66,1,0],[2.96,0.57,0]], tee: [-1.0, 0.5], cup: [0, 6.2], aim0: 95,
+  { par: 3, sol: [[66,1,0],[2.96,0.57,0]], tee: [-1.0, 0.5], cup: [0, 6.2], aim0: 95,
     shape: [[-1.5, 0], [1.5, 0], [1.5, 1.5], [2.8, 1.5], [2.8, 2.3], [1.5, 2.3], [1.5, 3.2], [0.3, 3.2]].concat(C7_ARC(0, 6.2, 1.9, 170.9, -170.9, 26), [[-0.3, 3.2], [-1.5, 3.2]]),
     keys: [{ x: 2.5, z: 1.9, r: 0.13 }], doors: [{ line: [[-0.3, 3.2], [0.3, 3.2]], off: 0 }],
     posts: [C27_GARG(0, 2.0)],
@@ -155,7 +155,7 @@ registerWorld(27, { holes: [
   /* 18: the throne room: down with the drawbridge, past the knights in the great hall, a candle in one chapel to open the throne room
      and one in the other to lay the old king's ghost, up the stair under the last portcullis to his feet; and in the corner behind you
      a crack in the wall that hears only a soft knock */
-  { par: 6, crazy: true, sol: [[294,0.925,0],[13,0.75,0],[210,0.425,0],[40,0.635,0]], tee: [-0.8, 0.5], cup: [0, 11.0], aim0: 45,
+  { par: 6, sol: [[294,0.925,0],[13,0.75,0],[210,0.425,0],[40,0.635,0]], tee: [-0.8, 0.5], cup: [0, 11.0], aim0: 45,
     floors: [rect(-1.4, 0, 1.4, 2.6), [[-2.8, 3.4], [2.8, 3.4], [2.8, 5.6], [3.7, 5.6], [3.7, 6.4], [2.8, 6.4], [2.8, 7.0], [0.5, 7.0], [0.5, 8.6], [2.0, 8.6], [2.0, 12.2], [-2.0, 12.2], [-2.0, 8.6], [-0.5, 8.6], [-0.5, 7.0], [-2.8, 7.0], [-2.8, 6.4], [-3.7, 6.4], [-3.7, 5.6], [-2.8, 5.6]]], moat: [rect(-3.4, 2.66, 3.4, 3.34)],
     walls: [[[-0.3, 2.6], [-1.4, 2.6], [-1.4, 0], [1.4, 0], [1.4, 2.6], [0.3, 2.6]],
       [[0.3, 3.4], [2.8, 3.4], [2.8, 5.6], [3.7, 5.6], [3.7, 6.4], [2.8, 6.4], [2.8, 7.0], [0.5, 7.0], [0.5, 8.6], [2.0, 8.6], [2.0, 12.2], [-2.0, 12.2], [-2.0, 8.6], [-0.5, 8.6], [-0.5, 7.0], [-2.8, 7.0], [-2.8, 6.4], [-3.7, 6.4], [-3.7, 5.6], [-2.8, 5.6], [-2.8, 3.4], [-0.3, 3.4]]],

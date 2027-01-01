@@ -48,7 +48,7 @@ struct DoneCard: View {
     var body: some View {
         let score = play.strokes, stars = Scoring.stars(score, play.hole.par), diff = score - play.hole.par, coins = play.coinsWon > 0, paid = coins || play.tokenWon, f = play.finish
         let c = Catalog.course(of: play.hole.key), box = ClubLayout(st).done(paid: paid, trio: diff < 0 || app.staged), segs = box.bar.segs, map = segs[segs.count - 2], again = segs[segs.count - 1]
-        let next: NextFace.Face = play.daily != nil ? .glyph(.map) : app.catalog.nextKey(play.hole.key).flatMap(app.catalog.hole).map { .hole($0) } ?? .glyph(.card)
+        let next: NextFace.Face = play.daily != nil ? .glyph(Way.glyph(play.out)) : play.then.flatMap(app.catalog.hole).map { .hole($0) } ?? .glyph(.card)
         ZStack(alignment: .topLeading) {
             if app.staged { FinishLight(finish: f, on: beat >= .chip) } else {
                 HeroPicture(course: c, settle: false)
@@ -78,7 +78,7 @@ struct DoneCard: View {
                 }
             }
             .allowsHitTesting(false).accessibilityElement(children: .ignore).accessibilityLabel("\(stars) stars")
-            GlassBar(bar: box.bar, id: "doneNext", label: "next hole", live: true, action: { app.go(play.daily != nil ? app.afterDaily(play.hole.key) : app.next(after: play.hole.key)) }) {
+            GlassBar(bar: box.bar, id: "doneNext", label: play.daily != nil ? Way.label(play.out) : "next hole", live: true, action: { app.onward(play) }) {
                 GoalsRow(all: play.goals?.all ?? 0, fresh: play.goals?.fresh ?? 0, on: beat >= .coins).at(segs[0], st)
                 if paid {
                     Snug {
@@ -89,8 +89,8 @@ struct DoneCard: View {
                     }
                     .foregroundStyle(.white).at(segs[1], st)
                 }
-                BarButton(id: "doneMap", label: "map", action: { app.go(.map(c)) }) { Ic(.map) }.at(map, st)
-                BarButton(id: "doneRetry", label: "play this hole again", action: { app.retry(play) }) { Ic(.retry) }.at(again, st)
+                BarButton(id: "doneMap", label: Way.label(play.out), action: { app.go(play.out) }) { Titled(Way.word(play.out)) { Ic(Way.glyph(play.out), 34) } }.at(map, st)
+                BarButton(id: "doneRetry", label: "play this hole again", action: { app.retry(play) }) { Titled(.retry) { Ic(.retry, 34) } }.at(again, st)
             } end: { NextFace(face: next) }
             // there from the first moment: whoever only wants the next hole never waits
             .modifier(RiseIn(by: 60, t: Club.sheet))
@@ -291,7 +291,7 @@ private struct PartyBoard: View {
                 }
                 .at(table.frame, st)
                 GlassBar(bar: box.bar, id: "partyNextBtn", label: "next hole", live: true, action: { app.partyNext(after: hole.key) }) {
-                    BarButton(id: "partyMap", label: "map", action: { app.endParty(); app.go(.map(party.course)) }) { Ic(.map) }.at(box.bar.segs[1], st)
+                    BarButton(id: "partyMap", label: "main menu", action: { app.go(.title) }) { Titled(.home) { Ic(.home, 34) } }.at(box.bar.segs[1], st)
                     // how far round the course the party is, as on its map
                     Ticks(n, of: holes.count).padding(.horizontal, 24).at(box.bar.segs[0], st).accessibilityHidden(true)
                 } end: { NextFace(face: next) }

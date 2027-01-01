@@ -631,7 +631,7 @@ public final class GoldStage {
             let k = kind == "ball" ? 0.24 : 1, w = 2.1, u = calm ? 1.1 : t * w
             let X = { sin($0) * 0.4 * k }, Z = { sin($0 * 2) * 0.22 * k }
             place(X(u), 0, Z(u))
-            if kind == "ball" { crown = GoldRig.crown(over: GoldV3(X(u), 0, Z(u)), t: calm ? 0 : t) }
+            if kind == "ball" { if style == "royal" { crown = GoldRig.crown(over: GoldV3(X(u), 0, Z(u)), t: calm ? 0 : t) } }
             else if let trail = GoldTrail(rawValue: style) {
                 if calm {
                     if !shot { shot = true; var v = u - 1.15; while v <= u { rig.trail(trail, on: true, at: GoldV3(X(v), 0, Z(v)), vx: 0, vz: 0, calm: true); v += 0.02 }; rig.step(1e-3) }

@@ -23,9 +23,10 @@ fails while the exported JSON is stale; the `ios` workflow runs the parity tests
     cd ios/PuttXCore && swift test -c release       # parity, about 2 s
     cd ios && xcodegen && open PuttX.xcodeproj      # the app (brew install xcodegen)
 
-The app takes launch arguments for testing: `-route title|profiles|worlds|world:N|map:N|hole:N-M|card:N|shop`,
+The app takes launch arguments for testing: `-route title|career|quick|multi|profiles|editor:N|worlds|world:N|map:N|hole:N-M|card:N|shop`,
 `-demo` (a profile with every course played), `-mid` (one part way through world 2), `-players N`, `-hand L`,
-`-neon` and `-options` (the options sheet open). A profile any of these makes up is never saved, here or in iCloud.
+`-neon`, `-name ZAC -face 8` (the player's name and character), `-options` (the options sheet open) and `-about` with it.
+`-then career,title` goes on to those routes, four seconds apart. A profile any of these makes up is never saved, here or in iCloud.
 The routes `done:N-M`, `pass:N-M`, `board:N-M`, `partycard:N` and `tiecard:N` open the end-of-hole and party screens
 directly. `-route market:g7` opens the shop on a gold item, and `market:g7@2.8` holds its preview 2.8 seconds in.
 `-gold g1,g7` wears those items for a run, `-gold all` owns them all and wears none; with `-route done:1-1` (the hole
@@ -73,8 +74,8 @@ buttons, `UI/ClubKit.swift` the parts (`GlassBar`, `Plate`, `Lab`, `Against`, `S
 - Scores are written the way golf writes them, and only in `PuttXCore/Scoreboard.swift` and `ScoreText`: E for even, a true
   minus or a plus, the marks round a score (circles under par, squares over), a card's OUT, IN and TOT, a leaderboard's
   places (a T for a tie) and THRU, and `Round.shot`, the shot being played. Spoken labels say it in words. The only
-  words on screen are the wordmark, golf's labels, which `Lab` draws (HOLE PAR SHOT OUT IN TOT THRU), and the names of
-  home's buttons: WORLD TODAY SHOP.
+  words on screen are the wordmark, golf's labels, which `Lab` draws (HOLE PAR SHOT OUT IN TOT THRU), the names of the
+  menus' buttons (`Lab.Word`), and the About page.
 - Figures are Barlow Condensed ExtraBold Italic (`Resources/Fonts`, OFL), cut down to digits, signs and the letters of
   PUTTX and those labels: any other letter falls back to the system's face, so nothing else may be set in it. `Fig` draws
   one in a box that is only its ink, so it centres and lines up by eye; `Ic` does the same for a glyph. The app logs
@@ -177,6 +178,9 @@ Notes:
   in PuttXCore, checked against the web's numbers in `goldfx.json`. The app only draws them: `Render/Gold*.swift`
   (sprites, ribbon, shows, flags, crown), `Audio/GoldSounds.swift`, and the shop's tab, whose logic
   (`Model/GoldMarket.swift`) is apart from its looks (`Scenes/GoldMarketView.swift`, `Scenes/GoldPreview.swift`).
+  The tab is a strip of named tiles, ALL and what each of the six kinds has in use, over the open kind's choices. The first
+  choice is OFF (or your own ball or putter) and one is always in use, so no two clash (`toggleGold`). ALL takes all the
+  gold off, or puts on what each kind last wore (`GoldRack`, kept on the device). Only the royal ball wears the crown.
   After changing an effect on the web run `node scripts/export-gear.cjs --only g1,g2 && node scripts/pack-scene.cjs` (the ids that changed), which
   rewrites the meshes, the cards and `goldfx.json`, and match it in `GoldFX.swift`.
 - Renderer is RealityKit, not SceneKit (deprecated in 2025).

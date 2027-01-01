@@ -1,59 +1,70 @@
-// The gold market's logic, apart from how it looks (Scenes/GoldMarketView.swift draws it): the picked item,
-// what a tap on a card and on the big button do, and what to call things for VoiceOver.
+// The gold market's logic, apart from how it looks (Scenes/GoldMarketView.swift draws it): which kind is open, which
+// of its choices is in use or being looked at, what a tap does, and what to call things for VoiceOver.
 import Foundation
 import Observation
 import PuttXCore
 
 @MainActor @Observable
 final class GoldMarket {
-    /// what the button did, for the shop to answer
-    enum Outcome { case bought, short, worn, takenOff }
+    /// the six kinds, in the order a hole shows them, and what each is called on its tile
+    static let kinds = ["trail", "sink", "flag", "ace", "ball", "putter"]
+    static func name(_ kind: String) -> Lab.Word { switch kind { case "trail": .streak; case "sink": .cup; case "flag": .flag; case "ace": .ace; case "ball": .ball; default: .putter } }
 
-    let items = Shop.shared.gold
-    private(set) var picked = Shop.shared.gold[0].id
+    /// the kind whose choices are out
+    private(set) var kind = kinds[0]
+    /// one of them that is not yours yet: it plays in the preview, and can be bought
+    private(set) var looking: ShopGold?
     @ObservationIgnored private let app: AppModel
 
     init(_ app: AppModel) { self.app = app }
-    /// it opens on something worn, else on the first item. `shot`: on this one, for a screenshot
+    /// it opens on the first kind. `shot`: on this item, for a screenshot
     func open(_ shot: String?) {
-        let p = app.progress
-        picked = shot.flatMap { Shop.shared.gold($0)?.id } ?? items.first { p.goldWorn($0.kind, shop: .shared)?.id == $0.id }?.id ?? items[0].id
+        app.noteGold()
+        guard let g = shot.flatMap({ Shop.shared.gold($0) }) else { return }
+        kind = g.kind; looking = owned(g) ? nil : g
     }
 
-    var item: ShopGold { items.first { $0.id == picked } ?? items[0] }
-    var coins: Int { app.progress.coins }
     var left: Int { app.progress.goldLeft(.shared, catalog: app.catalog) }
     var found: Int { app.progress.goldFound(app.catalog) }
-    /// the picked item waits on a feat, done or not, until it is bought
-    var guarded: Bool { let o = offer(item); return !o.owned && o.feat != nil }
-    /// the ball that rolls in the preview
-    var ball: String { app.progress.wornGear("ball", shop: .shared) }
+    var coins: Int { app.progress.coins }
     func offer(_ g: ShopGold) -> GoldOffer { app.progress.offer(g, shop: .shared, catalog: app.catalog) }
+    private func owned(_ g: ShopGold) -> Bool { app.progress.gold[g.id] != nil }
 
-    /// a card: pick it, hear it before it is bought, and put it on if it is yours
-    func pick(_ id: String) {
-        guard let g = Shop.shared.gold(id) else { return }
-        picked = id
-        let o = offer(g)
-        if !o.owned { GoldSounds.play(g.style) } else if !o.worn { app.progress.equip(id, shop: .shared); app.save() }
+    // MARK: what is in use
+    /// the gold a kind wears. None: it is off, or it is your own ball or putter
+    func worn(_ kind: String) -> ShopGold? { app.progress.goldWorn(kind, shop: .shared) }
+    /// your own ball or putter, the choice that is not gold. The other kinds have none: theirs is off
+    func own(_ kind: String) -> String? { kind == "ball" || kind == "putter" ? app.ownGear(kind) : nil }
+    /// all of it: on while any gold is worn. Nothing to switch until something is owned
+    var owns: Bool { !app.progress.gold.isEmpty && Shop.shared.gold.contains(where: owned) }
+    var on: Bool { app.progress.goldOn(.shared) }
+    func flip() { looking = nil; app.switchGold() }
+
+    // MARK: the open kind
+    var choices: [ShopGold] { Shop.shared.gold.filter { $0.kind == kind } }
+    /// what the preview plays: the one looked at, else the one in use
+    var shown: ShopGold? { looking ?? worn(kind) }
+    func show(_ k: String) { kind = k; looking = nil }
+    /// the first choice: off, or your own
+    func chooseNone() { looking = nil; if let g = worn(kind) { app.toggleGold(g.id) } }
+    /// yours: it is in use at once, in the place of what was. Not yours: seen and heard
+    func choose(_ g: ShopGold) {
+        guard owned(g) else { looking = g; GoldSounds.play(g.style); return }
+        looking = nil
+        if worn(kind)?.id != g.id { app.toggleGold(g.id) }
     }
-    /// the big button: buy it, put it on, or take it off
-    func act() -> Outcome {
-        let g = item
-        switch offer(g).act {
-        case .takeOff: app.progress.takeOffGold(g.id, shop: .shared); app.save(); return .takenOff
-        case .wear: app.progress.equip(g.id, shop: .shared); app.save(); return .worn
-        case .buy, .short:
-            guard app.progress.buyGold(g.id, shop: .shared, catalog: app.catalog) else { return .short }
-            app.save(); GoldSounds.play(g.style)
-            return .bought
-        }
+    /// buys the one looked at, and it is in use
+    func buy() -> Bool {
+        guard let g = looking, app.progress.buyGold(g.id, shop: .shared, catalog: app.catalog) else { return false }
+        app.save(); GoldSounds.play(g.style); looking = nil
+        return true
     }
 
+    // MARK: read aloud
+    static let spoken = ["trail": "ball streak", "sink": "cup celebration", "ace": "hole in one celebration"]
     func label(_ g: ShopGold) -> String {
         let o = offer(g)
-        return "gold \(GoldMarket.spoken[g.kind] ?? g.kind), \(g.style)" + (o.worn ? ", equipped" : o.owned ? ", owned" : ", costs \(o.price) gold balls") + (o.owned ? "" : o.feat.map { ", done \($0.n) of \($0.of)" } ?? "")
+        return "\(g.style) \(GoldMarket.spoken[g.kind] ?? g.kind)" + (o.worn ? ", in use" : o.owned ? ", yours" : ", costs \(o.price) gold balls") + (o.owned ? "" : o.feat.map { ", done \($0.n) of \($0.of)" } ?? "")
     }
-    var actLabel: String { switch offer(item).act { case .takeOff: "take off"; case .wear: "equip"; case .buy, .short: "buy for \(item.price) gold balls" } }
-    static let spoken = ["sink": "cup celebration", "ace": "hole in one celebration"]
+    func said(_ kind: String) -> String { (GoldMarket.spoken[kind] ?? kind) + ", " + (worn(kind)?.style ?? (own(kind) == nil ? "off" : "your own")) }
 }

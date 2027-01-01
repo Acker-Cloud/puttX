@@ -4,12 +4,12 @@ import CoreGraphics
 import simd
 
 /// the web's sky (initSky): a gradient from the horizon up to the top and down to the ground, with a
-/// warm glow round the sun, drawn as an equirectangular image for RealityKit to light and backdrop with
+/// warm glow round the sun (after dark, the moon's faint one), drawn as an equirectangular image for RealityKit to light and backdrop with
 enum Sky {
-    static func image(top: SIMD3<Double>, horizon: SIMD3<Double>, ground: SIMD3<Double>, sun: SIMD3<Float>) -> CGImage {
+    static func image(top: SIMD3<Double>, horizon: SIMD3<Double>, ground: SIMD3<Double>, sun: SIMD3<Float>, dark: Bool = false) -> CGImage {
         let W = 512, H = 256
         var px = [UInt8](repeating: 255, count: W * H * 4)
-        let sd = SIMD3<Double>(Double(sun.x), Double(sun.y), Double(sun.z)), glow = SIMD3<Double>(1, 0.93, 0.8)
+        let sd = SIMD3<Double>(Double(sun.x), Double(sun.y), Double(sun.z)), glow = dark ? SIMD3<Double>(0.012, 0.019, 0.058) : SIMD3<Double>(1, 0.93, 0.8)
         func srgb(_ v: Double) -> UInt8 { let x = max(0, min(1, v)); return UInt8((x <= 0.0031308 ? 12.92 * x : 1.055 * pow(x, 1 / 2.4) - 0.055) * 255 + 0.5) }
         for j in 0..<H {
             let lat = Double.pi / 2 - (Double(j) + 0.5) / Double(H) * Double.pi

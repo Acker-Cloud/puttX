@@ -34,10 +34,23 @@ extension View {
 /// a square glyph button
 struct ClubButton: View {
     let glyph: ClubGlyph, id: String, label: String
+    /// its name, under it: every button but a plain way back has one
+    var word: Lab.Word?
     var size: CGFloat = Club.icon
     var live = false
     let action: () -> Void
-    var body: some View { Button(action: action) { Ic(glyph, size) }.buttonStyle(ClubButtonStyle(live: live)).tag(id, label) }
+    var body: some View { Button(action: action) { if let word { Titled(word) { Ic(glyph, Titled<Ic>.icon) } } else { Ic(glyph, size) } }.buttonStyle(ClubButtonStyle(live: live)).tag(id, label) }
+}
+/// the way out of a hole: its course's map, or the menu it was begun from
+enum Way {
+    static func glyph(_ r: Route) -> ClubGlyph { switch r { case .title: .home; case .career: .flag; default: .map } }
+    static func word(_ r: Route) -> Lab.Word { switch r { case .title: .home; case .career: .career; default: .map } }
+    static func label(_ r: Route) -> String { switch r { case .title: "main menu"; case .career: "career"; default: "map" } }
+}
+struct WayOut: View {
+    let to: Route, id: String, action: () -> Void
+    init(_ to: Route, id: String, action: @escaping () -> Void) { self.to = to; self.id = id; self.action = action }
+    var body: some View { ClubButton(glyph: Way.glyph(to), id: id, label: Way.label(to), word: Way.word(to), live: true, action: action) }
 }
 /// buttons that belong together, on one plate with a hairline between them. The content's boxes are the stage's
 struct Plate<Content: View>: View {
@@ -63,11 +76,11 @@ struct Plate<Content: View>: View {
 /// a button on a plate: `on` lights it
 struct PlateButton: View {
     @Environment(\.stage) private var st
-    let glyph: ClubGlyph, id: String, label: String
+    let glyph: ClubGlyph, word: Lab.Word, id: String, label: String
     var on = false
     let action: () -> Void
     var body: some View {
-        Button(action: action) { Ic(glyph).foregroundStyle(on ? Club.onAccent : .white).frame(maxWidth: .infinity, maxHeight: .infinity).background { if on { InnerPlate() } } }
+        Button(action: action) { Titled(word) { Ic(glyph, Titled<Ic>.icon) }.foregroundStyle(on ? Club.onAccent : .white).frame(maxWidth: .infinity, maxHeight: .infinity).background { if on { InnerPlate() } } }
             .buttonStyle(ClubButtonStyle(kind: .clear, glow: !on)).tag(id, label).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -215,18 +228,28 @@ struct Of: View {
     init(_ n: Int, _ size: CGFloat = Club.of) { self.n = n; self.size = size }
     var body: some View { Fig(n, size).opacity(0.6) }
 }
-/// a course's emblem and its number in the world
+/// a course's number in its world, or an extra's emblem and name
 struct CourseMark: View {
     @Environment(AppModel.self) private var app
     let c: Int
     var icon: CGFloat = Club.icon, size: CGFloat = Club.fig
-    var body: some View { HStack(spacing: 8) { Ic(ClubGlyph.emblem(course: c), icon); if !app.catalog.isExtra(c) { Fig(app.catalog.badge(c), size) } } }
+    var body: some View { if app.catalog.isExtra(c) { HStack(spacing: 8) { Ic(ClubGlyph.emblem(course: c), icon); Fig(Lab.Word.extra(c).rawValue, size * 0.8) } } else { Labelled(.course, app.catalog.badge(c), size) } }
 }
 // MARK: scores, the way golf writes them
-/// one of golf's own labels, HOLE PAR SHOT OUT IN TOT THRU, or the name of one of home's buttons, WORLD TODAY SHOP, and nothing
-/// else (the font has no other letters). Quiet, and never without what it names
+/// golf's own labels, HOLE PAR SHOT OUT IN TOT THRU, and the names of the game's buttons and counts. Quiet, and never without what it
+/// names
 struct Lab: View {
-    enum Word: String { case hole = "HOLE", par = "PAR", shot = "SHOT", out = "OUT", back = "IN", tot = "TOT", thru = "THRU", feet = "FT", world = "WORLD", today = "TODAY", shop = "SHOP"; static let inches = back }
+    enum Word: String { case hole = "HOLE", par = "PAR", shot = "SHOT", out = "OUT", back = "IN", tot = "TOT", thru = "THRU", feet = "FT", world = "WORLD", today = "TODAY", shop = "SHOP", all = "ALL", streak = "STREAK", cup = "CUP", flag = "FLAG", ace = "ACE", ball = "BALL", putter = "PUTTER", off = "OFF", buy = "BUY"
+        case home = "HOME", options = "OPTIONS", profile = "PROFILE", map = "MAP", retry = "RETRY", erase = "ERASE", new = "NEW"
+        case stars = "STARS", gold = "GOLD", level = "LEVEL", score = "SCORE", locked = "LOCKED", holes = "HOLES", toGo = "TO GO", course = "COURSE", trophies = "TROPHIES", practice = "PRACTICE", player = "PLAYER", players = "PLAYERS"
+        case sound = "SOUND", on = "ON", light = "LIGHT", day = "DAY", night = "NIGHT", hand = "HAND", left = "LEFT", right = "RIGHT", guide = "GUIDE", slope = "SLOPE", view = "VIEW"
+        case putters = "PUTTERS", balls = "BALLS", mulligans = "MULLIGANS", sweet = "SWEET SPOT", tempo = "TEMPO", aim = "AIM", equip = "EQUIP", equipped = "EQUIPPED"
+        case birdies = "BIRDIES", eagles = "EAGLES", albatross = "ALBATROSS", aces = "ACES", cosmic = "COSMIC", par2 = "PAR 2"
+        case career = "CAREER", quick = "QUICK PLAY", multi = "MULTIPLAYER", edit = "EDIT", about = "ABOUT", hard = "HARD"
+        static let inches = back
+        /// an extra course's name
+        static func extra(_ course: Int) -> Word { course == Catalog.bonus ? .cosmic : .par2 }
+    }
     @Environment(\.overPicture) private var bare
     let word: Word, size: CGFloat
     /// 20 stage px is the least it is read at
@@ -238,6 +261,42 @@ extension EnvironmentValues { var overPicture: Bool { get { self[OverPictureKey.
 extension View {
     /// type that stands on a course's picture with no glass under it: brighter labels, and a soft shade round the letters
     func overPicture(_ st: StageMetrics) -> some View { environment(\.overPicture, true).shadow(color: Club.ink.opacity(0.6), radius: st.s(7)) }
+}
+/// a button's picture, and its name under it
+struct Titled<Content: View>: View {
+    @Environment(\.stage) private var st
+    @Environment(\.figScale) private var k
+    let word: String, size: CGFloat
+    @ViewBuilder let content: Content
+    /// how large its icon is drawn
+    static var icon: CGFloat { 34 }
+    init(_ word: Lab.Word, _ size: CGFloat = 20, @ViewBuilder content: () -> Content) { self.init(word.rawValue, size, content: content) }
+    /// a player's own name
+    init(_ word: String, _ size: CGFloat = 20, @ViewBuilder content: () -> Content) { self.word = word; self.size = size; self.content = content() }
+    var body: some View { VStack(spacing: st.s(10 * k)) { HStack(spacing: st.s(8 * k)) { content }.frame(height: st.s(32 * k)); Fig(word, size).opacity(0.86) } }
+}
+/// a cell of a plate on the top row: its name hangs from one line, and what it has stands on another
+struct Headed<Content: View>: View {
+    @Environment(\.stage) private var st
+    let word: Lab.Word
+    @ViewBuilder let content: Content
+    init(_ word: Lab.Word, @ViewBuilder content: () -> Content) { self.word = word; self.content = content() }
+    var body: some View {
+        ZStack(alignment: .top) {
+            Lab(word).padding(.top, st.s(9))
+            content.frame(height: st.s(37), alignment: .bottom).padding(.top, st.s(29))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+/// the same on a bar or a card, where there is no line to hang from
+struct Over<Content: View>: View {
+    @Environment(\.stage) private var st
+    @Environment(\.figScale) private var k
+    let word: Lab.Word, size: CGFloat
+    @ViewBuilder let content: Content
+    init(_ word: Lab.Word, _ size: CGFloat = 20, @ViewBuilder content: () -> Content) { self.word = word; self.size = size; self.content = content() }
+    var body: some View { VStack(spacing: st.s(9 * k)) { Lab(word, size); HStack(spacing: st.s(8 * k)) { content }.frame(height: st.s(35 * k)) } }
 }
 /// a label right before its number, on one line of type
 struct Labelled: View {
@@ -328,6 +387,7 @@ struct ScoreTable<Cell: View>: View {
 struct Feat: View {
     let kind: String, size: CGFloat
     static func name(_ k: String) -> String { ["birdie": "birdie", "eagle": "eagle", "alb": "albatross"][k] ?? "hole in one" }
+    static func word(_ k: String) -> Lab.Word { ["birdie": .birdies, "eagle": .eagles, "alb": .albatross][k] ?? .aces }
     static func under(_ k: String) -> Int? { ["birdie": -1, "eagle": -2, "alb": -3][k] }
     var body: some View { if let d = Feat.under(kind) { Chip(ScoreText.relative(d), size, on: .white, face: Club.under) } else { Chip("1", size) } }
 }
