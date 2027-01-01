@@ -100,6 +100,9 @@ extension ShopRules {
         // a receipt that is junk still owns it; bought for coins, there is no receipt and no gold spent
         var odd = try JSONDecoder().decode(PlayerProgress.self, from: Data(#"{"gold":{"g23":"free"}}"#.utf8)); odd.repairGear(shop)
         #expect(odd.owned.contains("g23") && odd.goldSpent(shop) == 0)
+        // but only the four were ever sold for gold balls: a receipt for anything else that costs coins is nothing, as on the web
+        odd = try JSONDecoder().decode(PlayerProgress.self, from: Data(#"{"gold":{"p30":5,"b9":3}}"#.utf8)); odd.repairGear(shop)
+        #expect(odd.owned == ["p1", "b1"] && odd.gold.isEmpty)
         var p = PlayerProgress(catalog: c); p.coins = 5000
         let ok = p.buy("g24", shop: shop)
         #expect(ok && p.coins == 5000 - shop.price("g24")! && p.gold.isEmpty && p.equipped["ball"] == "g24")

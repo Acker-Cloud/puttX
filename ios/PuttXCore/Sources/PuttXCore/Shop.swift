@@ -78,15 +78,16 @@ extension PlayerProgress {
         let sp = shop.starter["putter"] ?? "p1", sb = shop.starter["ball"] ?? "b1"
         var seen = Set<String>(), list: [String] = []
         // an id this version does not know is a newer build's purchase: kept
-        // a putter or ball bought when the gold market sold them has a receipt: it is owned like any other
-        for id in [sp, sb] + owned + gold.keys.filter({ shop.price($0) != nil }).sorted() where (shop.price(id) != nil || PlayerProgress.isItemId(id)) && seen.insert(id).inserted { list.append(id) }
+        // a putter or ball bought when the gold market sold them (only those ever had a gold item's id) has a receipt: it is owned like any other
+        let moved = gold.keys.filter { PlayerProgress.isGoldId($0) && shop.price($0) != nil }.sorted()
+        for id in [sp, sb] + owned + moved where (shop.price(id) != nil || PlayerProgress.isItemId(id)) && seen.insert(id).inserted { list.append(id) }
         owned = list
         // gold receipts: 1 to the list price, anything odd was bought at the list price. An id this version
         // does not know is a newer build's purchase: kept, and still spent, so no older build erases or refunds it
         gold = gold.reduce(into: [:]) { out, r in
             if let g = shop.gold(r.key) { out[r.key] = r.value >= 1 ? Swift.min(r.value, g.price) : g.price }
             // and that receipt stays, for a build that still sells them there
-            else if shop.price(r.key) != nil { out[r.key] = Swift.max(1, Swift.min(r.value, PlayerProgress.goldMax)) }
+            else if moved.contains(r.key) { out[r.key] = Swift.max(1, Swift.min(r.value, PlayerProgress.goldMax)) }
             else if PlayerProgress.isGoldId(r.key) && r.value >= 1 { out[r.key] = Swift.min(r.value, PlayerProgress.goldMax) }
         }
         for (slot, id) in equipped where !["putter", "ball"].contains(slot) && !(gold[id] != nil && shop.gold(id)?.kind == slot) { equipped[slot] = nil }
