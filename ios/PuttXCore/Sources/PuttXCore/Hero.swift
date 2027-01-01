@@ -93,6 +93,12 @@ public struct HeroShot: Sendable, Equatable {
         let top = 0.78 * tan(HeroShot.fov * .pi / 360), up = high + back * (top * cos(pitch) - sin(pitch)) / (cos(pitch) + top * sin(pitch))
         return min(1, up / AimView.flag)
     }
+    /// the flagstick in the picture (1), in play (0) or between: its size, how far it steps aside for a ball that comes by, in
+    /// metres, and how far it leans then. In the picture there is no room over it, so it does not go up
+    public func stick(_ posed: Double) -> (size: Double, right: Double, up: Double, lean: Double) {
+        let size = 1 + (flag - 1) * posed
+        return (size, 0.32 * size, 0.14 * (1 - posed), 0.25 * size)
+    }
     /// where a point is in the picture: -1 to 1, right and up
     public func seen(_ p: SIMD3<Double>) -> (x: Double, y: Double) {
         let d = p - eye, along = d.x * sin(yaw) + d.z * cos(yaw), right = -(d.x * cos(yaw) - d.z * sin(yaw))

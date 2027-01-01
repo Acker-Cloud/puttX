@@ -42,6 +42,17 @@ final class HeroTests: XCTestCase {
         print("a smaller flag in the picture of \(small) of \(holes.count)")
     }
 
+    /// drawn aside for a ball that comes by, it is still in the picture, clear of the cup and short of the character
+    func testTheFlagStepsAsideInThePicture() {
+        for h in holes {
+            let s = HeroShot.find(h, wide: Catalog.number(of: h.key) > 9 ? 1.05 : 0.6), r = SIMD3(cos(s.yaw), 0, -sin(s.yaw)), to = s.stick(1), tall = AimView.flag * to.size
+            let top = s.seen(s.cup + r * (to.right + sin(to.lean) * tall) + SIMD3(0, to.up + cos(to.lean) * tall, 0))
+            XCTAssertLessThan(top.y, 0.88, h.key)
+            XCTAssertLessThan(top.x, s.seen(s.buddy + SIMD3(0, s.scale * 0.5, 0)).x, "\(h.key) over the character")
+            XCTAssertGreaterThan(to.right, Sim.CUP_R + Sim.BALL_R, "\(h.key) in the cup")
+        }
+    }
+
     /// nothing drifts across the number or the character, but on the few holes that leave no other view
     func testNothingMovesInFrontOfTheCast() {
         var hid: [String] = [], moving = 0

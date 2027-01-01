@@ -125,7 +125,7 @@ final class HomeDirector: Director {
             shot = Shot.mix(from, shot, e); opening = k < 1 ? (from, at + dt, length) : nil
         }
         t.film(shot)
-        c.rig.anim.named("flag")?.scale = SIMD3(repeating: Float(c.hero.flag + (1 - c.hero.flag) * gone))
+        c.rig.anim.named("flag")?.scale = SIMD3(repeating: Float(c.hero.stick(1 - gone).size))
         pose(t)
         c.rig.fog(from: shot.pos)
     }
@@ -241,11 +241,12 @@ final class HomeDirector: Director {
     private var up = 0.0
     /// the flagstick eases out of the way of a ball that is coming
     private func stick(_ want: Double, _ dt: Double) {
-        guard let f = course?.rig.anim.named("flag"), let base = course?.rig.flagAt else { return }
+        guard let c = course, let f = c.rig.anim.named("flag"), let base = c.rig.flagAt else { return }
         up += (want - up) * (1 - exp(-6 * dt))
         let right = theatre!.camera.transform.matrix.columns.0, side = simd_normalize(SIMD3(right.x, 0, right.z) + SIMD3(1e-6, 0, 0))
-        f.position = base.translation + side * Float(0.3 * up) + SIMD3(0, Float(0.12 * up), 0)
-        f.orientation = base.rotation * simd_quatf(angle: Float(-0.22 * up) * (side.x >= 0 ? 1 : -1), axis: [0, 0, 1])
+        let to = c.hero.stick(1 - gone)
+        f.position = base.translation + side * Float(to.right * up) + SIMD3(0, Float(to.up * up), 0)
+        f.orientation = base.rotation * simd_quatf(angle: Float(-to.lean * up) * (side.x >= 0 ? 1 : -1), axis: [0, 0, 1])
     }
     private var tee: SIMD3<Double> { SIMD3(hole.tee.x, hole.groundH(hole.tee.x, hole.tee.z), hole.tee.z) }
     /// from close behind and low, looking past the ball to where it is going: the ground runs away to the horizon, and the

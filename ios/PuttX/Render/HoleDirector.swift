@@ -44,7 +44,7 @@ final class HoleDirector: Director {
         t.anchor.addChild(props.root)
         if r.night { props.glow() }
         let f = PlayFX(flag: flag, night: r.night)
-        if play.fromHome { f.flagSize = c.hero.flag }
+        f.hero = c.hero; f.posed = play.fromHome ? 1 : 0
         t.anchor.addChild(f.root)
         fx = f
         let g = GoldPlay(play, flag: flag, putter: props.putter, clothGlow: r.clothGlow)
@@ -96,7 +96,7 @@ final class HoleDirector: Director {
         // the ball, the putter, the aim line and the power ring
         props.update(play, now: CACurrentMediaTime())
         let right = camera.transform.matrix.columns.0
-        if let f = fx, let c = course { f.flagSize += ((done ? c.hero.flag : 1) - f.flagSize) * (play.reduceMotion ? 1 : 1 - exp(-4 * dt)) }
+        if let f = fx { f.posed += ((done ? 1 : 0) - f.posed) * (play.reduceMotion ? 1 : 1 - exp(-4 * dt)) }
         fx?.update(play, dt: dt, ball: props.ball, cameraRight: SIMD3(right.x, right.y, right.z), cameraAt: camera.position, skirt: play.look.skirt)
         // the movers, posed as updateMovers poses them
         for m in rig.movers { m.pose(h, t, still: play.reduceMotion) }

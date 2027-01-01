@@ -21,8 +21,8 @@ final class PlayFX {
     private var pin = 0.0, sunkT = -1.0
     private weak var flag: Entity?
     private var flagBase = SIMD3<Float>(0, 0, 0)
-    /// how much of its size the flag has: less in the picture after the hole, which is taken from close by (HeroShot.flag)
-    var flagSize = 1.0
+    /// the picture after the hole, and how far the flag is in it: 0 in play, 1 in the picture (HeroShot.stick)
+    var hero: HeroShot?, posed = 0.0
     private let calm = UIAccessibility.isReduceMotionEnabled
     private static let colors: [UIColor] = ["#ef7d6d", "#ffd66e", "#74c465", "#6fc0df", "#fff8ec"].map { UIColor(SwiftUI.Color(hex: $0)) }
 
@@ -111,10 +111,11 @@ final class PlayFX {
             if play.phase == .sinking && !calm { sunkT = sunkT < 0 ? 0 : sunkT + dt } else if play.phase == .done { if sunkT >= 0 { sunkT += dt } } else { sunkT = -1 }
             let t = sunkT, pop = t >= 0 && t < 0.9 ? sin(t / 0.9 * .pi) * 0.2 : 0
             let side = simd_normalize(SIMD3(cameraRight.x, 0, cameraRight.z) + SIMD3(1e-6, 0, 0))
-            f.position = flagBase + SIMD3(side.x * Float(0.32 * pin), Float(0.14 * pin + pop), side.z * Float(0.32 * pin))
-            f.scale = SIMD3(repeating: Float(flagSize * AimView.grow(hypot(Double(cameraAt.x) - h.cup.x, Double(cameraAt.z) - h.cup.z))))
+            let to = hero?.stick(posed) ?? (size: 1, right: 0.32, up: 0.14, lean: 0.25)
+            f.position = flagBase + side * Float(to.right * pin) + SIMD3(0, Float(to.up * pin + pop), 0)
+            f.scale = SIMD3(repeating: Float(to.size * AimView.grow(hypot(Double(cameraAt.x) - h.cup.x, Double(cameraAt.z) - h.cup.z))))
             let spin = t >= 0 && t < 0.9 ? Float(t / 0.9 * 2 * .pi) : 0
-            f.orientation = simd_quatf(angle: spin, axis: [0, 1, 0]) * simd_quatf(angle: Float(-0.25 * pin) * (side.x >= 0 ? 1 : -1), axis: [0, 0, 1])
+            f.orientation = simd_quatf(angle: spin, axis: [0, 1, 0]) * simd_quatf(angle: Float(-to.lean * pin) * (side.x >= 0 ? 1 : -1), axis: [0, 0, 1])
         }
     }
 
