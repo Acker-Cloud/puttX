@@ -28,7 +28,7 @@ registerWorld(99, { holes: [
     kicks: [{ x: 0, z: 2.15, r: 0.24, up: 2.6 }] },
   /* 2. pinball, backwards: up the plunger lane, round the arch and down through the bumpers, and this time the
      ball is meant to go down the drain, past two flippers that would rather it did not */
-  { par: 3, crazy: true, sol: [[10.5,0.72,0]], tee: [-1.25, 0.5], cup: [0.3, 0.55], aim0: 0,
+  { par: 3, sol: [[10.5,0.72,0]], tee: [-1.25, 0.5], cup: [0.3, 0.55], aim0: 0,
     shape: [[-1.55, 0], [-0.95, 0], [-0.95, 1.9], [-0.25, 1.2], [-0.25, 0.1], [0.85, 0.1], [0.85, 1.2], [1.55, 1.9], ...C99_ARC(0, 4.4, 1.55, 90, -90, 18)],
     inner: [[[-0.95, 1.9], [-0.95, 4.0]], [[1.55, 4.3], [1.1, 3.75]]],
     ramps: [{ x0: -1.7, z0: 1.42, x1: 1.7, z1: 6.1, axis: 'z', h0: 0, h1: 0.55 }],
@@ -91,7 +91,7 @@ registerWorld(99, { holes: [
       { a: [0.96, 5.65], b: [0.35, 6.85], dir: 90, keep: 0, add: 0.6, color: '#ef7d6d' }, { a: [-0.96, 5.65], b: [-0.35, 6.85], dir: 270, keep: 0, add: 0.6, color: '#ef7d6d' }] },
   /* 8. the speedway: one lap, flat out. Hit the boost strips, thread the traffic, and the pit wall at the end
      of the lap turns you in to the winner's circle */
-  { par: 3, crazy: true, sol: [[228,0.875,0],[109,0.845,0]], tee: [-0.05, 2.95], cup: [1.6, 4.9], aim0: 0,
+  { par: 3, sol: [[228,0.875,0],[109,0.845,0]], tee: [-0.05, 2.95], cup: [1.6, 4.9], aim0: 0,
     shape: [[-0.5, 2.5], ...C99_ARC(1.6, 5.3, 2.1, -90, 90, 20), ...C99_ARC(1.6, 2.3, 2.1, 90, 230, 16), [0.4, 2.5]],
     inner: [[...C99_ARC(1.6, 2.3, 1.2, 238, 90, 16), ...C99_ARC(1.6, 5.3, 1.2, 90, -90, 18), [0.4, 2.5]], [[1.0, 3.7], [2.2, 3.7]]],
     zones: [{ surf: 'fast', push: [0, 3.4], poly: rect(-0.5, 3.7, 0.4, 4.7) }, { surf: 'fast', push: [0, -3.4], poly: rect(2.8, 2.9, 3.7, 3.9) },
