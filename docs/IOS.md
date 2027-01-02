@@ -19,6 +19,10 @@ Changing the physics: change JS, re-prove (`node scripts/resolve.cjs`), re-expor
 in `Sim.swift` keeping the JS evaluation order, run `swift test`. `npm test` (suite `ios-check`)
 fails while the exported JSON is stale; the `ios` workflow runs the parity tests on Apple silicon.
 
+The app icon (the X in gold on turf, the ball on its crossing; normal, dark and tinted) is drawn by
+`blender -b -P scripts/render-app-icon.py`, about a minute; `icon-check` measures the three pictures. A phone may keep
+showing the icon it had until it is restarted.
+
     node scripts/export-ios.cjs                     # after any course, look or physics change
     cd ios/PuttXCore && swift test -c release       # parity, about 2 s
     cd ios && xcodegen && open PuttX.xcodeproj      # the app (brew install xcodegen)
