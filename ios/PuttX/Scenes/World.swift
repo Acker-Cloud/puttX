@@ -23,7 +23,7 @@ struct WorldView: View {
                 Headed(.stars) { StarCount(n: stars, of: of) }.at(box.stars, st).accessibilityElement(children: .ignore).tag("worldStars", "\(stars) of \(of) stars")
             }
             .foregroundStyle(.white)
-            Plate(boxes: [box.night, box.trophy], live: true) {
+            Plate(boxes: [box.night, box.trophy], live: true, raised: true) {
                 PlateButton(glyph: .moon, word: .night, id: "neonBtn", label: "neon night", on: app.progress.neon) { app.toggleNeon(); Haptics.select() }.at(box.night, st)
                 PlateButton(glyph: .trophy, word: .trophies, id: "trophyBtn", label: "tracker") { withAnimation(Club.ease(Club.state)) { tracking = true } }.at(box.trophy, st)
             }

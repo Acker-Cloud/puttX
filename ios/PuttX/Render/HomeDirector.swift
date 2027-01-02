@@ -1,6 +1,8 @@
 // Home: the hole you would carry on with, alive. A low camera drifts by the flag, the hole's number on one side of it and
 // the world's character on the other, the obstacles going about their way. Now and then it glides back to the tee, a ball
 // is struck along the line that proves the hole's par, and the camera follows it home, where the character is glad of it.
+// Not on the main menu: there the buttons stand over the left of the picture, so the camera stays where the flag and the
+// character are clear of them.
 import SwiftUI
 import RealityKit
 import PuttXCore
@@ -76,7 +78,7 @@ final class HomeDirector: Director {
             if let b { t.troupe.enter("buddy", b, .leap(delay: seen ? -4 : 0.4, seed: 1)) }
             ready = true
         }
-        scene = calm ? .flag(until: .infinity) : .flag(until: HomeDirector.rest.first)
+        scene = .flag(until: .infinity)
         plan(HomeDirector.rest.first)
     }
     private var digits: CastFigure?
@@ -87,8 +89,20 @@ final class HomeDirector: Director {
         // whatever picture was still to be taken would be of neither
         if !posed { posed = true; since = time }
         if calm { aside = m ? 1 : 0 }
+        if m { rest() } else { plan(HomeDirector.rest.first) }
         if m { theatre?.troupe.leave("number") } else if let digits { theatre?.troupe.enter("number", digits, .rise(delay: 0.1)) }
     }
+    /// to the main menu: no putt goes in. From one that is under way the camera goes straight to the flag, and the ball is gone
+    /// by the time it is there, back on its tee
+    private func rest() {
+        planning?.cancel(); line = nil
+        if case .flag = scene {} else if let was = last { fly(was, 1.1); left = (gone, holed == nil) }
+        scene = .flag(until: .infinity); chase = nil; lastAt = nil
+    }
+    /// what was broken off: how far the camera was from the flag's own view, and whether a ball was still on its way
+    private var left: (gone: Double, ball: Bool)?
+    /// what the camera last saw
+    private var last: Shot?
     private var opening: (Shot, Double, Double)?
     private func fly(_ from: Shot, _ length: Double) { opening = (from, 0, length) }
 
@@ -123,8 +137,13 @@ final class HomeDirector: Director {
         if let (from, at, length) = opening {
             let k = min(1, at / length), e = Float(k * k * (3 - 2 * k))
             shot = Shot.mix(from, shot, e); opening = k < 1 ? (from, at + dt, length) : nil
+            if let l = left {
+                gone = l.gone * Double(1 - e)
+                if l.ball { ball.scale = SIMD3(repeating: max(0.001, 1 - e)); shade.scale = ball.scale }
+                if opening == nil { left = nil; if l.ball { ball.scale = .one; put(hole.tee); ball.isEnabled = true } }
+            }
         }
-        t.film(shot)
+        t.film(shot); last = shot
         c.rig.anim.named("flag")?.scale = SIMD3(repeating: Float(c.hero.stick(1 - gone).size))
         pose(t)
         c.rig.fog(from: shot.pos)
@@ -171,11 +190,13 @@ final class HomeDirector: Director {
 
     // MARK: the demo putt
     private func plan(_ wait: Double) {
-        guard !calm else { return }
+        guard !calm, !menu else { return }
         let h = hole, from = time + wait + HomeDirector.glide
         planning = Task { [weak self] in
-            let d = await Task.detached(priority: .utility) { DemoLine.plan(h, after: from) }.value
-            guard let self, !Task.isCancelled else { return }
+            // given up with this task, not worked out to the end for nobody
+            let work = Task.detached(priority: .utility) { DemoLine.plan(h, after: from) }
+            let d = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
+            guard let self, !Task.isCancelled, !menu else { return }
             line = d
             // no putt goes in for a while: the camera stays by the flag
             scene = .flag(until: d.map { $0.start - HomeDirector.glide } ?? .infinity)
@@ -199,6 +220,8 @@ final class HomeDirector: Director {
             if glad, time > h + 3.1 { glad = false; theatre?.troupe.act("buddy", .leap(delay: -4, seed: 1)) }
             if time > h + 6 { holed = nil; put(hole.tee); ball.isEnabled = true }
         }
+        // a putt that was broken off by the cup: the stick goes back in
+        if holed == nil, case .flag = scene, up > 0.001 { stick(0, dt) }
         switch scene {
         case .flag(let until):
             guard let line, time >= until, holed == nil else { return }

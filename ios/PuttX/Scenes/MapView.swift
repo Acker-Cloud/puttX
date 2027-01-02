@@ -18,7 +18,7 @@ struct MapView: View {
             badge(holes, box).foregroundStyle(.white)
             if open {
                 // a target: nothing counts, every hole open
-                Plate(boxes: [box.practice]) {
+                Plate(boxes: [box.practice], raised: true) {
                     PlateButton(glyph: .target, word: .practice, id: "practiceBtn", label: "practice", on: app.practice) { app.practice.toggle(); Haptics.select() }.at(box.practice, st)
                 }
             }

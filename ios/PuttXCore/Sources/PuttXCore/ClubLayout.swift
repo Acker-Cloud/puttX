@@ -158,11 +158,16 @@ public struct ClubLayout: Sendable {
     /// every way to play in one column at the left, standing on the bar's own foot: career across the head of it; quick play and the
     /// hole of the day side by side; multiplayer and the two extras in a lower row. Who is playing is a button in the right corner,
     /// 16 off the plate that has the shop and the options. The hole behind has the rest of the screen
-    public struct Menu: Sendable { public let logo, career, quick, daily, multi, cosmic, par2, player, shop, options: CGRect, stand: ClubStand }
+    public struct Menu: Sendable {
+        public let logo, career, quick, daily, multi, cosmic, par2, player, shop, options: CGRect, stand: ClubStand
+        /// on the player's button: the round picture, and what is between it and the words, and at least at either end
+        public var face: CGFloat { 64 }
+        public var beside: CGFloat { 16 }
+    }
     public var menu: Menu {
         let w = down((min(cw * 0.44, short ? 344 : 472) - 8) / 2), all = 2 * w + 8, third = (all - 16) / 3, room = yf - c1 - v
         let low = short ? max(72, down(room * 0.26)) : 120, high = short ? down(room * 0.315) : 136, big = short ? room - low - high - 16 : 168
-        let y = yf - low, who = up(40 * q + 8 + FigureWidth.of("SWITCH PLAYER", 14.55) * q + 24)
+        let y = yf - low, who = up((64 + 3 * 16 + FigureWidth.of("SWITCH PLAYER", 20)) / u)
         func row(_ x: CGFloat, _ w: CGFloat, _ y: CGFloat, _ h: CGFloat) -> CGRect { box(x0 + x, y, w, h) }
         return Menu(logo: left(0, up(200 * q)), career: row(0, all, y - 16 - high - big, big), quick: row(0, w, y - 8 - high, high), daily: row(w + 8, w, y - 8 - high, high),
                     multi: row(0, third, y, low), cosmic: row(third + 8, third, y, low), par2: row(2 * (third + 8), third, y, low),

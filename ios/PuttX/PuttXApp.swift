@@ -47,7 +47,7 @@ struct RootView: View {
             }
             .environment(\.worldTint, app.tint(course: here))
         }
-        .background(Club.ink.ignoresSafeArea())
+        .background(Club.ink.ignoresSafeArea()).background(Thumb.Watch())
         // a player's name is typed at the head of the screen: nothing makes way for the keyboard
         .ignoresSafeArea(.keyboard)
         // both engines run before the first touch, so its click and its knock are on time
